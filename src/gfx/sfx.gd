@@ -1,0 +1,45 @@
+class_name Sfx extends RefCounted
+## Every sound is synthesised at start-up: [length, start Hz, end Hz, noise mix, decay, volume]
+const DEFS := {"swing": [0.16, 500, 180, 0.9, 5, 0.25], "hit": [0.18, 160, 60, 0.6, 9, 0.7], "clang": [0.3, 1250, 1150, 0.15, 9, 0.35], "bow": [0.14, 420, 130, 0.35, 10, 0.45], "fire": [0.45, 220, 70, 0.8, 5, 0.5],
+	"frost": [0.4, 1500, 700, 0.35, 7, 0.3], "storm": [0.35, 1900, 90, 0.7, 6, 0.45], "faith": [0.7, 520, 780, 0.0, 3, 0.3], "shadow": [0.4, 260, 90, 0.4, 5, 0.35], "boom": [0.8, 90, 30, 0.7, 5, 0.9],
+	"command": [0.9, 220, 233, 0.03, 2, 0.4], "coin": [0.2, 1900, 2500, 0.0, 9, 0.2], "level": [0.9, 440, 880, 0.0, 2.5, 0.3], "hurt": [0.2, 200, 110, 0.5, 8, 0.5], "step": [0.07, 110, 60, 0.8, 9, 0.1], "click": [0.05, 700, 600, 0.1, 12, 0.15]}
+static var streams := {}
+static var pool: Array[AudioStreamPlayer] = []
+static var next := 0
+static var volume := 0.8
+
+static func setup(owner: Node) -> void:
+	var holder := Node.new()
+	holder.process_mode = Node.PROCESS_MODE_ALWAYS
+	owner.add_child(holder)
+	for i in 20:
+		var p := AudioStreamPlayer.new()
+		holder.add_child(p)
+		pool.append(p)
+	for k in DEFS:
+		var d: Array = DEFS[k]
+		var n := int(d[0] * 22050)
+		var data := PackedByteArray()
+		data.resize(n * 2)
+		var ph := 0.0
+		var low := 0.0
+		for i in n:
+			var t := float(i) / n
+			ph += lerpf(d[1], d[2], t) / 22050.0 * TAU
+			low = lerpf(low, randf_range(-1, 1), 0.35)
+			var x = lerpf(sin(ph) * 0.7 + sin(ph * 2.0) * 0.2, low * 1.8, d[3]) * exp(-t * d[4]) * minf(t * 60.0, 1.0) * d[5]
+			data.encode_s16(i * 2, int(clampf(x, -1, 1) * 32000))
+		var s := AudioStreamWAV.new()
+		s.format = AudioStreamWAV.FORMAT_16_BITS
+		s.mix_rate = 22050
+		s.data = data
+		streams[k] = s
+
+static func play(k: String, dist := 0.0) -> void:
+	if dist > 70.0 or pool.is_empty() or volume <= 0.01: return
+	var p := pool[next]
+	next = (next + 1) % pool.size()
+	p.stream = streams[k]
+	p.pitch_scale = randf_range(0.92, 1.08)
+	p.volume_db = linear_to_db(volume) - dist * 0.42
+	p.play()

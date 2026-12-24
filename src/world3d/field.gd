@@ -1,0 +1,1326 @@
+extends Node3D
+## The playable 3D space: streams terrain, towns, camps and sites around the player, owns every actor,
+## and resolves combat. The strategic world decides what exists; this only shows it and reports results.
+var land: Land
+var world: World
+var player: Player
+var actors: Array[Actor] = []
+var outdoors := Node3D.new()
+var towns := {}            # sid -> Town
+var pois := {}             # id -> {node, units, spots}
+var camps := {}            # army id -> {node, units}
+var dungeon: Dungeon
+var live: LiveBattle
+var spots: Array = []      # current interactables in the dungeon
+var in_danger := false
+var sun: DirectionalLight3D
+var env: Environment
+var sky: ProceduralSkyMaterial
+var _obst := {}            # Vector2i(16m cell) -> [[cx,cz,hx,hz,cos,sin,h] or [cx,cz,r]]
+var _shots: Array = []
+var _rains: Array = []
+var _slow := 0.0
+var _wild := 15.0
+var _chunks: Array = []
+var _built := 0
+var _grass := {}
+var _glow := {}
+var _terrain_mat: ShaderMaterial
+var _dead_wait := 0.0
+var _torch: OmniLight3D
+
+func _ready() -> void:
+	world = G.world
+	land = world.land
+	add_child(outdoors)
+	_make_sky()
+	_make_terrain()
+	player = Player.new()
+	player.setup_player(self)
+	add_child(player)
+	actors.append(player)
+
+# ---------------------------------------------------------------- scenery
+func _make_sky() -> void:
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 110
+	sun.shadow_normal_bias = 3.0
+	sun.shadow_bias = 0.12
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	add_child(sun)
+	env = Environment.new()
+	sky = ProceduralSkyMaterial.new()
+	var s := Sky.new()
+	s.sky_material = sky
+	env.sky = s
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_density = 0.0009
+	env.fog_sky_affect = 0.2
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	_torch = OmniLight3D.new()
+	_torch.omni_range = 16
+	_torch.light_color = Color(1, 0.8, 0.55)
+	add_child(_torch)
+
+func _update_sky() -> void:
+	_torch.position = player.position + Vector3(0, 2.6, 0)
+	if dungeon:
+		_torch.light_energy = 1.3
+		return
+	var t := fmod(world.s.hour, 24.0)
+	var a := (t - 6.0) / 12.0 * PI
+	var day := clampf(sin(a) * 2.5 + 0.35, 0.0, 1.0)
+	var dusk := clampf(1.0 - absf(sin(a)) * 3.0, 0.0, 1.0)
+	sun.rotation = Vector3(-maxf(absf(sin(a)), 0.25) * 1.15, 0.6 + cos(a) * 0.9, 0)
+	sun.light_energy = lerpf(0.22, 1.25, day)
+	sun.light_color = Color(0.55, 0.65, 1.0).lerp(Color(1, 0.96, 0.88), day).lerp(Color(1, 0.6, 0.35), dusk * day)
+	var hor := Color(0.05, 0.07, 0.13).lerp(Color(0.68, 0.78, 0.88), day).lerp(Color(0.95, 0.6, 0.4), dusk * 0.6)
+	sky.sky_top_color = Color(0.02, 0.03, 0.08).lerp(Color(0.25, 0.45, 0.78), day)
+	sky.sky_horizon_color = hor
+	sky.ground_horizon_color = hor
+	sky.ground_bottom_color = hor.darkened(0.4)
+	env.fog_light_color = hor
+	env.ambient_light_color = Color(0.3, 0.36, 0.55).lerp(Color(0.72, 0.76, 0.85), day)
+	env.ambient_light_energy = lerpf(0.6, 0.62, day)
+	_torch.light_energy = 1.1 * (1.0 - day)
+
+const GROUND := {"blade": Color(0.42, 0.52, 0.27), "great": Color(0.45, 0.42, 0.32), "archery": Color(0.27, 0.45, 0.22), "bulwark": Color(0.46, 0.5, 0.38), "fire": Color(0.5, 0.33, 0.23),
+	"frost": Color(0.8, 0.86, 0.9), "storm": Color(0.38, 0.4, 0.5), "faith": Color(0.62, 0.6, 0.3), "shadow": Color(0.22, 0.29, 0.25), "command": Color(0.52, 0.5, 0.28)}
+
+func _make_terrain() -> void:
+	_terrain_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = "shader_type spatial;\nrender_mode specular_disabled;\nvoid fragment(){ vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX))); if (dot(n, VIEW) < 0.0) n = -n; NORMAL = n; ALBEDO = pow(COLOR.rgb, vec3(2.2)); ROUGHNESS = 1.0; }"
+	_terrain_mat.shader = sh
+	var sea := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(9000, 9000)
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.12, 0.3, 0.42, 0.86)
+	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wm.roughness = 0.15
+	wm.metallic = 0.3
+	pm.material = wm
+	sea.mesh = pm
+	outdoors.add_child(sea)
+	for j in Land.NZ / 25:
+		for i in Land.NX / 25: _chunks.append(Vector2i(i, j))
+
+## Builds the nearest unbuilt chunks each frame until the whole island exists.
+func _stream(n: int) -> void:
+	if _built >= _chunks.size(): return
+	if _built == 0:
+		var c := Vector2((player.position.x + Land.HX) / 200.0 - 0.5, (player.position.z + Land.HZ) / 200.0 - 0.5)
+		_chunks.sort_custom(func(a, b): return Vector2(a).distance_squared_to(c) < Vector2(b).distance_squared_to(c))
+	for k in n:
+		if _built >= _chunks.size(): return
+		_chunk(_chunks[_built])
+		_built += 1
+
+func theme_color(cx: int, cz: int) -> Color:
+	return GROUND[world.s.counties[land.county[clampi(cz, 0, Land.CGZ - 1) * Land.CGX + clampi(cx, 0, Land.CGX - 1)]].theme]
+
+func ground_color(x: float, z: float, hgt: float, slope: float) -> Color:
+	var fx := (x + Land.HX) / Land.CG
+	var fz := (z + Land.HZ) / Land.CG
+	var i := int(fx)
+	var j := int(fz)
+	var col := theme_color(i - 1, j - 1).lerp(theme_color(i + 2, j - 1), fx - i).lerp(theme_color(i - 1, j + 2).lerp(theme_color(i + 2, j + 2), fx - i), fz - j)
+	col = col.lightened(land.n_hill.get_noise_2d(x * 5.0, z * 5.0) * 0.16 + 0.02)
+	if slope > 0.55: col = col.lerp(Color(0.42, 0.4, 0.38), clampf((slope - 0.55) * 3.0, 0, 1))
+	if hgt > 62.0: col = col.lerp(Color(0.92, 0.94, 0.97), clampf((hgt - 62.0) / 18.0, 0, 1))
+	if hgt < 1.8: col = col.lerp(Color(0.72, 0.65, 0.46), clampf((1.8 - hgt) / 1.2, 0, 1))
+	return col
+
+func _chunk(c: Vector2i) -> void:
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var w := Land.NX + 1
+	var top := -99.0
+	for j in 26:
+		for i in 26:
+			var gi := c.x * 25 + i
+			var gj := c.y * 25 + j
+			var o := gj * w + gi
+			var hh := land.h[o]
+			top = maxf(top, hh)
+			var x := gi * Land.CELL - Land.HX
+			var z := gj * Land.CELL - Land.HZ
+			verts.append(Vector3(x, hh, z))
+			var slope := (absf(land.h[mini(o + 1, land.h.size() - 1)] - hh) + absf(land.h[mini(o + w, land.h.size() - 1)] - hh)) / Land.CELL
+			var col := ground_color(x, z, hh, slope)
+			if land.road[o] > 0.0: col = col.lerp(Color(0.5, 0.41, 0.28), 0.8)
+			cols.append(col)
+			if i < 25 and j < 25:
+				var a := j * 26 + i
+				idx.append_array([a, a + 1, a + 26, a + 1, a + 27, a + 26])
+	if top < -2.0: return
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.surface_set_material(0, _terrain_mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 1900
+	outdoors.add_child(mi)
+	_trees(c)
+
+static var _tree_mesh := {}
+func tree_mesh(theme: String) -> Mesh:
+	if _tree_mesh.has(theme): return _tree_mesh[theme]
+	var b := MB.new()
+	var bark := Color(0.33, 0.24, 0.17)
+	match theme:
+		"frost", "great", "storm", "archery":
+			var leaf: Color = {"frost": Color(0.7, 0.82, 0.85), "great": Color(0.28, 0.38, 0.25), "storm": Color(0.25, 0.3, 0.42), "archery": Color(0.16, 0.36, 0.17)}[theme]
+			b.cyl(Vector3.ZERO, 0.28, 0.18, 2.0, bark, 5)
+			for i in 3: b.cyl(Vector3(0, 1.5 + i * 1.7, 0), 2.0 - i * 0.5, 0.0, 2.7, leaf.lightened(i * 0.06), 6)
+		"fire", "shadow":
+			var col := bark.darkened(0.45) if theme == "fire" else Color(0.2, 0.18, 0.2)
+			b.cyl(Vector3.ZERO, 0.32, 0.12, 4.2, col, 5)
+			for i in 5: b.cyl(Vector3(0, 1.8 + i * 0.5, 0), 0.1, 0.03, 1.9, col, 4, Vector3(0.9, i * 2.3, 0))
+			if theme == "shadow": b.ball(Vector3(0, 4.2, 0), 1.7, Color(0.14, 0.22, 0.2), 0.7)
+			else: b.ball(Vector3(0, 4.3, 0), 1.1, Color(0.65, 0.25, 0.1), 0.6)
+		_:
+			var leaf2: Color = {"faith": Color(0.78, 0.66, 0.22), "command": Color(0.6, 0.3, 0.18)}.get(theme, Color(0.3, 0.48, 0.2))
+			b.cyl(Vector3.ZERO, 0.32, 0.2, 2.3, bark, 5)
+			b.ball(Vector3(0, 3.5, 0), 1.8, leaf2, 0.85).ball(Vector3(0.9, 2.9, 0.4), 1.1, leaf2.darkened(0.1), 0.85)
+	_tree_mesh[theme] = b.mesh()
+	return _tree_mesh[theme]
+
+const DENSITY := {"archery": 46, "shadow": 48, "great": 26, "frost": 26, "storm": 16, "fire": 16, "faith": 12, "blade": 18, "bulwark": 16, "command": 15}
+func _trees(c: Vector2i) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([world.s.seed, c.x, c.y])
+	var ox := c.x * 200.0 - Land.HX
+	var oz := c.y * 200.0 - Land.HZ
+	var by := {}
+	for k in 48:
+		var x := ox + r.randf() * 200.0
+		var z := oz + r.randf() * 200.0
+		var th: String = world.s.counties[land.county_at(x, z)].theme
+		if k >= DENSITY[th]: continue
+		var g := land.ground(x, z)
+		if g < 1.6 or g > 70.0 or _near_road(x, z): continue
+		var p := Vector2(x, z)
+		var t := world.nearest_sett(p)
+		if t.pos.distance_to(p) < World.radius(t) + (95.0 if t.type > 0 else 75.0): continue
+		if world.s.pois.any(func(q): return q.pos.distance_squared_to(p) < 900.0): continue
+		var s := r.randf_range(0.8, 1.7)
+		by.get_or_add(th, []).append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(s, s * r.randf_range(0.9, 1.25), s)), Vector3(x, g - 0.2, z)))
+		add_obstacle([x, z, 0.35 * s])
+	for th in by: outdoors.add_child(_multi(tree_mesh(th), by[th], 620.0))
+
+func _near_road(x: float, z: float) -> bool:
+	var i := roundi((x + Land.HX) / Land.CELL)
+	var j := roundi((z + Land.HZ) / Land.CELL)
+	for dj in range(-1, 2):
+		for di in range(-1, 2):
+			if land.road[clampi(j + dj, 0, Land.NZ) * (Land.NX + 1) + clampi(i + di, 0, Land.NX)] > 0.0: return true
+	return false
+
+func _paved(x: float, z: float) -> bool:
+	for sid in towns:
+		if Vector2(x - towns[sid].position.x, z - towns[sid].position.z).length() < 13.0 + world.s.setts[sid].type * 3.0: return true
+	for w in works:
+		if w.kind == "ley" and absf(w.pos.x - x) < 5.0 and absf(w.pos.z - z) < 5.0: return true
+	return in_room(Vector3(x, 0, z))
+
+func _multi(m: Mesh, list: Array, far: float) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = m
+	mm.instance_count = list.size()
+	for i in list.size(): mm.set_instance_transform(i, list[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.visibility_range_end = far
+	return mi
+
+static var _tuft: Mesh
+func _update_grass() -> void: # small tiles of grass and stones around the player
+	var here := Vector2i(floori(player.position.x / 40.0), floori(player.position.z / 40.0))
+	for k in _grass.keys():
+		if maxi(absi(k.x - here.x), absi(k.y - here.y)) > 3:
+			if _grass[k]: _grass[k].queue_free()
+			_grass.erase(k)
+	if _tuft == null:
+		var b := MB.new()
+		for i in 4: b.cyl(Vector3(cos(i * 1.7) * 0.12, -0.05, sin(i * 1.7) * 0.12), 0.05, 0.0, 0.42 + i * 0.05, Color(0.42, 0.52, 0.26), 3, Vector3(0.2 * sin(i), 0, 0.25 * cos(i * 2)))
+		_tuft = b.mesh()
+	for j in range(-2, 3):
+		for i in range(-2, 3):
+			var k := here + Vector2i(i, j)
+			if _grass.has(k): continue
+			var list := []
+			for q in 70:
+				var x := (k.x + randf()) * 40.0
+				var z := (k.y + randf()) * 40.0
+				var g := land.ground(x, z)
+				if g > 1.5 and g < 55.0 and not _paved(x, z): list.append(Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.9)), Vector3(x, g, z)))
+			_grass[k] = null
+			if not list.is_empty():
+				_grass[k] = _multi(_tuft, list, 95.0)
+				_grass[k].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				outdoors.add_child(_grass[k])
+			return # one tile per call keeps frames smooth
+
+# ---------------------------------------------------------------- space queries
+func ground(x: float, z: float) -> float: return 0.0 if dungeon else maxf(land.ground(x, z), -0.9)
+func in_water(p: Vector3) -> bool: return dungeon == null and land.ground(p.x, p.z) < -0.5
+func at(p: Vector2, up := 0.0) -> Vector3: return Vector3(p.x, ground(p.x, p.y) + up, p.y)
+func flat(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
+
+func add_obstacle(o: Array) -> void:
+	var r: float = o[2] + 2.0 if o.size() < 6 else Vector2(o[2], o[3]).length() + 2.0
+	for i in range(floori((o[0] - r) / 16.0), floori((o[0] + r) / 16.0) + 1):
+		for j in range(floori((o[1] - r) / 16.0), floori((o[1] + r) / 16.0) + 1): _obst.get_or_add(Vector2i(i, j), []).append(o)
+
+func clear_obstacles(owner_id: int) -> void: # boxes carry their town id in slot 7
+	for k in _obst: _obst[k] = _obst[k].filter(func(o): return o.size() < 4 or (o[3] if o.size() == 4 else o[7]) != owner_id)
+	works = works.filter(func(w): return w.owner != owner_id)
+
+# ---------------------------------------------------------------- ground worth holding
+## Towers, ley circles, barricades and war standards help whoever stands there, soldiers of either side included.
+var works: Array = []      # {id, owner, kind, pos, r, theme, dir, h, top, base}
+var _field_node: Node3D    # what a field battle threw up
+var _field_pos := Vector3.ZERO
+const FIELD_OWNER := -100
+
+func add_work(owner_id: int, kind: String, p: Vector2, dir: Vector2, theme := "any", h := 5.2) -> Dictionary:
+	var pos := Vector3(p.x, maxf(land.ground(p.x, p.y), -0.9), p.y)
+	var w := {"id": "%d:%d:%d" % [owner_id, p.x, p.y], "owner": owner_id, "kind": kind, "pos": pos, "dir": dir, "theme": theme, "h": h, "r": {"tower": 1.6, "ley": 4.6, "cover": 3.6, "banner": 5.5}[kind]}
+	match kind:
+		"tower":
+			w["top"] = pos + Vector3(0, h + 0.12, 0)
+			var b := at(p + dir * 2.3)
+			w["base"] = b
+			add_obstacle([p.x, p.y, 1.5, owner_id])
+		"cover": add_obstacle([p.x, p.y, 1.0, owner_id])
+		"banner": add_obstacle([p.x, p.y, 0.3, owner_id])
+	works.append(w)
+	return w
+
+func draw_work(b: MB, w: Dictionary, o: Vector3, col: Color) -> void: # o: where its foot is in the mesh's own space
+	var rot := atan2(w.dir.x, w.dir.y) # local +Z faces dir
+	var bs := Basis(Vector3.UP, rot)
+	match w.kind:
+		"tower":
+			var h: float = w.h
+			for sx in [-1, 1]:
+				for sz in [-1, 1]: b.box(o + bs * Vector3(sx * 1.25, h / 2 - 0.6, sz * 1.25), Vector3(0.28, h + 1.2, 0.28), Models.WOOD, Vector3(0, rot, 0))
+				b.box(o + bs * Vector3(sx * 1.25, h * 0.45, 0), Vector3(0.12, 0.16, 3.4), Models.WOOD.darkened(0.2), Vector3(0.7, rot, 0))
+				b.box(o + bs * Vector3(sx * 0.35, h / 2, 1.75), Vector3(0.09, h + 0.4, 0.09), Models.WOOD.lightened(0.12), Vector3(0, rot, 0)) # ladder
+				b.box(o + bs * Vector3(sx * 1.65, h + 0.55, 0), Vector3(0.14, 0.9, 3.4), Models.WOOD.lightened(0.06), Vector3(0, rot, 0))
+				b.box(o + bs * Vector3(sx * 1.15, h + 0.55, 1.65), Vector3(1.0, 0.9, 0.14), Models.WOOD.lightened(0.06), Vector3(0, rot, 0))
+			for i in int(h / 0.5): b.box(o + bs * Vector3(0, 0.4 + i * 0.5, 1.75), Vector3(0.7, 0.07, 0.07), Models.WOOD.lightened(0.12), Vector3(0, rot, 0))
+			b.box(o + Vector3(0, h, 0), Vector3(3.4, 0.22, 3.4), Models.WOOD.darkened(0.1), Vector3(0, rot, 0))
+			b.box(o + bs * Vector3(0, h + 0.55, -1.65), Vector3(3.4, 0.9, 0.14), Models.WOOD.lightened(0.06), Vector3(0, rot, 0))
+			b.cyl(o + bs * Vector3(1.65, h, -1.65), 0.06, 0.05, 3.2, Models.WOOD, 5).box(o + bs * Vector3(1.05, h + 2.7, -1.65), Vector3(1.1, 0.8, 0.05), col, Vector3(0, rot, 0))
+		"ley":
+			var c: Color = DB.COLORS.get(w.theme, Color(0.6, 0.85, 1.0))
+			b.cyl(o + Vector3(0, 0.0, 0), w.r, w.r, 0.09, c.darkened(0.25), 20).cyl(o + Vector3(0, 0.02, 0), w.r - 0.35, w.r - 0.35, 0.09, Color(0.34, 0.34, 0.38), 20)
+			b.cyl(o + Vector3(0, 0.04, 0), 1.5, 1.5, 0.09, c, 6).cyl(o + Vector3(0, 0.06, 0), 1.1, 1.1, 0.09, Color(0.34, 0.34, 0.38), 6)
+			for i in 6:
+				var q: Vector3 = Vector3(cos(i * TAU / 6), 0, sin(i * TAU / 6)) * w.r
+				b.box(o + q + Vector3(0, 0.7, 0), Vector3(0.45, 1.7, 0.35), Color(0.45, 0.45, 0.5), Vector3(0, -i * TAU / 6, 0.1)).ball(o + q + Vector3(0, 1.75, 0), 0.16, c)
+		"cover":
+			for i in 5: b.box(o + bs * Vector3((i - 2) * 0.62, 0.55, 0.25), Vector3(0.13, 1.7, 0.13), Models.WOOD.lightened(0.05 * (i % 2)), Vector3(0.75, rot, 0))
+			b.box(o + bs * Vector3(0, 0.55, 0), Vector3(3.1, 0.22, 0.2), Models.WOOD, Vector3(0, rot, 0))
+			for i in 3: b.box(o + bs * Vector3((i - 1) * 1.0, 0.3, -0.35), Vector3(0.95, 0.55, 0.5), Color(0.62, 0.55, 0.4), Vector3(0, rot + 0.1 * (i - 1), 0))
+		"banner":
+			b.cyl(o + Vector3(0, -0.3, 0), 0.9, 0.6, 0.7, Color(0.5, 0.49, 0.47), 6).cyl(o, 0.09, 0.07, 6.2, Models.WOOD, 5)
+			b.box(o + bs * Vector3(0, 5.9, 0), Vector3(1.9, 0.1, 0.1), Models.WOOD, Vector3(0, rot, 0)).box(o + bs * Vector3(0, 4.7, 0.05), Vector3(1.6, 2.3, 0.06), Color(0.75, 0.2, 0.15), Vector3(0, rot, 0)).box(o + bs * Vector3(0, 4.8, 0.05), Vector3(0.5, 1.5, 0.1), Color(0.95, 0.8, 0.35), Vector3(0, rot, 0))
+
+func crew(w: Dictionary) -> Array: return actors.filter(func(a): return not a.dead and a.perch.get("id", "") == w.id)
+
+## Where a bowman or caster would rather stand to deal with its target. Empty if nowhere near is better.
+func good_ground(a: Actor) -> Dictionary:
+	if dungeon: return {}
+	var best := {}
+	var bd := 19.0
+	for w in works:
+		if not (w.kind == "tower" and a.d.look == "bow" or w.kind == "cover" and a.d.look == "bow" or w.kind == "ley" and a.d.skill in DB.MAGIC): continue
+		var dd: float = w.pos.distance_to(a.position)
+		if dd > bd or (a.leader and w.pos.distance_to(a.leader.position) > 22.0): continue
+		var td: float = w.pos.distance_to(a.target.position)
+		if td > (95.0 if a.in_battle and a.patience > 0.0 else a.d.range * 0.95) or td < 7.0: continue # in battle, take position before they come
+		if w.kind == "tower" and crew(w).size() >= 2 or waypoint(a.position, w.pos) != w.pos: continue
+		bd = dd * (0.6 if w.kind == "tower" else 1.0)
+		best = w
+	return best
+
+func _feel_ground(a: Actor) -> void:
+	a.ley = ""
+	a.cover = false
+	a.banner = false
+	if dungeon or not a.perch.is_empty(): return
+	for w in works:
+		if w.pos.distance_squared_to(a.position) > w.r * w.r: continue
+		match w.kind:
+			"ley": a.ley = w.theme
+			"cover": a.cover = true
+			"banner": a.banner = true
+
+func ground_text(a: Actor) -> String:
+	var out := []
+	if not a.perch.is_empty(): out.append("Archer tower: +25% to shots, -45% from theirs, blades must climb to reach you")
+	if a.ley != "": out.append("Ley circle: +25%% spell power%s, mana flows fast" % ("" if a.ley == "any" else ", +50%% for %s" % DB.SKILL_NAMES[a.ley]))
+	if a.cover: out.append("Barricade: half damage from shots, +25 armour, stops a charge")
+	if a.banner: out.append("War standard: +20% melee damage, stamina returns fast")
+	return "    ".join(out)
+
+## A field battle's own works: each side digs in a little before the lines meet.
+func dig_in(b: Dictionary) -> void:
+	clear_field_works()
+	_field_node = Node3D.new()
+	_field_pos = at(b.pos)
+	outdoors.add_child(_field_node)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([world.s.seed, b.id])
+	var f: Vector2 = b.from
+	var side := f.orthogonal()
+	var c: Vector2 = b.pos
+	var list := []
+	for i in 3: list.append(add_work(FIELD_OWNER, "cover", c + f * 6.0 + side * ((i - 1) * 11.0 + r.randf_range(-2, 2)), f))
+	list.append(add_work(FIELD_OWNER, "tower", c - f * 9.0 + side * r.randf_range(-14, 14), -f, "any", 4.6))
+	if r.randf() < 0.6: list.append(add_work(FIELD_OWNER, "tower", c + f * 33.0 + side * r.randf_range(-16, 16), f, "any", 4.6))
+	var th: String = world.s.counties[land.county_at(c.x, c.y)].theme
+	list.append(add_work(FIELD_OWNER, "ley", c + side * (15.0 if r.randf() < 0.5 else -15.0) - f * 5.0, f, th if th in DB.MAGIC else "any"))
+	list.append(add_work(FIELD_OWNER, "banner", c + f * 16.0 + side * r.randf_range(-8, 8), f))
+	var m := MB.new()
+	for w in list: draw_work(m, w, w.pos, world.nation(b.def).color)
+	_field_node.add_child(m.node())
+
+func clear_field_works() -> void:
+	if _field_node: _field_node.queue_free()
+	_field_node = null
+	clear_obstacles(FIELD_OWNER)
+
+# ---------------------------------------------------------------- walk-in buildings
+func room_at(p: Vector3) -> Dictionary:
+	if dungeon: return {}
+	for sid in towns:
+		if Vector2(towns[sid].position.x - p.x, towns[sid].position.z - p.z).length_squared() > 2500.0: continue
+		for q in towns[sid].rooms:
+			var l := room_local(q, p)
+			if absf(l.x) < q.hx and absf(l.y) < q.hz: return q
+	return {}
+func room_local(q: Dictionary, p: Vector3) -> Vector2:
+	var dx: float = p.x - q.c.x
+	var dz: float = p.z - q.c.z
+	return Vector2(dx * q.cos + dz * q.sin, -dx * q.sin + dz * q.cos)
+func in_room(p: Vector3) -> bool: return not room_at(p).is_empty()
+func in_other_room(a: Vector3, b: Vector3) -> bool:
+	var q := room_at(b)
+	return not q.is_empty() and room_at(a).get("id", "") != q.id
+
+func resolve(p: Vector3, r: float) -> Vector3:
+	if dungeon: return dungeon.resolve(p, r)
+	p.x = clampf(p.x, -Land.HX + 40, Land.HX - 40)
+	p.z = clampf(p.z, -Land.HZ + 40, Land.HZ - 40)
+	for o in _obst.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), []):
+		var dx: float = p.x - o[0]
+		var dz: float = p.z - o[1]
+		if o.size() < 6:
+			var rr: float = o[2] + r
+			var l2 := dx * dx + dz * dz
+			if l2 < rr * rr and l2 > 0.0001:
+				var k := rr / sqrt(l2)
+				p.x = o[0] + dx * k
+				p.z = o[1] + dz * k
+		else: # oriented box
+			var lx: float = dx * o[4] + dz * o[5]
+			var lz: float = -dx * o[5] + dz * o[4]
+			var hx: float = o[2] + r
+			var hz: float = o[3] + r
+			if absf(lx) < hx and absf(lz) < hz:
+				if hx - absf(lx) < hz - absf(lz): lx = hx * (1.0 if lx >= 0 else -1.0)
+				else: lz = hz * (1.0 if lz >= 0 else -1.0)
+				p.x = o[0] + lx * o[4] - lz * o[5]
+				p.z = o[1] + lx * o[5] + lz * o[4]
+	return p
+
+func solid(p: Vector3) -> bool:
+	if dungeon: return p.y < 4.4 and dungeon.solid_at(p.x, p.z)
+	for o in _obst.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), []):
+		if o.size() < 6: continue
+		var dx: float = p.x - o[0]
+		var dz: float = p.z - o[1]
+		if absf(dx * o[4] + dz * o[5]) < o[2] and absf(-dx * o[5] + dz * o[4]) < o[3] and p.y < land.ground(p.x, p.z) + o[6]: return true
+	return false
+
+## Next point to walk to: through a gate when a town wall is in the way, along the grid in dungeons.
+func waypoint(from: Vector3, to: Vector3) -> Vector3:
+	if dungeon: return dungeon.waypoint(from, to)
+	var ra := room_at(from)
+	var rb := room_at(to)
+	if ra.get("id", "") != rb.get("id", ""): # through the doors: out of one, then into the other
+		var q: Dictionary = ra if not ra.is_empty() else rb
+		var l := room_local(q, from)
+		var lined: bool = absf(l.x) < 0.6 and l.y > q.hz - 1.6
+		if not ra.is_empty(): return q.dout if lined else q.din
+		if from.distance_to(q.dout) < 30.0: return q.din if lined and l.y < q.hz + 2.4 else q.dout
+	for sid in towns:
+		var t: Town = towns[sid]
+		if t.gates.is_empty(): continue
+		var a := from.distance_to(t.position) < t.wall_r
+		var b := to.distance_to(t.position) < t.wall_r
+		if a == b: continue
+		var best := Vector3.ZERO
+		var bd := INF
+		for g in t.gates:
+			var dd := g.distance_to(from) + g.distance_to(to)
+			if dd < bd:
+				bd = dd
+				best = g
+		var outward := (best - t.position).normalized()
+		if from.distance_to(best) < 3.5: return best + outward * (-8.0 if b else 8.0)
+		return best
+	return to
+
+## True when no wall or house stands between two points at chest height.
+func clear_line(a: Vector3, b: Vector3) -> bool:
+	var n := int(a.distance_to(b) / 0.6)
+	for i in range(1, n):
+		if solid(a.lerp(b, float(i) / n)): return false
+	return true
+
+func near(p: Vector3, r: float) -> Array:
+	var out := []
+	var r2 := r * r
+	for a in actors:
+		if a.position.distance_squared_to(p) < r2 and not a.dead: out.append(a)
+	return out
+
+func hostile(a: Actor, b: Actor) -> bool: return a.side != b.side and not a.calm and not b.calm and a.side != -1 and b.side != -1
+
+# ---------------------------------------------------------------- actors
+func spawn(t: String, side: int, pos: Vector3, power := 1.0) -> Actor:
+	var a := Actor.new()
+	a.setup(self, t, side, power)
+	a.position = resolve(Vector3(pos.x, 0, pos.z), 0.5)
+	a.position.y = ground(a.position.x, a.position.z)
+	a.rotation.y = randf() * TAU
+	add_child(a)
+	actors.append(a)
+	return a
+
+func remove(a: Actor) -> void:
+	actors.erase(a)
+	a.dead = true
+	a.queue_free()
+
+func place_player(p: Vector2) -> void:
+	_clear_people()
+	player.position = resolve(at(p), 0.5)
+	player.position.y = ground(player.position.x, player.position.z)
+	player.vel = Vector3.ZERO
+	player.perch = {}
+	player.airborne = false
+	player.set_mounted(false)
+	_stream_near(9)
+	_slow = 0.0
+	_update_near()
+	player.position = resolve(player.position, 0.5)
+	player.steed.position = resolve(player.position + Vector3(4.0, 0, -1.0), 0.7)
+	player.steed.position.y = ground(player.steed.position.x, player.steed.position.z)
+	sync_retinue()
+
+func _stream_near(n: int) -> void: # make sure the ground under a teleport exists before it is seen
+	if _built >= _chunks.size(): return
+	var c := Vector2((player.position.x + Land.HX) / 200.0 - 0.5, (player.position.z + Land.HZ) / 200.0 - 0.5)
+	var rest := _chunks.slice(_built)
+	rest.sort_custom(func(a, b): return Vector2(a).distance_squared_to(c) < Vector2(b).distance_squared_to(c))
+	_chunks = _chunks.slice(0, _built) + rest
+	if _built == 0:
+		for k in n:
+			_chunk(_chunks[_built])
+			_built += 1
+	else: _stream(n)
+
+func _clear_people() -> void:
+	for a in actors.duplicate():
+		if a != player: remove(a)
+	for k in camps: camps[k].node.queue_free()
+	camps.clear()
+	for k in pois: pois[k].units = []
+	for k in pois: pois[k].woken = false
+	for k in towns: towns[k].people = false
+	for s in _shots: s.node.queue_free()
+	_shots.clear()
+	for s in _rains: s.node.queue_free()
+	_rains.clear()
+
+func after_time_skip() -> void:
+	if live and not live.b in world.s.battles: live = null
+	_slow = 0.0
+
+func sync_retinue() -> void:
+	for a in actors.duplicate():
+		if a.leader == player and not a.member.is_empty():
+			remove(a)
+	var i := 0
+	for r in player.hero.h.retinue:
+		var u := spawn(r.type, G.nation(), player.position + Vector3(randf_range(-3, 3), 0, randf_range(1, 4)))
+		u.leader = player
+		u.member = r
+		u.slot = i
+		u.empower_retinue()
+		u.hp = maxf(u.max_hp * r.hp, 1.0)
+		i += 1
+
+func ambush(n: int, nat: int) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var u := spawn(army_troop(nat), nat, player.position + Vector3(cos(a), 0, sin(a)) * 22.0, foe_power())
+		u.aggro = 60.0
+
+func army_troop(nat: int) -> String:
+	var tr: Dictionary = world.boons(nat).troops
+	if not tr.is_empty() and randf() < 0.42:
+		var tot := 0.0
+		for k in tr: tot += tr[k]
+		var r := randf() * tot
+		for k in tr:
+			r -= tr[k]
+			if r <= 0.0: return k
+	return ["militia", "militia", "spearman", "spearman", "spearman", "archer", "archer", "c_rider"][randi() % 8]
+
+func foe_power() -> float: return 1.0 + (G.hero.h.level - 1) * 0.035
+
+# ---------------------------------------------------------------- frame
+func _process(dt: float) -> void:
+	dt = minf(dt, 0.05)
+	_stream(1)
+	_slow -= dt
+	if _slow <= 0.0:
+		_slow = 0.4
+		_update_near()
+		in_danger = actors.any(func(a): return not a.dead and hostile(a, player) and a.target != null and a.position.distance_to(player.position) < 40.0)
+		for a in actors:
+			if not a.dead and not a.calm: _feel_ground(a)
+			if a != player and not a.dead and not a.calm: a.seen = a.position.distance_to(player.position) < 50.0 and clear_line(player.cam.position, a.chest())
+	if dungeon == null:
+		_update_grass()
+		for sid in towns:
+			if towns[sid].position.distance_squared_to(player.position) < 10000.0: towns[sid].lift_roofs(player.position)
+	_update_sky()
+	for a in actors.duplicate():
+		if is_instance_valid(a) and not a.is_queued_for_deletion(): a.tick(dt)
+	for a in actors.duplicate():
+		if a.dead and a != player and a.dead_t > 5.0: remove(a)
+	_tick_shots(dt)
+	_tick_rains(dt)
+	if live: live.tick(dt)
+	if player.dead:
+		_dead_wait += dt
+		if _dead_wait > 3.0: _respawn()
+
+func _update_near() -> void:
+	if dungeon: return
+	var p := flat(player.position)
+	var far_built := false
+	for t in world.s.setts:
+		var dist: float = t.pos.distance_to(p)
+		if dist < 780.0 and not towns.has(t.id):
+			if dist > 330.0: # the place you stand in at once, distant ones one at a time
+				if far_built: continue
+				far_built = true
+			var n := Town.new()
+			n.build(self, t)
+			outdoors.add_child(n)
+			towns[t.id] = n
+		elif towns.has(t.id):
+			var n: Town = towns[t.id]
+			if dist > 1000.0 or n.owner_shown != t.owner:
+				clear_obstacles(t.id)
+				n.clear_people()
+				n.queue_free()
+				towns.erase(t.id)
+			else: n.update_people(dist)
+		if dist < World.radius(t) + 8.0 and t.battle < 0:
+			if not t.visited:
+				t.visited = true
+				G.ui.map_dirty = true
+			G.progress("courier", t.id)
+			G.progress("scout", t.id)
+	for q in world.s.pois: _update_poi(q, q.pos.distance_to(p))
+	for a in world.s.armies: _update_camp(a, a.pos.distance_to(p))
+	if _field_node and live == null and _field_pos.distance_to(player.position) > 170.0: clear_field_works()
+	for id in camps.keys():
+		if world.army(id).is_empty(): _drop_camp(id)
+	if live == null and not player.dead:
+		for b in world.s.battles:
+			var r := World.radius(world.s.setts[b.sid]) if b.sid >= 0 else 40.0
+			if b.pos.distance_to(p) < r + 170.0 and (b.sid < 0 or towns.has(b.sid)):
+				live = LiveBattle.new()
+				live.start(self, b)
+				break
+	_wild -= 0.4
+	if _wild <= 0.0 and live == null:
+		_wild = randf_range(28, 60)
+		_wild_pack(p)
+
+func _wild_pack(p: Vector2) -> void:
+	var t := world.nearest_sett(p)
+	if t.pos.distance_to(p) < World.radius(t) + 130.0 or player.mounted and randf() < 0.6 or actors.size() > 26: return
+	var pos := p + Vector2.from_angle(randf() * TAU) * 65.0
+	if land.ground(pos.x, pos.y) < 1.0: return
+	var kind: String = ["wolf", "wolf", "bandit"][randi() % 3]
+	var night: bool = fmod(world.s.hour, 24.0) < 5.0 or fmod(world.s.hour, 24.0) > 21.0
+	if night and randf() < 0.5: kind = "skeleton"
+	for i in randi_range(2, 3) + int(night):
+		var u := spawn("bandit_archer" if kind == "bandit" and i == 1 else kind, Actor.MONSTER, at(pos + Vector2(i * 2.0, randf() * 3)), foe_power())
+		u.aggro = 48.0
+		u.expires = 120.0
+
+# ---------------------------------------------------------------- army camps
+func _drop_camp(id: int) -> void:
+	for u in camps[id].units:
+		if is_instance_valid(u) and not u.dead: remove(u)
+	camps[id].node.queue_free()
+	camps.erase(id)
+
+func _update_camp(a: Dictionary, dist: float) -> void:
+	var moving: bool = a.state in ["march", "retreat"]
+	var show: bool = dist < 260.0 and a.state != "fight"
+	if camps.has(a.id) and (not show or camps[a.id].moving != moving): _drop_camp(a.id)
+	if not show: return
+	if not camps.has(a.id):
+		var node := Node3D.new()
+		outdoors.add_child(node)
+		var c := {"node": node, "units": [], "moving": moving}
+		camps[a.id] = c
+		if not moving:
+			var b := MB.new()
+			var col: Color = world.nation(a.nation).color
+			for i in 6:
+				var o := Vector2.from_angle(i * TAU / 6.0) * 12.0
+				var g := land.ground(a.pos.x + o.x, a.pos.y + o.y)
+				b.roof(Vector3(a.pos.x + o.x, g - 0.1, a.pos.y + o.y), Vector3(3.2, 2.4, 4.0), Color(0.75, 0.7, 0.58) if i % 2 else col.lightened(0.2), i * 1.1)
+			var gy := land.ground(a.pos.x, a.pos.y)
+			b.cyl(Vector3(a.pos.x, gy, a.pos.y + 2), 0.07, 0.07, 5.5, Models.WOOD, 5)
+			b.box(Vector3(a.pos.x + 0.9, gy + 4.7, a.pos.y + 2), Vector3(1.7, 1.2, 0.06), col)
+			for i in 3: b.cyl(Vector3(a.pos.x, gy, a.pos.y), 0.08, 0.08, 1.1, Models.WOOD, 4, Vector3(1.1, i * 2.1, 0))
+			node.add_child(b.node())
+			var fl := OmniLight3D.new()
+			fl.position = Vector3(a.pos.x, gy + 1.2, a.pos.y)
+			fl.light_color = Color(1, 0.6, 0.3)
+			fl.omni_range = 14
+			node.add_child(fl)
+		for i in clampi(int(a.men / 18.0), 3, 11):
+			var pos: Vector2 = a.pos + Vector2.from_angle(i * 2.4) * (4.0 + i * 0.8)
+			var u := spawn("t_command" if i == 0 else army_troop(a.nation), a.nation, at(pos), foe_power() if a.nation != G.nation() else 1.0)
+			u.army_id = a.id
+			u.aggro = 30.0
+			u.post = at(pos)
+			c.units.append(u)
+	var c: Dictionary = camps[a.id]
+	var i := 0
+	for u in c.units:
+		if is_instance_valid(u) and not u.dead and moving:
+			var pos: Vector2 = a.pos + Vector2(((i % 3) - 1) * 2.0, (i / 3) * 2.2)
+			u.post = at(pos)
+		i += 1
+	if a.nation != G.nation() and live == null and dist < 42.0 and player.veil <= 0.0 and not player.dead: begin_skirmish(a)
+
+## Falling on an enemy column or camp. Friendly hosts nearby join in.
+func begin_skirmish(a: Dictionary) -> void:
+	if a.state == "fight" or live: return
+	var pals: Array = world.s.armies.filter(func(o): return o.nation == G.nation() and o.state in ["idle", "muster", "march", "siege"] and o.pos.distance_to(a.pos) < 260.0)
+	var b := world.field_battle(a.pos, G.nation(), pals, a)
+	G.say("You fall upon the %s!%s" % [a.name, "" if pals.is_empty() else " Your countrymen join you."], Color.ORANGE)
+	live = LiveBattle.new()
+	live.start(self, b)
+
+# ---------------------------------------------------------------- places to explore
+func _update_poi(q: Dictionary, dist: float) -> void:
+	if q.cleared > 0.0 and world.s.hour - q.cleared > 240.0 and q.kind != "shrine": q.cleared = -1.0
+	if dist > 520.0:
+		if pois.has(q.id):
+			for u in pois[q.id].units:
+				if is_instance_valid(u) and not u.dead: remove(u)
+			pois[q.id].node.queue_free()
+			pois.erase(q.id)
+			clear_obstacles(-1000 - q.id)
+		return
+	if not pois.has(q.id):
+		var node := _poi_mesh(q)
+		outdoors.add_child(node)
+		pois[q.id] = {"node": node, "units": [], "woken": false}
+	if dist < 70.0 and not q.found:
+		q.found = true
+		G.say("Discovered: %s" % q.name, Color.KHAKI)
+		G.ui.map_dirty = true
+	var info: Dictionary = pois[q.id]
+	var def: Dictionary = DB.POIS[q.kind]
+	if def.get("dungeon", false) or q.kind == "shrine" or q.cleared > 0.0: return
+	if dist < 110.0 and not info.woken and live == null:
+		info.woken = true
+		info.units = []
+		for i in 4 + q.tier:
+			var u := spawn(def.foes[i % def.foes.size()], Actor.MONSTER, at(q.pos + Vector2.from_angle(i * 1.3) * 8.0), foe_power() * (1.0 + q.tier * 0.12))
+			u.post = u.position
+			u.poi = q.id
+			info.units.append(u)
+		var b := spawn(def.boss, Actor.MONSTER, at(q.pos + Vector2(0, 3)), foe_power() * (0.8 + q.tier * 0.15))
+		b.make_boss()
+		b.post = b.position
+		b.poi = q.id
+		info.units.append(b)
+		for w in works:
+			if w.owner != -1000 - q.id or w.kind != "tower" or q.kind != "camp": continue
+			var look := spawn("bandit_archer", Actor.MONSTER, w.base, foe_power())
+			look.climb(w, true)
+			look.poi = q.id
+			info.units.append(look)
+	elif info.woken and dist > 160.0:
+		for u in info.units:
+			if is_instance_valid(u) and not u.dead: remove(u)
+		info.woken = false
+
+func _poi_check(id: int) -> void:
+	if dungeon or not pois.has(id): return
+	if pois[id].units.all(func(u): return not is_instance_valid(u) or u.dead): clear_poi(world.s.pois[id])
+
+func clear_poi(q: Dictionary) -> void:
+	q.cleared = world.s.hour
+	var it := DB.make_item(G.rng, q.theme, clampi(q.tier + G.hero.h.level / 8 + 1, 0, 5), "", 2 if randf() < 0.7 else 3)
+	G.hero.h.bag.append(it)
+	G.say("%s is cleared. You find %s, %d gold and a little fame." % [q.name, it.name, G.earn(50 + 45 * q.tier)], DB.RARITY_COLORS[it.rarity])
+	G.gain_influence(4 + q.tier * 2)
+	G.progress("clear", q.id)
+	Sfx.play("level")
+
+func _poi_mesh(q: Dictionary) -> Node3D:
+	var b := MB.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = q.seed
+	var stone := Color(0.5, 0.49, 0.47)
+	var o := at(q.pos)
+	var col: Color = DB.COLORS[q.theme]
+	match q.kind:
+		"barrow":
+			b.ball(o + Vector3(0, -1.5, -5), 7.5, Color(0.36, 0.44, 0.26), 0.75, 9)
+			for s in [-1, 1]: b.box(o + Vector3(1.6 * s, 1.5, 2.2), Vector3(0.9, 3.4, 1.0), stone)
+			b.box(o + Vector3(0, 3.4, 2.2), Vector3(4.6, 0.8, 1.2), stone).box(o + Vector3(0, 1.4, 1.8), Vector3(2.4, 3, 0.4), Color(0.04, 0.04, 0.05))
+			add_obstacle([o.x, o.z - 5, 5.8])
+		"cave":
+			for i in 7: b.ball(o + Vector3(r.randf_range(-6, 6), r.randf_range(0, 2), -5 + r.randf_range(-3, 1)), r.randf_range(2.4, 4.6), stone.darkened(r.randf() * 0.25), 0.9, 6)
+			b.ball(o + Vector3(0, 1.0, -1.2), 2.0, Color(0.04, 0.04, 0.05), 1.0, 8)
+			add_obstacle([o.x, o.z - 6, 5.5])
+		"ruin":
+			for i in 9:
+				var a := i * TAU / 9.0
+				b.box(o + Vector3(cos(a) * 9, 1.5, sin(a) * 9 - 3), Vector3(4.5, r.randf_range(1.5, 7), 1.2), stone, Vector3(0, -a + PI / 2, 0))
+			b.box(o + Vector3(0, 0.15, -3), Vector3(4, 0.5, 4), Color(0.05, 0.05, 0.06))
+		"camp":
+			for i in 4: b.roof(o + Vector3(cos(i * 1.6) * 9, 0, sin(i * 1.6) * 9), Vector3(3, 2.2, 3.8), Color(0.45, 0.35, 0.25), i * 1.3)
+			b.cyl(o, 0.9, 0.2, 0.5, Color(0.9, 0.4, 0.1))
+		"lair":
+			for i in 8: b.ball(o + Vector3(cos(i * 0.8) * 11, 0, sin(i * 0.8) * 11), r.randf_range(1.2, 3.0), stone.darkened(0.2), 1.2)
+			for i in 10: b.box(o + Vector3(r.randf_range(-5, 5), 0.1, r.randf_range(-5, 5)), Vector3(0.9, 0.12, 0.15), Color(0.85, 0.82, 0.7), Vector3(0, r.randf() * 3, 0))
+		"shrine":
+			b.cyl(o, 3.2, 3.0, 0.4, stone, 8).cyl(o, 0.9, 0.6, 2.4, stone, 6).ball(o + Vector3(0, 3.1, 0), 0.6, col)
+			for i in 5: b.box(o + Vector3(cos(i * 1.256) * 5, 1.4, sin(i * 1.256) * 5), Vector3(0.8, 3.2, 0.6), stone, Vector3(0, i, 0.08))
+			add_obstacle([o.x, o.z, 1.0])
+	if q.kind in ["camp", "lair"]:
+		var w := add_work(-1000 - q.id, "tower" if q.kind == "camp" else "ley", q.pos + Vector2(4.5, -5.5), Vector2(-0.6, 0.8), q.theme if q.theme in DB.MAGIC else "any", 4.6)
+		draw_work(b, w, w.pos, Color(0.35, 0.12, 0.1))
+	var n := b.node()
+	n.visibility_range_end = 560
+	if q.kind in ["shrine", "camp"]:
+		var l := OmniLight3D.new()
+		l.position = o + Vector3(0, 3.3, 0)
+		l.light_color = col if q.kind == "shrine" else Color(1, 0.6, 0.3)
+		l.omni_range = 13
+		l.light_energy = 2.0
+		n.add_child(l)
+	return n
+
+func enter_dungeon(q: Dictionary) -> void:
+	if live: return
+	player.set_mounted(false)
+	_clear_people()
+	outdoors.visible = false
+	sun.visible = false
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_color = Color(0.45, 0.45, 0.6)
+	env.ambient_light_energy = 0.3
+	env.fog_enabled = false
+	dungeon = Dungeon.new()
+	add_child(dungeon)
+	dungeon.build(self, q)
+	player.position = dungeon.entry
+	player.yaw = dungeon.entry_yaw
+	sync_retinue()
+	G.say("You enter %s" % q.name, Color.KHAKI)
+
+func leave_dungeon() -> void:
+	var q := dungeon.q
+	dungeon.queue_free()
+	dungeon = null
+	spots.clear()
+	outdoors.visible = true
+	sun.visible = true
+	env.background_mode = Environment.BG_SKY
+	env.fog_enabled = true
+	place_player(q.pos + Vector2(0, 7))
+
+# ---------------------------------------------------------------- interaction
+func interact_spot() -> Dictionary:
+	var best := {}
+	var bd := 3.6
+	var list: Array = spots
+	if not player.perch.is_empty(): return {"label": "Climb down   ([Space] leaps)", "do": player.descend}
+	if dungeon == null:
+		list = []
+		for w in works:
+			if w.kind == "tower" and w.base.distance_squared_to(player.position) < 9.0: list.append({"pos": w.base, "label": "Climb the tower", "do": func():
+				player.set_mounted(false)
+				player.climb(w, true)
+				Sfx.play("step")})
+	if dungeon == null and live == null:
+		var here: String = room_at(player.position).get("id", "")
+		for sid in towns:
+			if towns[sid].position.distance_to(player.position) < 120.0 and world.s.setts[sid].battle < 0: list += towns[sid].services.filter(func(s): return s.get("room", "") == here)
+		for id in pois:
+			var q: Dictionary = world.s.pois[id]
+			var def: Dictionary = DB.POIS[q.kind]
+			if q.pos.distance_to(flat(player.position)) > 14.0: continue
+			if def.get("dungeon", false): list.append({"pos": at(q.pos), "r": 7.0, "label": "Enter %s%s" % [q.name, "  (cleared)" if q.cleared > 0.0 else "  (danger %d)" % (q.tier + 1)], "do": enter_dungeon.bind(q)})
+			elif q.kind == "shrine" and q.cleared < 0.0: list.append({"pos": at(q.pos), "r": 5.0, "label": "Pray at %s" % q.name, "do": _pray.bind(q)})
+		for id in camps:
+			var a := world.army(id)
+			if a.nation == G.nation() and not camps[id].moving: list.append({"pos": at(a.pos), "r": 9.0, "label": "Speak with %s, commander of the %s" % [a.commander, a.name], "do": func(): G.ui.open_camp(a)})
+	for s in list:
+		var dd: float = s.pos.distance_to(player.position) - s.get("r", 3.6) + 3.6
+		if dd < bd:
+			bd = dd
+			best = s
+	return best
+
+func _pray(q: Dictionary) -> void:
+	q.cleared = world.s.hour
+	var m := {}
+	DB.add_mods(m, DB.SITES[q.theme][0][1], 0.7)
+	DB.add_mods(G.hero.h.blessings, m)
+	G.hero.refresh(world)
+	fx_ring(at(q.pos), 7.0, DB.COLORS[q.theme])
+	Sfx.play("faith")
+	G.say("An old power settles in you, for good: %s" % DB.mods_text(m), DB.COLORS[q.theme])
+
+# ---------------------------------------------------------------- combat
+func has_flag(a: Actor, f: String) -> bool:
+	if a.is_player: return player.hero.flag(f) or player.mod(f) > 0.0
+	if a.side < 0 or a.side >= world.s.nations.size(): return false
+	return world.boons(a.side).mods.has(f) and randf() < Boons.ALLY_SHARE # soldiers get a share here too
+
+func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float:
+	if tgt.dead or (att and not hostile(att, tgt)): return 0.0
+	var h: Hero = player.hero
+	var by_me := att == player
+	if tgt == player:
+		if player.dodge_t > 0.0: return 0.0
+		amount *= world.diff().in
+	var crit := false
+	if att and not o.get("dot", false):
+		var cc := h.st("crit") + player.mod("crit") if by_me else att.crit
+		crit = randf() < cc
+		if by_me and player.veil > 0.0:
+			amount *= 3.0 if skill == "shadow" else 2.0
+			crit = true
+			player.veil = 0.0
+		if tgt.hp >= tgt.max_hp - 0.5 and has_flag(att, "f_first_strike"): crit = true
+		if crit: amount *= 1.6 + (h.st("crit_dmg") + player.mod("crit_dmg") if by_me else 0.0)
+		if tgt.hp < tgt.max_hp * 0.3 and has_flag(att, "f_execute"): amount *= 1.5
+		if tgt.status.has("burn") and skill == "archery" and has_flag(att, "f_ignite_arrows"): amount *= 1.3
+		# where each of them stands, and what they sit on
+		if not att.perch.is_empty() and o.has("shot"): amount *= 1.25
+		if att.ley != "" and skill in DB.MAGIC: amount *= 1.5 if att.ley == skill else 1.25
+		var blow: bool = not o.has("shot") and not skill in DB.MAGIC and not o.has("reflect") and att.position.distance_to(tgt.position) < 6.5 # hand to hand, not a rain of arrows
+		if att.banner and blow: amount *= 1.2
+		if blow and att.gallop() > 0.0 and not tgt.cover and tgt.d.look != "spear":
+			amount *= 1.0 + 0.9 * att.gallop()
+			if att.gallop() > 0.7: o["stagger"] = maxf(o.get("stagger", 0.0), 0.5)
+		if blow and tgt.mounted and att.d.look == "spear": amount *= 1.9
+		if o.has("shot"): amount *= (0.5 if tgt.cover else 1.0) * (0.55 if not tgt.perch.is_empty() else 1.0)
+	if tgt.status.has("mark"): amount *= 1.5
+	if tgt.status.has("shock"): amount *= 1.12
+	if att and tgt.status.has("shock") and tgt.chill > 0.0 and has_flag(att, "f_superconduct"): amount *= 1.4
+	if tgt.side >= 0 and tgt.side != G.nation() and tgt.side < world.s.nations.size() and att and att.side == G.nation():
+		amount *= 1.0 - minf(world.boons(tgt.side).wards.get(skill, 0.0) * world.diff().ward, 0.6)
+	if not o.get("true", false): amount *= 100.0 / (100.0 + maxf(tgt.armor + (25.0 if tgt.cover else 0.0) + (0.0 if tgt.is_player else tgt.mod("armor")), 0.0))
+	if tgt == player and player.blocking and att:
+		var to := (att.position - player.position).normalized()
+		if to.dot(Basis(Vector3.UP, player.yaw) * Vector3.FORWARD) > 0.1:
+			var stop := clampf(0.45 + h.st("block"), 0.0, 0.92)
+			var stopped := amount * stop
+			if h.sp > 2.0:
+				h.sp = maxf(h.sp - stopped * 0.45, 0.0)
+				amount -= stopped
+				sound("clang", tgt.position)
+				h.gain("bulwark", 1.5 + stopped * 0.35, world)
+				if h.flag("f_block_heal"): heal(player, 3.0 + h.st("max_hp") * 0.02)
+				if h.flag("f_block_nova") and not player.cds.has("_nova"):
+					player.cds["_nova"] = 1.5
+					fx_ring(player.position, 5.0, DB.COLORS.faith)
+					for e in near(player.position, 5.0):
+						if hostile(player, e): hit(player, e, player.damage("faith") * 1.1, "faith", {"stagger": 0.6, "ability": true})
+	if tgt.absorb > 0.0:
+		var eat := minf(tgt.absorb, amount)
+		tgt.absorb -= eat
+		amount -= eat
+	_wound(tgt, amount, att)
+	if o.get("dot", false): return amount
+	if tgt == player and player.mounted and not player.dead and (amount > player.max_hp * 0.2 or o.get("stagger", 0.0) >= 0.5 and amount > player.max_hp * 0.08): player.thrown()
+	if tgt == player:
+		player.shake = minf(0.2 + amount * 0.02, 0.8)
+		sound("hurt", tgt.position)
+	elif tgt.position.distance_to(player.position) < 30.0: sound("hit", tgt.position)
+	if by_me or tgt == player: number(tgt, amount, crit, Color(1, 0.45, 0.4) if tgt == player else DB.COLORS.get(skill, Color.WHITE))
+	if att == null: return amount
+	if att.gallop() > 0.3 and tgt.d.look == "spear" and not tgt.dead and not o.has("shot") and not o.has("reflect") and not skill in DB.MAGIC and att.position.distance_to(tgt.position) < 6.5:
+		hit(tgt, att, tgt.dmg * 1.1 * att.gallop(), "command", {"reflect": true}) # riding onto a braced spear
+	if att.leader == player: h.gain("command", amount * 0.07, world)
+	if by_me:
+		h.gain(skill, minf(amount, tgt.max_hp) * 0.16, world)
+		var leech: float = h.st("lifesteal") + o.get("leech", 0.0)
+		if leech > 0.0: heal(player, amount * leech, false)
+	if (tgt.boss and randf() < 0.65) == false: tgt.stagger = maxf(tgt.stagger, o.get("stagger", 0.0) * (0.4 if tgt.is_player or tgt.boss else 1.0))
+	for k in ["status", "status2"]:
+		if o.get(k, "") != "": afflict(att, tgt, o[k], amount)
+	if skill in ["blade", "great"] and o.get("melee", not by_me) and has_flag(att, "f_ignite_blade"): afflict(att, tgt, "burn", amount)
+	if skill == "shadow" and has_flag(att, "f_poison"): afflict(att, tgt, "poison", amount)
+	if not att.dead and has_flag(tgt, "f_thorns") and not o.has("reflect"): hit(tgt, att, amount * 0.25, "bulwark", {"reflect": true})
+	if has_flag(tgt, "f_frost_armor") and not o.has("reflect") and att.position.distance_to(tgt.position) < 5.0: afflict(tgt, att, "chill", amount)
+	if skill == "great" and (tgt.chill > 0.5 or tgt.status.has("freeze")) and not o.has("shatter") and has_flag(att, "f_shatter"):
+		fx_ring(tgt.position, 3.5, DB.COLORS.frost)
+		sound("frost", tgt.position)
+		for e in near(tgt.position, 3.5):
+			if hostile(att, e): hit(att, e, amount * 0.6, "frost", {"shatter": true, "reflect": true})
+	if skill == "storm" and not o.has("cond") and has_flag(att, "f_conduct"):
+		for e in near(tgt.position, 6.0):
+			if e != tgt and hostile(att, e):
+				fx_beam(tgt.chest(), e.chest(), DB.COLORS.storm)
+				hit(att, e, amount * 0.35, "storm", {"cond": true, "status": "shock"})
+				break
+	return amount
+
+func afflict(att: Actor, t: Actor, kind: String, amount: float) -> void:
+	var p := 1.0 + (player.hero.st("status") if att == player else 0.0)
+	match kind:
+		"chill":
+			t.chill = minf(t.chill + 1.2 * p, 5.0)
+			if t.chill >= 5.0 and not t.boss and not t.is_player:
+				t.status["freeze"] = 1.8 * p
+				t.chill = 2.0
+		"freeze":
+			t.chill = 4.0
+			if not t.is_player: t.status["freeze"] = (0.7 if t.boss else 2.4) * p
+		"burn", "poison":
+			t.status[kind] = 4.0 if kind == "burn" else 6.0
+			t.dot[kind] = maxf(t.dot.get(kind, 0.0), (2.0 + amount * (0.13 if kind == "burn" else 0.1)) * p)
+			t.dot_src = att
+		"shock": t.status["shock"] = 5.0 * p
+		"mark": t.status["mark"] = 8.0
+
+func dot_damage(t: Actor, amount: float, kind: String) -> void:
+	var src: Actor = t.dot_src if is_instance_valid(t.dot_src) else null
+	if t == player: amount *= world.diff().in
+	_wound(t, amount, src)
+	if src == player: player.hero.gain("fire" if kind == "burn" else "shadow", amount * 0.12, world)
+
+func _wound(t: Actor, amount: float, by: Actor) -> void:
+	if t.dead: return
+	if t == player:
+		var h := player.hero
+		h.hp -= amount
+		if h.hp <= 0.0:
+			if h.flag("f_last_stand") and world.s.hour - h.h.last_stand > 12.0:
+				h.h.last_stand = world.s.hour
+				h.hp = h.st("max_hp") * 0.35
+				G.say("You refuse to fall!", Color.GOLD)
+				fx_ring(player.position, 6.0, Color.GOLD)
+				return
+			h.hp = 0.0
+			_player_dies()
+		return
+	t.hp -= amount
+	if by and t.target == null and not t.calm and not by.dead: t.target = by
+	if t.hp <= 0.0: _die(t, by)
+
+func _die(t: Actor, by: Actor) -> void:
+	t.dead = true
+	if by and is_instance_valid(by) and t.status.has("burn") and has_flag(by, "f_burn_explode"):
+		fx_ring(t.position, 4.0, DB.COLORS.fire)
+		sound("boom", t.position)
+		t.status.erase("burn")
+		for e in near(t.position, 4.0):
+			if hostile(by, e): hit(by, e, t.max_hp * 0.22, "fire", {"reflect": true})
+	if t._mark: t._mark.visible = false
+	if live: live.on_death(t, by)
+	if not t.member.is_empty():
+		player.hero.h.retinue.erase(t.member)
+		G.say("%s the %s has fallen" % [t.member.name, t.d.name], Color.TOMATO)
+	var mine: bool = by == player or (by != null and is_instance_valid(by) and by.leader == player)
+	if mine:
+		var h := player.hero
+		h.h.kills += 1
+		h.gain_level_xp(t.d.get("xp", 12) * (3.0 if t.boss else 1.0))
+		if by == player:
+			if h.flag("f_rage"):
+				player.rage = mini(player.rage + 1, 5)
+				player.rage_t = 8.0
+			if h.flag("f_kill_stealth"): player.veil = maxf(player.veil, 3.0)
+		else: h.gain("command", 8.0, world)
+		if not t.d.get("beast", false): G.earn(randf_range(3, 9) * (6.0 if t.boss else 1.0))
+		if t.side == 1 - G.nation() and t.side >= 0:
+			G.progress("slay")
+			h.h.influence += 0.3
+		if not t.d.get("beast", false) and randf() < (0.05 if not t.boss else 0.6):
+			var it := DB.make_item(G.rng, DB.SKILLS[randi() % 10] if randf() < 0.6 else t.d.skill, clampi(h.h.level / 6, 0, 4))
+			h.h.bag.append(it)
+			G.say("Looted: " + it.name, DB.RARITY_COLORS[it.rarity])
+		elif randf() < 0.09:
+			h.h.potions["health" if randf() < 0.6 else "mana"] += 1
+			G.say("Found a potion", Color.PLUM)
+	if t.poi >= 0: _poi_check(t.poi)
+	if dungeon: dungeon.on_death(t)
+
+func _player_dies() -> void:
+	player.set_mounted(false)
+	if not player.perch.is_empty(): player.descend()
+	player.dead = true
+	player.dead_t = 0.0
+	_dead_wait = 0.0
+	Sfx.play("boom")
+	G.say("You fall.", Color.TOMATO)
+
+func _respawn() -> void:
+	var h := player.hero
+	if live: live.release(true)
+	if dungeon: leave_dungeon()
+	var lost := int(h.h.gold * world.diff().death)
+	h.h.gold -= lost
+	h.hp = h.st("max_hp") * 0.6
+	player.dead = false
+	player.model.rotation = Vector3.ZERO
+	player.status.clear()
+	player.buffs.clear()
+	player.chill = 0.0
+	G.pass_time(10.0) # first let the night pass, then see which towns are still ours
+	var home := world.nearest_sett(flat(player.position), func(t): return t.owner == G.nation() and t.battle < 0)
+	if home.is_empty(): home = world.nearest_sett(flat(player.position))
+	place_player(home.pos + Vector2(0, World.radius(home) * 0.45))
+	G.say("You wake in %s, %d gold lighter. The war did not wait." % [home.name, lost], Color.KHAKI)
+
+func heal(t: Actor, amount: float, show_n := true) -> float:
+	if t.dead: return 0.0
+	var before := player.hero.hp if t == player else t.hp
+	if t == player: player.hero.hp = minf(player.hero.hp + amount, player.hero.st("max_hp"))
+	else: t.hp = minf(t.hp + amount, t.max_hp)
+	var got := (player.hero.hp if t == player else t.hp) - before
+	if show_n and got > 1.0 and t.position.distance_to(player.position) < 40.0: number(t, got, false, Color(0.5, 1, 0.5))
+	return got
+
+func shoot(att: Actor, from: Vector3, v: Vector3, amount: float, o: Dictionary, kind: String) -> void:
+	var n := MeshInstance3D.new()
+	var col: Color = DB.COLORS.get(o.skill, Color.WHITE)
+	if kind == "arrow":
+		var b := BoxMesh.new()
+		b.size = Vector3(0.05, 0.05, 0.9)
+		n.mesh = b
+		var st: String = o.get("status", "")
+		n.material_override = glow({"burn": DB.COLORS.fire, "chill": DB.COLORS.frost, "shock": DB.COLORS.storm, "poison": Color.LIME_GREEN}.get(st, Color(0.8, 0.7, 0.5)))
+	else:
+		var s := SphereMesh.new()
+		s.radius = 0.4 if kind == "big" else 0.17
+		s.height = s.radius * 2
+		s.radial_segments = 8
+		s.rings = 4
+		n.mesh = s
+		n.material_override = glow(col)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	n.position = from
+	o["shot"] = true
+	_shots.append({"node": n, "v": v, "att": att, "side": att.side, "amount": amount, "o": o, "t": 2.2, "hit": [], "g": 5.0 if kind == "arrow" else 0.0, "trail": 0.0, "col": col})
+
+func _tick_shots(dt: float) -> void:
+	for s in _shots.duplicate():
+		s.t -= dt
+		s.v.y -= s.g * dt
+		var a: Vector3 = s.node.position
+		var b: Vector3 = a + s.v * dt
+		var gone: bool = s.t <= 0.0
+		if not is_instance_valid(s.att): gone = true
+		else:
+			for e in actors:
+				if e.dead or e in s.hit or not hostile(s.att, e): continue
+				var c: Vector3 = Geometry3D.get_closest_point_to_segment(e.chest(), a, b)
+				var dd := c - e.chest()
+				if absf(dd.y) < e.height * 0.55 and Vector2(dd.x, dd.z).length() < e.radius + 0.3:
+					s.hit.append(e)
+					if s.o.has("blast"):
+						_blast(s, c)
+						gone = true
+					else:
+						hit(s.att, e, s.amount, s.o.skill, s.o)
+						if not s.o.has("pierce"): gone = true
+					break
+			if not gone and (b.y < ground(b.x, b.z) or solid(b) or solid(a.lerp(b, 0.5))):
+				if s.o.has("blast"): _blast(s, a)
+				gone = true
+		if gone:
+			s.node.queue_free()
+			_shots.erase(s)
+			continue
+		s.node.position = b
+		if s.v.length_squared() > 1.0 and absf(s.v.normalized().y) < 0.98: s.node.look_at(b + s.v)
+
+func _blast(s: Dictionary, p: Vector3) -> void:
+	fx_ring(p, s.o.blast, s.col)
+	fx_ball(p, s.o.blast * 0.5, s.col)
+	sound("boom", p)
+	for e in near(p, s.o.blast + 0.8):
+		if hostile(s.att, e): hit(s.att, e, s.amount, s.o.skill, s.o)
+
+func chain(att: Actor, from: Vector3, amount: float, n: int, reach: float, status: String, toward := Vector3.INF) -> void:
+	var done := []
+	var p := from
+	var search := toward if toward != Vector3.INF else from
+	for i in n:
+		var best: Actor = null
+		var bd := (7.0 if toward != Vector3.INF else reach) if i == 0 else 10.0
+		for e in actors:
+			if e.dead or e in done or not hostile(att, e): continue
+			var dd: float = e.position.distance_to(search if i == 0 else p)
+			if dd < bd:
+				bd = dd
+				best = e
+		if best == null:
+			if i == 0 and toward != Vector3.INF: fx_beam(from, toward, DB.COLORS.storm)
+			return
+		fx_beam(p, best.chest(), DB.COLORS.storm)
+		p = best.chest()
+		done.append(best)
+		hit(att, best, amount * pow(0.85, i), "storm", {"status": status, "ability": true})
+
+func rain(att: Actor, p: Vector3, r: float, amount: float, ticks: int, dur: float, o: Dictionary) -> void:
+	p.y = ground(p.x, p.z)
+	var n := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = 0.12
+	n.mesh = c
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.material_override = glow(DB.COLORS[o.skill], 0.28)
+	add_child(n)
+	n.position = p + Vector3(0, 0.15, 0)
+	_rains.append({"node": n, "att": att, "p": p, "r": r, "amount": amount, "n": ticks, "every": dur / ticks, "t": dur / ticks, "o": o})
+
+func _tick_rains(dt: float) -> void:
+	for s in _rains.duplicate():
+		s.t -= dt
+		if s.t > 0.0: continue
+		s.t = s.every
+		s.n -= 1
+		var col: Color = DB.COLORS[s.o.skill]
+		for i in 5:
+			var q: Vector3 = s.p + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * s.r * 0.75
+			fx_beam(q + Vector3(randf(), 14, randf()), q, col)
+		fx_ring(s.p, s.r, col)
+		sound("boom" if s.n == 0 and s.amount > 60 else (s.o.skill if Sfx.DEFS.has(s.o.skill) else "bow"), s.p)
+		if is_instance_valid(s.att):
+			for e in near(s.p, s.r + 0.5):
+				if hostile(s.att, e): hit(s.att, e, s.amount, s.o.skill, s.o)
+		if s.n <= 0:
+			s.node.queue_free()
+			_rains.erase(s)
+
+# ---------------------------------------------------------------- effects
+func glow(col: Color, alpha := 1.0) -> StandardMaterial3D:
+	var k := "%s%.1f" % [col.to_html(), alpha]
+	if not _glow.has(k):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(col, alpha)
+		if alpha < 1.0:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_glow[k] = m
+	return _glow[k]
+
+func _fx(m: Mesh, p: Vector3, col: Color, alpha: float, life: float) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.material_override = glow(col, alpha)
+	add_child(n)
+	n.position = p
+	var tw := n.create_tween()
+	tw.tween_property(n, "transparency", 1.0, life)
+	tw.tween_callback(n.queue_free)
+	return n
+
+func fx_ring(p: Vector3, r: float, col: Color) -> void:
+	var t := TorusMesh.new()
+	t.inner_radius = 0.86
+	t.outer_radius = 1.0
+	t.rings = 20
+	t.ring_segments = 4
+	var n := _fx(t, p + Vector3(0, 0.35, 0), col, 0.75, 0.45)
+	n.scale = Vector3.ONE * r * 0.25
+	n.create_tween().tween_property(n, "scale", Vector3(r, r * 0.5, r), 0.25)
+
+func fx_ball(p: Vector3, r: float, col: Color) -> void:
+	var s := SphereMesh.new()
+	s.radial_segments = 10
+	s.rings = 5
+	s.radius = 1.0
+	s.height = 2.0
+	var n := _fx(s, p, col, 0.6, 0.35)
+	n.scale = Vector3.ONE * 0.3
+	n.create_tween().tween_property(n, "scale", Vector3.ONE * r, 0.2)
+
+func fx_beam(a: Vector3, b: Vector3, col: Color) -> void:
+	if a.distance_to(b) < 0.1: return
+	var m := BoxMesh.new()
+	m.size = Vector3(0.09, 0.09, a.distance_to(b))
+	var n := _fx(m, (a + b) / 2.0, col, 0.9, 0.22)
+	n.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
+
+func number(t: Actor, v: float, crit: bool, col: Color) -> void:
+	if v < 0.5: return
+	var l := Label3D.new()
+	l.text = "%d%s" % [roundi(v), "!" if crit else ""]
+	l.font_size = 72 if crit else 50
+	l.pixel_size = 0.0075
+	l.modulate = col.lightened(0.25)
+	l.outline_size = 14
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	add_child(l)
+	l.position = t.position + Vector3(randf_range(-0.4, 0.4), t.height + 0.4, 0)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", l.position.y + 1.3, 0.7)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.25)
+	tw.tween_callback(l.queue_free)
+
+func sound(k: String, p: Vector3) -> void: Sfx.play(k, p.distance_to(player.position))
