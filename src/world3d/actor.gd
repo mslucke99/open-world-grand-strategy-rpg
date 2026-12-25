@@ -13,6 +13,9 @@ var dmg := 1.0
 var crit := 0.04
 var calm := false            # peaceful garrison and townsfolk: neither hits nor can be hit
 var boss := false
+var captain := {}            # a named commander, if this is one
+var title := ""
+var stride := 1.6            # walking pace of people about their business
 var is_player := false
 var dead := false
 var dead_t := 0.0
@@ -23,6 +26,7 @@ var slot := 0
 var post := Vector3.INF      # where to stand when nothing is happening
 var aggro := 26.0
 var in_battle := false
+var objective_guard := false
 var poi := -1
 var army_id := -1
 var expires := -1.0
@@ -223,6 +227,9 @@ func _choose() -> void:
 			field.fx_beam(chest(), hurt.chest(), DB.COLORS.faith)
 	var from := position
 	var range_ := aggro
+	if field.dungeon == null and not in_battle:
+		if G.world.logistics.weather() == 2: range_ *= 0.63
+		if field.land.biome_at(position.x, position.z) == Land.Biome.WOODLAND: range_ *= 0.78
 	if leader:
 		from = leader.position
 		range_ = 24.0
@@ -230,11 +237,13 @@ func _choose() -> void:
 	var bd := INF
 	for o in field.actors:
 		if o.dead or o == self or not field.hostile(self, o): continue
+		if objective_guard and o.position.distance_squared_to(post) > 1156.0: continue
 		var dd: float = o.position.distance_to(position)
 		if leader and o.position.distance_to(from) > range_ and o != leader.target: continue
 		if dd > range_ and o != target: continue
 		if o.is_player:
 			if field.player.veil > 0.0: continue
+			if field.player.walking and o != target and not in_battle and dd > range_ * 0.5: continue # a quiet step
 			if field.player.taunt > 0.0 and dd < 16.0: dd *= 0.2
 		if o == target: dd *= 0.75
 		if d.ai == "melee" and not level_with(o): dd += 12.0 # someone up a tower is trouble to reach
@@ -274,7 +283,7 @@ func _act(dt: float) -> Vector3:
 			if l < 25.0 and field.in_other_room(position, leader.position): return Vector3.ZERO # wait at the shop door
 			if l > 60.0: position = leader.position + Vector3(randf() - 0.5, 0, 2)
 			spd = maxf(spd, clampf(l * 1.6, 3.0, 20.0))
-		elif calm: spd = 1.6
+		elif calm: spd = stride
 		var way: Vector3 = field.waypoint(position, goal) - position
 		way.y = 0.0
 		face(way, dt)

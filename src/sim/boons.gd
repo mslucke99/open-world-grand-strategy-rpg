@@ -47,8 +47,8 @@ static func compute(w: World, nat: int) -> Dictionary:
 
 static func site_mods(t: Dictionary) -> Dictionary:
 	var out := {}
-	DB.add_mods(out, DB.SITES[t.theme][t.site][1], DB.SIZE_MULT[t.type] * 0.8)
-	if out.has("retinue"): out.retinue = 1.0
+	DB.add_mods(out, DB.SITES[t.theme][t.site][1], DB.SIZE_MULT[t.type] * (0.4 if t.has("r") else 0.8)) # a large island has twice the places
+	if out.has("retinue"): out.retinue = 0.5 if t.has("r") else 1.0
 	return out
 
 static func _add(out: Dictionary, tier: String, id: int, text: String, mods: Dictionary, k: float, theme: String) -> void:

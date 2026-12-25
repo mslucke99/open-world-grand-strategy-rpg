@@ -2,7 +2,10 @@ class_name Hero extends RefCounted
 ## The player character. `h` is plain data (saved); `stats` is always derived from it plus the map.
 signal changed
 signal skill_up(skill: String, level: int)
+signal minor_skill_up(skill: String, rank: int)
 signal level_up(level: int)
+const MINOR_SKILLS := {"trailcraft": "Trailcraft", "foraging": "Foraging", "camping": "Camping"}
+const MAX_MINOR_RANK := 5
 var h := {}
 var stats := {}
 var known := {}      # ability id -> where it comes from
@@ -32,6 +35,12 @@ static func create(bg: String, nm: String, rng: RandomNumberGenerator) -> Hero:
 
 ## Fills in anything a character saved by an older version lacks.
 func migrate() -> void:
+	var minor: Dictionary = h.get_or_add("minor_skills", {})
+	for k in MINOR_SKILLS:
+		minor.get_or_add(k, {"rank": 1, "xp": 0})
+	h.get_or_add("herbs", 0)
+	h.get_or_add("harvested", {})
+	h.get_or_add("last_camp_practice", -6.0)
 	for it in h.bag + h.gear.values():
 		if it and not it.has("uid"): it["uid"] = randi()
 	if not h.has("loadouts"):
@@ -39,6 +48,40 @@ func migrate() -> void:
 		h["loadout"] = 0
 		h["seen"] = {}
 		for id in h.hotbar: h.seen[id] = true
+
+func minor_rank(skill: String) -> int:
+	return h.minor_skills[skill].rank
+
+func minor_need(skill: String) -> int:
+	return 20 + 14 * (minor_rank(skill) - 1)
+
+func practice(skill: String, xp: int) -> void:
+	var progress: Dictionary = h.minor_skills[skill]
+	if progress.rank >= MAX_MINOR_RANK: return
+	progress.xp += xp
+	while progress.rank < MAX_MINOR_RANK and progress.xp >= minor_need(skill):
+		progress.xp -= minor_need(skill)
+		progress.rank += 1
+		minor_skill_up.emit(skill, progress.rank)
+	if progress.rank == MAX_MINOR_RANK: progress.xp = 0
+
+func terrain_speed(biome: Land.Biome) -> float:
+	var base: float = Land.BIOME_SPEED[biome]
+	if biome == Land.Biome.WATER: return base
+	return lerpf(base, 1.0, (minor_rank("trailcraft") - 1) * 0.125)
+
+func forage_yield() -> int:
+	return 1 + (minor_rank("foraging") - 1) / 2
+
+func harvest(id: int, hour: float) -> bool:
+	if hour < h.harvested.get(id, 0.0): return false
+	h.harvested[id] = hour + 48.0
+	h.herbs += forage_yield()
+	practice("foraging", 10)
+	return true
+
+func camp_recovery(use_herb: bool) -> float:
+	return 0.25 + 0.05 * (minor_rank("camping") - 1) + (0.25 if use_herb else 0.0)
 
 # ---------------------------------------------------------------- loadouts
 ## A loadout remembers which items are worn, the ability bar, the arrows and whether the bow is out.

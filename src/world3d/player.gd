@@ -13,6 +13,7 @@ var steed: Node3D        # where your horse stands when you are not on it
 var _coming := false
 var _mount_cd := 0.0
 var using_bow := false
+var walking := false     # [Z] switches between a walk and a run
 var draw := 0.0
 var veil := 0.0
 var taunt := 0.0
@@ -100,6 +101,9 @@ func on_action(a: String) -> void:
 			show_gear()
 		"horse":
 			ride()
+		"walk":
+			walking = not walking
+			G.say("You walk. Quiet steps draw fewer eyes." if walking else "You run. Hold [Shift] to run flat out.", Color.GRAY)
 		"loadout": swap_loadout()
 		"raid": G.ui.open_raid()
 		"arrow":
@@ -238,7 +242,7 @@ func tick(dt: float) -> void:
 	for k in cds.keys():
 		cds[k] -= dt
 		if cds[k] <= 0.0: cds.erase(k)
-	hero.hp = minf(hero.hp + (hero.st("hp_regen") * 0.6 + mod("hp_regen") + (0.0 if field.in_danger else 2.0)) * dt, max_hp)
+	hero.hp = minf(hero.hp + (hero.st("hp_regen") * 0.6 + mod("hp_regen") + (0.0 if field.in_danger else 0.6)) * dt, max_hp)
 	hero.mp = minf(hero.mp + (2.2 + hero.st("mp_regen") + (6.0 if ley != "" else 0.0)) * dt, hero.st("max_mp"))
 	if banner: hero.sp = minf(hero.sp + 7.0 * dt, hero.st("max_sp"))
 	if model.get_child_count() > 0: model.visible = veil <= 0.0 or fmod(veil, 0.24) < 0.07
@@ -253,13 +257,15 @@ func tick(dt: float) -> void:
 	var dir := move_dir()
 	blocking = act("block") and not using_bow and not mounted and not disabled() and dodge_t <= 0.0 and DB.BASES[hero.weapon().base].skill not in DB.MAGIC or (act("block") and _has_shield() and not using_bow)
 	var sprint := act("sprint") and dir.length() > 0.1 and hero.sp > 1.0 and not blocking
-	var spd := 5.6 * (1.0 + hero.st("move")) * speed_mult()
-	if mounted: spd = ((14.5 if sprint else 10.0) if field.in_danger or field.live else (21.0 if sprint else 15.0)) * speed_mult()
+	var fighting: bool = field.in_danger or field.live != null
+	if sprint and walking: walking = false
+	var spd := (2.1 if walking else 5.6 if fighting else 5.0) * (1.0 + hero.st("move")) * speed_mult()
+	if mounted: spd = (4.0 if walking else (14.5 if sprint else 10.0) if fighting else (17.5 if sprint else 11.5)) * speed_mult()
 	elif sprint:
-		spd *= 1.6
+		spd *= 1.6 if fighting else 1.74
 		hero.sp -= 7.0 * dt
 	elif blocking or draw > 0.0: spd *= 0.5
-	if field.in_water(position): spd *= 0.6
+	spd *= field.terrain_speed(position)
 	if not sprint: hero.sp = minf(hero.sp + (13.0 + hero.st("sp_regen")) * dt * (0.4 if blocking else 1.0), hero.st("max_sp"))
 	if disabled(): dir = Vector3.ZERO
 	var want := dir * spd

@@ -1,6 +1,7 @@
 class_name MapView extends Control
-## The strategic map. Colour modes: who holds it, what it teaches, and what it is worth to your build.
+## Strategic overlays and a terrain view share the same map and markers.
 signal picked(sid: int)
+signal operation(op: Dictionary)
 var mode := 0
 var tex: ImageTexture
 var zoom := 1.0
@@ -11,6 +12,7 @@ var fits := {}
 var world: World
 static var shade := PackedFloat32Array()
 static var shade_seed := -1
+static var shade_version := -1
 
 func setup(w: World) -> void:
 	world = w
@@ -20,18 +22,19 @@ func setup(w: World) -> void:
 	rebuild()
 
 func rebuild() -> void:
-	if shade_seed != world.s.seed or shade.is_empty():
+	if shade_seed != world.s.seed or shade_version != world.land.terrain_version or shade.is_empty():
 		shade_seed = world.s.seed
+		shade_version = world.land.terrain_version
 		shade.resize(Land.CGX * Land.CGZ)
 		for j in Land.CGZ:
 			for i in Land.CGX:
-				var h := world.land.ground(i * Land.CG - Land.HX, j * Land.CG - Land.HZ)
-				var hx := world.land.ground(i * Land.CG - Land.HX + 12, j * Land.CG - Land.HZ + 12)
-				shade[j * Land.CGX + i] = -1.0 if h < 0.2 else clampf(0.86 + (h - hx) * 0.045 + h * 0.0015, 0.5, 1.3)
+				var h := world.land.ground(i * world.land.cg - world.land.hx, j * world.land.cg - world.land.hz)
+				var hx := world.land.ground(i * world.land.cg - world.land.hx + 12, j * world.land.cg - world.land.hz + 12)
+				shade[j * Land.CGX + i] = -1.0 if h < -0.5 else clampf(0.86 + (h - hx) * 0.045 + h * 0.0015, 0.5, 1.3)
 	var cols: Array[Color] = []
 	for c in world.s.counties:
 		var col := Color(0.55, 0.52, 0.42)
-		if mode == 0:
+		if mode in [0, 4]:
 			var hold := world.county_holder(c.id)
 			if hold >= 0: col = world.nation(hold).color.lerp(Color(0.8, 0.76, 0.62), 0.45)
 			else: col = Color(0.62, 0.56, 0.5)
@@ -46,11 +49,13 @@ func rebuild() -> void:
 			var k := j * Land.CGX + i
 			var s := shade[k]
 			if s < 0.0:
-				img.set_pixel(i, j, Color(0.16, 0.26, 0.34))
+				img.set_pixel(i, j, Land.BIOME_COLORS[Land.Biome.WATER])
 				continue
 			var id := world.land.county[k]
 			var c: Color = cols[id]
-			if i > 0 and j > 0:
+			if mode == 3:
+				c = Land.BIOME_COLORS[world.land.biome_at(i * world.land.cg - world.land.hx, j * world.land.cg - world.land.hz)]
+			elif i > 0 and j > 0:
 				var a := world.land.county[k - 1]
 				var b := world.land.county[k - Land.CGX]
 				if a != id or b != id:
@@ -60,7 +65,7 @@ func rebuild() -> void:
 	tex = ImageTexture.create_from_image(img)
 	queue_redraw()
 
-func _k() -> float: return size.x / (Land.HX * 2.0) * zoom
+func _k() -> float: return size.x / (world.land.hx * 2.0) * zoom
 func to_map(p: Vector2) -> Vector2: return (p - pan) * _k() + size / 2.0
 func to_world(p: Vector2) -> Vector2: return (p - size / 2.0) / _k() + pan
 
@@ -71,9 +76,16 @@ func _gui_input(e: InputEvent) -> void:
 			zoom = clampf(zoom * (1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.87), 0.9, 5.0)
 			pan += at - to_world(e.position)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			sel = _under(e.position)
-			if sel >= 0: picked.emit(sel)
-		elif e.button_index == MOUSE_BUTTON_RIGHT: G.ui.marker = Vector2.INF if G.ui.marker != Vector2.INF else to_world(e.position)
+			var op := _operation_under(e.position) if mode == 4 else {}
+			if op.is_empty():
+				sel = _under(e.position)
+				if sel >= 0: picked.emit(sel)
+			else:
+				sel = -1
+				operation.emit(op)
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			G.ui.track_convoy = -1
+			G.ui.marker = Vector2.INF if G.ui.marker != Vector2.INF else to_world(e.position)
 		queue_redraw()
 	elif e is InputEventMouseMotion:
 		if e.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE): pan -= e.relative / _k()
@@ -90,11 +102,61 @@ func _under(p: Vector2) -> int:
 			best = t.id
 	return best
 
+func _operation_under(p: Vector2) -> Dictionary:
+	for c in world.s.caravans:
+		if to_map(c.pos).distance_to(p) < 9.0: return {"kind": "convoy", "id": c.id}
+	for q in world.s.posts:
+		if to_map(q.pos).distance_to(p) < 8.0: return {"kind": "post", "id": q.id}
+	for b in world.s.battles:
+		if b.get("clash", false) and to_map(b.pos).distance_to(p) < 11.0: return {"kind": "clash", "id": b.id}
+	return {}
+
+func _draw_supply_icons(f: Font) -> void:
+	for p in world.s.posts:
+		var at := to_map(p.pos)
+		var col: Color = world.nation(p.owner).color.lightened(0.35) if p.owner >= 0 else Color.WHEAT
+		draw_rect(Rect2(at - Vector2(6, 6), Vector2(12, 12)), Color(0.11, 0.10, 0.09))
+		draw_rect(Rect2(at - Vector2(4, 4), Vector2(8, 8)), col, false, 1.6)
+		if zoom > 1.8: draw_string(f, at + Vector2(8, -4), Logistics.SITE_NAMES[p.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
+	for c in world.s.caravans:
+		var at := to_map(c.pos)
+		var vectors := [Vector2(0, -7), Vector2(8, 0), Vector2(0, 7), Vector2(-8, 0)]
+		var col: Color = world.nation(c.nation).color.lightened(0.43)
+		draw_colored_polygon(vectors.map(func(v): return at + v * 1.34), Color(0.09, 0.08, 0.07))
+		draw_colored_polygon(vectors.map(func(v): return at + v), col)
+		draw_circle(at, 2.0, Color.ORANGE if c.wait > 0.0 else Color.WHEAT)
+	for b in world.s.battles:
+		if not b.get("clash", false): continue
+		var at := to_map(b.pos)
+		for sign_ in [-1, 1]: draw_line(at + Vector2(-7 * sign_, -7), at + Vector2(7 * sign_, 7), Color.ORANGE, 3.0, true)
+
 func _draw() -> void:
 	var f := get_theme_default_font()
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.16, 0.26, 0.34))
-	draw_texture_rect(tex, Rect2(to_map(Vector2(-Land.HX, -Land.HZ)), Vector2(Land.HX, Land.HZ) * 2.0 * _k()), false)
-	for e in world.s.edges: draw_line(to_map(world.s.setts[e[0]].pos), to_map(world.s.setts[e[1]].pos), Color(0.25, 0.18, 0.1, 0.45), 1.5)
+	draw_rect(Rect2(Vector2.ZERO, size), Land.BIOME_COLORS[Land.Biome.WATER])
+	draw_texture_rect(tex, Rect2(to_map(Vector2(-world.land.hx, -world.land.hz)), Vector2(world.land.hx, world.land.hz) * 2.0 * _k()), false)
+	for e in world.s.edges:
+		var a: Vector2 = world.s.setts[e[0]].pos
+		var b: Vector2 = world.s.setts[e[1]].pos
+		if mode in [3, 4]:
+			var points := PackedVector2Array()
+			for i in 9: points.append(to_map(Land.road_point(a, b, i / 8.0)))
+			draw_polyline(points, Color(0.82, 0.72, 0.53, 0.82), 1.5, true)
+		else:
+			draw_line(to_map(a), to_map(b), Color(0.25, 0.18, 0.1, 0.45), 1.5)
+	for river in world.land.rivers:
+		var points := PackedVector2Array()
+		for point in river.points: points.append(to_map(point))
+		draw_polyline(points, Color(0.19, 0.47, 0.58, 0.95), 2.0, true)
+	if mode in [3, 4]:
+		for q in world.land.bridges:
+			var across: Vector2 = q.dir * maxf(q.half, 12.0 / zoom)
+			draw_line(to_map(q.pos - across), to_map(q.pos + across), Color.WHEAT, 3.1, true)
+	if mode == 4:
+		for c in world.s.caravans:
+			var points := PackedVector2Array([to_map(c.pos)])
+			for i in range(c.leg + 1, c.path.size()):
+				points.append(to_map(world.s.setts[c.path[i]].pos))
+			draw_polyline(points, world.nation(c.nation).color.lightened(0.34), 1.8 if c.kind == "trade" else 3.0, true)
 	for p in world.s.provinces:
 		var c := Vector2.ZERO
 		for cid in p.counties: c += world.s.counties[cid].pos / 3.0
@@ -107,6 +169,9 @@ func _draw() -> void:
 		var c := Color.GRAY if q.cleared > 0.0 else Color.KHAKI
 		draw_colored_polygon([p + Vector2(0, -6), p + Vector2(5, 4), p + Vector2(-5, 4)], c)
 		if zoom > 1.8: draw_string(f, p + Vector2(8, 4), q.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
+	var besieged := {}
+	for a in world.s.armies:
+		if a.state == "siege": besieged[a.target] = true
 	for t in world.s.setts:
 		var p := to_map(t.pos)
 		var r: float = [4.5, 6.5, 9.0][t.type]
@@ -116,9 +181,12 @@ func _draw() -> void:
 		draw_circle(p, r, col)
 		draw_circle(p, r * 0.5, DB.COLORS[t.theme])
 		if t.seat: draw_arc(p, r + 3.5, 0, TAU, 18, Color(1, 0.9, 0.5), 1.5)
+		if mode == 4 and t.food < Logistics.STORAGE[t.type] * 0.30: draw_arc(p, r + 5, 0, TAU, 18, Color.SALMON, 2.0)
 		if mode == 2 and fits[t.id] > 0.22: draw_arc(p, r + 6, 0, TAU, 20, Color(1, 0.85, 0.2, clampf(fits[t.id], 0.3, 1.0)), 2.5)
 		if t.battle >= 0:
 			for s in [-1, 1]: draw_line(p + Vector2(-11 * s, -11), p + Vector2(11 * s, 11), Color.ORANGE, 4)
+		elif besieged.has(t.id):
+			draw_arc(p, r + 6, 0, TAU, 24, Color.ORANGE, 2.5)
 		if t.type == 2 or zoom > 1.5 or t.id == hover or t.id == sel:
 			draw_string_outline(f, p + Vector2(-80, r + 15), t.name, HORIZONTAL_ALIGNMENT_CENTER, 160, 13, 4, Color(0, 0, 0, 0.8))
 			draw_string(f, p + Vector2(-80, r + 15), t.name, HORIZONTAL_ALIGNMENT_CENTER, 160, 13, Color.WHITE)
@@ -133,6 +201,7 @@ func _draw() -> void:
 		draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), col.lightened(0.2))
 		draw_string_outline(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, 4, Color(0, 0, 0, 0.8))
 		draw_string(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color.WHITE)
+	if mode == 4: _draw_supply_icons(f)
 	if G.field:
 		var pl: Player = G.field.player
 		var p := to_map(Vector2(pl.position.x, pl.position.z) if G.field.dungeon == null else G.field.dungeon.q.pos)
@@ -140,3 +209,6 @@ func _draw() -> void:
 		draw_colored_polygon([p + d * 13, p + d.orthogonal() * 7 - d * 7, p - d.orthogonal() * 7 - d * 7], Color.WHITE)
 		draw_arc(p, 15, 0, TAU, 20, Color.WHITE, 1.5)
 	if G.ui.marker != Vector2.INF: draw_circle(to_map(G.ui.marker), 6, Color.CYAN)
+
+	var tracked := world.logistics.convoy(G.ui.track_convoy)
+	if not tracked.is_empty(): draw_arc(to_map(tracked.pos), 13.0, 0, TAU, 24, Color.CYAN, 2.0)

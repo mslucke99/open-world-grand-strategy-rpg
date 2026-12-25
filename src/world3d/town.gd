@@ -7,7 +7,11 @@ var services: Array = []   # {pos, label, do, room (id, if indoors), stand (the 
 var rooms: Array = []      # {id, c, hx, hz, cos, sin, din, dout, roof}
 var owner_shown := -1
 var people := false
-var _folk: Array = []
+var homes: Array = []      # doorsteps
+var fields: Array = []     # {c, dir, spots}
+var ponds: Array = []
+var _folk: Array = []      # {role, home, work, eve, from, to, off, actor, late, tool, face}
+var _guards: Array = []
 var _b: MB
 var _org: Vector3
 
@@ -67,14 +71,20 @@ func build(field: Node3D, sett: Dictionary) -> void:
 				_house(p, Vector3(6, 4, 5.5), rot, wallc.darkened(0.1), DB.COLORS[t.trainer.skill].darkened(0.35))
 				_sign(p, rot, 2.75, "trainer", "School of %s" % DB.SKILL_NAMES[t.trainer.skill], DB.COLORS[t.trainer.skill])
 		services.append(srv)
+	_plaza_details(ring, size, col)
 	var held := _works(size, ring, rad, col)
+	var keep := Vector2.INF
+	if size == 2 and t.has("r"):
+		keep = Vector2.from_angle(PI / 4 + t.id) * (rad * 0.66)
+		_keep(Vector3(keep.x, 0, keep.y), -(PI / 4 + t.id) - PI / 2, wallc.darkened(0.12), col)
 	# Homes in rough rings between plaza and wall.
 	var placed: Array[Vector2] = []
-	for k in [9, 20, 44][size] * 6:
-		if placed.size() >= [9, 20, 44][size]: break
+	var many: int = [14, 38, 96][size] if t.has("r") else [9, 20, 44][size]
+	for k in many * 6:
+		if placed.size() >= many: break
 		var a := r.randf() * TAU
 		var q := Vector2.from_angle(a) * r.randf_range(ring + 9.0, rad - 7.0)
-		if placed.any(func(o): return o.distance_to(q) < 8.0) or held.any(func(o): return o.distance_to(q) < 6.5): continue
+		if placed.any(func(o): return o.distance_to(q) < 8.0) or held.any(func(o): return o.distance_to(q) < 6.5) or q.distance_to(keep) < 17.0: continue
 		var gate_line := false
 		for g in 4: # keep the streets to the gates open
 			var gd := Vector2.from_angle(g * PI / 2 + t.id)
@@ -83,6 +93,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		placed.append(q)
 		_house(Vector3(q.x, 0, q.y), Vector3(r.randf_range(4, 5.6), r.randf_range(2.7, 3.6) + (2.2 if size == 2 and r.randf() < 0.45 else 0.0), r.randf_range(4, 6)), -a + PI / 2 + r.randf_range(-0.2, 0.2), wallc.darkened(r.randf() * 0.18), Color(0.42, 0.26, 0.18).lerp(th.darkened(0.4), 0.3).darkened(r.randf() * 0.2))
 	if size > 0: _walls(size, rad, col)
+	_outskirts(size, rad, r)
 	var mi := _b.node()
 	add_child(mi)
 	for i in 1 + size:
@@ -107,6 +118,37 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	add_child(name_l)
 	_b = null
 
+func _plaza_details(ring: float, size: int, banner: Color) -> void:
+	var angle: float = t.id + TAU * 0.5 / 5.0
+	var vector := Vector3(cos(angle), 0, sin(angle))
+	var across := vector.cross(Vector3.UP)
+	var p := vector * (ring + 1.6)
+	var yaw := atan2(-vector.x, -vector.z)
+	var rotation_ := Vector3(0, yaw, 0)
+	var stone := Color(0.56, 0.53, 0.46)
+	# A public well and benches leave the centre of the square open.
+	var well := -vector * 7.0
+	_b.cyl(well, 1.3, 1.25, 0.85, stone, 10)
+	_b.cyl(well + Vector3.UP * 0.85, 1.12, 1.12, 0.04, Color(0.16, 0.29, 0.35), 10)
+	for side in [-1, 1]:
+		_b.box(well + across * 0.98 * side + Vector3.UP * 1.35, Vector3(0.15, 2.7, 0.15), Models.WOOD, rotation_)
+		_b.box(-vector * 7.1 + across * 3.0 * side + Vector3.UP * 0.42, Vector3(1.8, 0.26, 0.49), Models.WOOD, rotation_)
+	_b.roof(well + Vector3.UP * 2.36, Vector3(2.9, 0.9, 2.25), Models.WOOD, yaw)
+	_obs(well, 1.08, 1.08, yaw, 3.2)
+	# The market stall and visible grain stores mark the trade side of the plaza.
+	for i in size + 1:
+		var stall := p + across * (i - size * 0.5) * 3.15
+		_b.box(stall + Vector3.UP * 0.88, Vector3(2.65, 0.18, 1.45), Models.WOOD, rotation_)
+		for side in [-1, 1]:
+			_b.box(stall + across * 1.23 * side + Vector3.UP * 1.24, Vector3(0.12, 2.5, 0.12), Models.WOOD)
+			_b.ball(stall + across * 0.60 * side + Vector3.UP, 0.41, Color(0.73, 0.58, 0.30), 0.43)
+		for stripe in 5:
+			var canvas := stall + across * (stripe - 2) * 0.58 + Vector3.UP * 2.42
+			_b.box(canvas, Vector3(0.59, 0.1, 2.15), banner.lerp(Color.WHEAT, 0.67 if stripe % 2 == 0 else 0.12), rotation_)
+		_b.cyl(stall + vector * 1.35 + across * 0.84, 0.48, 0.43, 0.86, Models.WOOD, 8)
+		_b.box(stall + vector * 1.25 - across * 0.54 + Vector3.UP * 0.34, Vector3(0.76, 0.68, 0.74), Models.WOOD.lightened(0.14), rotation_)
+		_obs(stall, 1.35, 0.78, yaw, 1.1)
+
 func _obs(p: Vector3, hx: float, hz: float, rot: float, h: float) -> void:
 	f.add_obstacle([_org.x + p.x, _org.z + p.z, hx, hz, cos(-rot), sin(-rot), h, t.id])
 
@@ -119,6 +161,67 @@ func _house(p: Vector3, s: Vector3, rot: float, wall: Color, roofc: Color) -> vo
 		_b.box(p + bs * Vector3(sx * s.x * 0.32, s.y * 0.62, s.z / 2), Vector3(0.7, 0.8, 0.1), Color(0.95, 0.8, 0.45), Vector3(0, rot, 0))
 		_b.box(p + bs * Vector3(sx * s.x / 2, s.y / 2, s.z / 2), Vector3(0.22, s.y, 0.22), Models.WOOD, Vector3(0, rot, 0))
 	_obs(p, s.x / 2 + 0.15, s.z / 2 + 0.15, rot, s.y + s.x * 0.3)
+	homes.append(_org + p + bs * Vector3(0, 0, s.z / 2 + 1.0))
+
+## The citadel: a landmark you can find your way by from anywhere in the city.
+func _keep(p: Vector3, rot: float, wall: Color, col: Color) -> void:
+	var bs := Basis(Vector3.UP, rot)
+	var turn := Vector3(0, rot, 0)
+	_b.box(p + Vector3(0, 7.0, 0), Vector3(15, 15, 15), wall, turn)
+	for i in 5: _b.box(p + bs * Vector3((i - 2) * 3.0, 15.0, 7.2), Vector3(1.5, 1.2, 0.7), wall, turn).box(p + bs * Vector3((i - 2) * 3.0, 15.0, -7.2), Vector3(1.5, 1.2, 0.7), wall, turn)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var q := p + bs * Vector3(sx * 7.6, 0, sz * 7.6)
+			_b.cyl(q + Vector3(0, -0.5, 0), 2.5, 2.2, 19.5, wall.darkened(0.06), 8).cyl(q + Vector3(0, 19.0, 0), 2.9, 0.0, 4.6, col.darkened(0.25), 8)
+			_obs(q, 2.2, 2.2, rot, 19.0)
+	_b.box(p + bs * Vector3(0, 1.9, 7.55), Vector3(3.2, 4.4, 0.2), Models.WOOD, turn)
+	for sx in [-1, 1]: _b.box(p + bs * Vector3(sx * 3.7, 8.0, 7.6), Vector3(1.8, 6.5, 0.1), col, turn)
+	_obs(p, 7.6, 7.6, rot, 15.0)
+
+## Farmland and a fishing pond on the levelled ground outside the houses.
+func _outskirts(size: int, rad: float, r: RandomNumberGenerator) -> void:
+	var fits := func(c: Vector2, reach: float) -> bool:
+		for i in 9:
+			var q: Vector2 = t.pos + c + (Vector2.ZERO if i == 0 else Vector2.from_angle(i * TAU / 8.0) * reach)
+			var h: float = f.land.ground(q.x, q.y)
+			if h < 0.6 or absf(h - _org.y) > 2.2 or f.land.has_road(q.x, q.y) or not f.land.river_at(q).is_empty(): return false
+		return true
+	var turn := r.randf() * TAU
+	var lanes := 9 if size == 0 else 13 if size == 1 else 20
+	for i in lanes:
+		var pond: bool = ponds.size() < (2 if size == 2 else 1) and i % 4 == 1
+		if not pond and fields.size() >= [3, 4, 6][size]: continue
+		var dir := Vector2.from_angle(turn + i * TAU / lanes)
+		var c := dir * (rad + 11.5)
+		if not fits.call(c, 7.5): continue
+		var across := dir.orthogonal()
+		var y := func(q: Vector2) -> Vector3: return Vector3(q.x, f.land.ground(t.pos.x + q.x, t.pos.y + q.y) - _org.y, q.y)
+		var rot := atan2(dir.x, dir.y)
+		if pond:
+			var top: float = maxf(y.call(c).y, maxf(y.call(c + dir * 4.0).y, y.call(c - dir * 4.0).y)) + 0.07
+			_b.cyl(Vector3(c.x, top - 0.5, c.y), 6.0, 6.0, 0.5, Color(0.17, 0.36, 0.45), 18)
+			for k in 18:
+				var q := c + Vector2.from_angle(k * TAU / 18.0) * 6.1
+				_b.ball(y.call(q), 0.55 + 0.2 * (k % 3), Color(0.5, 0.49, 0.45), 0.6, 5)
+			var spots := []
+			for k in 3: spots.append(_org + y.call(c + Vector2.from_angle(turn + i * TAU / lanes + PI + (k - 1) * 0.8) * 7.0))
+			_b.box(Vector3(c.x, top + 0.05, c.y) + Vector3(-dir.x, 0, -dir.y) * 4.2, Vector3(1.6, 0.14, 4.6), Models.WOOD.lightened(0.1), Vector3(0, rot, 0))
+			ponds.append({"c": _org + y.call(c), "spots": spots})
+			continue
+		var crop: Color = [Color(0.78, 0.66, 0.28), Color(0.38, 0.55, 0.24), Color(0.6, 0.62, 0.26)][r.randi() % 3]
+		var spots := []
+		for row in 7:
+			for k in 5:
+				var q := c + dir * ((row - 3) * 1.55) + across * ((k - 2) * 3.2)
+				var at_: Vector3 = y.call(q)
+				_b.box(at_ + Vector3(0, 0.04, 0), Vector3(3.25, 0.22, 1.5), Color(0.33, 0.23, 0.15).lightened(0.05 * (row % 2)), Vector3(0, rot, 0))
+				for e in 3: _b.box(at_ + Vector3(across.x, 0, across.y) * (e - 1) * 1.05 + Vector3(0, 0.38, 0), Vector3(0.75, 0.55 + 0.12 * ((row + k + e) % 3), 0.3), crop.darkened(0.07 * ((k + e) % 3)), Vector3(0, rot, 0))
+				if row in [1, 3, 5] and k in [0, 2, 4]: spots.append(_org + at_ + Vector3(dir.x, 0, dir.y) * 0.78)
+		fields.append({"c": _org + y.call(c), "spots": spots})
+
+func paved(p: Vector2) -> bool: # nothing wild grows on worked land
+	for q in fields + ponds: if Vector2(q.c.x, q.c.z).distance_squared_to(p) < 100.0: return true
+	return false
 
 ## Archer towers by the gates, barricades behind them, a ley circle and a war standard near the square.
 func _works(size: int, ring: float, rad: float, col: Color) -> Array:
@@ -132,6 +235,10 @@ func _works(size: int, ring: float, rad: float, col: Color) -> Array:
 		var across := gd.orthogonal()
 		if size > 0 or g == 0: put.call("tower", gd * (rad - 5.5) + across * 7.5, -gd, "any", [4.8, 5.8, 8.6][size])
 		put.call("cover", gd * (rad - 8.0) - across * 6.5, gd)
+	if size == 2 and t.has("r"): # the market ward can be held as well
+		for g in 4:
+			var gd := Vector2.from_angle(g * PI / 2 + t.id)
+			for sx in [-1, 1]: put.call("cover", gd * (rad * 0.52 - 5.0) + gd.orthogonal() * 7.0 * sx, gd)
 	put.call("ley", Vector2.from_angle(TAU * 0.1 + t.id) * (ring + 1.0), Vector2.RIGHT, t.theme if t.theme in DB.MAGIC else "any")
 	put.call("banner", Vector2.from_angle(TAU * 0.5 + t.id) * (ring + 1.0), -Vector2.from_angle(TAU * 0.5 + t.id))
 	return out
@@ -277,7 +384,7 @@ func _site(p: Vector3, rot: float, col: Color, size: int) -> void:
 
 func _walls(size: int, rad: float, col: Color) -> void:
 	wall_r = rad
-	var n := 28 if size == 1 else 36
+	var n := (28 if size == 1 else 36) if not t.has("r") else 4 * roundi(TAU * rad / 42.4)
 	var h := 3.4 if size == 1 else 6.5
 	var c := Color(0.45, 0.33, 0.22) if size == 1 else Color(0.62, 0.61, 0.6)
 	var seg := TAU * rad / n
@@ -298,40 +405,135 @@ func _walls(size: int, rad: float, col: Color) -> void:
 			for q in 3: _b.box(p + Basis(Vector3.UP, rot) * Vector3((q - 1) * seg / 3, h + 0.35, 0), Vector3(seg / 6, 0.7, 1.1), c, Vector3(0, rot, 0))
 		_obs(p, seg / 2 + 0.2, 0.6, rot, h)
 
+# ---------------------------------------------------------------- the people
+const HOURS := {"merchant": [8, 19], "trainer": [7, 18], "hall": [7, 18]}
+const BEDTIME := 21.5
+static var _tools := {}
+
+static func closed(kind: String, hour: float) -> String: # "" while someone is there to serve you
+	if not HOURS.has(kind): return ""
+	var h := fmod(hour, 24.0)
+	return "" if h >= HOURS[kind][0] and h < HOURS[kind][1] else "Closed until %02d:00" % HOURS[kind][0]
+
+## Everyone has a doorstep, a day's work and an evening. In a fight they run for their own door.
 func update_people(dist: float) -> void:
-	var busy: bool = t.battle >= 0
-	if people and (dist > 190.0 or busy): clear_people()
-	elif not people and dist < 150.0 and not busy and f.live == null: _populate()
-	elif people:
-		for a in _folk: # a slow drift about the square
-			if is_instance_valid(a) and a.side == -1 and a.slot < 0 and randf() < 0.08: a.post = _org + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (12.0 + t.type * 3.0)
+	var near_: float = World.radius(t) + 115.0
+	if people and dist > near_ + 40.0: clear_people()
+	elif not people and dist < near_: _populate()
+	elif people: _daily_round(false)
 
 func _populate() -> void:
+	clear_people()
 	people = true
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([G.world.s.seed, t.id, "folk"])
+	var seats := []
+	var door := func(near_to: Vector3) -> Vector3: # people live close to their work
+		var best := _org
+		var bd := INF
+		for i in 7:
+			if homes.is_empty(): break
+			var q: Vector3 = homes[r.randi() % homes.size()]
+			if q.distance_squared_to(near_to) < bd:
+				bd = q.distance_squared_to(near_to)
+				best = q
+		return best
+	var add := func(role: String, work: Vector3, from: float, to: float, col: Color, face := Vector3.ZERO) -> Dictionary:
+		var p := {"role": role, "home": door.call(work), "work": work, "eve": _square(r), "from": from, "to": to, "off": 0.0 if HOURS.has(role) or role == "tavern" else r.randf_range(-0.7, 0.7), "col": col, "face": face, "actor": null, "late": 0.0, "spots": []}
+		_folk.append(p)
+		return p
 	for s in services:
 		if s.kind == "site": continue
-		var a: Actor = f.spawn("militia", -1, s.get("stand", s.pos))
-		_dress(a, DB.COLORS[t.theme] if s.kind != "trainer" else DB.COLORS[t.trainer.skill])
-		a.slot = 1
-		a.rotation.y = atan2(s.face.x, s.face.z)
-		_folk.append(a)
-		for g in s.get("guests", []):
-			var o: Actor = f.spawn("militia", -1, g)
-			_dress(o, Color.from_hsv(randf(), 0.35, 0.5))
-			o.slot = 1
-			_folk.append(o)
-	for i in 4 + t.type * 4:
-		var a: Actor = f.spawn("militia", -1, _org + Vector3(randf_range(-12, 12), 0, randf_range(-12, 12)))
-		_dress(a, Color.from_hsv(randf(), 0.35, 0.55))
-		a.slot = -1
-		_folk.append(a)
+		var h: Array = HOURS.get(s.kind, [0, 24])
+		add.call(s.kind, s.get("stand", s.pos), h[0] - 0.9, h[1] + 0.0, DB.COLORS[t.theme] if s.kind != "trainer" else DB.COLORS[t.trainer.skill], s.face)
+		seats += s.get("guests", [])
+	var cloth := func() -> Color: return Color.from_hsv(r.randf(), 0.35, r.randf_range(0.42, 0.6))
+	for q in fields:
+		for i in 2:
+			var p: Dictionary = add.call("farmer", q.spots[r.randi() % q.spots.size()], 6.2, 17.5, Color(0.55, 0.45, 0.28).lerp(cloth.call(), 0.4))
+			p.spots = q.spots
+	for q in ponds:
+		for i in 2: add.call("fisher", q.spots[i], 5.8, 16.5, Color(0.3, 0.42, 0.5).lerp(cloth.call(), 0.3), (q.spots[i] - q.c).normalized())
+	for i in [4, 8, 16][t.type]: add.call("town", _square(r), 7.5, 18.0, cloth.call())
+	var evening := _folk.filter(func(p): return p.role in ["farmer", "fisher", "town"])
+	for i in mini(seats.size(), evening.size()): evening[i].eve = seats[i]
+	_daily_round(true)
+
+func _square(r: RandomNumberGenerator) -> Vector3: return _org + Vector3(r.randf_range(-1, 1), 0, r.randf_range(-1, 1)) * (11.0 + t.type * 4.0)
+
+## Where someone ought to be now, or their own doorstep if they should be indoors.
+func _whereabouts(p: Dictionary) -> Vector3:
+	if t.battle >= 0:
+		if not p.has("shelter"): # any open door will do
+			p["shelter"] = p.home
+			if is_instance_valid(p.actor):
+				for q in homes:
+					if q.distance_squared_to(p.actor.position) < p.shelter.distance_squared_to(p.actor.position): p.shelter = q
+		return p.shelter
+	p.erase("shelter")
+	if p.role == "tavern": return p.work
+	var h: float = fmod(G.world.s.hour, 24.0) + p.off
+	if h < p.from or h >= BEDTIME: return p.home
+	if h >= p.to: return p.eve
+	if p.role in ["farmer", "fisher"] and not G.world.besiegers(t.id).is_empty(): return p.eve # the gates are shut
+	return p.work
+
+func _daily_round(arriving: bool) -> void:
+	var fight: bool = t.battle >= 0
+	var hurry := 5.8 if fight else 2.5
+	for p in _folk:
+		var a: Actor = p.actor if is_instance_valid(p.actor) else null
+		var to := _whereabouts(p)
+		if fight or to == p.home:
+			if a == null: continue
+			p.late += 0.4
+			if Vector2(a.position.x - to.x, a.position.z - to.z).length() < 1.7 or f.in_room(a.position) and fight or p.late > (26.0 if fight else 90.0):
+				f.remove(a)
+				p.actor = null
+				continue
+		else:
+			p.late = 0.0
+			if a == null:
+				a = f.spawn("militia", -1, to if arriving else p.home)
+				_dress(a, p.col)
+				a.slot = 1
+				p.actor = a
+				_hand_tool(a, p.role)
+		a.stride = hurry
+		a.post = to
+		var there := Vector2(a.position.x - to.x, a.position.z - to.z).length() < 1.0
+		if not there or fight: continue
+		if p.role == "farmer" and to == p.work:
+			if randf() < 0.3: a.swing(0.9)
+			if randf() < 0.06: p.work = p.spots.pick_random()
+		elif to == p.work and p.face != Vector3.ZERO: a.rotation.y = lerp_angle(a.rotation.y, atan2(p.face.x, p.face.z), 0.5)
+		elif p.role == "town" and randf() < 0.07:
+			p.work = _org + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (11.0 + t.type * 4.0)
+	_guards = _guards.filter(func(a): return is_instance_valid(a) and not a.dead)
+	if fight:
+		for a in _guards: f.remove(a) # they join the ranks
+		_guards.clear()
+	elif _guards.is_empty() and f.live == null: _post_guards()
+
+func _post_guards() -> void:
 	var posts: Array = gates if not gates.is_empty() else [_org + Vector3(8, 0, 8)]
 	for g in posts:
 		for k in 2:
 			var a: Actor = f.spawn("spearman", t.owner, g + (g - _org).normalized().cross(Vector3.UP) * (k * 4.0 - 2.0) - (g - _org).normalized() * 3.0)
 			a.calm = true
 			a.rotation.y = atan2(-(g - _org).x, -(g - _org).z)
-			_folk.append(a)
+			_guards.append(a)
+
+func _hand_tool(a: Actor, role: String) -> void:
+	if not role in ["farmer", "fisher"]: return
+	if not _tools.has(role):
+		var m := MB.new()
+		if role == "farmer": m.box(Vector3(0, -0.64, -0.5), Vector3(0.05, 0.05, 1.6), Models.WOOD).box(Vector3(0, -0.78, -1.28), Vector3(0.28, 0.3, 0.06), Models.STEEL)
+		else: m.box(Vector3(0, -0.2, -1.3), Vector3(0.035, 0.035, 2.8), Models.WOOD.lightened(0.2), Vector3(0.32, 0, 0)).box(Vector3(0, -0.45, -2.6), Vector3(0.012, 1.4, 0.012), Color.WHITE)
+		_tools[role] = m.mesh()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _tools[role]
+	a.model.get_node("arm_r").add_child(mi)
 
 func _dress(a: Actor, col: Color) -> void:
 	a.calm = true
@@ -341,6 +543,7 @@ func _dress(a: Actor, col: Color) -> void:
 
 func clear_people() -> void:
 	people = false
-	for a in _folk:
-		if is_instance_valid(a) and not a.dead: f.remove(a)
+	for p in _folk: if is_instance_valid(p.actor) and not p.actor.dead: f.remove(p.actor)
+	for a in _guards: if is_instance_valid(a) and not a.dead: f.remove(a)
 	_folk.clear()
+	_guards.clear()

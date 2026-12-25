@@ -5,6 +5,9 @@ var panel: PanelContainer
 var body: VBoxContainer
 var builder := Callable()
 var marker := Vector2.INF
+var track_convoy := -1
+var _convoy_id := -1
+var _operation := {}
 var map_dirty := false
 var _title: Control
 var _tab := ""
@@ -13,7 +16,7 @@ var _map_mode := 0
 var ng := {"seed": 0, "nation": 0, "diff": 1, "bg": "knight", "name": "Wayfarer"}
 var _preview: World
 
-const KEYS := {"forward": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D, "sprint": KEY_SHIFT, "jump": KEY_SPACE, "dodge": KEY_Q, "swap": KEY_X, "horse": KEY_H, "arrow": KEY_T, "loadout": KEY_V, "raid": KEY_R,
+const KEYS := {"forward": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D, "sprint": KEY_SHIFT, "jump": KEY_SPACE, "dodge": KEY_Q, "swap": KEY_X, "horse": KEY_H, "walk": KEY_Z, "arrow": KEY_T, "loadout": KEY_V, "raid": KEY_R,
 	"heal_potion": KEY_F, "mana_potion": KEY_G, "interact": KEY_E, "slot1": KEY_1, "slot2": KEY_2, "slot3": KEY_3, "slot4": KEY_4, "slot5": KEY_5, "slot6": KEY_6,
 	"map": KEY_M, "character": KEY_C, "inventory": KEY_I, "realm": KEY_B, "journal": KEY_J, "help": KEY_F1, "quicksave": KEY_F5}
 
@@ -90,6 +93,10 @@ func _input(e: InputEvent) -> void:
 	if panel.visible: return
 	if e.is_action_pressed("interact"): hud.interact()
 	elif e.is_action_pressed("quicksave"): G.say("Saved" if G.save_game() else "You cannot save here", Color.KHAKI)
+	elif e.physical_keycode == KEY_K:
+		var blocker := G.camp_blocker()
+		if blocker == "": open(_field_camp_panel, Vector2(470, 320))
+		else: G.say(blocker, Color.KHAKI)
 	else:
 		for a in KEYS:
 			if a in ["forward", "back", "left", "right", "sprint", "interact", "quicksave"] or opens.has(a): continue
@@ -100,6 +107,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and G.field: G.save_and_leave()
 
 func start_play() -> void:
+	track_convoy = -1
+	_operation = {}
 	if _title:
 		_title.queue_free()
 		_title = null
@@ -304,10 +313,12 @@ func open_help() -> void: open(help_panel, Vector2(900, 740))
 func help_panel() -> void:
 	head("How to play")
 	var v := scroll()
-	text("""[b]WASD[/b] move   [b]Mouse[/b] look   [b]Shift[/b] sprint   [b]Space[/b] jump   [b]Q[/b] dodge (untouchable while rolling)
+	text("""[b]WASD[/b] move   [b]Mouse[/b] look   [b]Shift[/b] run flat out   [b]Z[/b] walk or run   [b]Space[/b] jump   [b]Q[/b] dodge (untouchable while rolling)
 [b]Left click[/b] attack (hold and release with a bow)   [b]Right click[/b] block (needs a shield if you use a staff)
 [b]X[/b] swap to bow and back   [b]T[/b] change arrows   [b]1-6[/b] abilities   [b]F / G[/b] health / mana potion   [b]H[/b] mount, dismount or whistle for your horse
-[b]V[/b] next loadout   [b]R[/b] raid the enemy village or town you stand in   [b]E[/b] speak, enter, open, climb   [b]M[/b] map   [b]C[/b] character and perks   [b]I[/b] gear   [b]B[/b] what the realm gives you   [b]J[/b] journal   [b]F5[/b] save   [b]Esc[/b] menu
+[b]V[/b] next loadout   [b]R[/b] storm the enemy settlement you stand in with your own band   [b]E[/b] speak, enter, open, climb   [b]M[/b] map   [b]C[/b] character and perks   [b]I[/b] gear   [b]B[/b] what the realm gives you   [b]J[/b] journal   [b]F5[/b] save   [b]Esc[/b] menu
+
+[b]K[/b] make camp on safe ground outside town. Rest for two hours, with the option to use an herb for more healing. Gather wild herbs with [b]E[/b] on foot. Discover settlements and sites to train Trailcraft. Follow roads to keep your pace across rough ground, and use the Terrain view in [b]M[/b] to plan the route.
 
 %s
 Every settlement teaches one of ten traditions. While your nation holds it, you gain its boon in full and your soldiers gain about a third.
@@ -318,14 +329,23 @@ Lose the land and you lose all of it. Gold-rimmed abilities on your bar depend o
 
 %s
 You do not command the army. Win battles and do deeds to earn influence, then petition the council from the map or a town hall. They weigh your plea against their own plans.
-Ride to a friendly camp and you can talk its commander into marching at once. Join any battle by riding to it: each soldier stands for several men, and your kills count for more. Leave, and it goes on without you.
-Tavern talk reveals enemy plans about a day before they land. Shadow builds can sabotage enemy towns; Faith and Command builds can strengthen their own.
+Ride to a friendly camp and you can ask its commander to muster for a target you choose. Ride to a field battle to intervene. At a settlement assault, press [b]E[/b] at the outskirts or choose Join from the map nearby. Leave, and the fight goes on.
+Armies muster, march, and prepare for several days before a major assault. Open a besieged settlement on the map to see the schedule. From nearby, you can send scouts ahead of a friendly assault or smuggle reservists into a besieged friendly garrison. Shadow builds can sabotage enemy towns; Faith and Command builds can strengthen their own.
+At a settlement assault, fight for the marked position. The attackers advance by holding it, and the defenders push the attack back by taking it back. Troops at the position count toward control. A force can also win by routing the other side. Fresh squads keep coming up from the reserve, so a siege lasts minutes and is won by holding ground, not by one great spell.
+Hosts march by day and camp from 20:00 to 06:00. Each dawn their commanders weigh the plan again, but they rarely drop it. Small patrols roam the frontier and ride to meet whatever they spot.
 
 %s
-You may enter any settlement, even an enemy's, unless a battle is raging there. Prices follow who holds the settlement, its county and its province. Signs show each trade; taverns and larger shops are entered through the door.
+Every host has a named captain, who takes the field in your battles. Beat one down and win, and you choose: [i]ransom[/i] them for gold and make a stronger enemy with a grudge, [i]release[/i] them so they stand aside next time, or [i]win them over[/i] to your retinue. Captains who strike you down boast of it and rise. The journal ([b]J[/b]) keeps track of the famous ones.
+By night, walk ([b]Z[/b]) up to a sleeping enemy camp and you may get close enough to burn its stores. Attack before dawn and many of them never reach the line.
 
 %s
-[b]R[/b] in an enemy village or town turns your own band on its garrison. No army will come to help, and falling or fleeing loses the fight, but win and the place changes hands. Go where defenders are few, by night, with followers. A tavern can hire you a whole mercenary band for two days. Cities are beyond any raid.
+Open the [b]Logistics[/b] map to track grain caravans and road posts. Speak to a friendly convoy to escort it, or ambush enemy supplies from cover or with two followers. Secure bridge watches, ridge posts, and forest hideouts to control the roads. Rain and storms slow travel. Fog helps conceal ambushes.
+
+Townsfolk keep hours. Farmers, fishers and shopkeepers work by day, meet in the square or tavern at dusk and sleep at night. Shops open around 07:00 or 08:00 and shut by 19:00; taverns never do. When fighting starts everyone runs for the nearest door.
+You may enter any settlement, even an enemy's, unless a battle is raging there. Prices follow stocks, trade, and who holds the land. Merchants sell grain you can deliver to allied garrisons and armies. Signs show each trade; taverns and larger shops are entered through the door.
+
+%s
+[b]R[/b] in an enemy settlement turns your own band on its garrison. This is work for a seasoned captain: a village asks level 5 and 4 fighters, a town level 10 and 8, a city level 16 and 14. No army will come to help, and falling or fleeing loses the fight, but win and the place changes hands. Go where defenders are few, and by night. Taverns hire out bands of five, and from level 9 those in towns and cities offer companies of twelve.
 
 %s
 [b]Archer towers[/b]: more range and force for shots, shelter from theirs; blades must climb up after you.
@@ -337,7 +357,7 @@ Soldiers of both sides use them too.
 You can fight, shoot and cast from the saddle. Melee blows at the gallop hit much harder, but a heavy blow throws you, and spears are deadly to riders. Both nations field cavalry: light riders everywhere, and lancers, horse archers and mounted mages from towns with barracks and counties held whole.
 
 %s
-Under gear you can keep three loadouts, each with its own equipment, ability bar and arrows. Swapping in a fight costs you a moment. Merchants stock plain weapons of every trade.""" % [col("THE LAND IS YOUR BUILD", Color.GOLD), col("THE WAR", Color.GOLD), col("TOWNS", Color.GOLD), col("RAIDS", Color.GOLD), col("GOOD GROUND", Color.GOLD), col("HORSES", Color.GOLD), col("LOADOUTS", Color.GOLD)], v)
+Under gear you can keep three loadouts, each with its own equipment, ability bar and arrows. Swapping in a fight costs you a moment. Merchants stock plain weapons of every trade.""" % [col("THE LAND IS YOUR BUILD", Color.GOLD), col("THE WAR", Color.GOLD), col("CAPTAINS AND CAMPS", Color.GOLD), col("TOWNS", Color.GOLD), col("SOLO SIEGES", Color.GOLD), col("GOOD GROUND", Color.GOLD), col("HORSES", Color.GOLD), col("LOADOUTS", Color.GOLD)], v)
 	button("Close", close if G.field else show_title, null, false, false)
 
 func show_end() -> void: open(_end_panel, Vector2(640, 380))
@@ -356,8 +376,12 @@ func _end_panel() -> void:
 func open_map() -> void: open(_map_panel, Vector2(1480, 850))
 func _map_panel() -> void:
 	var top := row()
-	for i in 3: _pick(top, ["Who holds it", "What it teaches", "Worth to my build"][i], _map_mode == i, func(): _map_mode = i)
-	text("Wheel zooms, drag pans, right-click sets a marker. Ring centre = tradition. Triangles = known sites.", top, 13)
+	for i in 5:
+		_pick(top, ["Control", "Traditions", "Build value", "Terrain", "Logistics"][i], _map_mode == i, func():
+			_map_mode = i
+			_sel_sid = -1
+			_operation = {})
+	text("Scroll to zoom · Drag to pan · Right-click to mark", top, 13)
 	button("Wait 6 hours", func(): _wait(6.0), top)
 	button("Close", close, top, false, false)
 	var h := row()
@@ -374,9 +398,16 @@ func _map_panel() -> void:
 	var side := scroll(h)
 	mv.picked.connect(func(sid):
 		_sel_sid = sid
+		_operation = {}
 		for c in side.get_children(): c.queue_free()
 		_sett_info(side, sid))
+	mv.operation.connect(func(op):
+		_operation = op
+		_sel_sid = -1
+		for c in side.get_children(): c.queue_free()
+		_operation_info(side, op))
 	if _sel_sid >= 0: _sett_info(side, _sel_sid)
+	elif _map_mode == 4 and not _operation.is_empty(): _operation_info(side, _operation)
 	else: _war_info(side)
 var _mv_state := []
 
@@ -384,7 +415,97 @@ func _wait(hrs: float) -> void:
 	if G.field.live or G.field.dungeon or G.field.in_danger: G.say("Not with foes about", Color.TOMATO)
 	else: G.pass_time(hrs)
 
+func open_convoy(id: int) -> void:
+	_convoy_id = id
+	open(_roadside_panel, Vector2(640, 370))
+
+func _roadside_panel() -> void:
+	var c := G.world.logistics.convoy(_convoy_id)
+	if not c.is_empty(): _convoy_info(body, c, true)
+	button("Leave", close, null, false, false)
+
+func _convoy_info(v: Node, c: Dictionary, roadside := false) -> void:
+	var w := G.world
+	head("%s caravan" % c.kind.capitalize(), v)
+	text("%s • %d food\n%s to %s" % [w.nation(c.nation).name, c.food, w.s.setts[c.source].name, w.logistics.destination(c)], v)
+	if c.wait > 0.0: text(col("Held at a blockade. The convoy will be lost in about %d hours." % ceili(8.0 - c.wait), Color.SALMON), v, 14)
+	var r := row(v)
+	button("Track caravan", func(): track_convoy = c.id, r)
+	if track_convoy == c.id: button("Stop tracking", func(): track_convoy = -1, r)
+	var block := G.convoy_block(c)
+	if not block.is_empty(): text(block, v, 13)
+	if c.nation == G.nation():
+		text("Stay within 58 m to escort it through a blockade. A successful delivery earns gold and influence.", v, 14)
+		button("Escort pledged" if c.pledged else "Pledge escort", func():
+			G.escort_convoy(c.id)
+			if roadside: close(), v, c.pledged or not block.is_empty(), not roadside)
+		if c.pledged:
+			button("Travel together for 3 hours", func(): G.ride_with_convoy(c.id), v, not block.is_empty())
+	else:
+		text("An ambush removes the cargo from the campaign and earns gold, influence, and grain.", v, 14)
+		button("Ambush caravan", func():
+			G.ambush_convoy(c.id)
+			if roadside: close(), v, not block.is_empty(), false if roadside else true)
+
+func _operation_info(v: Node, op: Dictionary) -> void:
+	button("All logistics", func(): _operation = {}, v)
+	var w := G.world
+	if op.kind == "convoy":
+		var c := w.logistics.convoy(op.id)
+		if c.is_empty(): text("This convoy has left the road.", v)
+		else: _convoy_info(v, c)
+	elif op.kind == "post":
+		var p: Dictionary = w.s.posts[op.id]
+		head(w.logistics.post_name(p), v)
+		text("%s road" % (" – ".join([w.s.setts[p.a].name, w.s.setts[p.b].name])), v)
+		if p.owner >= 0: text("%s holds it for %d more hours." % [w.nation(p.owner).name, ceili(p.until - w.s.hour)], v)
+		else: text("Unoccupied", v)
+		text({
+			"watch": "A garrison here reveals nearby enemy armies. It stops hostile caravans and protects friendly supplies on this road.",
+			"wood": "The hideout covers nearby ambushes. It stops hostile caravans and protects friendly supplies on this road.",
+			"bridge": "The watch controls supplies using the crossing. Enemy caravans need an escort to pass."
+		}[p.kind], v, 14)
+		button("Mark post", func(): track_convoy = -1; marker = p.pos, v)
+		var block := G.logistics_block(p.pos, 12.0)
+		if not block.is_empty(): text(block, v, 13)
+		button("Secure road post", func(): G.claim_road_post(p), v, not block.is_empty() or (p.owner == G.nation() and p.until > w.s.hour + 24.0))
+	elif op.kind == "clash":
+		var b := w.battle(op.id)
+		if b.is_empty(): text("The field battle has ended.", v)
+		else:
+			head("Field battle", v)
+			text("%s (%d) against %s (%d)" % [w.nation(b.atk).name, b.atk_men, w.nation(b.def).name, b.def_men], v)
+			button("Mark battlefield", func(): track_convoy = -1; marker = b.pos, v)
+
+func _logistics_info(v: Node) -> void:
+	var w := G.world
+	head("Roads and supplies", v)
+	var sky := w.logistics.weather()
+	text("%s • Convoy speed %d%%" % [Logistics.WEATHER[sky], Logistics.PACE[sky] * 100.0], v)
+	text("Diamonds are caravans. Squares are road posts. Select either to see its route and available actions.", v, 14)
+	var where: Vector2 = G.field.flat(G.field.player.position)
+	head("Caravans nearby", v)
+	var nearby: Array = w.s.caravans.duplicate()
+	nearby.sort_custom(func(a, b): return a.pos.distance_squared_to(where) < b.pos.distance_squared_to(where))
+	for c in nearby.slice(0, 7):
+		button("%s → %s" % [c.kind.capitalize(), w.logistics.destination(c)], func(): _operation = {"kind": "convoy", "id": c.id}, v)
+	if nearby.is_empty(): text("No convoys underway.", v, 14)
+	head("Road posts nearby", v)
+	var posts: Array = w.s.posts.duplicate()
+	posts.sort_custom(func(a, b): return a.pos.distance_squared_to(where) < b.pos.distance_squared_to(where))
+	for p in posts.slice(0, 5):
+		button(w.logistics.post_name(p), func(): _operation = {"kind": "post", "id": p.id}, v)
+
 func _war_info(v: Node) -> void:
+	if _map_mode == 4:
+		_logistics_info(v)
+		return
+	if _map_mode == 3:
+		head("Terrain", v)
+		for biome in Land.BIOME_NAMES.size():
+			var swatch: Color = Land.BIOME_COLORS[biome]
+			text("%s  %s" % [col("■", swatch), Land.BIOME_NAMES[biome]], v, 14)
+		text("Roads are quickest through rough country.", v, 13)
 	head("The war", v)
 	for n in G.world.s.nations: text("%s: %d%% of the land" % [col(n.name, n.color.lightened(0.4)), G.world.share(n.id) * 100], v)
 	text("A nation reduced to 12% of the land, or with no city left, sues for peace.", v, 13)
@@ -403,13 +524,31 @@ func _sett_info(v: Node, sid: int) -> void:
 	var mine: bool = t.owner == me
 	head("%s%s" % [t.name, "  (capital)" if w.s.nations.any(func(n): return n.capital == sid) else ""], v)
 	var known: bool = mine or t.visited
+	if _map_mode == 4 or t.battle >= 0 or not w.besiegers(sid).is_empty():
+		_settlement_logistics(v, t)
+	if _map_mode == 3: text(str(Land.BIOME_NAMES[w.land.biome_at(t.pos.x, t.pos.y)]), v, 14)
 	text("%s%s of %s, %s\nHeld by %s\nGarrison: %s%s" % [World.TYPE_NAMES[t.type], ", county seat" if t.seat else "", c.name, p.name, col(w.nation(t.owner).name, w.nation(t.owner).color.lightened(0.4)),
 		str(int(t.garrison)) if known else "unknown (visit it)", "  + armies" if not w.defenders(sid, t.owner).is_empty() and known else ""], v)
 	if t.battle >= 0:
 		var b := w.battle(t.battle)
-		text(col("BATTLE: %d %s attack %d %s" % [b.atk_men, w.nation(b.atk).adj, b.def_men, w.nation(b.def).adj], Color.ORANGE), v)
+		text(col("%d %s attackers against %d %s defenders" % [b.atk_men, w.nation(b.atk).adj, b.def_men, w.nation(b.def).adj], Color.ORANGE), v)
+		if w.staged(b):
+			var phases: Array = World.OBJECTIVES[t.type]
+			text("%s  ·  Position %d of %d  ·  %d%% taken" % [w.objective(b), b.get("phase", 0) + 1, phases.size(), 100 * b.get("pressure", 0.0)], v, 14)
+			button("Join assault" if b.atk == me else "Join defence", func(): G.field.join_siege(b.id), v, not G.field.siege_join_block(b).is_empty(), false)
+	var siege := w.besiegers(sid)
+	if t.battle < 0 and not siege.is_empty():
+		head("Siege preparations", v)
+		for a in siege:
+			text("%s  ·  %d men  ·  Assault planned in about %d hours" % [a.name, a.men, G.eta_hours(a)], v, 14)
+		_siege_operation(v, t)
+	var relief := G.relief_host(t)
+	if not relief.is_empty():
+		var price := G.petition_cost(sid)
+		button("Send the %s to relieve it  ·  %d influence" % [relief.name, price], func():
+			G.commission_relief(t), v, G.hero.h.influence < price)
 	for a in w.s.armies:
-		if a.target == sid and (a.known or a.nation == me) and a.order != "": text(col("The %s %s (%d men) means to %s it, in about %d hours" % [w.nation(a.nation).adj, a.name, a.men, a.order, G.eta_hours(a)], w.nation(a.nation).color.lightened(0.4)), v, 13)
+		if a.target == sid and (a.known or a.nation == me) and a.state in ["muster", "march"]: text(col("The %s %s (%d men) is due in about %d hours to %s it." % [w.nation(a.nation).adj, a.name, a.men, G.eta_hours(a), a.order], w.nation(a.nation).color.lightened(0.4)), v, 13)
 	text("%s  %s\n%s" % [col(DB.SITES[t.theme][t.site][0], DB.COLORS[t.theme]), stars(Boons.fit(Boons.site_mods(t), G.hero.levels())), DB.mods_text(Boons.site_mods(t), w.diff().boon)], v)
 	text(col(_site_unlock(t), Color.LIGHT_BLUE), v, 13)
 	var d: Array = DB.DOCTRINES[c.theme][c.doctrine]
@@ -431,6 +570,37 @@ func _sett_info(v: Node, sid: int) -> void:
 	else: text("Too deep in enemy land for the council to consider.", v, 13)
 	button("Set marker", func(): marker = t.pos, v)
 
+func _settlement_logistics(v: Node, t: Dictionary) -> void:
+	var w := G.world
+	var food: float = t.food / Logistics.STORAGE[t.type]
+	text("Food %d / %d   •   Trade %d%%" % [t.food, Logistics.STORAGE[t.type], t.trade * 100.0], v)
+	if food < 0.28: text(col("Short rations are weakening the garrison and slowing recruitment.", Color.SALMON), v, 13)
+	if t.type > 0:
+		var roads: int = w.links[t.id].filter(func(sid): return w.s.setts[sid].owner == t.owner).size()
+		if roads == 0: text(col("Isolated from friendly markets.", Color.SALMON), v, 13)
+	for a in w.s.armies:
+		if a.target == t.id and a.order == "attack" and a.state in ["siege", "fight"]:
+			text("%s • Rations %d%%" % [a.name, a.supply], v, 14)
+	for c in w.s.caravans:
+		if c.dest == t.id: button("Track %s convoy" % c.kind, func(): track_convoy = c.id, v)
+	var dispatch := G.relief_convoy_plan(t)
+	if not dispatch.is_empty():
+		button("Order relief convoy · 8 influence", func(): G.commission_relief_convoy(t), v, G.hero.h.influence < 8.0)
+		text("%s can send %d food." % [dispatch.source.name, Logistics.CARGO.relief], v, 13)
+	var carried: int = G.hero.h.get("grain", 0)
+	if t.owner == G.nation() and carried >= 20:
+		button("Donate 20 grain (%d carried)" % carried, func(): G.deliver_grain(t), v,
+			t.food + 20.0 > Logistics.STORAGE[t.type] or not G.logistics_block(t.pos, World.radius(t) + 14.0).is_empty())
+
+func _siege_operation(v: Node, t: Dictionary) -> void:
+	var mine: bool = t.owner == G.nation()
+	var cost := G.siege_operation_cost(t)
+	var label := "Smuggle reservists  ·  %d gold" % cost if mine else "Scout the approach  ·  %d influence" % cost
+	text("Bring %d extra defenders to the assault." % World.RELIEF[t.type] if mine else "Start the assault halfway through taking the first position.", v, 13)
+	var blocker := G.siege_operation_block(t)
+	button(label, func(): G.prepare_siege(t), v, blocker != "")
+	if blocker != "": text(blocker, v, 13)
+
 func _site_unlock(t: Dictionary) -> String:
 	match int(t.site):
 		0:
@@ -444,6 +614,16 @@ func _site_unlock(t: Dictionary) -> String:
 	return "Barracks: %s fight in our armies and can join your retinue" % (DB.TROOPS["t_" + t.theme].name + "s")
 
 # ---------------------------------------------------------------- character
+func _field_camp_panel() -> void:
+	head("Make camp")
+	text("Rest for %d hours. Recover stamina and up to half your mana." % G.CAMP_HOURS)
+	text("Herbs in your pack   %d" % G.hero.h.herbs)
+	for use_herb in [false, true]:
+		var label := "Rest with an herb" if use_herb else "Rest"
+		button("%s  ·  Recover up to %d%% health" % [label, roundi(100 * G.hero.camp_recovery(use_herb))], func():
+			if G.camp_rest(use_herb): close(), null, use_herb and G.hero.h.herbs < 1, false)
+	button("Leave", close, null, false, false)
+
 func open_character() -> void: open(_char_panel, Vector2(1240, 820))
 func _char_panel() -> void:
 	var h: Hero = G.hero
@@ -476,6 +656,17 @@ func _char_panel() -> void:
 		b.tooltip_text = "%s\n%s" % [a.desc, "From skill" if h.known[id] == "skill" else "From holding " + h.known[id]]
 		b.add_theme_color_override("font_color", DB.COLORS[a.skill])
 	var v := scroll(cols_)
+	head("Minor skills", v)
+	var benefits := {
+		"trailcraft": "Discover places to reduce rough-ground slowdown. Penalty reduced by %d%%." % roundi((h.minor_rank("trailcraft") - 1) * 12.5),
+		"foraging": "Gather wild plants. Yield per patch %d  ·  Herbs in your pack %d." % [h.forage_yield(), h.h.herbs],
+		"camping": "Rest outdoors [K]. Recover up to %d%% health before using an herb." % roundi(h.camp_recovery(false) * 100),
+	}
+	for k in Hero.MINOR_SKILLS:
+		var progress: Dictionary = h.h.minor_skills[k]
+		var xp := "%d/%d XP" % [progress.xp, h.minor_need(k)] if progress.rank < Hero.MAX_MINOR_RANK else "Mastered"
+		text("[b]%s[/b]  Rank %d  ·  %s\n%s" % [Hero.MINOR_SKILLS[k], progress.rank, xp, col(benefits[k], Color.GRAY)], v, 14)
+	head("Traditions", v)
 	for k in DB.SKILLS:
 		var s: Dictionary = h.h.skills[k]
 		text("%s  [b]%d[/b]   %s   %s" % [skill(k), s.lvl, col("%d/%d" % [s.xp, h.need(s.lvl)], Color.GRAY), col("power x%.2f" % (h.power(k) if k != "command" else 1.0 + h.st("retinue_dmg")), Color.LIGHT_GREEN)], v)
@@ -529,6 +720,7 @@ func _inv_panel() -> void:
 			G.field.player.show_gear(), gr)
 	if h.two_handed(): text(col("A two-handed weapon leaves no hand for a shield; the off-hand's bonuses still count.", Color.GRAY), v, 12)
 	head("Bag", v)
+	text("Grain  %d / 60" % h.h.get("grain", 0), v, 14)
 	if h.h.bag.is_empty(): text("Nothing. Clear sites, win battles or visit merchants.", v)
 	for it in h.h.bag.duplicate():
 		var r := row(v)
@@ -586,10 +778,29 @@ func _journal_panel() -> void:
 	head("Known threats", v)
 	var any := false
 	for a in G.world.s.armies:
-		if a.nation != G.nation() and a.known and a.order == "attack":
+		if a.nation != G.nation() and a.known and a.order == "attack" and a.state in ["muster", "march", "siege"]:
 			any = true
-			text("The %s (%d men) against %s, arriving in about %d hours" % [a.name, a.men, G.world.s.setts[a.target].name, G.eta_hours(a)], v)
+			var t: Dictionary = G.world.s.setts[a.target]
+			var action := "assault planned" if a.state == "siege" else "arrival expected"
+			var r := row(v)
+			text("The %s (%d men) against %s, %s in about %d hours" % [a.name, a.men, t.name, action, G.eta_hours(a)], r)
+			button("Mark", func(): marker = t.pos, r)
 	if not any: text("None you have heard of. Taverns hear first.", v)
+	if not G.world.s.get("captives", []).is_empty(): button("Decide the fate of %d captured commander%s" % [G.world.s.captives.size(), "" if G.world.s.captives.size() == 1 else "s"], open_captives, v)
+	head("Enemy commanders of note", v)
+	var names: Array = G.world.s.armies.filter(func(a): return a.nation != G.nation() and (a.captain.met or a.captain.epithet != "")).map(func(a): return [a.captain, a])
+	names.sort_custom(func(x, y): return x[0].rank > y[0].rank)
+	if names.is_empty(): text("None has made a name yet.", v)
+	for q in names.slice(0, 8):
+		var c: Dictionary = q[0]
+		text("%s, %s of the %s. %s, battles won: %d.%s" % [col(Captains.title(c), DB.COLORS[c.theme]), Captains.RANKS[c.rank].to_lower(), q[1].name, skill(c.theme), c.wins, col("  Bears you a grudge.", Color.SALMON) if c.grudge > 0 else col("  Owes you their life.", Color.AQUAMARINE) if c.debt else ""], v, 14)
+	head("Assaults under way", v)
+	for b in G.world.s.battles:
+		if not G.world.staged(b): continue
+		var t: Dictionary = G.world.s.setts[b.sid]
+		var r := row(v)
+		text("%s  ·  %s  ·  %d attackers / %d defenders" % [t.name, G.world.objective(b), b.atk_men, b.def_men], r)
+		button("Mark", func(): marker = t.pos, r)
 	head("Chronicle", v)
 	for l in G.world.s.log.slice(0, 40): text("Day %d, %02d:00   %s" % [int(l.h / 24) + 1, int(l.h) % 24, l.text], v, 13)
 	button("Close", close, null, false, false)
@@ -623,7 +834,10 @@ func _town_panel() -> void:
 	button("Leave", close, null, false, false)
 
 func _merchant(v: Node, t: Dictionary) -> void:
-	text("Prices: %d%% of the usual. Holding the settlement, its county and its province each bring them down." % (G.world.price_mult(t.id, G.nation()) * (1.0 - G.hero.st("price")) * 100), v, 13)
+	text("Prices are %d%% of usual. Food stocks, trade and local control shape the price." % (G.world.price_mult(t.id, G.nation()) * (1.0 - G.hero.st("price")) * 100), v, 13)
+	var carried: int = G.hero.h.get("grain", 0)
+	var cost := G.grain_price(t.id)
+	button("Buy 20 grain for %d gold (%d / 60 carried)" % [cost, carried], func(): G.buy_grain(t.id), v, carried > 40 or t.food < 28.0 or G.hero.h.gold < cost)
 	for k in ["health", "mana"]:
 		var c := G.price(28, t.id)
 		button("%s potion, %d gold (you have %d)" % [k.capitalize(), c, G.hero.h.potions[k]], func():
@@ -665,9 +879,24 @@ func _tavern(v: Node, t: Dictionary, mine: bool) -> void:
 	head("Swords for hire", v)
 	_hire(v)
 
+func open_captives() -> void: open(_captives_panel, Vector2(860, 560))
+func _captives_panel() -> void:
+	head("Captured commanders")
+	var v := scroll()
+	var list: Array = G.world.s.get("captives", [])
+	if list.is_empty(): text("You hold no one.", v)
+	for c in list.duplicate():
+		text("%s\n%s of the %s, battles won: %d. Fights in the %s tradition.%s" % [col(Captains.title(c), Color.GOLD), Captains.RANKS[c.rank], G.world.nation(c.nation).adj, c.wins, skill(c.theme), "  They came looking for you." if c.grudge > 0 else ""], v)
+		button("Ransom them: %d gold. They will return harder, and with a grudge." % G.ransom_price(c), func(): G.captive_choice(c, "ransom"), v)
+		button("Let them go: influence now, and they will not fight you when next you meet.", func(): G.captive_choice(c, "release"), v)
+		button("Win them over: %d influence. They join your retinue (%d / %d)." % [G.recruit_price(c), G.hero.followers(), G.hero.retinue_cap()], func(): G.captive_choice(c, "recruit"), v, G.hero.h.influence < G.recruit_price(c) or G.hero.followers() >= G.hero.retinue_cap())
+	text("You can also decide later from the journal.", v, 13)
+	button("Close", close, null, false, false)
+
 func _hire(v: Node) -> void:
 	text("Retinue %d / %d%s" % [G.hero.followers(), G.hero.retinue_cap(), "   and a hired band" if G.has_band() else ""], v)
 	button("Hire a mercenary band: 5 fighters for 2 days, %d gold (beyond your retinue limit)" % G.band_price(_town), func(): G.hire_band(_town), v, G.has_band() or G.hero.h.gold < G.band_price(_town))
+	if G.world.s.setts[_town].type > 0: button("Hire a mercenary company: 12 fighters for 3 days, %d gold%s" % [G.band_price(_town, true), "" if G.hero.h.level >= G.COMPANY_LEVEL else " (they follow no one below level %d)" % G.COMPANY_LEVEL], func(): G.hire_band(_town, true), v, G.has_band() or G.hero.h.level < G.COMPANY_LEVEL or G.hero.h.gold < G.band_price(_town, true))
 	for k in G.recruits(_town):
 		var d: Dictionary = DB.TROOPS[k]
 		button("%s, %d gold   (%d health, %d damage, %s)" % [d.name, G.price(d.cost, _town), d.hp, d.dmg, DB.SKILL_NAMES[d.skill]], func(): G.hire(_town, k), v, G.hero.followers() >= G.hero.retinue_cap() or G.hero.h.gold < G.price(d.cost, _town))
@@ -748,12 +977,13 @@ func _raid_panel() -> void:
 	var hit_ := G.surprise(_town)
 	var left := men * (1.0 - hit_)
 	var band: int = G.hero.h.retinue.size()
-	head("Attack %s?" % t.name)
+	head("Storm %s?" % t.name)
 	text("%d men hold this %s%s. Falling on them unannounced leaves about %d who reach their weapons%s." % [men, World.TYPE_NAMES[t.type].to_lower(), ", soldiers of a resting army among them" if men > t.garrison + 1.0 else "", left, "" if hit_ > 0.0 else ": they are on their guard after the last attempt"])
 	text("With you: %d follower%s. No army is coming. Night and the Shadow skill improve surprise." % [band, "" if band == 1 else "s"])
-	var each: float = left * (1.0 + 0.4 * t.type) / (8.0 + band * 5.0 + G.hero.h.level * 1.2)
-	text(col(["A fair fight.", "Dangerous.", "Very likely a disaster."][0 if each < 1.7 else 1 if each < 3.4 else 2], [Color.LIGHT_GREEN, Color.ORANGE, Color.TOMATO][0 if each < 1.7 else 1 if each < 3.4 else 2]), null, 18)
-	text("They break when three quarters are down. If you fall or flee, the attack fails and they stay on guard for two days. If you win, %s is ours, held by about %d until an army relieves them." % [t.name, 13 + 4 * band])
+	var each: float = left * (1.0 + 0.1 * t.type) / (24.0 + band * 15.0 + G.hero.h.level * 3.6) # set against scripted solo sieges
+	var risk := 0 if each < 0.7 else 1 if each < 1.25 else 2
+	text(col(["A fair fight.", "Dangerous. It could go either way.", "A desperate gamble."][risk], [Color.LIGHT_GREEN, Color.ORANGE, Color.TOMATO][risk]), null, 18)
+	text("They break when three quarters are down. If you fall or flee, the attack fails and they stay on guard for two days. If you win, %s is ours, held by up to %d if your band lives, until an army relieves them." % [t.name, 39 + 12 * band])
 	button("Attack", func():
 		close()
 		G.raid(_town), null, false, false)
@@ -770,14 +1000,21 @@ func _camp_panel() -> void:
 	head("%s, commander of the %s" % [a.commander, a.name])
 	text("%d men. %s" % [a.men, {"idle": "Resting and refitting.", "muster": "Mustering to %s %s." % [a.order, w.s.setts[a.target].name if a.target >= 0 else ""], "siege": "Camped before %s." % (w.s.setts[a.target].name if a.target >= 0 else "")}.get(a.state, "On the move.")])
 	var v := scroll()
+	text("Rations %d%%" % a.supply, v)
+	if G.hero.h.get("grain", 0) >= 20: button("Give 20 grain", func(): G.deliver_grain({}, a), v, a.supply > 76.0)
 	if a.state == "siege":
-		button("\"Sound the assault. Now.\"  The battle for %s begins at once" % w.s.setts[a.target].name, func():
-			close()
-			w.start_assault(a)
-			G.on_control_changed(), v, false, false)
+		var t: Dictionary = w.s.setts[a.target]
+		text("The assault on %s is planned in about %d hours." % [t.name, G.eta_hours(a)], v)
+		_siege_operation(v, t)
+		var ready: bool = t.get("siege_plan", {}).get("scouted", false) or a.until - w.s.hour <= World.SIEGE_H[t.type] * 0.5
+		button("Sound the assault now", func():
+			var b := w.start_assault(a)
+			if not b.is_empty(): G.field.join_siege(b.id), v, not ready or t.battle >= 0, false)
+		if not ready: text("Scout the approach or wait until the siege preparations are halfway done.", v, 13)
+		button("Leave", close, v, false, false)
 		return
 	head("Talk them into marching", v)
-	text("They go when they like the odds or owe you enough. No council needed, but it costs influence, and they still take half a day on the road.", v, 13)
+	text("Spend influence to choose this host's target. It musters in one day, then marches and lays siege.", v, 13)
 	var foes: Array = w.s.setts.filter(func(t): return t.owner != G.nation() and t.battle < 0 and w.links[t.id].any(func(n): return w.s.setts[n].owner == G.nation()) and t.pos.distance_to(a.pos) < 1100.0)
 	foes.sort_custom(func(x, y): return x.pos.distance_to(a.pos) < y.pos.distance_to(a.pos))
 	for t in foes.slice(0, 8):
@@ -788,8 +1025,8 @@ func _camp_panel() -> void:
 		button("%s   %s%s   odds %.1f to 1   %s" % [t.name, "*".repeat(clampi(roundi(sw.value * 5), 0, 5)), DB.SKILL_NAMES[t.theme], ratio, "\"That is suicide.\"" if bad else "%d influence" % c], func():
 			G.hero.h.influence -= c
 			if w._order(a, "attack", t.id):
-				a.until = w.s.hour + 1.0
-				G.say("\"Break camp! We march on %s.\"" % t.name, Color.LIGHT_GREEN)
+				a.until = w.s.hour + 24.0
+				G.say("\"We muster at once for %s.\"" % t.name, Color.LIGHT_GREEN)
 				G.hero.gain("command", 20.0, w)
 			else: G.hero.h.influence += c
 			close(), v, bad or G.hero.h.influence < c or a.state != "idle", false)

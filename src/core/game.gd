@@ -3,7 +3,9 @@ extends Node
 signal toast(text: String, color: Color)
 
 var SAVE := "user://save.dat"
-const HOURS_PER_SEC := 0.1   # one day = four minutes
+const HOURS_PER_SEC := 0.04  # one day = ten real-time minutes
+const CAMP_HOURS := 2.0
+const TRAVEL := 230.0        # metres per hour when travelling by map
 var world: World
 var hero: Hero
 var field: Node3D
@@ -37,11 +39,11 @@ func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String) -> voi
 	for t in world.s.setts:
 		if t.owner != nation or t.battle >= 0 or t.type == 0: continue
 		var foe := world.nearest_sett(t.pos, func(x): return x.owner != nation)
-		var d: float = absf(foe.pos.distance_to(t.pos) - 750.0)
+		var d: float = absf(foe.pos.distance_to(t.pos) - world.far(750.0))
 		if d < bs:
 			bs = d
 			best = t
-	var spot: Vector2 = best.pos + Vector2(0, World.radius(best) * 0.45)
+	var spot: Vector2 = best.pos + Vector2(0, 7)
 	field.place_player(spot)
 	save_game()
 
@@ -51,6 +53,8 @@ func _begin() -> void:
 		say("%s rises to %d" % [DB.SKILL_NAMES[k], l], DB.COLORS[k])
 		if l in Perks.LEVELS: say("A perk awaits in %s  [C]" % DB.SKILL_NAMES[k], Color.GOLD)
 		Sfx.play("level"))
+	hero.minor_skill_up.connect(func(k, rank):
+		say("%s reaches rank %d  [C]" % [Hero.MINOR_SKILLS[k], rank], Color.LIGHT_GREEN))
 	hero.level_up.connect(func(l):
 		say("You reach level %d. +2 attribute points  [C]" % l, Color.GOLD)
 		hero.hp = minf(hero.hp + hero.st("max_hp") * (0.2 if field and field.live else 1.0), hero.st("max_hp"))) # no free recovery mid-battle
@@ -68,18 +72,25 @@ func say(text: String, color := Color.WHITE) -> void: toast.emit(text, color)
 
 func _on_event(kind: String, text: String, data: Dictionary) -> void:
 	var mine: bool = data.get("to", -1) == world.s.player_nation
+	if kind == "delivery" and data.get("escorted", false) and mine:
+		var gold := earn(24 if data.kind == "trade" else 42, false)
+		var influence := gain_influence(3.0 if data.kind == "trade" else 6.0)
+		hero.practice("trailcraft", 9)
+		say("%s  +%d gold, +%.0f influence" % [text, gold, influence], Color.LIGHT_GREEN)
+		return
+	if kind in ["convoy", "convoy_lost", "delivery", "logistics"] and mine: say(text, Color.WHEAT)
 	match kind:
 		"capture": say(text, Color.LIGHT_GREEN if mine else Color.SALMON)
 		"council": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.GRAY)
 		"battle": say(text, Color.ORANGE)
-		"siege", "held", "field": say(text, Color(0.85, 0.8, 0.65))
+		"siege", "held", "field", "front", "reinforce": say(text, Color(0.85, 0.8, 0.65))
 		"end":
 			say(text, Color.GOLD)
 			ui.call_deferred("show_end")
 
 func _process(dt: float) -> void:
 	if world == null or field == null or get_tree().paused: return
-	world.advance(dt * HOURS_PER_SEC)
+	world.advance(dt * HOURS_PER_SEC, field.flat(field.player.position) if field.dungeon == null and not field.player.dead else Vector2.INF)
 	if world.s.version != _ver: on_control_changed()
 	check_contracts_of_arms()
 
@@ -175,7 +186,7 @@ func gain_influence(n: float) -> float:
 
 # ---------------------------------------------------------------- council
 func petition_cost(sid: int) -> int: return roundi((8.0 + World.VALUE[world.s.setts[sid].type] * 0.8) * world.diff().petition)
-func sway() -> float: return 5.0 + hero.lvl("command") * 0.12 + hero.h.attrs.presence * 0.5
+func sway() -> float: return 9.0 + hero.lvl("command") * 0.20 + hero.h.attrs.presence * 0.75
 func petition(kind: String, sid: int) -> void:
 	var c := petition_cost(sid)
 	if hero.h.influence < c:
@@ -186,7 +197,159 @@ func petition(kind: String, sid: int) -> void:
 	hero.gain("command", 14.0, world)
 	say("Your petition to %s %s is before the council." % [kind, world.s.setts[sid].name], Color.KHAKI)
 
+func siege_operation_cost(t: Dictionary) -> int:
+	return (55 + 30 * t.type) if t.owner == nation() else 10 + 4 * t.type
+
+func siege_operation_block(t: Dictionary) -> String:
+	if field == null or field.live or field.dungeon or field.in_danger or field.player.dead:
+		return "Find safety before preparing the siege."
+	if t.battle >= 0 or world.besiegers(t.id).is_empty(): return "The operation needs an active siege before the assault."
+	var defending: bool = t.owner == nation()
+	if t.get("siege_plan", {}).has("relief" if defending else "scouted"):
+		return "Your side has already prepared for this siege."
+	if field.flat(field.player.position).distance_to(t.pos) > World.radius(t) + 145.0:
+		return "Approach the settlement or its siege camp first."
+	var cost := siege_operation_cost(t)
+	if (hero.h.gold if defending else hero.h.influence) < cost:
+		return "You need %d %s." % [cost, "gold" if defending else "influence"]
+	return ""
+
+func prepare_siege(t: Dictionary) -> void:
+	var blocker := siege_operation_block(t)
+	if blocker != "":
+		say(blocker, Color.KHAKI)
+		return
+	var defending: bool = t.owner == nation()
+	if not world.prepare_siege(t.id, nation()): return
+	var cost := siege_operation_cost(t)
+	if defending:
+		hero.h.gold -= cost
+		say("Supplies reach %s. %d more defenders will answer the muster." % [t.name, World.RELIEF[t.type]], Color.LIGHT_GREEN)
+	else:
+		hero.h.influence -= cost
+		say("Scouts report back from %s. The attack begins halfway through the first objective." % t.name, Color.LIGHT_GREEN)
+
+func relief_host(t: Dictionary) -> Dictionary:
+	if t.owner != nation(): return {}
+	var b := world.battle(t.battle)
+	if world.besiegers(t.id).is_empty() and (b.is_empty() or not world.staged(b)): return {}
+	var best := {}
+	var distance := INF
+	for a in world.s.armies:
+		if a.nation != nation() or a.state != "idle" or a.loc == t.id or a.men < World.ARMY_MAX * 0.45 or a.get("patrol", false): continue
+		var path := world.path_to(a.loc, t.id, nation())
+		if path.is_empty(): continue
+		var p: Vector2 = a.pos
+		var travel := 0.0
+		for sid in path:
+			var stop: Vector2 = world.s.setts[sid].pos
+			travel += p.distance_to(stop)
+			p = stop
+		if travel < distance:
+			best = a
+			distance = travel
+	return best
+
+func commission_relief(t: Dictionary) -> void:
+	var host := relief_host(t)
+	var cost := petition_cost(t.id)
+	if host.is_empty() or hero.h.influence < cost: return
+	if world._order(host, "defend", t.id):
+		hero.h.influence -= cost
+		say("The %s will relieve %s. Arrival in about %d hours." % [host.name, t.name, eta_hours(host)], Color.LIGHT_GREEN)
+
 # ---------------------------------------------------------------- town deeds
+func logistics_block(pos: Vector2, reach: float) -> String:
+	if not field or field.dungeon or field.live or field.player.dead or field.in_danger: return "Get clear of danger first."
+	if field.flat(field.player.position).distance_to(pos) > reach: return "Travel to the marked location."
+	return ""
+
+func relief_convoy_plan(t: Dictionary) -> Dictionary:
+	if t.owner != nation() or (world.besiegers(t.id).is_empty() and not world.staged(world.battle(t.battle))): return {}
+	if world.s.caravans.any(func(c): return c.dest == t.id and c.nation == nation() and c.kind == "relief"): return {}
+	var blockaded := {}
+	for a in world.s.armies:
+		if a.state == "siege": blockaded[a.target] = true
+	return world.logistics.shipment_plan(t.id, nation(), "relief", blockaded)
+
+func commission_relief_convoy(t: Dictionary) -> void:
+	var plan := relief_convoy_plan(t)
+	if plan.is_empty() or hero.h.influence < 8.0: return
+	var c := world.logistics._send(plan.source, t.id, "relief", plan.path)
+	if c.is_empty(): return
+	hero.h.influence -= 8.0
+	if ui: ui.track_convoy = c.id
+
+func convoy_block(c: Dictionary) -> String:
+	if c.is_empty(): return "The convoy has already moved on."
+	var local := logistics_block(c.pos, 29.0)
+	if not local.is_empty(): return local
+	if c.nation != nation() and not world.logistics.covered(c.pos, nation()) and hero.h.retinue.size() < 2:
+		return "Bring two followers, or strike from woodland, fog, or a friendly watch."
+	return ""
+
+func escort_convoy(id: int) -> void:
+	var c := world.logistics.convoy(id)
+	if c.is_empty() or c.nation != nation() or not convoy_block(c).is_empty(): return
+	c.pledged = true
+	ui.track_convoy = id
+	say("Escort pledged. Stay within 58 metres, especially at blockades.", Color.WHEAT)
+
+func ride_with_convoy(id: int) -> void:
+	var c := world.logistics.convoy(id)
+	if c.is_empty() or c.nation != nation() or not c.pledged or not convoy_block(c).is_empty(): return
+	for step in 6:
+		if world.logistics.convoy(id).is_empty(): break
+		world.advance(0.5, c.pos)
+	if world.s.version != _ver: on_control_changed()
+	field.place_player(c.pos)
+	field.after_time_skip()
+
+func ambush_convoy(id: int) -> void:
+	var c := world.logistics.convoy(id)
+	if c.is_empty() or c.nation == nation() or not convoy_block(c).is_empty(): return
+	if not world.logistics.raid(c, nation()): return
+	var gold := earn(22 if c.kind == "trade" else 34, false)
+	var influence := gain_influence(3.0 if c.kind == "trade" else 5.0)
+	hero.h["grain"] = mini(60, hero.h.get("grain", 0) + 20)
+	hero.practice("trailcraft", 8)
+	say("Convoy stopped. +%d gold, +%.0f influence, grain salvaged." % [gold, influence], Color.GOLD)
+
+func claim_road_post(p: Dictionary) -> void:
+	if not logistics_block(p.pos, 12.0).is_empty(): return
+	if not world.logistics.claim(p, nation()): return
+	if p.kind == "watch":
+		for a in world.s.armies:
+			if a.nation != nation() and a.pos.distance_to(p.pos) < world.far(650.0): a.known = true
+	if world.s.hour - p.rewarded < 108.0: return
+	p.rewarded = world.s.hour
+	var influence := gain_influence(4.0)
+	hero.practice("trailcraft", 12)
+	say("%s secured. +%.0f influence." % [world.logistics.post_name(p), influence], Color.LIGHT_GREEN)
+
+func grain_price(sid: int) -> int: return price(13.0, sid)
+
+func buy_grain(sid: int) -> void:
+	var t: Dictionary = world.s.setts[sid]
+	var carried: int = hero.h.get("grain", 0)
+	if t.food < 28.0 or carried > 40 or not pay(grain_price(sid)): return
+	t.food -= 20.0
+	hero.h["grain"] = carried + 20
+
+func deliver_grain(t: Dictionary, a := {}) -> void:
+	var carried: int = hero.h.get("grain", 0)
+	if carried < 20: return
+	if a.is_empty():
+		if t.owner != nation() or t.food + 20.0 > Logistics.STORAGE[t.type]: return
+		if not logistics_block(t.pos, World.radius(t) + 14.0).is_empty(): return
+		t.food += 20.0
+		say("You delivered 20 food to %s." % t.name, Color.LIGHT_GREEN)
+	else:
+		if a.nation != nation() or a.supply > 76.0 or not logistics_block(a.pos, 30.0).is_empty(): return
+		a.supply += 24.0
+		say("You replenished the %s's rations." % a.name, Color.LIGHT_GREEN)
+	hero.h.grain -= 20
+
 func pass_time(hours: float) -> void:
 	world.advance(hours)
 	if world.s.version != _ver: on_control_changed()
@@ -200,6 +363,35 @@ func rest(hours: float) -> void:
 	if field:
 		field.sync_retinue()
 		save_game() # inns and roads are natural resting points, so they autosave
+
+func camp_blocker() -> String:
+	if field == null or field.player.dead or field.live or field.in_danger:
+		return "You need a quiet place to camp."
+	var p: Vector3 = field.player.position
+	if field.dungeon or not field.player.perch.is_empty() or field.player.airborne or field.in_water(p):
+		return "Find dry, open ground to camp."
+	var t := world.nearest_sett(Vector2(p.x, p.z))
+	if field.in_room(p) or t.pos.distance_to(Vector2(p.x, p.z)) < World.radius(t):
+		return "Pitch camp outside the settlement."
+	return ""
+
+func camp_rest(use_herb: bool) -> bool:
+	var blocker := camp_blocker()
+	if blocker != "":
+		say(blocker, Color.KHAKI)
+		return false
+	if use_herb and hero.h.herbs < 1: return false
+	if use_herb: hero.h.herbs -= 1
+	field.player.set_mounted(false)
+	hero.hp = minf(hero.hp + hero.st("max_hp") * hero.camp_recovery(use_herb), hero.st("max_hp"))
+	hero.mp = minf(hero.mp + hero.st("max_mp") * 0.5, hero.st("max_mp"))
+	hero.sp = hero.st("max_sp")
+	if world.s.hour - hero.h.last_camp_practice >= 6.0:
+		hero.h.last_camp_practice = world.s.hour
+		hero.practice("camping", 10)
+	pass_time(CAMP_HOURS)
+	say("You rest for %d hours%s." % [CAMP_HOURS, " and dress your wounds with herbs" if use_herb else ""], Color.KHAKI)
+	return true
 
 func train(sid: int) -> void:
 	var tr: Dictionary = world.s.setts[sid].trainer
@@ -260,17 +452,45 @@ func hire(sid: int, type: String) -> void:
 
 ## A hired band: five more swords than your name alone could hold, for two days.
 const BAND := ["spearman", "spearman", "militia", "archer", "c_rider"]
-func band_price(sid: int) -> int: return price(230 + hero.h.level * 12, sid)
+const COMPANY := ["spearman", "spearman", "spearman", "spearman", "militia", "militia", "archer", "archer", "archer", "c_rider", "c_rider", "spearman"]
+const COMPANY_LEVEL := 9
+func band_price(sid: int, big := false) -> int: return price(680 + hero.h.level * 30 if big else 230 + hero.h.level * 12, sid)
 func has_band() -> bool: return hero.h.retinue.any(func(r): return r.has("until"))
-func hire_band(sid: int) -> void:
-	if has_band() or not pay(band_price(sid)): return
-	var kinds: Array = BAND.duplicate()
+func hire_band(sid: int, big := false) -> void:
+	if has_band() or big and (hero.h.level < COMPANY_LEVEL or world.s.setts[sid].type == 0) or not pay(band_price(sid, big)): return
+	var kinds: Array = (COMPANY if big else BAND).duplicate()
 	if world.s.setts[sid].owner == nation(): kinds[2] = field.army_troop(nation())
-	for k in kinds: hero.h.retinue.append({"type": k, "name": world.person(), "hp": 1.0, "until": world.s.hour + 48.0})
+	for k in kinds: hero.h.retinue.append({"type": k, "name": world.person(), "hp": 1.0, "until": world.s.hour + (72.0 if big else 48.0)})
 	field.sync_retinue()
-	say("Five hired blades fall in behind you for two days.", Color.LIGHT_GREEN)
+	say("%s hired blades fall in behind you for %s days." % (["Twelve", "three"] if big else ["Five", "two"]), Color.LIGHT_GREEN)
+
+# ---------------------------------------------------------------- captured commanders
+func ransom_price(c: Dictionary) -> int: return 90 + 70 * c.rank
+func captive_choice(c: Dictionary, what: String) -> void:
+	world.s.captives.erase(c)
+	match what:
+		"ransom":
+			c.grudge += 1
+			c.rank = mini(c.rank + 1, Captains.MAX_RANK)
+			Captains.send_home(world, c, 4.0)
+			say("%d gold changes hands. %s rides off without a backward glance." % [earn(ransom_price(c), false), Captains.title(c)], Color.GOLD)
+		"release":
+			c.debt = true
+			c.grudge = 0
+			Captains.send_home(world, c, 3.0)
+			say("\"I will not forget this.\" %s goes free. +%d influence" % [Captains.title(c), gain_influence(8.0 + 3.0 * c.rank)], Color.AQUAMARINE)
+		"recruit":
+			if hero.h.influence < recruit_price(c) or hero.followers() >= hero.retinue_cap():
+				world.s.captives.append(c)
+				return
+			hero.h.influence -= recruit_price(c)
+			hero.h.retinue.append({"type": "t_" + c.theme, "name": Captains.title(c), "hp": 1.0, "rank": c.rank})
+			field.sync_retinue()
+			say("%s takes your hand, and your side." % Captains.title(c), Color.LIGHT_GREEN)
+func recruit_price(c: Dictionary) -> int: return 25 + 15 * c.rank
 
 # ---------------------------------------------------------------- raids
+const SOLO := [[5, 4], [10, 8], [16, 14]] # level and fighters needed to storm a village, town or city on your own
 func surprise(sid: int) -> float: # share of the garrison caught without its weapons
 	var t: Dictionary = world.s.setts[sid]
 	if world.s.hour < t.get("alert", -99.0): return 0.0
@@ -282,8 +502,10 @@ func raid_block(sid: int) -> String: # why you cannot, or "" if you can
 	if field.live or field.dungeon: return "You are already in a fight."
 	if t.owner == nation(): return "%s is ours." % t.name
 	if t.battle >= 0: return "A battle is already under way there."
-	if t.type >= 2: return "No band of raiders can take a city. That needs an army, so win over the council."
 	if not field.towns.has(sid): return "Get closer first."
+	var need: Array = SOLO[t.type]
+	if hero.h.level < need[0] or hero.h.retinue.size() < need[1]:
+		return "To storm a %s without an army you need level %d and %d fighters at your back. You are level %d with %d." % [World.TYPE_NAMES[t.type].to_lower(), need[0], need[1], hero.h.level, hero.h.retinue.size()]
 	return ""
 
 func raid(sid: int) -> bool:
@@ -319,17 +541,17 @@ func aid(sid: int, kind: String) -> void: # faith heals, command drills, coin fe
 	var n := 0.0
 	match kind:
 		"heal":
-			n = 6.0 + hero.lvl("faith") * 0.5 * (1.0 + hero.st("heal"))
+			n = 18.0 + hero.lvl("faith") * 1.5 * (1.0 + hero.st("heal"))
 			hero.gain("faith", 45.0, world)
 		"drill":
-			n = 6.0 + hero.lvl("command") * 0.5
+			n = 18.0 + hero.lvl("command") * 1.5
 			hero.gain("command", 45.0, world)
 		"supply":
 			if not pay(80): return
-			n = 25.0
+			n = 75.0
 	t["aid"] = world.s.hour
 	t.garrison = minf(t.garrison + n, World.CAP[t.type] * 1.7)
-	say("%d more stand ready to defend %s. +%d influence" % [n, t.name, gain_influence(4.0 + n * 0.15)], Color.LIGHT_GREEN)
+	say("%d more stand ready to defend %s. +%d influence" % [n, t.name, gain_influence(4.0 + n * 0.05)], Color.LIGHT_GREEN)
 	pass_time(3.0)
 
 # ---------------------------------------------------------------- rumours
@@ -342,10 +564,12 @@ func rumors(sid: int) -> Array:
 		a.known = true
 		var eta := eta_hours(a)
 		if a.state == "siege": out.append({"text": "\"%s is under siege! The %s %s, some %d men, will storm it in about %d hours.\"" % [world.s.setts[a.target].name, world.nation(a.nation).adj, a.name, int(a.men / 10.0) * 10, eta], "sid": a.target, "danger": true})
-		else: out.append({"text": "\"The %s %s under %s means to take %s.\" Some %d men, before the walls in about %d hours; the assault a day after at most." % [world.nation(a.nation).adj, a.name, a.commander, world.s.setts[a.target].name, int(a.men / 10.0) * 10, eta], "sid": a.target, "danger": true})
+		else: out.append({"text": "\"The %s %s under %s means to take %s.\" Some %d men, before the walls in about %d hours." % [world.nation(a.nation).adj, a.name, a.commander, world.s.setts[a.target].name, int(a.men / 10.0) * 10, eta], "sid": a.target, "danger": true})
 	for a in world.s.armies:
-		if a.nation == nation() and a.order == "attack" and a.state in ["muster", "march", "siege"]: out.append({"text": ("Our %s lies before %s; the assault in about %d hours." if a.state == "siege" else "Our %s marches on %s; the assault in about %d hours.") % [a.name, world.s.setts[a.target].name, eta_hours(a) + (0 if a.state == "siege" else int(World.SIEGE_H))], "sid": a.target})
-	var weak: Array = world.s.setts.filter(func(x): return x.owner != nation() and x.garrison < World.CAP[x.type] * 0.4 and x.pos.distance_to(t.pos) < 1500.0)
+		if a.nation == nation() and a.order == "attack" and a.state in ["muster", "march", "siege"]:
+			var action := "plans an assault on" if a.state == "siege" else "is due before"
+			out.append({"text": "Our %s %s %s in about %d hours." % [a.name, action, world.s.setts[a.target].name, eta_hours(a)], "sid": a.target})
+	var weak: Array = world.s.setts.filter(func(x): return x.owner != nation() and x.garrison < World.CAP[x.type] * 0.4 and x.pos.distance_to(t.pos) < world.far(1500.0))
 	if not weak.is_empty(): out.append({"text": "\"%s is all but undefended. Barely %d on the walls.\"" % [weak[0].name, weak[0].garrison], "sid": weak[0].id})
 	var best := best_target()
 	if best >= 0: out.append({"text": "A veteran eyes your gear. \"Someone who fights like you ought to want %s in our hands.\"" % world.s.setts[best].name, "sid": best})
@@ -358,12 +582,16 @@ func rumors(sid: int) -> Array:
 	return out
 
 func eta_hours(a: Dictionary) -> int:
+	if a.state == "siege": return ceili(maxf(a.until - world.s.hour, 0.0))
 	var d := 0.0
 	var p: Vector2 = a.pos
 	for sid in a.path:
-		d += p.distance_to(world.s.setts[sid].pos)
-		p = world.s.setts[sid].pos
-	return int(d / World.SPEED + (maxf(a.until - world.s.hour, 0.0) if a.state in ["muster", "siege"] else 0.0))
+		var t: Dictionary = world.s.setts[sid]
+		var dest: Vector2 = t.pos + (World.camp_offset(t) if sid == a.path.back() else Vector2.ZERO)
+		d += p.distance_to(dest)
+		p = dest
+	var wait := maxf(a.until - world.s.hour, 0.0) if a.state == "muster" else 0.0
+	return ceili(wait + World.march_hours(d, World.SPEED * world.logistics.road_factor(a.state != "retreat"), world.s.hour + wait))
 
 func best_target() -> int: # frontier settlement worth most to this build
 	var best := -1
@@ -382,17 +610,17 @@ func offers(sid: int) -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([world.s.seed, sid, int(world.s.hour / 48.0), "jobs"])
 	var out := []
-	var near: Array = world.s.pois.filter(func(p): return p.cleared < 0.0 and p.kind != "shrine" and p.pos.distance_to(t.pos) < 900.0)
+	var near: Array = world.s.pois.filter(func(p): return p.cleared < 0.0 and p.kind != "shrine" and p.pos.distance_to(t.pos) < world.far(900.0))
 	near.sort_custom(func(a, b): return a.pos.distance_to(t.pos) < b.pos.distance_to(t.pos))
 	for p in near.slice(0, 2):
 		out.append({"type": "clear", "poi": p.id, "gold": 90 + 60 * p.tier, "inf": 8 + 3 * p.tier, "text": "Clear %s" % p.name, "from": sid})
-	var pals: Array = world.s.setts.filter(func(x): return x.owner == t.owner and x.id != sid and x.pos.distance_to(t.pos) < 1300.0)
+	var pals: Array = world.s.setts.filter(func(x): return x.owner == t.owner and x.id != sid and x.pos.distance_to(t.pos) < world.far(1300.0))
 	if not pals.is_empty():
 		var d: Dictionary = pals[r.randi() % pals.size()]
 		out.append({"type": "courier", "sid": d.id, "gold": 40 + int(d.pos.distance_to(t.pos) * 0.05), "inf": 5, "text": "Carry dispatches to %s" % d.name, "from": sid})
 	if t.owner == nation():
 		out.append({"type": "slay", "n": 0, "need": 8, "gold": 110, "inf": 12, "text": "Fell 8 enemy soldiers", "from": sid})
-		var foes: Array = world.s.setts.filter(func(x): return x.owner != nation() and x.pos.distance_to(t.pos) < 1300.0)
+		var foes: Array = world.s.setts.filter(func(x): return x.owner != nation() and x.pos.distance_to(t.pos) < world.far(1300.0))
 		if not foes.is_empty():
 			var d: Dictionary = foes[r.randi() % foes.size()]
 			out.append({"type": "scout", "sid": d.id, "gold": 80, "inf": 10, "text": "Walk the streets of enemy-held %s and count its garrison" % d.name, "from": sid})
@@ -425,7 +653,7 @@ func travel(sid: int) -> void:
 		say("Not now", Color.TOMATO)
 		return
 	var from := Vector2(field.player.position.x, field.player.position.z)
-	var hours := from.distance_to(t.pos) / 170.0
+	var hours := from.distance_to(t.pos) / TRAVEL
 	var risk := 0.0 if t.owner == nation() else 0.3
 	pass_time(hours)
 	var dir : Vector2 = (from - t.pos).normalized()

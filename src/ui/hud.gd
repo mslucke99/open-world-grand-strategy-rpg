@@ -85,7 +85,15 @@ func _draw() -> void:
 			var c: Dictionary = G.world.s.counties[G.world.land.county_at(p.position.x, p.position.z)]
 			var hold: int = G.world.county_holder(c.id)
 			_text(Vector2(w - 430, 56), "%s, %s" % [c.name, G.world.s.provinces[c.province].name], 15, G.world.nation(hold).color.lightened(0.45) if hold >= 0 else Color.GRAY, HORIZONTAL_ALIGNMENT_RIGHT, 400)
-		var y := 92.0
+			var biome: int = G.world.land.biome_at(p.position.x, p.position.z)
+			var terrain := str(Land.BIOME_NAMES[biome])
+			if G.world.land.bridge_height(G.field.flat(p.position)) > -INF: terrain = "Bridge"
+			elif G.field.in_water(p.position): terrain = "Water"
+			elif G.world.land.has_road(p.position.x, p.position.z): terrain += "  •  Road"
+			terrain += "  •  " + Logistics.WEATHER[G.world.logistics.weather()]
+			if p.walking: terrain = "Walking  •  " + terrain
+			_text(Vector2(w - 430, 77), terrain, 14, Color.WHEAT, HORIZONTAL_ALIGNMENT_RIGHT, 400)
+		var y := 105.0
 		for c in h.h.contracts:
 			_text(Vector2(w - 430, y), c.text + ("  %d/%d" % [c.n, c.need] if c.has("need") else ""), 13, Color(0.85, 0.82, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, 400)
 			y += 18
@@ -105,8 +113,8 @@ func _draw() -> void:
 				if a.hp < a.max_hp or a.boss: _bar(Rect2(sp - Vector2(22, 0), Vector2(44, 4)), a.hp, a.max_hp, Color(0.85, 0.2, 0.15))
 			elif a.side == p.side: _bar(Rect2(sp - Vector2(16, 0), Vector2(32, 3)), a.hp, a.max_hp, Color(0.3, 0.75, 0.9) if a.leader == p else Color(0.3, 0.6, 0.35))
 		if foe:
-			var fy := 138.0 if G.field.live else 64.0
-			_text(Vector2(0, fy - 6), ("%s (champion)" if foe.boss else "%s") % foe.d.name, 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w)
+			var fy := (166.0 if G.field.live.staged() else 138.0) if G.field.live else 64.0
+			_text(Vector2(0, fy - 6), foe.title if foe.title != "" else ("%s (champion)" if foe.boss else "%s") % foe.d.name, 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w)
 			_bar(Rect2(w / 2 - 130, fy, 260, 10), foe.hp, foe.max_hp, Color(0.8, 0.2, 0.15))
 		if p.dead: _text(Vector2(0, hgt * 0.45), "You have fallen", 54, Color(0.9, 0.3, 0.25), HORIZONTAL_ALIGNMENT_CENTER, w)
 	var ty := hgt - 160.0
@@ -129,7 +137,12 @@ func _battle(w: float) -> void:
 		var k := clampf(L.men(s) / maxf(L.men0(s), 1.0), 0, 1)
 		if L.men0(s) <= 0.0: k = 1.0
 		draw_rect(Rect2(r.position + Vector2(r.size.x * (1 - k) if s == 0 else 0.0, 0), Vector2(r.size.x * k, 14)), nat.color)
-		_text(r.position + Vector2(0, 32), "%s: %d men (%s)" % [nat.adj, L.men(s), "attacking" if s == 0 else "defending"] if L.men0(s) > 0.0 else "You and %d followers" % G.hero.h.retinue.size(), 14, nat.color.lightened(0.5), HORIZONTAL_ALIGNMENT_RIGHT if s == 0 else HORIZONTAL_ALIGNMENT_LEFT, 300)
+		_text(r.position + Vector2(0, 32), "%s %s: %d men%s" % [nat.adj, "attack" if s == 0 else "defence", L.men(s), ", +%d squads" % ceili(L.reserve(s) / float(L.SQUAD)) if L.b.sid >= 0 and L.reserve(s) > 0 else ""] if L.men0(s) > 0.0 else "You and %d followers" % G.hero.h.retinue.size(), 14, nat.color.lightened(0.5), HORIZONTAL_ALIGNMENT_RIGHT if s == 0 else HORIZONTAL_ALIGNMENT_LEFT, 300)
+	if L.staged():
+		var distance: float = G.field.player.position.distance_to(L.objective_pos)
+		var title := "%s  ·  %dm  ·  %s" % [G.world.objective(L.b), distance, L.front_status]
+		_text(Vector2(w / 2 - 200, 116), title, 15, Color.WHEAT, HORIZONTAL_ALIGNMENT_CENTER, 400)
+		_bar(Rect2(w / 2 - 100, 123, 200, 8), L.b.get("pressure", 0.0), 1.0, Color.GOLD)
 
 func _compass(w: float, p: Player) -> void:
 	var c := Vector2(w / 2, 26)
@@ -146,8 +159,20 @@ func _compass(w: float, p: Player) -> void:
 	var show := func(pos: Vector2, text: String, col: Color) -> void:
 		var v := pos - here
 		mark.call(p.yaw + atan2(v.x, -v.y), text, col, 12)
+	if G.field.live and G.field.live.staged():
+		var v: Vector2 = G.field.flat(G.field.live.objective_pos) - here
+		var heading := wrapf(p.yaw + atan2(v.x, -v.y), -PI, PI)
+		if absf(heading) <= 1.15:
+			var tip := c + Vector2(heading * 212.0, 14.0)
+			draw_colored_polygon([tip, tip + Vector2(-5, 7), tip + Vector2(5, 7)], Color.GOLD)
 	var by_dist: Array = G.world.s.setts.filter(func(t): return t.pos.distance_squared_to(here) < 422500.0)
 	by_dist.sort_custom(func(a, b): return a.pos.distance_squared_to(here) < b.pos.distance_squared_to(here))
+	var tracked := G.world.logistics.convoy(ui.track_convoy)
+	if not tracked.is_empty():
+		var distance: float = tracked.pos.distance_to(here)
+		show.call(tracked.pos, "Caravan %dm" % distance, Color.CYAN)
+		if tracked.pledged and distance < 150.0:
+			_text(Vector2(c.x - 145.0, 41), "Escorting caravan" if distance < 58.0 else "Move closer to the caravan", 15, Color.CYAN, HORIZONTAL_ALIGNMENT_CENTER, 290)
 	if ui.marker != Vector2.INF: show.call(ui.marker, "V %dm" % ui.marker.distance_to(here), Color.CYAN)
 	for t in by_dist:
 		var d: float = t.pos.distance_to(here)

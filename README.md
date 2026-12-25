@@ -11,32 +11,64 @@ To open the project in the editor, import `project.godot`.
 | Key | Action | Key | Action |
 |---|---|---|---|
 | WASD, mouse | move, look | M | war map, travel, petitions |
-| Shift / Space / Q | sprint / jump / dodge | C | attributes, skills, perks, ability bar |
+| Shift / Z | run flat out / switch between walk and run | R | storm the enemy settlement you are in |
+| Space / Q | jump / dodge | C | attributes, skills, perks, ability bar |
 | Left click | attack (hold, then release a bow) | I | gear |
 | Right click | block | B | what the realm gives you |
 | 1-6 | abilities | J | contracts, threats, chronicle |
 | X / T | swap to bow / change arrows | E | talk, enter, open, climb |
 | V | next loadout | H | mount, dismount, whistle for your horse |
-| F / G | health / mana potion | R | raid the enemy village or town you are in |
+| F / G | health / mana potion | | |
 | F5 | save | Esc / F1 | menu / help |
+| K | make camp | E near herbs | gather on foot |
+
+## Exploring and resting
+
+The island has sandy coasts, reed marshes, meadows, woodlands, heather moors, rocky highlands, and snowfields. Roads keep the going quick across rough ground. Use the **Terrain** view in **M** to plan a route and check the HUD for the terrain underfoot.
+
+- **Trailcraft** improves when you discover settlements and sites. It reduces rough-ground slowdown.
+- **Foraging** improves as you gather wild plants. Higher ranks yield more herbs per patch, and patches regrow after two game days.
+- **Camping** improves by resting outside settlements on safe ground. Press **K** to rest two hours, recover health and mana, and optionally spend an herb for extra healing. Inns still offer a full recovery.
+
+An in-game day takes ten minutes of unpaused play. Wilderness encounters are spaced further apart, and you can still advance time from the map or an inn. New worlds are about 9.6 by 7.2 km with some 165 settlements. Existing saves keep their smaller island and settlement sizes, and gain everything else: tripled garrisons and hosts, patrols, captains and daily life.
+
+Townsfolk keep hours: farmers in the fields, fishers at the pond, shopkeepers at their counters, everyone in the square or tavern at dusk, and home to bed by about 21:30. Shops shut in the evening; taverns never do. When fighting starts, they all run for the nearest door.
 
 ## How the two halves connect
 
 - **Ten traditions** (Blades, Great Arms, Archery, Bulwark, Pyromancy, Cryomancy, Stormcalling, Faith, Shadow, Command) are both your skills and what places teach.
 - **Settlements** give a small boon plus an ability, special wares and arrows, or a troop type. **Counties** add a Doctrine and a mighty ability. **Provinces** add a Relic that joins two traditions. Rival counties in one province feud and weaken each other.
 - You get boons in full; your nation's soldiers get 35%. Lose the land and all of it goes.
-- You don't command the war. Earn influence, then petition the council, or talk a camped commander into marching.
-- Battles resolve on their own. Ride to one and it becomes a live fight, each soldier standing for several men.
+- Armies set their own orders. Use influence to petition the council for a target, commission a relief army, or persuade a camped commander to muster for an attack.
+- Battles resolve on their own. Ride to a field clash to intervene, or choose to join a settlement assault from nearby.
 - On higher difficulties your base power falls, boons grow, and enemies resist whatever their own land teaches.
 
 ## Fighting
 
-- **Raids:** in an enemy village or town, `R` turns your own band on the garrison, with no army behind you. Surprise (night, Shadow) thins the defenders. Dying or fleeing loses the raid; winning takes the place, thinly held. Cities can't be raided. Taverns hire out a five-strong mercenary band for two days.
+- **Solo sieges:** in an enemy settlement, `R` turns your own band on the garrison, with no army behind you. A village needs level 5 and 4 fighters, a town level 10 and 8, a city level 16 and 14. Surprise (night, Shadow) thins the defenders. Dying or fleeing loses the fight; winning takes the place, thinly held, and some of your fallen are found alive. Taverns hire out a band of five for two days, and from level 9 those in towns and cities offer a company of twelve for three.
+- **Captains:** every host has a named commander who takes the field in your battles, earns titles from battles you never saw, and rises if they strike you down. Beat one and win the battle, then ransom them (they come back stronger with a grudge), release them (they stand aside next time) or win them over to your retinue.
+- **Sleeping camps:** hosts camp at night. Walk up quietly and you can burn their stores, or attack while many are still in their tents.
 - **Good ground:** archer towers (stronger, longer shots and shelter), ley circles (spell power and mana), barricades (cover, armour, stop a charge), war standards (melee damage and stamina). They stand in every settlement and on every battlefield, and soldiers use them too.
 - **Riders:** light riders everywhere; lancers, hussars, cataphracts, horse archers, mounted mages and templars from towns with barracks and counties held whole. A charge hits harder the faster it goes, and spears punish it. You can fight, shoot and cast from the saddle until a heavy blow throws you off.
 - **Loadouts:** three sets of gear, ability bar and arrows, set up under `I` and `C`, swapped with `V`.
 
-Sieges with engines are not in yet; walls are taken through gates.
+## Campaigns and sieges
+
+Each nation fields eight hosts and ten roaming patrols. Hosts march by day and camp from 20:00 to 06:00. At dawn each commander weighs the plan again, with a strong bias toward finishing it (`LOYALTY` in `world.gd`). Patrols work the frontier and ride at enemies they spot, so armies often meet in the open.
+
+A regular offensive takes 36 game hours to muster, followed by the march and a siege of 30 hours at a village, 54 at a town, or 78 at a city. Armies replenish and recover more slowly, so a capture takes time to follow up. The war continues during exploration, travel, and time skips.
+
+- **Before the assault**, select the besieged settlement on the map. From nearby, spend influence to scout a friendly attack and start with a foothold, or pay gold to bring extra defenders through the blockade. Commission a relief army from the map if a host is available. Relief that arrives during the battle joins the fighting.
+- **During the assault**, villages have an approach and square. Towns add a gate, and cities a market ward as well. Both sides hold up to 30 soldiers on the field and send up fresh squads as they fall, and no position can be taken in less than about a minute, so sieges run for several minutes. Hold the marked area with allied soldiers or drive attackers back from it. A force can also break and retreat from losses. Control of the current position carries over if you leave or reload.
+
+## Supply lines and trade
+
+Open **M → Logistics** to see caravans, nearby road posts, and field battles. Select a settlement to see its food, trade, current shipments, and the rations of armies besieging it. The campaign runs those systems even while you explore.
+
+- **Escort supplies.** Track a friendly convoy from the map or spend influence to order one for a besieged settlement within reach of a stocked depot. Meet it on the road and pledge an escort. Stay within 58 metres at dangerous crossings, or advance up to three game hours alongside the cart. Deliveries improve a garrison's food or an army's rations and earn you gold and influence.
+- **Starve a siege.** Ambush an enemy convoy from woodland, in fog, near a friendly post, or with two followers. Capture a bridge watch, ridge watch, or woodland hideout with **E** to protect friendly cargo and block enemy convoys on that road. Ridge watches also reveal nearby hosts. Road posts are temporary, and marching armies can occupy them.
+- **Disrupt trade.** Villages produce a surplus. Towns and cities depend on arrivals to maintain their stocks and trade. A captured link can force caravans to detour or leave a market isolated. Short rations weaken soldiers and slow recruitment, and scarce goods cost more. You can buy grain and carry it to friendly settlements or army camps.
+- **Use the ground.** Rivers cut across campaign roads, with bridges and waterfalls. Scouts and caravans travel more slowly in bad weather, and fog and woodland help conceal ambushes. Rival columns can meet in the open and fight even when no settlement is under attack.
 
 ## Code map
 
@@ -44,6 +76,8 @@ Sieges with engines are not in yet; walls are taken through gates.
 |---|---|
 | `src/data/` | all content tables: skills, abilities, perks, sites, doctrines, relics, troops, items, difficulties |
 | `src/sim/world.gd` | world generation and the war. Pure data, no scene nodes, runs headless |
+| `src/sim/captains.gd` | named commanders: titles, grudges, debts and exile |
+| `src/sim/logistics.gd` | caravans, settlement stocks, rations, weather and road control |
 | `src/sim/boons.gd` | what holdings are worth, always recomputed from the map |
 | `src/sim/land.gd` | terrain height, the single source for mesh, units and buildings |
 | `src/rpg/hero.gd` | the character; stats derived from perks, gear and land |
@@ -51,10 +85,14 @@ Sieges with engines are not in yet; walls are taken through gates.
 | `src/world3d/` | terrain streaming, combat, live battles, towns and their shops, dungeons. Towers, ley circles and cover are `works` in `field.gd` |
 | `src/ui/` | HUD, map, menus |
 
-Good knobs to turn: `DIFFS` in `src/data/db.gd`, `HOURS_PER_SEC` in `game.gd` (war speed), `ALLY_SHARE` in `boons.gd`, `CAP` in `live_battle.gd` (soldiers on screen).
+Good knobs to turn: `DIFFS` in `src/data/db.gd`, `HOURS_PER_SEC` in `game.gd` (war speed), `ALLY_SHARE` in `boons.gd`, `SIEGE_CAP`, `SIEGE_BODIES` and `WAVE` in `live_battle.gd` (soldiers on screen, depth of the reserve, pace), `ARMIES`, `PATROLS` and `SPEED` in `world.gd`.
 
 ## Tests
 
-From Git Bash: `./run_tests.sh` runs headless checks in parallel (war balance, petitions, save/load, difficulty).
+From Git Bash: `./run_tests.sh` runs headless checks in parallel (war balance, petitions, save/load, difficulty), every seed, in two to three minutes.
 `./playtest.sh OUTDIR towns melee mage bow explore input deeds soak ride cav raidend` plays the real game by script and saves screenshots.
-`raid-TYPE.BAND.LEVEL.MEN.CLASS` measures one raid, for example `raid-0.5.4.30.knight`.
+`./playtest.sh OUTDIR journey` checks terrain coverage, foraging and camp interactions, and save/load.
+`./playtest.sh OUTDIR siege` plays through siege planning, live objective control, and rejoining an assault after loading.
+`./playtest.sh OUTDIR supply_road` checks a bridge post, the Logistics map, wagon interaction, escort rewards, and the crossing.
+`people` follows townsfolk through a day and a battle, `newways` covers walking speeds, night camps and captains, and `hitch` looks for stutter on a long ride.
+`raid-TYPE.BAND.LEVEL.MEN.CLASS` measures one solo siege, for example `raid-0.5.7.150.knight`, and `battle-TYPE.SIDE.LEVEL.BAND.CLASS` one full siege (side 0 attacks, 1 defends, 2 only watches), for example `battle-2.0.12.5.pyromancer`.
