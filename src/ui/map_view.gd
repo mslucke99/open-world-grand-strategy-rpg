@@ -132,15 +132,18 @@ func _draw_supply_icons(f: Font) -> void:
 
 func _draw() -> void:
 	var f := get_theme_default_font()
+	var route: Dictionary = world.s.get("regional_route", {})
 	draw_rect(Rect2(Vector2.ZERO, size), Land.BIOME_COLORS[Land.Biome.WATER])
 	draw_texture_rect(tex, Rect2(to_map(Vector2(-world.land.hx, -world.land.hz)), Vector2(world.land.hx, world.land.hz) * 2.0 * _k()), false)
 	for e in world.s.edges:
 		var a: Vector2 = world.s.setts[e[0]].pos
 		var b: Vector2 = world.s.setts[e[1]].pos
-		if mode in [3, 4]:
+		var route_edge: bool = not route.is_empty() and route.market in e and route.village in e
+		if route_edge or mode in [3, 4]:
 			var points := PackedVector2Array()
 			for i in 9: points.append(to_map(Land.road_point(a, b, i / 8.0)))
-			draw_polyline(points, Color(0.82, 0.72, 0.53, 0.82), 1.5, true)
+			if route_edge: draw_polyline(points, Color(0.21, 0.15, 0.08), 6.0, true)
+			draw_polyline(points, Color.GOLD if route_edge else Color(0.82, 0.72, 0.53, 0.82), 3.0 if route_edge else 1.5, true)
 		else:
 			draw_line(to_map(a), to_map(b), Color(0.25, 0.18, 0.1, 0.45), 1.5)
 	for river in world.land.rivers:
@@ -151,6 +154,12 @@ func _draw() -> void:
 		for q in world.land.bridges:
 			var across: Vector2 = q.dir * maxf(q.half, 12.0 / zoom)
 			draw_line(to_map(q.pos - across), to_map(q.pos + across), Color.WHEAT, 3.1, true)
+	if not route.is_empty():
+		var p := to_map(route.crossing)
+		draw_circle(p, 7.0, Color(0.21, 0.15, 0.08))
+		draw_circle(p, 4.5, Color.GOLD)
+		draw_string_outline(f, p + Vector2(9, -8), "Bridge watch", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color.BLACK)
+		draw_string(f, p + Vector2(9, -8), "Bridge watch", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHEAT)
 	if mode == 4:
 		for c in world.s.caravans:
 			var points := PackedVector2Array([to_map(c.pos)])

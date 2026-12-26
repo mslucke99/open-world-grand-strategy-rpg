@@ -30,6 +30,7 @@ var _herbs := {} # chunk -> forage patches
 var _near_herbs: Array = []
 var _glow := {}
 var _terrain_mat: ShaderMaterial
+var _terrain_weather := -1
 var _dead_wait := 0.0
 var _torch: OmniLight3D
 var _weather_rain: GPUParticles3D
@@ -110,6 +111,9 @@ func _update_sky() -> void:
 		_torch.light_energy = 1.3
 		return
 	var weather := world.logistics.weather()
+	if weather != _terrain_weather:
+		_terrain_weather = weather
+		_terrain_mat.set_shader_parameter("wet_ground", [0.0, 0.55, 0.10, 0.82][weather])
 	env.fog_density = lerpf(env.fog_density, [0.0009, 0.0025, 0.0130, 0.0050][weather], 0.045)
 	_weather_rain.emitting = weather in [1, 3]
 	_weather_rain.amount_ratio = 1.0 if weather == 3 else 0.54
@@ -144,6 +148,11 @@ func _make_terrain() -> void:
 shader_type spatial;
 render_mode specular_disabled;
 
+uniform sampler2D grass_tile : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dirt_tile : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel_tile : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_tile : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float wet_ground = 0.0;
 varying vec2 ground_position;
 
 void vertex() {
@@ -155,13 +164,31 @@ void fragment() {
 	if (dot(normal, VIEW) < 0.0) normal = -normal;
 	NORMAL = normal;
 	vec2 p = ground_position;
-	float grain = sin(p.x * 1.9 + p.y * 0.8) * sin(p.y * 2.3 - p.x * 0.6);
-	float patches = sin(p.x * 0.31 + sin(p.y * 0.37)) * sin(p.y * 0.43);
-	ALBEDO = pow(COLOR.rgb, vec3(2.2)) * (1.0 + patches * 0.13 + grain * 0.045);
-	ROUGHNESS = 1.0;
+	float patches = sin(p.x * 0.13 + sin(p.y * 0.17)) * sin(p.y * 0.21);
+	float road = smoothstep(0.10, 0.78, UV.x + patches * 0.10);
+	float upland = smoothstep(0.22, 0.66, UV2.x);
+	vec3 track = mix(vec3(0.51, 0.37, 0.22), vec3(0.57, 0.56, 0.51), upland);
+	vec3 color = mix(COLOR.rgb, track, road * 0.92);
+	float detail = 1.0;
+	float near_ground = 1.0 - smoothstep(95.0, 230.0, length(VERTEX));
+	if (near_ground > 0.0) {
+		float grass = texture(grass_tile, p / 3.4).r;
+		float dirt = texture(dirt_tile, p / 4.6).r;
+		float gravel = texture(gravel_tile, p / 3.0).r;
+		float rock = texture(rock_tile, p / 7.2).r;
+		float cover = mix(dirt, grass, UV2.y);
+		detail = mix(mix(cover, rock, UV.y), mix(dirt, gravel, upland), road) * 1.27;
+	}
+	ALBEDO = pow(color, vec3(2.2)) * (1.0 + patches * 0.13) * mix(1.0, detail, near_ground)
+		* (1.0 - wet_ground * mix(0.16, 0.28, road));
+	ROUGHNESS = 1.0 - wet_ground * 0.23;
 }
 """
 	_terrain_mat.shader = sh
+	_terrain_mat.set_shader_parameter("grass_tile", RegionalArt.tile(RegionalArt.Surface.GRASS))
+	_terrain_mat.set_shader_parameter("dirt_tile", RegionalArt.tile(RegionalArt.Surface.DIRT))
+	_terrain_mat.set_shader_parameter("gravel_tile", RegionalArt.tile(RegionalArt.Surface.GRAVEL))
+	_terrain_mat.set_shader_parameter("rock_tile", RegionalArt.tile(RegionalArt.Surface.ROCK))
 	var sea := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(land.hx, land.hz) * 3.75
@@ -213,6 +240,8 @@ func _chunk(c: Vector2i) -> void:
 	_chunks[c] = null
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
+	var masks := PackedVector2Array()
+	var region := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var w := land.nx + 1
 	var top := -99.0
@@ -228,8 +257,12 @@ func _chunk(c: Vector2i) -> void:
 			verts.append(Vector3(x, hh, z))
 			var slope := (absf(land.h[mini(o + 1, land.h.size() - 1)] - hh) + absf(land.h[mini(o + w, land.h.size() - 1)] - hh)) / Land.CELL
 			var col := ground_color(x, z, hh, slope)
-			if land.road[o] > 0.0: col = col.lerp(Color(0.5, 0.41, 0.28), 0.8)
 			cols.append(col)
+			var highland := RegionalArt.highland_weight(hh)
+			var rock := maxf(smoothstep(0.36, 0.85, slope), smoothstep(35.0, 52.0, hh) * 0.8)
+			var vegetation := float(hh > 4.5) * (1.0 - highland * 0.52)
+			masks.append(Vector2(land.road[o], rock))
+			region.append(Vector2(highland, vegetation))
 			if i < 25 and j < 25:
 				var a := j * 26 + i
 				idx.append_array([a, a + 1, a + 26, a + 1, a + 27, a + 26])
@@ -238,6 +271,8 @@ func _chunk(c: Vector2i) -> void:
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
 	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_TEX_UV] = masks
+	arr[Mesh.ARRAY_TEX_UV2] = region
 	arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -1195,6 +1230,7 @@ func has_flag(a: Actor, f: String) -> bool:
 	if a.side < 0 or a.side >= world.s.nations.size(): return false
 	return world.boons(a.side).mods.has(f) and randf() < Boons.ALLY_SHARE # soldiers get a share here too
 
+const STAFF_MANA := 3.0
 func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float:
 	if tgt.dead or (att and not hostile(att, tgt)): return 0.0
 	var h: Hero = player.hero
@@ -1264,6 +1300,7 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 	if att.leader == player: h.gain("command", amount * 0.07, world)
 	if by_me:
 		h.gain(skill, minf(amount, tgt.max_hp) * 0.16, world)
+		if o.get("weak", false): h.mp = minf(h.mp + STAFF_MANA, h.st("max_mp")) # plain staff bolts draw mana back
 		var leech: float = h.st("lifesteal") + o.get("leech", 0.0)
 		if leech > 0.0: heal(player, amount * leech, false)
 	if (tgt.boss and randf() < 0.65) == false: tgt.stagger = maxf(tgt.stagger, o.get("stagger", 0.0) * (0.4 if tgt.is_player or tgt.boss else 1.0))
@@ -1653,6 +1690,8 @@ func _water_quad(builder: MB, a: Vector3, b: Vector3, c: Vector3, d: Vector3, ti
 
 func _bridge_model(q: Dictionary) -> void:
 	var model := MB.new()
+	var timber := model.surface(RegionalArt.material(RegionalArt.Surface.TIMBER), 2.15)
+	var masonry := model.surface(RegionalArt.material(RegionalArt.Surface.STONE))
 	var p := Vector3(q.pos.x, q.height, q.pos.y)
 	var direction := Vector3(q.dir.x, 0.0, q.dir.y)
 	var yaw := atan2(-direction.z, direction.x)
@@ -1664,18 +1703,18 @@ func _bridge_model(q: Dictionary) -> void:
 	for i in steps:
 		var along: float = -q.half + (i + 0.5) * spacing
 		var mid: Vector3 = p + direction * along + Vector3.UP * (along * q.grade)
-		model.box(mid - Vector3.UP * 0.19, Vector3(spacing + 0.025, 0.38, 8.8), Models.WOOD.lightened((i % 3) * 0.055), rot)
+		timber.box(mid - Vector3.UP * 0.19, Vector3(spacing + 0.025, 0.38, 8.8), Models.WOOD.lightened((i % 3) * 0.055), rot)
 		if i % 5 == 0:
 			for side in [-1, 1]:
-				model.box(mid + cross * 4.15 * side + Vector3.UP * 0.50, Vector3(0.24, 1.35, 0.29), Models.WOOD, rot)
+				timber.box(mid + cross * 4.15 * side + Vector3.UP * 0.50, Vector3(0.24, 1.35, 0.29), Models.WOOD, rot)
 	for side in [-1, 1]:
-		model.box(p + cross * 4.15 * side + Vector3.UP, Vector3(q.half * 2.0, 0.22, 0.20), Models.WOOD, rot)
+		timber.box(p + cross * 4.15 * side + Vector3.UP, Vector3(q.half * 2.0, 0.22, 0.20), Models.WOOD, rot)
 		var rail: Vector3 = p + cross * 4.17 * side
 		var angle := atan2(direction.z, direction.x)
 		add_obstacle([rail.x, rail.z, q.half, 0.19, cos(angle), sin(angle), 1.15, -101])
 	for i in [-0.76, -0.25, 0.25, 0.76]:
 		var base: Vector3 = p + (direction + Vector3.UP * q.grade) * (i * q.half)
-		model.box(base - Vector3.UP * 3.4, Vector3(2.7, 6.3, 7.0), stone, rot)
+		masonry.box(base - Vector3.UP * 3.4, Vector3(2.7, 6.3, 7.0), stone.lightened(0.13), rot)
 	outdoors.add_child(model.node())
 
 func _watch_model(p: Dictionary) -> Node3D:
@@ -1690,8 +1729,12 @@ func _watch_model(p: Dictionary) -> Node3D:
 			var around := Vector2.from_angle(TAU * i / 8.0) * 2.46
 			model.box(Vector3(around.x, 6.1, around.y), Vector3(0.95, 0.7, 0.95), stone)
 	elif p.kind == "bridge":
-		model.box(Vector3(0, 1.05, 0), Vector3(4.7, 2.1, 3.7), stone)
-		model.roof(Vector3(0, 2.10, 0), Vector3(5.2, 1.75, 4.2), planks)
+		var style := RegionalArt.style_at(land, p.pos)
+		var brick := model.surface(RegionalArt.material(RegionalArt.Surface.STONE))
+		brick.box(Vector3(0, 0.38, 0), Vector3(4.75, 0.90, 3.75), Color("#a49c87"))
+		model.surface(RegionalArt.material(RegionalArt.WALL_SURFACES[style])).box(Vector3(0, 1.43, 0), Vector3(4.7, 1.42, 3.7), RegionalArt.WALLS[style])
+		model.surface(RegionalArt.material(RegionalArt.ROOF_SURFACES[style]), 2.4).roof(Vector3(0, 2.10, 0), Vector3(5.6, 1.75, 4.6), RegionalArt.ROOFS[style])
+		model.surface(RegionalArt.material(RegionalArt.Surface.TIMBER)).box(Vector3(0, 1.03, 1.87), Vector3(0.95, 1.97, 0.13), planks)
 	else:
 		for i in 3:
 			var x := (i - 1) * 3.3

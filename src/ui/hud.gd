@@ -174,6 +174,20 @@ func _compass(w: float, p: Player) -> void:
 		if tracked.pledged and distance < 150.0:
 			_text(Vector2(c.x - 145.0, 41), "Escorting caravan" if distance < 58.0 else "Move closer to the caravan", 15, Color.CYAN, HORIZONTAL_ALIGNMENT_CENTER, 290)
 	if ui.marker != Vector2.INF: show.call(ui.marker, "V %dm" % ui.marker.distance_to(here), Color.CYAN)
+	if not G.field.live:
+		var next := G.route_waypoint()
+		if not next.is_empty():
+			var dest: Vector2 = next.pos
+			var route: Dictionary = G.world.s.regional_route
+			var town: Town = G.field.towns.get(route.market)
+			if route.stage == 0 and town and not town.gates.is_empty() and here.distance_to(town.t.pos) < town.wall_r + 1.5:
+				dest = G.field.flat(town.closest_gate_to(dest))
+				next.name = "Market gate"
+			var heading := wrapf(p.yaw + atan2(dest.x - here.x, here.y - dest.y), -PI, PI)
+			var left := "‹ " if heading < -1.15 else ""
+			var right := " ›" if heading > 1.15 else ""
+			var position_ := c + Vector2(clampf(heading / 1.2, -1.0, 1.0) * 175.0 - 94.0, 42.0 if tracked.get("pledged", false) else 23.0)
+			_text(position_, "%s%s %dm%s" % [left, next.name, here.distance_to(dest), right], 13, Color.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 188)
 	for t in by_dist:
 		var d: float = t.pos.distance_to(here)
 		if d < 650.0 and d > World.radius(t): show.call(t.pos, "%s %dm" % [t.name, d], Color.ORANGE if t.battle >= 0 else G.world.nation(t.owner).color.lightened(0.45))

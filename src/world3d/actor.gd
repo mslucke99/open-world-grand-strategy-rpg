@@ -47,6 +47,7 @@ var _phase := randf() * 6.0
 var _swing := 0.0
 var _swing_len := 0.4
 var _pending := -1.0
+var _blind := 0.0         # seconds spent in range of a target that cannot be seen from here
 var moving := 0.0
 var seen := false            # not hidden behind a building, for bars and aim assist
 var _mark: MeshInstance3D
@@ -291,6 +292,11 @@ func _act(dt: float) -> Vector3:
 	var to := target.position - position
 	to.y = 0.0
 	var dist := to.length() - target.radius
+	if d.ai != "melee" and not mounted:
+		if _los: _blind = maxf(_blind - dt * 2.0, 0.0)
+		elif dist <= d.range: _blind = minf(_blind + dt, 12.0)
+		else: _blind = maxf(_blind - dt, 0.0)
+		if _blind > 2.0: _seek = {} # good ground is no use without a view
 	if not _seek.is_empty(): # bows want towers and barricades, staves want ley circles
 		var gv: Vector3 = (_seek.base if _seek.kind == "tower" else _seek.pos) - position
 		gv.y = 0.0
@@ -326,8 +332,10 @@ func _act(dt: float) -> Vector3:
 			_pending = 0.22
 		if d.ai != "melee" and dist < 7.0 and not leader and _seek.is_empty(): return -to.normalized() * spd * 0.55
 		return Vector3.ZERO
+	var direct := way == target.position # not on the way to a gate or a door
 	way -= position
 	way.y = 0.0
+	if _blind > 2.0 and direct: way = way.rotated(Vector3.UP, 1.0 if (get_instance_id() + int(field.world.s.hour * 6.0)) % 2 == 0 else -1.0) # work round whatever is in the way
 	return way.normalized() * spd
 
 ## Lancers strike at the gallop, ride clear and come round again. Mounted bows and staves circle at a distance.

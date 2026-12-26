@@ -26,6 +26,8 @@ To open the project in the editor, import `project.godot`.
 
 The island has sandy coasts, reed marshes, meadows, woodlands, heather moors, rocky highlands, and snowfields. Roads keep the going quick across rough ground. Use the **Terrain** view in **M** to plan a route and check the HUD for the terrain underfoot.
 
+Choose **Market to Highland** on the title screen to start at Stencrest market. Open **M** for the gold route through the bridge watch and up to Rohaven, or follow the compass once you leave town. Press **H** by your horse to ride. This route runs in the full campaign and has its own save. Lowland towns use plaster, timber frames, and clay tiles. Upland settlements use dry stone, slate, and steep gables. Regional construction follows the landscape, and the banners reflect who holds the settlement.
+
 - **Trailcraft** improves when you discover settlements and sites. It reduces rough-ground slowdown.
 - **Foraging** improves as you gather wild plants. Higher ranks yield more herbs per patch, and patches regrow after two game days.
 - **Camping** improves by resting outside settlements on safe ground. Press **K** to rest two hours, recover health and mana, and optionally spend an herb for extra healing. Inns still offer a full recovery.
@@ -48,6 +50,7 @@ Townsfolk keep hours: farmers in the fields, fishers at the pond, shopkeepers at
 - **Solo sieges:** in an enemy settlement, `R` turns your own band on the garrison, with no army behind you. A village needs level 5 and 4 fighters, a town level 10 and 8, a city level 16 and 14. Surprise (night, Shadow) thins the defenders. Dying or fleeing loses the fight; winning takes the place, thinly held, and some of your fallen are found alive. Taverns hire out a band of five for two days, and from level 9 those in towns and cities offer a company of twelve for three.
 - **Captains:** every host has a named commander who takes the field in your battles, earns titles from battles you never saw, and rises if they strike you down. Beat one and win the battle, then ransom them (they come back stronger with a grudge), release them (they stand aside next time) or win them over to your retinue.
 - **Sleeping camps:** hosts camp at night. Walk up quietly and you can burn their stores, or attack while many are still in their tents.
+- **Staves:** plain staff bolts give back 3 mana a hit, so a caster alternates bolts and spells. Intellect adds spell damage, mana, mana recovery and a little armour. Each spell leaves a thin ward that absorbs damage worth 35% of its mana, up to a fifth of your full mana. Smite passes through every foe in line.
 - **Good ground:** archer towers (stronger, longer shots and shelter), ley circles (spell power and mana), barricades (cover, armour, stop a charge), war standards (melee damage and stamina). They stand in every settlement and on every battlefield, and soldiers use them too.
 - **Riders:** light riders everywhere; lancers, hussars, cataphracts, horse archers, mounted mages and templars from towns with barracks and counties held whole. A charge hits harder the faster it goes, and spears punish it. You can fight, shoot and cast from the saddle until a heavy blow throws you off.
 - **Loadouts:** three sets of gear, ability bar and arrows, set up under `I` and `C`, swapped with `V`.
@@ -83,6 +86,7 @@ Open **M → Logistics** to see caravans, nearby road posts, and field battles. 
 | `src/rpg/hero.gd` | the character; stats derived from perks, gear and land |
 | `src/core/game.gd` | session, saving, and actions linking RPG and strategy |
 | `src/world3d/` | terrain streaming, combat, live battles, towns and their shops, dungeons. Towers, ley circles and cover are `works` in `field.gd` |
+| `src/gfx/regional_art.gd` | reusable surface textures and regional building palettes |
 | `src/ui/` | HUD, map, menus |
 
 Good knobs to turn: `DIFFS` in `src/data/db.gd`, `HOURS_PER_SEC` in `game.gd` (war speed), `ALLY_SHARE` in `boons.gd`, `SIEGE_CAP`, `SIEGE_BODIES` and `WAVE` in `live_battle.gd` (soldiers on screen, depth of the reserve, pace), `ARMIES`, `PATROLS` and `SPEED` in `world.gd`.
@@ -94,5 +98,7 @@ From Git Bash: `./run_tests.sh` runs headless checks in parallel (war balance, p
 `./playtest.sh OUTDIR journey` checks terrain coverage, foraging and camp interactions, and save/load.
 `./playtest.sh OUTDIR siege` plays through siege planning, live objective control, and rejoining an assault after loading.
 `./playtest.sh OUTDIR supply_road` checks a bridge post, the Logistics map, wagon interaction, escort rewards, and the crossing.
+`./playtest.sh OUTDIR regional_route` checks the Stencrest shop, the route map, a mounted bridge crossing, and arrival at Rohaven.
+`./balance.sh NEW_OUTDIR` sends every class into solo sieges at the minimum level and band, four worlds each, and prints wins, time and damage taken (about four minutes).
 `people` follows townsfolk through a day and a battle, `newways` covers walking speeds, night camps and captains, and `hitch` looks for stutter on a long ride.
 `raid-TYPE.BAND.LEVEL.MEN.CLASS` measures one solo siege, for example `raid-0.5.7.150.knight`, and `battle-TYPE.SIDE.LEVEL.BAND.CLASS` one full siege (side 0 attacks, 1 defends, 2 only watches), for example `battle-2.0.12.5.pyromancer`.

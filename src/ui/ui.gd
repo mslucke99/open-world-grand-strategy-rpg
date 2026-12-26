@@ -109,6 +109,8 @@ func _notification(what: int) -> void:
 func start_play() -> void:
 	track_convoy = -1
 	_operation = {}
+	_sel_sid = -1
+	_mv_state = []
 	if _title:
 		_title.queue_free()
 		_title = null
@@ -207,16 +209,19 @@ func show_title() -> void:
 		_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(_title)
 		move_child(_title, 0)
-	open(_title_panel, Vector2(560, 430))
+	open(_title_panel, Vector2(560, 470))
 func _title_panel() -> void:
 	text("[center][color=#e8c873]BANNERS & BOONS[/color][/center]", null, 40)
 	text("[center]An open-world RPG inside a war that does not wait for you.\nThe land your side holds is the build you play.[/center]")
 	button("New Game", func():
+		G.SAVE = G.CAMPAIGN_SAVE
 		ng.seed = randi() % 100000
 		_preview = null
 		open(_new_panel, Vector2(1180, 800)), null, false, false)
 	button("Continue", func():
-		if not G.load_game(): G.say("The save could not be read", Color.TOMATO), null, not FileAccess.file_exists(G.SAVE), false)
+		G.SAVE = G.CAMPAIGN_SAVE
+		if not G.load_game(): G.say("The save could not be read", Color.TOMATO), null, not FileAccess.file_exists(G.CAMPAIGN_SAVE), false)
+	button("Continue Market to Highland" if FileAccess.file_exists(G.ROUTE_SAVE) else "Market to Highland", G.start_regional_route, null, false, false)
 	button("Controls", func(): open(help_panel, Vector2(900, 700)), null, false, false)
 	button("Quit", func(): get_tree().quit(), null, false, false)
 
@@ -391,9 +396,13 @@ func _map_panel() -> void:
 	mv.sel = _sel_sid
 	h.add_child(mv)
 	mv.setup(G.world)
+	var route: Dictionary = G.world.s.get("regional_route", {})
 	if _mv_state.size() > 0:
 		mv.zoom = _mv_state[0]
 		mv.pan = _mv_state[1]
+	elif not route.is_empty():
+		mv.zoom = 4.0
+		mv.pan = route.crossing
 	mv.tree_exiting.connect(func(): _mv_state = [mv.zoom, mv.pan])
 	var side := scroll(h)
 	mv.picked.connect(func(sid):
@@ -408,7 +417,13 @@ func _map_panel() -> void:
 		_operation_info(side, op))
 	if _sel_sid >= 0: _sett_info(side, _sel_sid)
 	elif _map_mode == 4 and not _operation.is_empty(): _operation_info(side, _operation)
-	else: _war_info(side)
+	else:
+		if not route.is_empty():
+			head("Market to Highland", side)
+			text("%s → Bridge watch → %s" % [G.world.s.setts[route.market].name, G.world.s.setts[route.village].name], side)
+			var waypoint := G.route_waypoint()
+			text("Next stop: %s" % waypoint.name if not waypoint.is_empty() else "Route complete", side)
+		_war_info(side)
 var _mv_state := []
 
 func _wait(hrs: float) -> void:

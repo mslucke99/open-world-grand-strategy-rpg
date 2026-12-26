@@ -2,7 +2,13 @@ extends Node
 ## Session: owns the world, the hero, the clock, saving, and every action that links the two layers.
 signal toast(text: String, color: Color)
 
-var SAVE := "user://save.dat"
+const CAMPAIGN_SAVE := "user://save.dat"
+const ROUTE_SAVE := "user://market_to_highland.dat"
+const ROUTE_SEED := 4242
+const ROUTE_NATION := 1
+const ROUTE_MARKET := 56
+const ROUTE_VILLAGE := 130
+var SAVE := CAMPAIGN_SAVE
 const HOURS_PER_SEC := 0.04  # one day = ten real-time minutes
 const CAMP_HOURS := 2.0
 const TRAVEL := 230.0        # metres per hour when travelling by map
@@ -28,10 +34,22 @@ func boot(r: Node) -> void:
 			return
 	ui.show_title()
 
-func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String) -> void:
+func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, regional_route := false) -> void:
 	world = World.create(seed_, nation, diff, true)
 	hero = Hero.create(bg, nm, rng)
 	hero.h["pos"] = null
+	if regional_route:
+		var route := market_route(world)
+		if not route.is_empty():
+			world.s["regional_route"] = route
+			var town: Dictionary = world.s.setts[route.market]
+			var toward: Vector2 = town.pos.direction_to(route.crossing)
+			_begin()
+			field.place_player(town.pos + toward * 8.0)
+			field.player.yaw = atan2(-toward.x, -toward.y)
+			say("Follow the road to the bridge watch. [M] shows the route.", Color.GOLD)
+			save_game()
+			return
 	_begin()
 	# Start in a friendly town near the front, close enough to matter within minutes.
 	var best := {}
@@ -46,6 +64,37 @@ func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String) -> voi
 	var spot: Vector2 = best.pos + Vector2(0, 7)
 	field.place_player(spot)
 	save_game()
+
+static func market_route(w: World) -> Dictionary:
+	var edge := Vector2i(ROUTE_MARKET, ROUTE_VILLAGE)
+	for bridge in w.land.bridges:
+		if bridge.edge != edge and bridge.edge != Vector2i(edge.y, edge.x): continue
+		return {"market": edge.x, "village": edge.y, "crossing": bridge.pos, "stage": 0}
+	return {}
+
+func start_regional_route() -> void:
+	SAVE = ROUTE_SAVE
+	if FileAccess.file_exists(SAVE):
+		if not load_game(): say("The route save could not be read", Color.TOMATO)
+		return
+	new_game(ROUTE_SEED, ROUTE_NATION, 1, "ranger", "Rowan", true)
+
+func route_waypoint() -> Dictionary:
+	var route: Dictionary = world.s.get("regional_route", {})
+	if route.is_empty() or route.stage >= 2: return {}
+	if route.stage == 0: return {"name": "Bridge watch", "pos": route.crossing}
+	var village: Dictionary = world.s.setts[route.village]
+	return {"name": village.name, "pos": village.pos}
+
+func _visit_route(here: Vector2) -> void:
+	var route: Dictionary = world.s.get("regional_route", {})
+	if route.is_empty(): return
+	if route.stage == 0 and here.distance_squared_to(route.crossing) <= 5.0 * 5.0:
+		route.stage = 1
+		say("Bridge watch reached. Follow the road uphill to %s." % world.s.setts[route.village].name, Color.GOLD)
+	elif route.stage == 1 and here.distance_squared_to(world.s.setts[route.village].pos) <= 23.0 * 23.0:
+		route.stage = 2
+		say("You reached %s from the lowland market." % world.s.setts[route.village].name, Color.GOLD)
 
 func _begin() -> void:
 	world.event.connect(_on_event)
@@ -90,7 +139,9 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 
 func _process(dt: float) -> void:
 	if world == null or field == null or get_tree().paused: return
-	world.advance(dt * HOURS_PER_SEC, field.flat(field.player.position) if field.dungeon == null and not field.player.dead else Vector2.INF)
+	var here: Vector2 = field.flat(field.player.position) if field.dungeon == null and not field.player.dead else Vector2.INF
+	world.advance(dt * HOURS_PER_SEC, here)
+	if here != Vector2.INF and world.s.has("regional_route"): _visit_route(here)
 	if world.s.version != _ver: on_control_changed()
 	check_contracts_of_arms()
 

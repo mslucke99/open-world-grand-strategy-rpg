@@ -24,7 +24,7 @@ const OPPOSED := {"fire": "frost", "frost": "fire", "faith": "shadow", "shadow":
 
 const ATTRS := ["might", "agility", "intellect", "vigor", "presence"]
 const ATTR_HELP := {"might": "+2% melee damage, +1 armour per point", "agility": "+2% bow & shadow damage, +0.4% crit per point",
-	"intellect": "+2% spell damage, +4 mana per point", "vigor": "+8 health, +3 stamina per point",
+	"intellect": "+2% spell damage, +4 mana, faster mana, +1 armour per point", "vigor": "+8 health, +3 stamina per point",
 	"presence": "+3% retinue power, better prices, more sway with the council"}
 
 const DIFFS := [
@@ -96,7 +96,7 @@ const ABILITIES := {
 	"chainlightning": {"name": "Chain Lightning", "skill": "storm", "i": 2, "kind": "chain", "dmg": 2.0, "n": 7, "status": "shock", "range": 32, "res": "mp", "cost": 40, "cd": 9, "desc": "Leaps through seven foes."},
 	"tempest": {"name": "Tempest", "skill": "storm", "i": 3, "kind": "rain", "dmg": 1.5, "ticks": 8, "dur": 6, "status": "shock", "res": "mp", "cost": 68, "cd": 28, "radius": 11, "desc": "Lightning hammers a wide area for 6s."},
 	"mend": {"name": "Mend", "skill": "faith", "i": 0, "kind": "heal", "heal": 45, "radius": 7, "res": "mp", "cost": 24, "cd": 6, "desc": "Heal yourself and, for half, nearby allies."},
-	"smite": {"name": "Smite", "skill": "faith", "i": 1, "kind": "bolt", "dmg": 1.8, "speed": 48, "stagger": 0.6, "res": "mp", "cost": 18, "cd": 2.2, "desc": "A lance of light. Heals you for part of the damage.", "leech": 0.2},
+	"smite": {"name": "Smite", "skill": "faith", "i": 1, "kind": "bolt", "dmg": 2.2, "pierce": true, "speed": 48, "stagger": 0.6, "res": "mp", "cost": 18, "cd": 2.2, "desc": "A lance of light through every foe in line. Heals you for part of the damage.", "leech": 0.2},
 	"sanctuary": {"name": "Sanctuary", "skill": "faith", "i": 2, "kind": "heal", "heal": 130, "radius": 16, "full": true, "res": "mp", "cost": 50, "cd": 24, "desc": "A great wave of healing for all allies near."},
 	"avatar": {"name": "Avatar of Dawn", "skill": "faith", "i": 3, "kind": "buff", "ally": true, "radius": 16, "res": "mp", "cost": 65, "cd": 45, "dur": 14, "mods": {"dmg_all": 0.3, "hp_regen": 8, "armor": 30}, "desc": "You and allies burn with holy might for 14s."},
 	"shadowstep": {"name": "Shadowstep", "skill": "shadow", "i": 0, "kind": "dash", "dmg": 0.0, "veil": 2.5, "range": 11, "radius": 0, "res": "sp", "cost": 20, "cd": 6, "desc": "Slip forward and vanish briefly; your next strike crits."},
@@ -205,7 +205,7 @@ const BACKGROUNDS := {
 	"ranger": {"name": "Ranger", "desc": "Bow and blade. Every theme has an arrow for you.", "skills": {"archery": 20, "shadow": 12, "blade": 8}, "attrs": {"agility": 5, "vigor": 1}, "gear": ["sword", "bow"], "want": ["archery", "shadow", "fire"]},
 	"pyromancer": {"name": "Pyromancer", "desc": "Burn the line. Frail without Ember Sanctums behind you.", "skills": {"fire": 20, "storm": 8, "faith": 6}, "attrs": {"intellect": 5, "vigor": 1}, "gear": ["staff_fire", "tome"], "want": ["fire"]},
 	"stormfrost": {"name": "Tempest Scholar", "desc": "Chill and shock together. Superconduction awaits.", "skills": {"storm": 16, "frost": 16}, "attrs": {"intellect": 5, "agility": 1}, "gear": ["staff_storm", "tome"], "want": ["storm", "frost"]},
-	"warpriest": {"name": "Warpriest", "desc": "Heal the line and hold it.", "skills": {"faith": 18, "bulwark": 12, "great": 8}, "attrs": {"intellect": 3, "vigor": 3}, "gear": ["staff_faith", "shield"], "want": ["faith", "bulwark"]},
+	"warpriest": {"name": "Warpriest", "desc": "Heal the line and hold it.", "skills": {"faith": 25, "bulwark": 10, "great": 3}, "attrs": {"intellect": 3, "vigor": 3}, "gear": ["staff_faith", "shield"], "want": ["faith", "bulwark"]},
 	"nightblade": {"name": "Nightblade", "desc": "Stealth, poison, crits - and sabotage behind enemy lines.", "skills": {"shadow": 20, "blade": 12}, "attrs": {"agility": 5, "presence": 1}, "gear": ["dagger", "bow"], "want": ["shadow", "blade"]},
 	"captain": {"name": "Free Captain", "desc": "Your weapon is other people. Strongest voice in council.", "skills": {"command": 20, "blade": 10, "bulwark": 10}, "attrs": {"presence": 5, "vigor": 1}, "gear": ["sword", "shield"], "want": ["command", "bulwark"]}}
 
@@ -217,7 +217,7 @@ const BASES := {
 	"staff_fire": {"slot": "weapon", "skill": "fire", "names": ["Ash Wand", "Emberstaff", "Phoenix Rod"], "dmg": 17, "cd": 0.7, "reach": 28, "look": "staff", "ranged": true},
 	"staff_frost": {"slot": "weapon", "skill": "frost", "names": ["Birch Wand", "Rimestaff", "Winter's Spine"], "dmg": 16, "cd": 0.7, "reach": 28, "look": "staff", "ranged": true},
 	"staff_storm": {"slot": "weapon", "skill": "storm", "names": ["Copper Wand", "Stormstaff", "Skycaller"], "dmg": 16, "cd": 0.65, "reach": 28, "look": "staff", "ranged": true},
-	"staff_faith": {"slot": "weapon", "skill": "faith", "names": ["Pilgrim's Staff", "Dawnstaff", "Sceptre of Morning"], "dmg": 16, "cd": 0.7, "reach": 28, "look": "staff", "ranged": true},
+	"staff_faith": {"slot": "weapon", "skill": "faith", "names": ["Pilgrim's Staff", "Dawnstaff", "Sceptre of Morning"], "dmg": 18, "cd": 0.7, "reach": 28, "look": "staff", "ranged": true},
 	"bow": {"slot": "bow", "skill": "archery", "names": ["Hunting Bow", "Longbow", "Windpiercer"], "dmg": 26, "cd": 0.85, "reach": 60, "look": "bow"},
 	"shield": {"slot": "offhand", "skill": "bulwark", "names": ["Buckler", "Heater Shield", "Tower Shield"], "mods": {"block": 0.25, "armor": 10}},
 	"tome": {"slot": "offhand", "skill": "", "names": ["Primer", "Grimoire", "Codex"], "mods": {"mp": 25, "mp_regen": 0.6}},

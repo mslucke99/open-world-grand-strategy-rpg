@@ -27,6 +27,107 @@ func key(k: int) -> void: # through the real input path
 		Input.parse_input_event(e)
 		await get_tree().process_frame
 
+func regional_route() -> void:
+	G.SAVE = "res://.godot/playtest_regional_route.dat"
+	G.new_game(G.ROUTE_SEED, G.ROUTE_NATION, 1, "ranger", "Rowan", true)
+	var f := G.field
+	var w := G.world
+	var route: Dictionary = w.s.regional_route
+	var market: Dictionary = w.s.setts[route.market]
+	var village: Dictionary = w.s.setts[route.village]
+	var bridge: Dictionary = w.land.bridges.filter(func(q): return q.pos == route.crossing)[0]
+	var post: Dictionary = w.s.posts.filter(func(p): return p.kind == "bridge" and p.a == bridge.edge.x and p.b == bridge.edge.y)[0]
+	var p: Player = f.player
+	assert(market.owner == G.nation() and village.owner == G.nation())
+	assert(market.type == 1 and village.type == 0 and route.village in w.links[route.market])
+	var day := 0.0
+	for candidate in range(0, 30):
+		w.s.hour = candidate * 24.0 + 12.0
+		if w.logistics.weather() == 0:
+			day = w.s.hour
+			break
+	assert(day > 0.0 or w.logistics.weather() == 0)
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 500.0)
+	await wait(0.6)
+	var town: Town = f.towns[market.id]
+	assert(town.style == RegionalArt.Style.LOWLAND)
+	await key(KEY_M)
+	assert(G.ui.panel.visible)
+	if out != "": await shot("regional-map")
+	G.ui.close()
+	var room: Dictionary = town.rooms.filter(func(x): return x.id.ends_with("merchant"))[0]
+	f.place_player(f.flat(room.dout))
+	var reached: bool = await _follow_regional_road(f, f.flat(room.din), 0.7)
+	assert(reached and f.room_at(p.position).id == room.id and not room.roof.visible)
+	reached = await _follow_regional_road(f, f.flat(room.dout), 0.8)
+	assert(reached and room.roof.visible)
+	f.place_player(market.pos + market.pos.direction_to(route.crossing) * 7.0)
+	p.yaw = atan2(market.pos.x - route.crossing.x, market.pos.y - route.crossing.y) + 0.43
+	p.pitch = -0.07
+	await wait(0.35)
+	if out != "": await shot("regional-market")
+	var gate := town.closest_gate_to(route.crossing)
+	var gate_dir: Vector2 = market.pos.direction_to(f.flat(gate))
+	p.set_mounted(true)
+	Engine.time_scale = 2.5
+	reached = await _follow_regional_road(f, f.flat(gate) - gate_dir * 9.0, 2.0)
+	assert(reached)
+	reached = await _follow_regional_road(f, f.flat(gate) + gate_dir * 10.0, 1.7)
+	assert(reached)
+	var bridge_dir: Vector2 = bridge.dir
+	if bridge_dir.dot(village.pos - market.pos) < 0.0: bridge_dir = -bridge_dir
+	var near_bank: Vector2 = bridge.pos - bridge_dir * (bridge.half + 4.0)
+	reached = await _follow_regional_road(f, near_bank, 1.9)
+	assert(reached)
+	p.yaw = atan2(-bridge_dir.x, -bridge_dir.y)
+	await wait(0.3)
+	assert(f._post_nodes.has(post.id))
+	if out != "": await shot("regional-bridge")
+	reached = await _follow_regional_road(f, bridge.pos, 1.5)
+	assert(reached and route.stage == 1 and not f.in_water(p.position))
+	reached = await _follow_regional_road(f, bridge.pos + bridge_dir * (bridge.half + 6.0), 1.6)
+	assert(reached)
+	var a: Vector2 = w.s.setts[bridge.edge.x].pos
+	var b: Vector2 = w.s.setts[bridge.edge.y].pos
+	for i in [5, 6, 7, 8, 9]:
+		var t: float = i / 10.0
+		if bridge.edge.x == village.id: t = 1.0 - t
+		var step := Land.road_point(a, b, t)
+		if (step - bridge.pos).dot(bridge_dir) <= bridge.half + 8.0: continue
+		reached = await _follow_regional_road(f, step, 2.0)
+		assert(reached)
+	reached = await _follow_regional_road(f, village.pos, 21.5)
+	Engine.time_scale = 1.0
+	assert(reached and route.stage == 2 and f.towns[village.id].style == RegionalArt.Style.HIGHLAND)
+	p.yaw -= 0.46
+	p.pitch = -0.06
+	await wait(0.5)
+	if out != "": await shot("regional-village")
+	assert(G.save_game() and G.load_game())
+	await wait(0.5)
+	assert(G.world.s.regional_route.stage == 2 and G.field.towns[village.id].style == RegionalArt.Style.HIGHLAND)
+	for i in range(1, 40):
+		G.world.s.hour = day + i * 24.0
+		if G.world.logistics.weather() in [1, 3]: break
+	await wait(0.4)
+	assert(float(G.field._terrain_mat.get_shader_parameter("wet_ground")) > 0.5)
+	print("regional route ok: market shop, town gate, bridge watch, mounted crossing, highland arrival, rain, save and load")
+
+func _follow_regional_road(f: Node3D, target: Vector2, reach: float) -> bool:
+	var p: Player = f.player
+	p.script_input = {"forward": true}
+	var started := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - started < 10000:
+		var heading: Vector2 = target - f.flat(p.position)
+		if heading.length() < reach: break
+		p.yaw = atan2(-heading.x, -heading.y)
+		await get_tree().process_frame
+	p.script_input.clear()
+	var distance: float = f.flat(p.position).distance_to(target)
+	if distance >= reach: print("Route obstruction at ", f.flat(p.position), " moving toward ", target)
+	return distance < reach
+
 func journey() -> void:
 	G.SAVE = "res://.godot/playtest_journey.dat"
 	G.new_game(77, 0, 1, "knight", "Rowan")
@@ -524,27 +625,48 @@ func bot(n: int) -> void:
 		var v := foe.chest() - p.cam.position
 		var d := foe.position.distance_to(p.position)
 		var ranged: bool = p.using_bow or DB.BASES[G.hero.weapon().base].get("ranged", false)
-		var near: bool = d < (24.0 if ranged else 2.6) and way == foe.position
+		var near: bool = d < (24.0 if ranged else 2.6) and way == foe.position and (not ranged or G.field.clear_line(p.chest(), foe.chest()))
 		if not near: v = way - p.position
 		p.yaw = atan2(-v.x, -v.z)
 		p.pitch = clampf(atan2(v.y, Vector2(v.x, v.z).length()), -1.0, 0.5) if near else -0.1
 		p.script_input["forward"] = not near
+		if ranged and d < 10.0 and not foe.d.ai in ["ranged", "heal"]: # give ground, as anyone with a staff or bow would
+			p.script_input["back"] = true
+			p.script_input["left" if n % 80 < 40 else "right"] = true
 		if not near and p.position.distance_to(_was) < 0.15: _side = 8 # snagged: step round it
 		_was = p.position
 		if _side > 0:
 			_side -= 1
 			p.yaw += 1.3 if n % 60 < 30 else -1.3
 		p.script_input["attack"] = near and (not p.using_bow or p.draw < 0.95)
-	if n % 8 == 0: p.on_action("slot%d" % (randi() % 6 + 1))
+	if n % 4 == 0 and foe: # a ready ability that makes sense from here
+		var gap := foe.position.distance_to(p.position)
+		var ready := []
+		for i in 6:
+			var id: String = G.hero.h.hotbar[i]
+			if id == "" or p.cds.has(id): continue
+			var ab: Dictionary = DB.ABILITIES[id]
+			if (G.hero.mp if ab.res == "mp" else G.hero.sp) < p.ability_cost(id): continue
+			if ab.kind in ["nova", "cone"] and gap > ab.radius: continue
+			if ab.kind == "dash" and (ab.dmg <= 0.0 or gap > ab.range): continue
+			if ab.kind == "heal" and G.hero.hp > G.hero.st("max_hp") * 0.75: continue
+			if gap > 34.0: continue
+			ready.append("slot%d" % (i + 1))
+		if not ready.is_empty(): p.on_action(ready.pick_random())
 	if G.hero.hp < G.hero.st("max_hp") * 0.4: p.on_action("heal_potion")
+	if G.hero.st("max_mp") > 100.0 and G.hero.mp < G.hero.st("max_mp") * 0.15: p.on_action("mana_potion")
 
 func prepare(bg: String, lv: int, band: int) -> void: # a hero of this level with points spent, and followers
 	G.hero.h.level = lv
-	for a in ["vigor", "might" if bg == "knight" else "intellect" if bg == "pyromancer" else "agility"]: G.hero.h.attrs[a] += lv - 1
+	for a in ["vigor", "intellect" if bg in ["pyromancer", "stormfrost", "warpriest"] else "agility" if bg in ["ranger", "nightblade"] else "might"]: G.hero.h.attrs[a] += lv - 1
 	for k in DB.BACKGROUNDS[bg].skills: G.hero.h.skills[k].lvl += lv
+	for t in G.hero.open_perks(): G.hero.h.perks.append("%s:%d:%d" % [t[0], t[1], 0 if t[0] != "fire" else 1])
 	G.hero.refresh(G.world)
 	G.hero.hp = G.hero.st("max_hp")
 	G.hero.mp = G.hero.st("max_mp")
+	if bg == "warpriest" and G.hero.known.has("smite") and not "smite" in G.hero.h.hotbar: G.hero.h.hotbar[0] = "smite" # land abilities can crowd it out
+	G.hero.h.potions = {"health": 5, "mana": 5}
+	if bg == "ranger" and not G.field.player.using_bow: G.field.player.on_action("swap")
 	for i in band: G.hero.h.retinue.append({"type": G.COMPANY[i % 12], "name": "Pal", "hp": 1.0})
 
 ## battle-TYPE.SIDE.LEVEL.BAND.CLASS  a full siege. SIDE 0 attacks, 1 defends, 2 only watches from outside.
@@ -777,7 +899,7 @@ func raid() -> void:
 	var c := case.split(".")
 	var bgs: Array = [c[4]]
 	for bg in bgs:
-		G.new_game(20 + int(c[0]), 0, 1, bg, "Tester")
+		G.new_game(20 + int(c[0]) + (int(c[5]) * 10 if c.size() > 5 else 0), 0, 1, bg, "Tester")
 		prepare(bg, int(c[2]), int(c[1]))
 		var t: Dictionary = G.world.s.setts.filter(func(x): return x.owner == 1 and x.type == int(c[0]) and G.world.defenders(x.id, 1).is_empty())[0]
 		t.garrison = float(c[3])
@@ -793,8 +915,14 @@ func raid() -> void:
 		var most := 0
 		var wall := Time.get_ticks_msec()
 		var low := 9999.0
+		var dry := 0
+		var took := 0.0
+		var last: float = G.hero.hp
 		while G.field.live == t0 and Time.get_ticks_msec() - wall < 66000 and not G.field.player.dead:
 			low = minf(low, G.hero.hp)
+			if G.hero.mp < 20.0: dry += 1
+			if G.hero.hp < last: took += last - G.hero.hp
+			last = G.hero.hp
 			bot(n)
 			n += 1
 			await wait(0.1)
@@ -807,6 +935,7 @@ func raid() -> void:
 		G.field.player.script_input = {}
 		await wait(1.0)
 		print("  lowest hp %.0f, level %d" % [low, G.hero.h.level])
+		print("RESULT %s %s %s secs %.0f kills %d took %.0f hp %.0f armor %.0f dry %d%% left %.0f" % [bg, case, res, secs, t0.my_kills, took, G.hero.st("max_hp"), G.hero.st("armor"), 100 * dry / maxi(n, 1), t0.men(1) / t0.men0(1) * 100.0])
 		print("%s: %s in %.0fs  kills %d  followers left %d/%s  hp %.0f/%.0f  most foes %d  garrison now %d  battles left %d  live %s  alert %s" % [bg, res, secs, t0.my_kills, G.hero.h.retinue.size(), c[1], G.hero.hp, G.hero.st("max_hp"), most, t.garrison, G.world.s.battles.filter(func(b): return b.sid == t.id).size(), G.field.live != null, G.world.s.hour < t.alert])
 
 ## The ways out of a raid other than winning it.
@@ -1252,3 +1381,12 @@ func arrive() -> void:
 		await wait(1.2)
 		print("  after 1.2 s: chunks %d, waiting %d, height above ground %.1f" % [f._chunks.size(), f._todo.size(), f.player.position.y - G.world.land.ground(f.player.position.x, f.player.position.z)])
 		await shot("arrive_%d_later" % i)
+
+## What each class finds on its ability bar when the game begins, in a few worlds.
+func bars() -> void:
+	for bg in ["warpriest", "pyromancer", "stormfrost"]:
+		for sd in [20, 21, 22, 4242]:
+			for nat in 2:
+				G.new_game(sd, nat, 1, bg, "Tester")
+				print("%s world %d side %d: %s" % [bg, sd, nat, G.hero.h.hotbar])
+				await get_tree().process_frame

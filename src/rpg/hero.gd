@@ -152,7 +152,8 @@ func refresh(world: World) -> void:
 	for k in ["dmg_blade", "dmg_great", "dmg_bulwark"]: m[k] = m.get(k, 0.0) + a.might * 0.02
 	for k in ["dmg_archery", "dmg_shadow"]: m[k] = m.get(k, 0.0) + a.agility * 0.02
 	for k in DB.MAGIC: m["dmg_" + k] = m.get("dmg_" + k, 0.0) + a.intellect * 0.02
-	m["armor"] = m.get("armor", 0.0) + a.might + lvl("bulwark") * 0.5
+	m["armor"] = m.get("armor", 0.0) + a.might + a.intellect + lvl("bulwark") * 0.5 # muscle or warding, either turns a blade
+	m["mp_regen"] = m.get("mp_regen", 0.0) + a.intellect * 0.1
 	m["crit"] = m.get("crit", 0.0) + 0.05 + a.agility * 0.004
 	m["retinue_dmg"] = m.get("retinue_dmg", 0.0) + a.presence * 0.03 + lvl("command") * 0.008
 	m["influence"] = m.get("influence", 0.0) + a.presence * 0.03
