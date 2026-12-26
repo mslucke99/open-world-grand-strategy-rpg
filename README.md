@@ -6,6 +6,8 @@ Made with Godot 4.8 and GDScript. Every mesh, sound and name is generated in cod
 **To play:** double-click `play.bat`. It looks for Godot in your Downloads folder, or at the path in the `GODOT` environment variable.
 To open the project in the editor, import `project.godot`.
 
+**Where it is going:** the plan for the second draft is in [docs/design](docs/design/README.md).
+
 ## Controls
 
 | Key | Action | Key | Action |
