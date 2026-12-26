@@ -45,12 +45,17 @@ Townsfolk keep hours: farmers in the fields, fishers at the pond, shopkeepers at
 - Battles resolve on their own. Ride to a field clash to intervene, or choose to join a settlement assault from nearby.
 - On higher difficulties your base power falls, boons grow, and enemies resist whatever their own land teaches.
 
+## Quests
+
+Tavern work shows on the war map in every view as a numbered gold pin, matching the list under the clock and in the journal. Press **Show and mark** beside a quest in **M**, or **Show on map** in **J**, to centre on it and set the compass. Quests to fell soldiers have no one place, so their pin is darker and suggests the nearest foe you know of. Pins off the edge of a zoomed map stay on the border.
+
 ## Fighting
 
 - **Solo sieges:** in an enemy settlement, `R` turns your own band on the garrison, with no army behind you. A village needs level 5 and 4 fighters, a town level 10 and 8, a city level 16 and 14. Surprise (night, Shadow) thins the defenders. Dying or fleeing loses the fight; winning takes the place, thinly held, and some of your fallen are found alive. Taverns hire out a band of five for two days, and from level 9 those in towns and cities offer a company of twelve for three.
 - **Captains:** every host has a named commander who takes the field in your battles, earns titles from battles you never saw, and rises if they strike you down. Beat one and win the battle, then ransom them (they come back stronger with a grudge), release them (they stand aside next time) or win them over to your retinue.
 - **Sleeping camps:** hosts camp at night. Walk up quietly and you can burn their stores, or attack while many are still in their tents.
 - **Staves:** plain staff bolts give back 3 mana a hit, so a caster alternates bolts and spells. Intellect adds spell damage, mana, mana recovery and a little armour. Each spell leaves a thin ward that absorbs damage worth 35% of its mana, up to a fifth of your full mana. Smite passes through every foe in line.
+- **Soldiers think:** blades and spears keep step so they arrive together, flankers go for bows and staves and avoid spears, spears turn on riders, shooters pick off clerics first, and wounded men are finished. Most step out from under a falling spell, and one who is struck calls idle friends. Your followers go for whoever you strike or whoever is on you, form up with shields and blades in front, and fall back once when badly hurt.
 - **Good ground:** archer towers (stronger, longer shots and shelter), ley circles (spell power and mana), barricades (cover, armour, stop a charge), war standards (melee damage and stamina). They stand in every settlement and on every battlefield, and soldiers use them too.
 - **Riders:** light riders everywhere; lancers, hussars, cataphracts, horse archers, mounted mages and templars from towns with barracks and counties held whole. A charge hits harder the faster it goes, and spears punish it. You can fight, shoot and cast from the saddle until a heavy blow throws you off.
 - **Loadouts:** three sets of gear, ability bar and arrows, set up under `I` and `C`, swapped with `V`.
@@ -100,5 +105,6 @@ From Git Bash: `./run_tests.sh` runs headless checks in parallel (war balance, p
 `./playtest.sh OUTDIR supply_road` checks a bridge post, the Logistics map, wagon interaction, escort rewards, and the crossing.
 `./playtest.sh OUTDIR regional_route` checks the Stencrest shop, the route map, a mounted bridge crossing, and arrival at Rohaven.
 `./balance.sh NEW_OUTDIR` sends every class into solo sieges at the minimum level and band, four worlds each, and prints wins, time and damage taken (about four minutes).
+`quests` checks the map pins, `wits` checks each piece of soldier behaviour, and `tactics-1,2,3,4` fights equal companies with and without it.
 `people` follows townsfolk through a day and a battle, `newways` covers walking speeds, night camps and captains, and `hitch` looks for stutter on a long ride.
 `raid-TYPE.BAND.LEVEL.MEN.CLASS` measures one solo siege, for example `raid-0.5.7.150.knight`, and `battle-TYPE.SIDE.LEVEL.BAND.CLASS` one full siege (side 0 attacks, 1 defends, 2 only watches), for example `battle-2.0.12.5.pyromancer`.

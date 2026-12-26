@@ -7,7 +7,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
-	get_tree().create_timer(1e6 if mode in ["battle", "raid", "oldfight"] else 75.0, true, false, true).timeout.connect(func(): # those two watch the wall clock themselves
+	get_tree().create_timer(1e6 if mode in ["battle", "raid", "oldfight", "tactics"] else 75.0, true, false, true).timeout.connect(func(): # those two watch the wall clock themselves
 		print("PLAYTEST TIMEOUT")
 		get_tree().quit(1))
 	await call(mode)
@@ -1390,3 +1390,158 @@ func bars() -> void:
 				G.new_game(sd, nat, 1, bg, "Tester")
 				print("%s world %d side %d: %s" % [bg, sd, nat, G.hero.h.hotbar])
 				await get_tree().process_frame
+
+## Open ground well away from any settlement.
+func _empty_ground() -> Vector2:
+	for i in 4000:
+		var at_ := Vector2.from_angle(i * 2.4) * (i * 2.0)
+		var flat := true
+		for k in 9:
+			var q := at_ + Vector2(k % 3 - 1, k / 3 - 1) * 45.0
+			if G.world.land.ground(q.x, q.y) < 2.0 or absf(G.world.land.ground(q.x, q.y) - G.world.land.ground(at_.x, at_.y)) > 7.0: flat = false
+		if flat and G.world.nearest_sett(at_).pos.distance_to(at_) > 450.0: return at_
+	return Vector2.ZERO
+
+const LINE := ["militia", "militia", "militia", "spearman", "spearman", "spearman", "spearman", "t_bulwark", "t_blade", "c_rider", "c_rider", "t_shadow", "archer", "archer", "archer", "archer", "t_fire", "t_faith"]
+
+## tactics-SEEDS  equal companies meet in the open, one side with its wits and one without. Sides and ends swap by seed.
+func tactics() -> void:
+	G.new_game(31, 0, 1, "knight", "Tester")
+	var at_ := _empty_ground()
+	G.field.place_player(at_ + Vector2(0, 150))
+	var p: Player = G.field.player
+	p.calm = true # a bystander nobody can touch
+	var won := 0
+	var alive := [0.0, 0.0]
+	var n := 0
+	for sd in Array(case.split(",")).map(func(s): return int(s)):
+		seed(sd)
+		var sharp: int = sd % 2
+		var end: int = 1 if (sd / 2) % 2 == 0 else -1
+		var units := [[], []]
+		for s in 2:
+			for i in LINE.size():
+				var row: int = 1 if DB.TROOPS[LINE[i]].ai == "melee" else 2
+				var u: Actor = G.field.spawn(LINE[i], s, G.field.at(at_ + Vector2((i % 9 - 4) * 2.4 + randf(), (s * 2 - 1) * end * (14.0 + row * 4.0 + (i / 9) * 2.0))))
+				u.smart = s == sharp
+				u.aggro = 200.0
+				u.in_battle = true
+				units[s].append(u)
+		var t := 0.0
+		while t < 90.0 and units.all(func(side): return side.any(func(u): return is_instance_valid(u) and not u.dead)):
+			await wait(1.0)
+			t += 1.0
+		var left: Array = units.map(func(side): return side.filter(func(u): return is_instance_valid(u) and not u.dead))
+		var hp: Array = left.map(func(side): return side.reduce(func(x, u): return x + u.hp / u.max_hp, 0.0))
+		n += 1
+		if hp[sharp] > hp[1 - sharp]: won += 1
+		alive[0] += hp[sharp]
+		alive[1] += hp[1 - sharp]
+		print("TACTICS seed %d sharp side %d %ds standing %d v %d strength %.1f v %.1f" % [sd, sharp, t, left[sharp].size(), left[1 - sharp].size(), hp[sharp], hp[1 - sharp]])
+		for side in units:
+			for u in side:
+				if is_instance_valid(u) and u in G.field.actors: G.field.remove(u)
+		for s in G.field._shots: s.node.queue_free()
+		G.field._shots.clear()
+		G.field._rains.clear()
+	print("TACTICS total won %d of %d, strength left %.1f v %.1f" % [won, n, alive[0], alive[1]])
+
+## Each piece of battle sense on its own.
+func wits() -> void:
+	G.new_game(31, 0, 1, "knight", "Tester")
+	var at_ := _empty_ground()
+	G.field.place_player(at_)
+	var f: Node3D = G.field
+	var p: Player = f.player
+	p.veil = 9999.0
+	var make := func(t: String, s: int, off: Vector2) -> Actor:
+		var u: Actor = f.spawn(t, s, f.at(at_ + off))
+		u.aggro = 60.0
+		return u
+	var clear := func():
+		for a in f.actors.duplicate():
+			if a != p: f.remove(a)
+		f._rains.clear()
+		for s in f._shots: s.node.queue_free()
+		f._shots.clear()
+	# a falling spell is noticed and left
+	var caster: Actor = make.call("t_fire", 1, Vector2(0, 80))
+	caster.stagger = 999.0
+	var men := []
+	for i in 8: men.append(make.call("spearman", 0, Vector2(i - 4, 20)))
+	await wait(0.1)
+	f.rain(caster, f.at(at_ + Vector2(0, 20)), 6.0, 1.0, 20, 6.0, {"skill": "fire"})
+	f.remove(caster) # nobody to march at, so only dodging moves them
+	await wait(2.5)
+	var out_: int = men.filter(func(u): return Vector2(u.position.x, u.position.z).distance_to(at_ + Vector2(0, 20)) > 6.0).size()
+	print("WITS rain: %d of 8 stepped out, %d quick enough to" % [out_, men.filter(func(u): return u._alert).size()])
+	clear.call()
+	# followers go for what their captain strikes
+	var near_: Actor = make.call("militia", 1, Vector2(-6, 12))
+	var chosen: Actor = make.call("militia", 1, Vector2(9, 16))
+	near_.stagger = 999.0
+	chosen.stagger = 999.0
+	var pal: Actor = make.call("spearman", 0, Vector2(0, 2))
+	pal.leader = p
+	await wait(0.1)
+	f.hit(p, chosen, 1.0, "blade")
+	await wait(1.0)
+	print("WITS focus: follower after the struck one %s" % [pal.target == chosen])
+	clear.call()
+	# one who is shot calls friends who would not have seen the shooter
+	var bow: Actor = make.call("archer", 0, Vector2(0, -20))
+	bow.stagger = 999.0
+	var a: Actor = make.call("militia", 1, Vector2(0, 45))
+	var b: Actor = make.call("militia", 1, Vector2(3, 45))
+	a.aggro = 10.0
+	b.aggro = 10.0
+	await wait(1.0)
+	var before := b.target
+	f.hit(bow, a, 1.0, "archery", {"shot": true})
+	await wait(1.0)
+	print("WITS alarm: idle before %s, friend joins %s" % [before == null, b.target == bow])
+	clear.call()
+	# a badly hurt follower falls back to the healer
+	var hurt: Actor = make.call("militia", 0, Vector2(0, 0))
+	var medic: Actor = make.call("t_faith", 0, Vector2(0, -24))
+	medic.stagger = 999.0
+	hurt.leader = p
+	var foe: Actor = make.call("militia", 1, Vector2(0, 14))
+	foe.stagger = 999.0
+	hurt.hp = hurt.max_hp * 0.2
+	var from := hurt.position.distance_to(medic.position)
+	await wait(2.0)
+	print("WITS fall back: %.0f m from the healer, was %.0f" % [hurt.position.distance_to(medic.position), from])
+	clear.call()
+
+## Quest pins: one contract of every kind, on the map, the compass and through the journal; gone when done or dropped.
+func quests() -> void:
+	G.new_game(20, 0, 1, "knight", "Tester")
+	var home: Dictionary = G.world.s.setts.filter(func(x): return x.owner == 0 and x.type == 2)[0]
+	G.field.place_player(home.pos + Vector2(0, 7))
+	await wait(0.6)
+	for o in G.offers(home.id):
+		if G.hero.h.contracts.all(func(c): return c.type != o.type): G.accept(o)
+	if G.hero.h.contracts.all(func(c): return c.type != "scout"):
+		var foe: Dictionary = G.world.s.setts.filter(func(x): return x.owner != 0)[0]
+		G.accept({"type": "scout", "sid": foe.id, "gold": 80, "inf": 10, "text": "Count the garrison of %s" % foe.name, "from": home.id})
+	var spots := G.quest_spots()
+	print("contracts %s, on the map %s" % [G.hero.h.contracts.map(func(c): return c.type), spots.map(func(q): return "%d %s%s" % [q.n, q.name, " (rough)" if q.get("rough", false) else ""])])
+	await wait(0.3)
+	await shot("quest_hud")
+	G.ui.open_map()
+	await wait(0.4)
+	await shot("quest_map")
+	var mv: MapView = G.ui._mv
+	for q in mv.quest_pins(): print("  pin %d at %s off-view %s, click finds it %s" % [q.n, q.pin.round(), q.off, mv.quest_at(q.pin).get("n", 0) == q.n])
+	G.ui.close()
+	G.ui.show_quest(G.hero.h.contracts.back())
+	await wait(0.4)
+	await shot("quest_shown")
+	print("marker on it %s, zoom %.1f" % [G.ui.marker == G.quest_spot(G.hero.h.contracts.back()).pos, G.ui._mv.zoom])
+	G.ui.close()
+	var n := G.quest_spots().size()
+	var c: Dictionary = G.hero.h.contracts.filter(func(x): return x.has("sid"))[0]
+	G.progress(c.type, c.sid)
+	G.hero.h.contracts.pop_back()
+	print("pins %d -> %d after one done and one dropped" % [n, G.quest_spots().size()])

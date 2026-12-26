@@ -71,6 +71,14 @@ var _idle := 0.0
 var patience := 12.0        # how long a shooter waits in position for the enemy to come
 var _stuck := 0.0
 var _detour := 0.0
+# Battle sense
+var smart := true           # off only for the tactics test, which pits one side's wits against the other's
+var _shun := Vector3.ZERO   # the way out from under a falling spell
+var _rally := 0.0           # seconds left of falling back to be seen to
+var _haven: Actor
+var _rallied := false
+var _alert := randf() < 0.75 # not everyone is quick enough to get out of the way
+var _pace := 1.0           # under 1 while waiting for the rest of the line
 
 func setup(f: Node3D, t: String, s: int, power := 1.0) -> void:
 	field = f
@@ -216,7 +224,9 @@ func _choose() -> void:
 		var l := v.length()
 		var want: float = radius + o.radius + 0.35
 		if l < want: _push += (v / l if l > 0.05 else Vector3(randf() - 0.5, 0, randf() - 0.5)) * (want - l) * 2.5
+	_shun = Vector3.ZERO
 	if calm: return
+	if smart and side >= 0 and side != MONSTER: _take_stock()
 	if d.ai == "heal" or d.has("heals"):
 		var hurt: Actor = null
 		for o in field.actors:
@@ -240,7 +250,7 @@ func _choose() -> void:
 		if o.dead or o == self or not field.hostile(self, o): continue
 		if objective_guard and o.position.distance_squared_to(post) > 1156.0: continue
 		var dd: float = o.position.distance_to(position)
-		if leader and o.position.distance_to(from) > range_ and o != leader.target: continue
+		if leader and o.position.distance_to(from) > range_ and (o != leader.target or not smart or o.position.distance_to(from) > range_ + 10.0): continue
 		if dd > range_ and o != target: continue
 		if o.is_player:
 			if field.player.veil > 0.0: continue
@@ -248,15 +258,66 @@ func _choose() -> void:
 			if field.player.taunt > 0.0 and dd < 16.0: dd *= 0.2
 		if o == target: dd *= 0.75
 		if d.ai == "melee" and not level_with(o): dd += 12.0 # someone up a tower is trouble to reach
-		if dd < bd and (field.dungeon == null or dd < 3.0 or o == target or field.dungeon.sees(position, o.position)):
-			bd = dd
+		var score := _worth(o, dd) if smart else dd
+		if score < bd and (field.dungeon == null or dd < 3.0 or o == target or field.dungeon.sees(position, o.position)):
+			bd = score
 			best = o
 	target = best
 	if _climb < 0.0: _seek = {}
 	_los = false
+	_pace = 1.0
 	if target == null: return
+	if smart and side >= 0 and side != MONSTER and d.ai == "melee" and not leader: _keep_step()
 	if d.ai != "melee" or not perch.is_empty(): _los = field.clear_line(chest(), target.chest())
 	if perch.is_empty() and not mounted and _climb < 0.0 and d.look in ["bow", "staff"]: _seek = field.good_ground(self)
+
+## Which foe to go for: distance, bent by what this kind of fighter is good against. Lower is better.
+func _worth(o: Actor, dd: float) -> float:
+	var v := dd
+	var look: String = o.d.get("look", "")
+	if d.ai == "melee":
+		if d.look == "spear" and o.mounted: v *= 0.6
+		if mounted or d.look == "dagger": # flankers go after the shooters and keep off spear points
+			if look in ["bow", "staff"]: v *= 0.65
+			elif look == "spear": v *= 1.35
+	elif o.d.get("ai", "") == "heal": v *= 0.7
+	if leader: # guard your captain's back and strike what they strike
+		if o.target == leader: v *= 0.6
+		if o == leader.target: v *= 0.3
+	if not o.is_player: v -= 4.0 * (1.0 - o.hp / o.max_hp) # finish what is started
+	if o.is_player and captain.get("grudge", 0) > 0: v *= 0.2
+	return v
+
+## A company that arrives together wins: whoever has run ahead of the other blades and spears slows until they catch up.
+func _keep_step() -> void:
+	var mine := position.distance_to(target.position)
+	if mine < 7.0 or mine > 40.0: return
+	var sum := 0.0
+	var n := 0
+	for o in field.actors:
+		if o != self and not o.dead and not o.calm and o.side == side and o.d.get("ai", "") == "melee" and not o.mounted and o.d.look != "dagger" and o.position.distance_to(position) < 40.0:
+			sum += o.position.distance_to(target.position)
+			n += 1
+	if n >= 3 and sum / n > mine + 4.0: _pace = 0.3
+
+## Notice a spell coming down, or, among your followers, that it is time to get bandaged.
+func _take_stock() -> void:
+	_shun = Vector3.ZERO
+	if perch.is_empty() and _alert:
+		for q in field.danger(self):
+			var out: Vector3 = position - q.p
+			out.y = 0.0
+			_shun = out.normalized() if out.length() > 0.3 else Vector3(_turn, 0, 0)
+	if _rallied or leader == null or boss or hp > max_hp * 0.3 or not perch.is_empty(): return
+	var bd := 30.0
+	for o in field.actors:
+		if o == self or o.dead or o.calm or o.side != side or not (o.d.get("ai", "") == "heal" or o.d.has("heals")): continue
+		if o.position.distance_to(position) < bd:
+			bd = o.position.distance_to(position)
+			_haven = o
+	if _haven == null: _haven = leader
+	_rallied = true # once only, or a fight could go on for ever
+	_rally = 4.0
 
 func _act(dt: float) -> Vector3:
 	if _climb >= 0.0:
@@ -271,6 +332,20 @@ func _act(dt: float) -> Vector3:
 		return _head * d.speed * speed_mult() if mounted else Vector3.ZERO
 	var spd: float = (d.speed if mounted or not d.get("mounted", false) else 5.4) * speed_mult()
 	if not perch.is_empty(): return _hold_tower(dt)
+	if _shun != Vector3.ZERO:
+		face(_shun, dt)
+		return _shun * spd
+	if _rally > 0.0:
+		_rally -= dt
+		if is_instance_valid(_haven) and not _haven.dead:
+			var spot := _haven.position
+			if _haven == leader: spot += Basis(Vector3.UP, leader.rotation.y) * Vector3(0, 0, 4.0) # behind your captain
+			if position.distance_to(spot) > 4.0:
+				var back: Vector3 = field.waypoint(position, spot) - position
+				back.y = 0.0
+				face(back, dt)
+				return back.normalized() * spd
+		else: _rally = 0.0
 	if target == null or target.dead or not is_instance_valid(target):
 		target = null
 		var goal := post
@@ -323,6 +398,7 @@ func _act(dt: float) -> Vector3:
 		return bw.normalized() * spd
 	var way: Vector3 = field.waypoint(position, target.position)
 	var clear: bool = way == target.position if d.ai == "melee" else _los
+	spd *= _pace
 	if mounted: return _ride_down(dt, to, dist, way, clear, spd)
 	face(to, dt)
 	if dist <= d.range and clear: # never strike through a wall
@@ -330,7 +406,7 @@ func _act(dt: float) -> Vector3:
 			_cd = d.cd * randf_range(0.9, 1.15) / (1.0 + mod("aspd"))
 			swing(0.45)
 			_pending = 0.22
-		if d.ai != "melee" and dist < 7.0 and not leader and _seek.is_empty(): return -to.normalized() * spd * 0.55
+		if d.ai != "melee" and dist < 7.0 and (smart or not leader) and _seek.is_empty(): return -to.normalized() * spd * 0.55
 		return Vector3.ZERO
 	var direct := way == target.position # not on the way to a gate or a door
 	way -= position

@@ -2,6 +2,7 @@ class_name MapView extends Control
 ## Strategic overlays and a terrain view share the same map and markers.
 signal picked(sid: int)
 signal operation(op: Dictionary)
+signal quest_picked(q: Dictionary)
 var mode := 0
 var tex: ImageTexture
 var zoom := 1.0
@@ -79,7 +80,10 @@ func _gui_input(e: InputEvent) -> void:
 			var op := _operation_under(e.position) if mode == 4 else {}
 			if op.is_empty():
 				sel = _under(e.position)
+				var q := quest_at(e.position)
+				if not q.is_empty(): sel = q.get("sid", -1)
 				if sel >= 0: picked.emit(sel)
+				elif not q.is_empty(): quest_picked.emit(q)
 			else:
 				sel = -1
 				operation.emit(op)
@@ -101,6 +105,42 @@ func _under(p: Vector2) -> int:
 			bd = d
 			best = t.id
 	return best
+
+const QUEST := Color(1.0, 0.84, 0.16)
+
+## Screen places of the quest pins: above their spot, side by side when they share one, and held at the edge when out of view.
+func quest_pins() -> Array:
+	var out := []
+	var taken := {}
+	for q in G.quest_spots():
+		var at := to_map(q.pos)
+		var key := Vector2i(q.pos / 40.0)
+		var k: int = taken.get(key, 0)
+		taken[key] = k + 1
+		var pin := at + Vector2(k * 19.0, -24.0)
+		var held := pin.clamp(Vector2(14, 14), size - Vector2(14, 14))
+		q["at"] = at
+		q["pin"] = held
+		q["off"] = held != pin
+		out.append(q)
+	return out
+
+func quest_at(p: Vector2) -> Dictionary:
+	for q in quest_pins():
+		if q.pin.distance_to(p) < 11.0: return q
+	return {}
+
+func _draw_quests(f: Font) -> void:
+	for q in quest_pins():
+		var p: Vector2 = q.pin
+		if not q.off: draw_line(q.at, p, QUEST, 2.0, true)
+		draw_circle(p, 10.5, Color(0.08, 0.06, 0.02))
+		draw_circle(p, 9.0, QUEST if not q.get("rough", false) else QUEST.darkened(0.3))
+		draw_string(f, p + Vector2(-10, 5), str(q.n), HORIZONTAL_ALIGNMENT_CENTER, 20, 14, Color(0.1, 0.07, 0.0))
+		if zoom > 1.8 and not q.off:
+			var words: String = q.c.text + (" (try near %s)" % q.name if q.get("rough", false) else "")
+			draw_string_outline(f, p + Vector2(-150, -14), words, HORIZONTAL_ALIGNMENT_CENTER, 300, 12, 5, Color.BLACK)
+			draw_string(f, p + Vector2(-150, -14), words, HORIZONTAL_ALIGNMENT_CENTER, 300, 12, QUEST)
 
 func _operation_under(p: Vector2) -> Dictionary:
 	for c in world.s.caravans:
@@ -211,6 +251,7 @@ func _draw() -> void:
 		draw_string_outline(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, 4, Color(0, 0, 0, 0.8))
 		draw_string(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color.WHITE)
 	if mode == 4: _draw_supply_icons(f)
+	_draw_quests(f)
 	if G.field:
 		var pl: Player = G.field.player
 		var p := to_map(Vector2(pl.position.x, pl.position.z) if G.field.dungeon == null else G.field.dungeon.q.pos)

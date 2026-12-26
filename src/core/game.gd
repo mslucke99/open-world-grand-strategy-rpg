@@ -677,6 +677,35 @@ func offers(sid: int) -> Array:
 			out.append({"type": "scout", "sid": d.id, "gold": 80, "inf": 10, "text": "Walk the streets of enemy-held %s and count its garrison" % d.name, "from": sid})
 	return out.filter(func(o): return not hero.h.contracts.any(func(c): return c.text == o.text))
 
+## Where a contract is to be done. A head count has no one place, so it points at the nearest foe you know of.
+func quest_spot(c: Dictionary) -> Dictionary:
+	if c.has("poi"): return {"pos": world.s.pois[c.poi].pos, "poi": c.poi, "name": world.s.pois[c.poi].name}
+	if c.has("sid"): return {"pos": world.s.setts[c.sid].pos, "sid": c.sid, "name": world.s.setts[c.sid].name}
+	var from: Vector2 = world.s.setts[c.from].pos
+	if field: from = field.dungeon.q.pos if field.dungeon else Vector2(field.player.position.x, field.player.position.z)
+	var best := {}
+	var bd := INF
+	for a in world.s.armies:
+		if a.nation != nation() and a.known and a.pos.distance_to(from) < bd:
+			bd = a.pos.distance_to(from)
+			best = {"pos": a.pos, "army": a.id, "name": a.name, "rough": true}
+	for t in world.s.setts:
+		if t.owner != nation() and t.pos.distance_to(from) < bd:
+			bd = t.pos.distance_to(from)
+			best = {"pos": t.pos, "sid": t.id, "name": t.name, "rough": true}
+	return best
+
+## Every active contract that can be put on the map, numbered as the journal lists them.
+func quest_spots() -> Array:
+	var out := []
+	for i in hero.h.contracts.size():
+		var q := quest_spot(hero.h.contracts[i])
+		if q.is_empty(): continue
+		q["n"] = i + 1
+		q["c"] = hero.h.contracts[i]
+		out.append(q)
+	return out
+
 func accept(c: Dictionary) -> void:
 	if hero.h.contracts.size() >= 6:
 		say("Six contracts are enough for anyone", Color.GRAY)

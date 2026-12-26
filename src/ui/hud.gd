@@ -94,8 +94,9 @@ func _draw() -> void:
 			if p.walking: terrain = "Walking  •  " + terrain
 			_text(Vector2(w - 430, 77), terrain, 14, Color.WHEAT, HORIZONTAL_ALIGNMENT_RIGHT, 400)
 		var y := 105.0
-		for c in h.h.contracts:
-			_text(Vector2(w - 430, y), c.text + ("  %d/%d" % [c.n, c.need] if c.has("need") else ""), 13, Color(0.85, 0.82, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, 400)
+		for i in h.h.contracts.size():
+			var c: Dictionary = h.h.contracts[i]
+			_text(Vector2(w - 430, y), "%d  " % (i + 1) + c.text + ("  %d/%d" % [c.n, c.need] if c.has("need") else ""), 13, Color(0.85, 0.82, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, 400)
 			y += 18
 		if G.field.live: _battle(w)
 		if not h.open_perks().is_empty() or h.h.attr_points > 0: _text(Vector2(28, hgt - 126), "[C] Points or perks to spend", 15, Color.GOLD)
@@ -174,6 +175,8 @@ func _compass(w: float, p: Player) -> void:
 		if tracked.pledged and distance < 150.0:
 			_text(Vector2(c.x - 145.0, 41), "Escorting caravan" if distance < 58.0 else "Move closer to the caravan", 15, Color.CYAN, HORIZONTAL_ALIGNMENT_CENTER, 290)
 	if ui.marker != Vector2.INF: show.call(ui.marker, "V %dm" % ui.marker.distance_to(here), Color.CYAN)
+	for q in G.quest_spots():
+		if not q.get("rough", false): show.call(q.pos, "Quest %d" % q.n, MapView.QUEST)
 	if not G.field.live:
 		var next := G.route_waypoint()
 		if not next.is_empty():

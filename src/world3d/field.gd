@@ -19,6 +19,7 @@ var sky: ProceduralSkyMaterial
 var _obst := {}            # Vector2i(16m cell) -> [[cx,cz,hx,hz,cos,sin,h] or [cx,cz,r]]
 var _shots: Array = []
 var _rains: Array = []
+const HEED := 0.7            # seconds a soldier takes to notice a spell coming down
 var _slow := 0.0
 var _wild := 70.0
 var _chunks := {}          # Vector2i -> Node3D, or null for open sea
@@ -813,7 +814,9 @@ func sync_retinue() -> void:
 		if a.leader == player and not a.member.is_empty():
 			remove(a)
 	var i := 0
-	for r in player.hero.h.retinue:
+	var ranked: Array = player.hero.h.retinue.duplicate() # shields and blades in the front rank, bows and staves behind
+	ranked.sort_custom(func(a, b): return DB.TROOPS[a.type].ai == "melee" and DB.TROOPS[b.type].ai != "melee")
+	for r in ranked:
 		var u := spawn(r.type, G.nation(), player.position + Vector3(randf_range(-3, 3), 0, randf_range(1, 4)))
 		u.leader = player
 		u.member = r
@@ -1295,6 +1298,8 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 	elif tgt.position.distance_to(player.position) < 30.0: sound("hit", tgt.position)
 	if by_me or tgt == player: number(tgt, amount, crit, Color(1, 0.45, 0.4) if tgt == player else DB.COLORS.get(skill, Color.WHITE))
 	if att == null: return amount
+	if by_me: player.target = tgt # your followers see who you are fighting
+	if tgt != player and not att.dead and not (att == player and player.veil > 0.0): _cry_out(tgt, att)
 	if att.gallop() > 0.3 and tgt.d.look == "spear" and not tgt.dead and not o.has("shot") and not o.has("reflect") and not skill in DB.MAGIC and att.position.distance_to(tgt.position) < 6.5:
 		hit(tgt, att, tgt.dmg * 1.1 * att.gallop(), "command", {"reflect": true}) # riding onto a braced spear
 	if att.leader == player: h.gain("command", amount * 0.07, world)
@@ -1322,6 +1327,16 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 				hit(att, e, amount * 0.35, "storm", {"cond": true, "status": "shock"})
 				break
 	return amount
+
+## One who is struck calls on those standing idle nearby.
+func _cry_out(t: Actor, by: Actor) -> void:
+	if not t.smart or t.side < 0: return
+	for a in near(t.position, 16.0):
+		if a != t and a != player and a.smart and a.side == t.side and not a.calm and a.leader == null and not is_instance_valid(a.target): a.target = by
+
+## Hostile spells falling on someone, once there has been time to notice them.
+func danger(a: Actor) -> Array:
+	return _rains.filter(func(s): return s.side != a.side and s.age >= HEED and Vector2(a.position.x - s.p.x, a.position.z - s.p.z).length() < s.r + 0.5)
 
 func afflict(att: Actor, t: Actor, kind: String, amount: float) -> void:
 	var p := 1.0 + (player.hero.st("status") if att == player else 0.0)
@@ -1538,10 +1553,11 @@ func rain(att: Actor, p: Vector3, r: float, amount: float, ticks: int, dur: floa
 	n.material_override = glow(DB.COLORS[o.skill], 0.28)
 	add_child(n)
 	n.position = p + Vector3(0, 0.15, 0)
-	_rains.append({"node": n, "att": att, "p": p, "r": r, "amount": amount, "n": ticks, "every": dur / ticks, "t": dur / ticks, "o": o})
+	_rains.append({"node": n, "att": att, "side": att.side, "age": 0.0, "p": p, "r": r, "amount": amount, "n": ticks, "every": dur / ticks, "t": dur / ticks, "o": o})
 
 func _tick_rains(dt: float) -> void:
 	for s in _rains.duplicate():
+		s.age += dt
 		s.t -= dt
 		if s.t > 0.0: continue
 		s.t = s.every

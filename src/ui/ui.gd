@@ -396,6 +396,7 @@ func _map_panel() -> void:
 	mv.sel = _sel_sid
 	h.add_child(mv)
 	mv.setup(G.world)
+	_mv = mv
 	var route: Dictionary = G.world.s.get("regional_route", {})
 	if _mv_state.size() > 0:
 		mv.zoom = _mv_state[0]
@@ -415,9 +416,14 @@ func _map_panel() -> void:
 		_sel_sid = -1
 		for c in side.get_children(): c.queue_free()
 		_operation_info(side, op))
+	mv.quest_picked.connect(func(q):
+		marker = q.pos
+		track_convoy = -1
+		mv.queue_redraw())
 	if _sel_sid >= 0: _sett_info(side, _sel_sid)
 	elif _map_mode == 4 and not _operation.is_empty(): _operation_info(side, _operation)
 	else:
+		_quest_list(side, mv)
 		if not route.is_empty():
 			head("Market to Highland", side)
 			text("%s → Bridge watch → %s" % [G.world.s.setts[route.market].name, G.world.s.setts[route.village].name], side)
@@ -425,6 +431,33 @@ func _map_panel() -> void:
 			text("Next stop: %s" % waypoint.name if not waypoint.is_empty() else "Route complete", side)
 		_war_info(side)
 var _mv_state := []
+var _mv: MapView
+
+func _quest_list(v: Node, mv: MapView) -> void:
+	if G.hero.h.contracts.is_empty(): return
+	head("Your quests", v)
+	for q in G.quest_spots():
+		var note: String = "\nAnywhere there are enemy soldiers; nearest known: %s" % q.name if q.get("rough", false) else ""
+		text("%s  %s%s%s" % [col(str(q.n), MapView.QUEST), q.c.text, " (%d/%d)" % [q.c.n, q.c.need] if q.c.has("need") else "", col(note, Color.GRAY)], v, 14)
+		button("Show and mark", func():
+			marker = q.pos
+			track_convoy = -1
+			mv.zoom = maxf(mv.zoom, 2.4)
+			mv.pan = q.pos
+			mv.queue_redraw(), v)
+
+## The journal's way to the map: centred on the quest, with the compass set to it.
+func show_quest(c: Dictionary) -> void:
+	var q := G.quest_spot(c)
+	if q.is_empty(): return
+	marker = q.pos
+	track_convoy = -1
+	_sel_sid = -1
+	_operation = {}
+	open_map()
+	_mv.zoom = 2.4
+	_mv.pan = q.pos
+	_mv.queue_redraw()
 
 func _wait(hrs: float) -> void:
 	if G.field.live or G.field.dungeon or G.field.in_danger: G.say("Not with foes about", Color.TOMATO)
@@ -538,6 +571,8 @@ func _sett_info(v: Node, sid: int) -> void:
 	var me := G.nation()
 	var mine: bool = t.owner == me
 	head("%s%s" % [t.name, "  (capital)" if w.s.nations.any(func(n): return n.capital == sid) else ""], v)
+	for q in G.quest_spots():
+		if q.get("sid", -1) == sid: text(col("Quest %d: %s" % [q.n, q.c.text], MapView.QUEST), v, 14)
 	var known: bool = mine or t.visited
 	if _map_mode == 4 or t.battle >= 0 or not w.besiegers(sid).is_empty():
 		_settlement_logistics(v, t)
@@ -788,7 +823,7 @@ func _journal_panel() -> void:
 	for c in G.hero.h.contracts.duplicate():
 		var r := row(v)
 		text("%s%s   %s" % [c.text, " (%d/%d)" % [c.n, c.need] if c.has("need") else "", col("%d gold, %d influence" % [c.gold, c.inf], Color.GRAY)], r)
-		if c.has("poi") or c.has("sid"): button("Mark", func(): marker = G.world.s.pois[c.poi].pos if c.has("poi") else G.world.s.setts[c.sid].pos, r)
+		button("Show on map", func(): show_quest(c), r)
 		button("Abandon", func(): G.hero.h.contracts.erase(c), r)
 	head("Known threats", v)
 	var any := false
