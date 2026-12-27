@@ -455,27 +455,61 @@ func _room(srv: Dictionary, p: Vector3, s: Vector3, rot: float, wall: Color, roo
 	_b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER, false)).box(p + Vector3(0, 0.03, 0), Vector3(s.x, 0.1, s.z), Color(0.59, 0.46, 0.32), turn)
 	put.call(Vector3(0, 0.55, -hz * 0.35), Vector3(s.x * 0.55, 1.1, 0.6), Color(0.45, 0.3, 0.17))
 	_b.box(p + bs * Vector3(0, 1.13, -hz * 0.35), Vector3(s.x * 0.58, 0.08, 0.75), Color(0.58, 0.4, 0.24), turn)
-	var goods := [Color(0.7, 0.25, 0.2), Color(0.25, 0.45, 0.65), Color(0.8, 0.7, 0.35), Color(0.35, 0.55, 0.3), Models.STEEL]
+	var gr := RandomNumberGenerator.new()
+	gr.seed = hash([t.id, srv.kind, "goods"])
+	var inn: bool = srv.kind == "tavern"
 	for y in [1.2, 2.0]: # shelves behind the counter
 		_b.box(p + bs * Vector3(0, y, -hz + 0.5), Vector3(s.x * 0.75, 0.07, 0.45), Models.WOOD, turn)
-		for i in 9: _b.box(p + bs * Vector3((i - 4) * s.x * 0.08, y + 0.2, -hz + 0.5), Vector3(0.26, 0.24 + 0.12 * ((i * 7 + int(y)) % 3), 0.26), goods[(i * 3 + int(y * 2)) % 5], turn)
+		for i in [-1, 1]: _b.box(p + bs * Vector3(i * s.x * 0.33, y - 0.13, -hz + 0.42), Vector3(0.07, 0.22, 0.3), Models.WOOD, turn)
+		for i in 11:
+			var q := p + bs * Vector3((i - 5) * s.x * 0.066, y + 0.035, -hz + 0.5)
+			var dye: Color = Wares.DYES[gr.randi() % 5]
+			match gr.randi() % (3 if inn else 6):
+				0, 1: for k in 2: Wares.bottle(_b, q + bs * Vector3(k * 0.18 - 0.09, 0, 0.04 * k), dye.lightened(0.05), gr.randf_range(0.9, 1.2))
+				2: Wares.pot(_b, q, Color(0.62, 0.40, 0.26).lerp(dye, 0.35))
+				3: Wares.books(_b, q, rot, gr)
+				4: Wares.folded(_b, q, rot, gr)
+				_: Dressing.crate(_b, q, rot, 0.28, dye)
+	if inn: Wares.larder(_b, p + bs * Vector3(-s.x * 0.36, 3.05, -hz + 0.62), p + bs * Vector3(s.x * 0.36, 3.05, -hz + 0.62), gr)
+	for x in [-1, 1]: Wares.candle(_b, p + bs * Vector3(x * s.x * 0.24, 1.17, -hz * 0.35))
+	if inn: for i in 3: Wares.mug(_b, p + bs * Vector3(-0.9 + i * 0.32, 1.17, -hz * 0.35 + 0.1))
+	else: # scales, and a book that is always open
+		_b.cyl(p + bs * Vector3(-0.95, 1.17, -hz * 0.35), 0.10, 0.02, 0.34, Color(0.74, 0.58, 0.30), 7).box(p + bs * Vector3(-0.95, 1.49, -hz * 0.35), Vector3(0.52, 0.025, 0.03), Color(0.74, 0.58, 0.30), turn)
+		for x in [-1, 1]: _b.cyl(p + bs * Vector3(-0.95 + x * 0.24, 1.30, -hz * 0.35), 0.05, 0.10, 0.04, Color(0.74, 0.58, 0.30), 8)
+		for x in [-1, 1]: _b.box(p + bs * Vector3(0.85 + x * 0.12, 1.20, -hz * 0.35), Vector3(0.24, 0.05, 0.34), Color(0.88, 0.83, 0.70), turn + Vector3(0, 0, x * 0.10))
+	Wares.rug(_b, p + bs * Vector3(0, 0.09, hz * 0.42), rot, s.x * 0.30, 1.9, Color(0.52, 0.20, 0.18) if inn else Color(0.22, 0.32, 0.42), Color(0.80, 0.68, 0.44))
+	for x in [-1, 1]: for z in [-1, 1]: # hung with whatever the trade allows
+		var wall_: Vector3 = p + bs * Vector3(x * (hx - 0.27), 2.35, z * hz * 0.5)
+		var face: float = rot - x * PI / 2
+		if inn and x < 0: continue # the hearth is there
+		if (x + z) == 0: Wares.shield(_b, wall_, face, Wares.DYES[gr.randi() % 5], Wares.DYES[2])
+		elif inn: Dressing.hanging(_b, wall_ + Basis(Vector3.UP, face) * Vector3(-0.6, 0.65, 0.05), wall_ + Basis(Vector3.UP, face) * Vector3(0.6, 0.65, 0.05), 1.3, Wares.DYES[gr.randi() % 5], Wares.DYES[2])
+		else: for k in [-1, 1]: Wares.sword(_b, wall_, face, k * 0.7, Wares.DYES[gr.randi() % 5])
 	var round_ := func(x: float, z: float, r: float) -> void:
 		var q := p + bs * Vector3(x, 0, z)
 		f.add_obstacle([_org.x + q.x, _org.z + q.z, r, t.id])
 	if srv.kind == "tavern":
 		for sx in [-1, 1]:
 			var q := p + bs * Vector3(sx * hx * 0.6, 0, hz * 0.42)
-			_b.cyl(q, 0.14, 0.14, 0.85, Models.WOOD, 6).cyl(q + Vector3(0, 0.85, 0), 0.8, 0.8, 0.09, Color(0.55, 0.38, 0.22), 9)
-			for i in 3:
-				_b.cyl(q + Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 1.15, 0.22, 0.22, 0.5, Models.WOOD, 6)
-				_b.cyl(q + Vector3(cos(i * 2.1 + 0.5) * 0.45, 0.94, sin(i * 2.1 + 0.5) * 0.45), 0.08, 0.08, 0.18, Color(0.85, 0.7, 0.35), 6)
+			Wares.table(_b, q, gr)
 			round_.call(sx * hx * 0.6, hz * 0.42, 0.75)
-			_b.cyl(p + bs * Vector3(sx * hx * 0.82, 0, -hz * 0.72), 0.45, 0.45, 1.1, Color(0.42, 0.27, 0.15), 8)
-		_b.box(p + bs * Vector3(-hx + 0.6, 0.9, -0.3), Vector3(0.8, 1.9, 1.6), Color(0.45, 0.44, 0.43), turn).box(p + bs * Vector3(-hx + 0.95, 0.5, -0.3), Vector3(0.2, 0.8, 0.9), Color(1.0, 0.5, 0.12), turn)
+			for k in 3: Wares.keg(_b, p + bs * Vector3(sx * hx * 0.84 + (0.0 if k == 2 else (k - 0.5) * 0.74), 0.08 + (0.62 if k == 2 else 0.0), -hz * 0.76), rot)
+		var blaze := Wares.hearth(_b, p + bs * Vector3(-hx + 0.66, 0, -0.3), rot + PI / 2)
+		_obs(p + bs * Vector3(-hx + 0.66, 0, -0.3), 0.45, 1.1, rot, 2.0)
+		f.ambience.flame(self, blaze, 0.8, false)
 	else:
 		for sx in [-1, 1]: # racks of arms and bolts of cloth
 			put.call(Vector3(sx * (hx - 0.65), 0.45, hz * 0.2), Vector3(0.7, 0.9, hz * 0.95), Color(0.42, 0.29, 0.18))
-			for i in 5: _b.box(p + bs * Vector3(sx * (hx - 0.65), 1.15, hz * 0.2 + (i - 2) * 0.55), Vector3(0.5, 0.5, 0.35) if sx > 0 else Vector3(0.08, 1.3, 0.12), goods[i], turn + Vector3(0, 0, 0.0 if sx > 0 else 0.15))
+			var top_ := p + bs * Vector3(sx * (hx - 0.65), 0.9, hz * 0.2)
+			if sx > 0:
+				Wares.rolls(_b, top_ + bs * Vector3(0, 0, -0.9), rot + PI / 2, 0.62, gr)
+				Wares.folded(_b, top_ + bs * Vector3(0, 0, 0.0), rot + PI / 2, gr)
+				Dressing.crate(_b, top_ + bs * Vector3(0, 0, 0.65), rot, 0.42, Color(0.72, 0.24, 0.18))
+				Dressing.crate(_b, top_ + bs * Vector3(0, 0, 1.2), rot, 0.42, Color(0.82, 0.68, 0.30))
+			else:
+				for i in 4: _b.ball(top_ + bs * Vector3(0, 0.13, -1.1 + i * 0.42), 0.17, Models.STEEL.darkened(0.06 * i), 0.95, 8).box(top_ + bs * Vector3(0.16, 0.12, -1.1 + i * 0.42), Vector3(0.04, 0.2, 0.05), Models.STEEL.lightened(0.1), turn)
+				for i in 3: Wares.pot(_b, top_ + bs * Vector3(0.0, 0, 0.65 + i * 0.33), Wares.DYES[i])
+			Dressing.sacks(_b, p + bs * Vector3(sx * (hx - 0.75), 0.05, -hz * 0.42), rot + PI / 2)
 	var top := MB.new()
 	_roof(top, p + Vector3.UP * h, s + Vector3(0.5, 0, 0.5), rot, roofc, wall)
 	var roof := top.node()

@@ -9,6 +9,10 @@ var astar := AStarGrid2D.new()
 var entry: Vector3
 var entry_yaw := 0.0
 var boss: Actor
+var rooms_: Array = []
+var props: Array = []   # [x, z, r]: furniture you walk round
+var _lamps: Array = []  # [light, strength, flickers]
+var _t := 0.0
 
 func _c(x: int, z: int) -> Vector3: return Vector3((x - N / 2 + 0.5) * T, 0, (z - N / 2 + 0.5) * T)
 func _tile(x: float, z: float) -> Vector2i: return Vector2i(clampi(floori(x / T) + N / 2, 0, N - 1), clampi(floori(z / T) + N / 2, 0, N - 1))
@@ -48,32 +52,21 @@ func build(field: Node3D, poi: Dictionary) -> void:
 	astar.region = Rect2i(0, 0, N, N)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	astar.update()
-	var tint: Color = {"barrow": Color(0.4, 0.4, 0.44), "cave": Color(0.4, 0.34, 0.29), "ruin": Color(0.46, 0.44, 0.4)}[q.kind]
 	var m := MB.new()
-	for z in N:
-		for x in N:
-			if is_open(x, z): m.box(_c(x, z) + Vector3(0, -0.25, 0), Vector3(T, 0.5, T), tint.darkened(0.2 + 0.08 * ((x + z) % 2)))
-			else:
-				astar.set_point_solid(Vector2i(x, z))
-				var edge := false
-				for dz in range(-1, 2):
-					for dx in range(-1, 2):
-						if is_open(x + dx, z + dz): edge = true
-				if edge: m.box(_c(x, z) + Vector3(0, 2.2, 0), Vector3(T, 4.4 + 0.5 * ((x * 7 + z * 3) % 3), T), tint.darkened(0.05 * ((x * 5 + z) % 3)))
+	for z in N: for x in N: if not is_open(x, z): astar.set_point_solid(Vector2i(x, z))
 	var first := sorted[0].get_center()
 	entry = _c(first.x, first.y)
 	if sorted.size() > 1:
 		var to := _c(sorted[1].get_center().x, sorted[1].get_center().y) - entry
 		entry_yaw = atan2(-to.x, -to.z)
-	m.cyl(entry + Vector3(0, 0.02, 0), 1.5, 1.5, 0.08, Color(0.5, 0.75, 0.95), 10)
+	rooms_ = sorted
+	Deeps.draw(self, sorted, f.ambience)
 	f.spots.append({"pos": entry, "label": "Leave", "do": f.leave_dungeon})
 	var def: Dictionary = DB.POIS[q.kind]
 	var live: bool = q.cleared < 0.0
 	for i in sorted.size():
 		var rc := sorted[i]
 		var c := _c(rc.get_center().x, rc.get_center().y)
-		_light(c + Vector3(0, 3.4, 0), Color(1, 0.65, 0.35) if i < sorted.size() - 1 else DB.COLORS[q.theme])
-		m.cyl(_c(rc.position.x, rc.position.y) + Vector3(-1.5, 0, -1.5), 0.15, 0.25, 2.2, Models.WOOD, 5).ball(_c(rc.position.x, rc.position.y) + Vector3(-1.5, 2.4, -1.5), 0.25, Color(1, 0.6, 0.2))
 		if i == 0 or not live: continue
 		var last := i == sorted.size() - 1
 		for k in (2 if last else r.randi_range(2, 3 + q.tier / 2)):
@@ -106,13 +99,20 @@ func _chest() -> void:
 		G.hero.h.potions.health += 1
 		G.say("A health potion and %d gold" % g, Color.PLUM)
 
-func _light(p: Vector3, col: Color) -> void:
+func lamp(p: Vector3, col: Color, reach: float, strong: float, flickers: bool) -> void:
 	var l := OmniLight3D.new()
 	l.position = p
 	l.light_color = col
-	l.omni_range = 15
-	l.light_energy = 2.2
+	l.omni_range = reach
+	l.light_energy = strong
 	add_child(l)
+	_lamps.append([l, strong, flickers])
+
+func _process(dt: float) -> void:
+	_t += dt
+	for i in _lamps.size():
+		var q: Array = _lamps[i]
+		if q[2]: q[0].light_energy = q[1] * (1.0 + 0.07 * sin(_t * 9.0 + i * 2.0) + 0.05 * sin(_t * 23.0 + i))
 
 func on_death(a: Actor) -> void:
 	if a == boss and q.cleared < 0.0: f.clear_poi(q)
@@ -136,6 +136,13 @@ func resolve(p: Vector3, r: float) -> Vector3:
 				p.z = c.z + qz + oz / l * r
 			elif T / 2 - absf(lx) < T / 2 - absf(lz): p.x = c.x + (T / 2 + r) * signf(lx)
 			else: p.z = c.z + (T / 2 + r) * signf(lz)
+	for q in props:
+		var o := Vector2(p.x - q[0], p.z - q[1])
+		var gap: float = q[2] + r
+		if o.length_squared() < gap * gap and o.length_squared() > 0.0001:
+			o = o.normalized() * gap
+			p.x = q[0] + o.x
+			p.z = q[1] + o.y
 	return p
 
 func sees(a: Vector3, b: Vector3) -> bool:

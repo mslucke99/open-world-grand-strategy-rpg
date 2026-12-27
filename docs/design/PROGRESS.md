@@ -26,6 +26,9 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 - **Towns.** Flags that fly, windows lit after dark, gardens, washing, woodpiles, ivy, carts, trees, trodden streets, signposts with the right names, windmills that turn with the wind.
 - **Roads.** Milestones, shrines, walls and fences, ruined towers and cottages, stone circles, statues, wishing trees, wrecks, hunting stands.
 - **Places.** Army camps, barrows, caves, ruins, keeps and guild towers redrawn. Harbours have a pier you can walk on, ships and a lighthouse.
+- **Under the ground.** Barrows have stone coffins, niches of skulls and hooded wardens; caverns have uneven walls, stalagmites, webs and glowing toadstools; the cellars of a ruin have the bandits' beds and stores, and holes where the day comes in. You walk round the large pieces.
+- **Marvels.** The great tree, the arch, the bones and the standing stones are redrawn, and so are shrines and troll lairs.
+- **Indoors.** Inns have a fire, laid tables, kegs and hams; shops have cloth, books, bottles, scales and arms on the wall.
 - **Graphics setting** in the pause menu: Light, Balanced, Rich. Balanced is the default on a built-in graphics chip.
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.

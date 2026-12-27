@@ -123,8 +123,8 @@ func tick(dt: float) -> void:
 	_when("leaves", s.autumn > 0.35 and year < 0.80 and leafy and not inside, func(): return _cloud("leaves", 90, 7.0, Vector3(22, 3, 22), 7.0, func(m): _tumble(m, 0.9, 2.2, 160.0), _leaf_mesh()))
 	_when("blossom", s.spring > 0.4 and leafy and not inside and sky != 3, func(): return _cloud("blossom", 46, 8.0, Vector3(20, 3, 20), 6.0, func(m): _tumble(m, 0.55, 1.5, 120.0), _flake(Color(0.96, 0.82, 0.85), 0.035)))
 	_when("snowfall", (s.snow > 0.5 and sky in [1, 2, 3] or biome == Land.Biome.SNOW and sky in [1, 3]) and not inside, func(): return _cloud("snowfall", 1100, 6.0, Vector3(24, 5, 24), 9.0, func(m): _tumble(m, 1.3, 2.4, 0.0), _quad(0.075, _soft(Color(1, 1, 1, 0.95)))))
-	_when("butterflies", warm and by_day and sky == 0 and biome in [Land.Biome.MEADOW, Land.Biome.MOOR], func(): return _butterflies())
-	_when("fireflies", warm and year > 0.18 and (hour > 19.0 or hour < 4.0) and sky != 3 and biome in [Land.Biome.MARSH, Land.Biome.WOODLAND, Land.Biome.MEADOW], func(): return _fireflies())
+	_when("butterflies", warm and by_day and sky == 0 and biome in [Land.Biome.MEADOW, Land.Biome.MOOR] and not inside, func(): return _butterflies())
+	_when("fireflies", warm and year > 0.18 and (hour > 19.0 or hour < 4.0) and sky != 3 and biome in [Land.Biome.MARSH, Land.Biome.WOODLAND, Land.Biome.MEADOW] and not inside, func(): return _fireflies())
 	_when("motes", by_day and sky == 0 and biome == Land.Biome.WOODLAND and not inside, func(): return _cloud("motes", 70, 9.0, Vector3(14, 3, 14), 2.5, func(m):
 		_tumble(m, 0.02, 0.3, 0.0)
 		m.scale_curve = _fade([[0, 0], [0.4, 1], [1, 0]]), _quad(0.05, _soft(Color(1.0, 0.92, 0.66, 0.6), true))))
@@ -297,7 +297,7 @@ func smoke(parent: Node3D, at: Vector3, size := 1.0, dark := 0.0) -> GPUParticle
 # ---------------------------------------------------------------- open fires
 var _flame_mat: ParticleProcessMaterial
 var _flame_quad: QuadMesh
-func flame(parent: Node3D, at: Vector3, size := 1.0) -> void:
+func flame(parent: Node3D, at: Vector3, size := 1.0, smoky := true) -> void:
 	if _flame_mat == null:
 		_flame_mat = ParticleProcessMaterial.new()
 		_flame_mat.direction = Vector3.UP
@@ -328,4 +328,4 @@ func flame(parent: Node3D, at: Vector3, size := 1.0) -> void:
 	p.position = at + Vector3.UP * 0.18 * size
 	p.scale = Vector3.ONE * size
 	parent.add_child(p)
-	smoke(parent, at + Vector3.UP * 1.4 * size, size * 0.8)
+	if smoky: smoke(parent, at + Vector3.UP * 1.4 * size, size * 0.8)

@@ -3128,7 +3128,7 @@ const VIEWS := {
 	"meadow": [3, 11.0, 34.0], "wood": [4, 9.0, 30.0], "marsh": [2, 6.6, 5.0], "coast": [1, 17.6, 30.0], "moor": [5, 16.0, 40.0],
 	"crag": [6, 14.0, 30.0], "snow": [7, 12.0, 30.0], "bridge": ["bridge", 10.0, 30.0], "river-dusk": ["bridge", 18.6, 30.0],
 	"spring": [3, 10.0, 6.0], "autumn": [3, 15.0, 60.0], "autumn-wood": [4, 16.0, 62.0], "winter": [3, 11.0, 88.0], "winter-town": ["town", 15.0, 88.0],
-	"stars": [3, 0.0, 34.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
+	"stars": [3, 0.0, 34.0], "lair": ["poi4", 11.0, 34.0], "shrine": ["poi5", 19.0, 34.0], "marvel1": ["marvel0", 9.0, 34.0], "marvel2": ["marvel1", 17.0, 34.0], "marvel3": ["marvel2", 11.0, 34.0], "marvel4": ["marvel3", 11.0, 34.0], "inn": ["inn", 20.0, 34.0], "shop": ["shop", 11.0, 34.0], "dungeon": ["dungeon", 11.0, 34.0], "cavern": ["dungeon", 11.0, 34.0], "cellar": ["dungeon", 11.0, 34.0], "kfields": ["kfields", 9.0, 34.0], "kwood": [4, 15.0, 34.0], "folk": ["folk", 11.0, 34.0], "rain": ["town", 13.0, 30.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
 	"wood-dusk": [4, 19.0, 36.0], "hamlet": ["hamlet", 11.0, 34.0], "kethra": ["kethra", 11.0, 34.0], "autumn-town": ["high", 15.0, 64.0], "storm": ["storm", 13.0, 34.0],
 }
 func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
@@ -3158,8 +3158,36 @@ func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
 		w.s["born"] = 0.0
 		for d in 40: # the sky that was asked for, near that day of the year
 			w.s.hour = (how[2] + (d if d < 20 else 20 - d) * 0.5) * 24.0 + how[1]
-			if (d % 2 == 0) and w.logistics.weather() == (3 if nm == "storm" else 0) and Country.season(w) == int(how[2] / 24.0): break
+			if (d % 2 == 0) and w.logistics.weather() == (3 if nm in ["storm", "rain"] else 0) and Country.season(w) == int(how[2] / 24.0): break
 		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + how[1]
+		if str(how[0]) == "dungeon":
+			var den: Dictionary = w.s.pois.filter(func(x): return x.kind == ("cave" if nm == "cavern" else "ruin" if nm == "cellar" else "barrow"))[0]
+			f.place_player(den.pos + Vector2(0, 5))
+			f.enter_dungeon(den)
+			G.hero.hp = 99999.0
+			await wait(1.0)
+			f.player.cam.make_current()
+			await shot("v-" + nm)
+			for k in 2:
+				var rm: Rect2i = f.dungeon.rooms_[-1 if k else 2]
+				var to_: Vector3 = f.dungeon._c(rm.get_center().x, rm.get_center().y)
+				f.player.position = f.dungeon._c(rm.position.x, rm.end.y - 1)
+				f.player.yaw = atan2(-(to_.x - f.player.position.x), -(to_.z - f.player.position.z))
+				await wait(0.5)
+				await shot("v-%s%d" % [nm, k + 2])
+			print(nm, " fps ", Engine.get_frames_per_second())
+			f.leave_dungeon()
+			continue
+		if str(how[0]).begins_with("k") and not Shore.here(w): # these are over the sea
+			w.s["fog_open"] = "a chart"
+			G.cross_sea(w.s.setts[Shore.harbours(w)[0].sid])
+			await wait(0.5)
+			f = G.field
+			w = G.world
+			eye = Camera3D.new()
+			eye.fov = 62
+			eye.far = 2600
+			f.add_child(eye)
 		var spot := _view_spot(how[0])
 		f.place_player(spot[0])
 		await wait(2.6 if nm != "above" else 6.0)
@@ -3227,7 +3255,21 @@ func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye
 			if str(what) == "street": return [c.pos + d * (cr * 0.72), c.pos, 2.4, 4.0]
 			var kd := Vector2.from_angle(PI / 4 + c.id)
 			return [c.pos + kd * (cr * 0.66 - 34.0) + kd.orthogonal() * 8.0, c.pos + kd * cr * 0.66, 3.0, 9.0]
-		"poi0", "poi1", "poi2", "poi3":
+		"marvel0", "marvel1", "marvel2", "marvel3":
+			var q: Dictionary = w.s.pois.filter(func(x): return x.kind == "marvel")[int(str(what).substr(6))]
+			print("marvel ", q.form)
+			return [q.pos + Vector2(48, 52), q.pos, 8.0, 14.0]
+		"folk": return [t.pos + Vector2(5, 7), t.pos + Vector2(0, 0), 1.9, 1.2]
+		"inn", "shop":
+			G.field.place_player(t.pos)
+			var room: Dictionary = G.field.towns[t.id].rooms[0 if str(what) == "shop" else 1]
+			var c_: Vector3 = room.c
+			var d_: Vector3 = room.din - c_
+			return [G.field.flat(c_ + d_ * 1.25), G.field.flat(c_ - d_ * 0.4), 2.5, 1.2]
+		"kfields":
+			var k: Dictionary = w.s.setts.filter(func(x): return x.type == 0)[2]
+			return [k.pos + Vector2(World.radius(k) + 60.0, 40.0), k.pos, 14.0, 3.0]
+		"poi0", "poi1", "poi2", "poi3", "poi4", "poi5":
 			var kinds := []
 			for q in w.s.pois: if not q.kind in kinds: kinds.append(q.kind)
 			var kind: String = kinds[int(str(what).substr(3)) % kinds.size()]

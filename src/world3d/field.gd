@@ -11,6 +11,7 @@ var towns := {}            # sid -> Town
 var pois := {}             # id -> {node, units, spots}
 var camps := {}            # army id -> {node, units}
 var dungeon: Dungeon
+var _above: Array = []     # how the air was before you went down
 var live: LiveBattle
 var spots: Array = []      # current interactables in the dungeon
 var in_danger := false
@@ -729,7 +730,7 @@ func resolve(p: Vector3, r: float) -> Vector3:
 	return Vector3(px - origin.x, p.y, pz - origin.y)
 
 func solid(p: Vector3) -> bool:
-	if dungeon: return p.y < 4.4 and dungeon.solid_at(p.x, p.z)
+	if dungeon: return p.y > Deeps.HIGH - 0.35 or dungeon.solid_at(p.x, p.z)
 	var px := p.x + origin.x
 	var pz := p.z + origin.y
 	for o in _obst.get(Vector2i(floori(px / 16.0), floori(pz / 16.0)), []):
@@ -1234,19 +1235,10 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 			add_obstacle([o.x, o.z - 5, 5.8])
 		"marvel":
 			match q.form:
-				"tree":
-					b.cyl(o + Vector3(0, 15, 0), 4.2, 2.2, 32, Color(0.33, 0.25, 0.19), 10)
-					for i in 14: b.ball(o + Vector3(r.randf_range(-15, 15), r.randf_range(26, 42), r.randf_range(-15, 15)), r.randf_range(7, 11), Color(0.24, 0.4, 0.2).lightened(r.randf() * 0.15), 0.8, 7)
-				"arch":
-					for i in 15:
-						var a := PI * i / 14.0
-						b.box(o + Vector3(cos(a) * 19, sin(a) * 25, 0), Vector3(6.5, 6.5, 6.0), stone.lightened(r.randf() * 0.12), Vector3(0, 0, a))
-				"bones":
-					for i in 9:
-						for s in [-1, 1]:
-							for k in 6: b.box(o + Vector3(s * sin(k * 0.52) * 8.0, 1.0 + k * 2.3, i * 5.0 - 20.0), Vector3(0.9, 2.9, 0.9), Color(0.82, 0.79, 0.7), Vector3(0, 0, -s * (0.75 - k * 0.42)))
-					b.ball(o + Vector3(0, 3, 29), 5.0, Color(0.82, 0.79, 0.7), 0.8, 9)
-				_: for i in 7: b.box(o + Vector3(cos(i * 0.9) * 15, 8 + i % 3 * 3, sin(i * 0.9) * 15), Vector3(3.2, 18 + i % 3 * 6, 2.4), stone.darkened(0.2), Vector3(0, i, 0.05))
+				"tree": Marvels.tree(b, o, foot, r)
+				"arch": Marvels.arch(b, o, r)
+				"bones": Marvels.bones(b, o, foot, r)
+				_: Marvels.stones(b, o, foot, col, r)
 			if q.form in ["tree", "arch"]: for s in ([0] if q.form == "tree" else [-19, 19]): add_obstacle([o.x + s, o.z, 4.0, -1000 - q.id])
 		"cave":
 			Sites.cave(b, o, foot, r)
@@ -1260,11 +1252,10 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 			tents.position = o
 			parts.append(tents)
 		"lair":
-			for i in 8: b.ball(o + Vector3(cos(i * 0.8) * 11, 0, sin(i * 0.8) * 11), r.randf_range(1.2, 3.0), stone.darkened(0.2), 1.2)
-			for i in 10: b.box(o + Vector3(r.randf_range(-5, 5), 0.1, r.randf_range(-5, 5)), Vector3(0.9, 0.12, 0.15), Color(0.85, 0.82, 0.7), Vector3(0, r.randf() * 3, 0))
+			Marvels.lair(b, o, foot, r)
+			fires.append(o + Vector3(-1.5, 0, 0.5))
 		"shrine":
-			b.cyl(o, 3.2, 3.0, 0.4, stone, 8).cyl(o, 0.9, 0.6, 2.4, stone, 6).ball(o + Vector3(0, 3.1, 0), 0.6, col)
-			for i in 5: b.box(o + Vector3(cos(i * 1.256) * 5, 1.4, sin(i * 1.256) * 5), Vector3(0.8, 3.2, 0.6), stone, Vector3(0, i, 0.08))
+			Marvels.shrine(b, o, foot, col, r)
 			add_obstacle([o.x, o.z, 1.0])
 	if q.kind in ["camp", "lair"]:
 		var w := add_work(-1000 - q.id, "tower" if q.kind == "camp" else "ley", q.pos + Vector2(4.5, -5.5), Vector2(-0.6, 0.8), q.theme if q.theme in DB.MAGIC else "any", 4.6)
@@ -1288,11 +1279,13 @@ func enter_dungeon(q: Dictionary) -> void:
 	_clear_people()
 	outdoors.visible = false
 	sun.visible = false
+	_above = [env.fog_light_color, env.fog_density, env.fog_sky_affect, env.ambient_light_color, env.ambient_light_energy]
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
-	env.ambient_light_color = Color(0.45, 0.45, 0.6)
-	env.ambient_light_energy = 0.3
-	env.fog_enabled = false
+	env.ambient_light_color = Color(0.50, 0.50, 0.62)
+	env.ambient_light_energy = 0.55
+	env.fog_light_color = {"barrow": Color(0.035, 0.045, 0.07), "cave": Color(0.03, 0.055, 0.055), "ruin": Color(0.06, 0.055, 0.045)}[q.kind]
+	env.fog_density = 0.022
 	dungeon = Dungeon.new()
 	add_child(dungeon)
 	dungeon.build(self, q)
@@ -1310,6 +1303,11 @@ func leave_dungeon() -> void:
 	sun.visible = true
 	env.background_mode = Environment.BG_SKY
 	env.fog_enabled = true
+	env.fog_light_color = _above[0]
+	env.fog_density = _above[1]
+	env.fog_sky_affect = _above[2]
+	env.ambient_light_color = _above[3]
+	env.ambient_light_energy = _above[4]
 	place_player(q.pos + Vector2(0, 7))
 
 # ---------------------------------------------------------------- interaction
