@@ -245,8 +245,10 @@ func _flock(biome: int, up: bool, h: float, winter: bool) -> void:
 		if not up or q.mid.distance_to(f.player.position) > 260.0:
 			q.node.queue_free()
 			_birds.erase(q)
-	if not up or _birds.size() >= 3 or f.player.moving < 0.5 and _birds.size() >= 2: return
-	var kind: String = "gull" if biome == Land.Biome.COAST or h < 5.0 else "crow" if winter or biome == Land.Biome.MOOR else "hawk" if biome in [Land.Biome.HIGHLAND, Land.Biome.SNOW] else ["swift", "crow", "swift"].pick_random()
+	var field_: Vector3 = f.sparks.fallen(f.player.position) if up and f.live == null else Vector3.INF
+	var carrion: bool = field_ != Vector3.INF and not _birds.any(func(q): return q.get("carrion", false)) # crows come when the fighting is over
+	if not up or not carrion and _birds.size() >= 3 or f.player.moving < 0.5 and _birds.size() >= 2 and not carrion: return
+	var kind: String = "crow" if carrion else "gull" if biome == Land.Biome.COAST or h < 5.0 else "crow" if winter or biome == Land.Biome.MOOR else "hawk" if biome in [Land.Biome.HIGHLAND, Land.Biome.SNOW] else ["swift", "crow", "swift"].pick_random()
 	var many: int = {"gull": 9, "crow": 13, "hawk": 2, "swift": 17}[kind]
 	var spread: float = {"gull": 9.0, "crow": 7.0, "hawk": 16.0, "swift": 6.0}[kind]
 	var mm := MultiMesh.new()
@@ -259,9 +261,10 @@ func _flock(biome: int, up: bool, h: float, winter: bool) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 420.0
 	var mid: Vector3 = f.player.position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * randf_range(35.0, 120.0)
+	if carrion: mid = field_
 	mid.y = maxf(f.ground(mid.x, mid.z), 0.0)
 	f.outdoors.add_child(node)
-	_birds.append({"node": node, "mid": mid, "r": randf_range(16.0, 44.0), "h": {"gull": 13.0, "crow": 17.0, "hawk": 46.0, "swift": 15.0}[kind] + randf() * 9.0, "pace": (0.16 if kind == "hawk" else 0.26 if kind != "swift" else 0.5) * (1 if randf() < 0.5 else -1), "t": randf() * TAU})
+	_birds.append({"node": node, "carrion": carrion, "mid": mid, "r": randf_range(16.0, 44.0), "h": {"gull": 13.0, "crow": 17.0, "hawk": 46.0, "swift": 15.0}[kind] + randf() * 9.0, "pace": (0.16 if kind == "hawk" else 0.26 if kind != "swift" else 0.5) * (1 if randf() < 0.5 else -1), "t": randf() * TAU})
 
 func shift(d: Vector3) -> void:
 	for q in _birds: q.mid += d
@@ -327,6 +330,7 @@ func flame(parent: Node3D, at: Vector3, size := 1.0, smoky := true) -> void:
 	p.visibility_range_end = 220.0
 	p.position = at + Vector3.UP * 0.18 * size
 	p.scale = Vector3.ONE * size
+	p.add_to_group("fires") # so that they can be heard
 	parent.add_child(p)
 	if smoky: smoke(parent, at + Vector3.UP * 1.4 * size, size * 0.8)
 

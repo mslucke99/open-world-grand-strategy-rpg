@@ -3397,3 +3397,87 @@ func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye
 			low = h
 			to = q
 	return [best, to, 3.2, maxf(1.6, w.land.raw(best.x, best.y) - 6.0 - low)]
+
+## What is heard where. It cannot say whether a sound is a good one, only that the right ones play, that none clips and that no loop clicks as it goes round.
+func sounds() -> void:
+	var t0 := Time.get_ticks_msec()
+	while not Tones.ready():
+		Tones.begin()
+		await wait(0.05)
+	print("made in %d ms" % (Time.get_ticks_msec() - t0))
+	for k: String in Tones.made:
+		var s: AudioStreamWAV = Tones.made[k]
+		var n := s.data.size() / 2
+		var top := 0.0
+		var sum := 0.0
+		var cross := 0
+		var last := 0.0
+		var jump := 0.0
+		for i in n:
+			var x := s.data.decode_s16(i * 2) / 32768.0
+			top = maxf(top, absf(x))
+			sum += x * x
+			if x * last < 0.0: cross += 1
+			if i > 0: jump = maxf(jump, absf(x - last))
+			last = x
+		var seam := absf(last - s.data.decode_s16(0) / 32768.0)
+		print("  %-10s %5.2f s  peak %.2f  rms %.3f  about %d Hz%s" % [k, float(n) / Tones.RATE, top, sqrt(sum / n), int(cross / 2.0 / n * Tones.RATE), "  seam %.3f of %.3f" % [seam, jump] if k in Tones.LOOPS else ""])
+		assert(top < 0.99 and top > 0.05 and not is_nan(sum))
+		if k in Tones.LOOPS: assert(seam <= jump * 1.2 + 0.01)
+		s.save_to_wav(out + "/tone-" + k + ".wav")
+	G.new_game(77, 0, 1, "ranger", "Test")
+	var w := G.world
+	var f := G.field
+	for a in w.s.armies: w._idle(a, 900.0)
+	var town: Dictionary = w.s.setts.filter(func(q): return q.type > 0)[0]
+	var find := func(kind: int) -> Vector2:
+		for i in 6000:
+			var p := Vector2(randf_range(-0.8, 0.8) * f.land.hx, randf_range(-0.8, 0.8) * f.land.hz)
+			if f.land.biome_at(p.x, p.y) == kind and f.land.river_at(p, 40.0).is_empty() and (kind != Land.Biome.COAST or range(8).any(func(k): return f.land.ground(p.x + cos(k * 0.785) * 30.0, p.y + sin(k * 0.785) * 30.0) < -0.6)): return p
+		return town.pos
+	var bank: Vector2 = town.pos
+	for i in 5000:
+		var p := Vector2(randf_range(-0.8, 0.8) * f.land.hx, randf_range(-0.8, 0.8) * f.land.hz)
+		var q: Dictionary = f.land.river_at(p, 5.0)
+		if not q.is_empty() and q.distance > q.width + 2.0:
+			bank = p
+			break
+	var loud := AudioEffectSpectrumAnalyzer.new()
+	AudioServer.add_bus_effect(0, loud)
+	# [name, where, hour, weather, a loop that must be heard, one that must not]
+	for q in [["town at noon", town.pos + Vector2(0, 12), 11.0, 0, "bustle", "crickets"], ["town at night", town.pos + Vector2(0, 12), 23.0, 0, "crickets", "bustle"], ["wood at dawn", find.call(Land.Biome.WOODLAND), 5.5, 0, "wind", "bustle"],
+			["wood at night", find.call(Land.Biome.WOODLAND), 22.0, 0, "crickets", "rain"], ["river", bank, 10.0, 0, "river", "surf"], ["coast", find.call(Land.Biome.COAST), 13.0, 0, "surf", "crickets"], ["moor in rain", find.call(Land.Biome.MOOR), 13.0, 1, "rain", "crickets"]]:
+		for d in 200:
+			w.s.hour = d * 24.0 + q[2] + 24.0 * 26
+			if w.logistics.weather() == q[3] and Country.season(w) == 1: break
+		f.place_player(q[1])
+		f.soundscape.heard.clear()
+		var top := 0.0
+		for i in 26:
+			await wait(0.1)
+			top = maxf(top, db_to_linear(AudioServer.get_bus_peak_volume_left_db(0, 0)))
+		var on := {}
+		for k in f.soundscape.level: if f.soundscape.level[k] > 0.01: on[k] = snappedf(f.soundscape.level[k], 0.01)
+		print("%s (%s, underfoot %s): %s; single sounds %s; loudest %.2f" % [q[0], Land.BIOME_NAMES[f.land.biome_at(q[1].x, q[1].y)], f.soundscape.footing(f.player.position), on, f.soundscape.heard, top])
+		assert(on.has(q[4]) and not on.has(q[5]) and top < 1.0)
+	f.place_player(find.call(Land.Biome.MEADOW)) # crows over a field where people fell
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 12.0
+	for k in 12:
+		var n := Node3D.new()
+		n.position = f.player.position + Vector3(20 + k, 0, 5)
+		f.outdoors.add_child(n)
+		f.sparks._left.append(n)
+	f.soundscape.heard.clear()
+	f.soundscape._next = 0.0
+	await wait(4.0)
+	var over: Array = f.ambience._birds.filter(func(q): return q.carrion)
+	print("over the fallen: %d flock, %.0f m from them; heard %s" % [over.size(), over[0].mid.distance_to(f.sparks.fallen(f.player.position)) if over else -1.0, f.soundscape.heard])
+	assert(over.size() == 1 and "crow" in f.soundscape.heard)
+	var den: Dictionary = w.s.pois.filter(func(x): return x.kind == "barrow")[0]
+	f.place_player(den.pos + Vector2(0, 5))
+	f.enter_dungeon(den)
+	G.hero.hp = 99999.0
+	await wait(4.0)
+	print("underground: ", f.soundscape.level, " ", f.soundscape.heard)
+	assert(f.soundscape.level.get("deep", 0.0) > 0.3 and f.soundscape.level.get("rain", 0.0) < 0.01)
+	print("sounds ok")

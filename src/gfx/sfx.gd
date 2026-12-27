@@ -39,7 +39,8 @@ static func play(k: String, dist := 0.0) -> void:
 	if dist > 70.0 or pool.is_empty() or volume <= 0.01: return
 	var p := pool[next]
 	next = (next + 1) % pool.size()
-	p.stream = streams[k]
+	var made: AudioStream = streams.get(k, Tones.made.get(k, streams.step)) # the country's own take a moment to make
+	p.stream = made
 	p.pitch_scale = randf_range(0.92, 1.08)
 	p.volume_db = linear_to_db(volume) - dist * 0.42
 	p.play()

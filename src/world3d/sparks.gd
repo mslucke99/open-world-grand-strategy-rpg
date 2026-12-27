@@ -269,6 +269,16 @@ func leave(a: Node3D) -> void: # what somebody was holding when they went down
 		var old: Variant = _left.pop_front()
 		if is_instance_valid(old): old.queue_free()
 
+## The middle of a field where people fell, if there is one near enough to matter; INF if not.
+func fallen(near: Vector3) -> Vector3:
+	var sum := Vector3.ZERO
+	var many := 0
+	for n in _left:
+		if is_instance_valid(n) and n.global_position.distance_squared_to(near) < 22500.0:
+			sum += n.global_position
+			many += 1
+	return sum / many if many >= 8 else Vector3.INF
+
 func clear() -> void:
 	for n in _left: if is_instance_valid(n): n.queue_free()
 	_left = []

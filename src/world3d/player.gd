@@ -340,11 +340,11 @@ func tick(dt: float) -> void:
 	al.rotation.x = lerpf(al.rotation.x, 1.13 if blocking or aiming else 0.3 - sin(_phase) * minf(moving * 0.1, 0.5), blend)
 	al.rotation.y = lerpf(al.rotation.y, -1.05 if blocking and _has_shield() else 0.0, blend)
 	if aiming: model.get_node("arm_r").rotation.x = 1.45
-	if moving > 2.0 and not airborne:
+	if moving > 2.0 and not airborne and not mounted:
 		_step -= dt * moving
 		if _step <= 0.0:
 			_step = 3.0
-			Sfx.play("step")
+			Sfx.play("step_" + field.soundscape.footing(position))
 	_camera(dt)
 
 func _has_shield() -> bool:

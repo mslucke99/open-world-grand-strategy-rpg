@@ -37,6 +37,7 @@ var _glow := {}
 var _terrain_mat: ShaderMaterial
 var _sea_mat: ShaderMaterial
 var meadow := Meadow.new(self)
+var soundscape := Soundscape.new(self) # what you hear
 var ambience := Ambience.new(self) # what drifts, flies and glimmers
 var critters := Critters.new(self) # beasts that are nobody's enemy
 var landmarks := Landmarks.new(self) # what stands beside the roads and belongs to nobody
@@ -1004,6 +1005,7 @@ func _process(dt: float) -> void:
 		for a in actors:
 			if not a.dead and not a.calm: _feel_ground(a)
 			if a != player and not a.dead and not a.calm: a.seen = a.position.distance_to(player.position) < (26.0 if world.logistics.weather() == 2 and dungeon == null else 50.0) and clear_line(player.cam.position, a.chest())
+	soundscape.tick(dt)
 	if dungeon == null:
 		meadow.update()
 		ambience.tick(dt)
