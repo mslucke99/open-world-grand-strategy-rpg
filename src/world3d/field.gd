@@ -139,6 +139,9 @@ func _make_rain() -> void:
 	_weather_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	outdoors.add_child(_weather_rain)
 
+var _weather_was := -1
+var _bow_until := -1.0
+var _flash := 0.0
 func _update_sky() -> void:
 	_torch.position = player.position + Vector3(0, 2.6, 0)
 	if dungeon:
@@ -160,16 +163,32 @@ func _update_sky() -> void:
 	var altitude := sin(phase)
 	var day := smoothstep(-0.29, 0.45, altitude)
 	var dawn := (1.0 - smoothstep(0.02, 0.49, absf(altitude))) * day
+	var low_sun: float = exp(-pow((altitude - 0.04) / 0.21, 2.0)) * [1.0, 0.45, 0.12, 0.10][weather]
+	if weather != _weather_was:
+		if _weather_was in [1, 3] and weather == 0 and altitude > 0.05 and altitude < 0.72: _bow_until = world.s.hour + 1.6
+		_weather_was = weather
+	_flash = move_toward(_flash, 0.0, get_process_delta_time() * 3.4)
+	if weather == 3 and randf() < get_process_delta_time() * 0.11: # somewhere over the hills
+		_flash = randf_range(0.55, 1.0)
+		if randf() < 0.45:
+			var from := player.position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(170.0, 420.0)
+			from = at(flat(from))
+			get_tree().create_timer(from.distance_to(player.position) / 340.0, false).timeout.connect(func(): Sfx.play("thunder", from.distance_to(player.position) * 0.05))
+			sparks.beam(from + Vector3(randf_range(-20, 20), 110, randf_range(-20, 20)), from, DB.COLORS.storm)
 	var sun_up := smoothstep(-0.045, 0.16, altitude)
 	sun.rotation = Vector3(-maxf(altitude * 0.95, 0.055), 1.0 + cos(phase) * 1.9, 0)
 	sun.light_energy = lerpf(0.26, 1.24, sun_up) * [1.0, 0.66, 0.54, 0.41][weather]
-	sun.light_color = Color("#8598c8").lerp(Color("#fff1d8"), sun_up).lerp(Color("#ffb16d"), dawn)
+	sun.light_color = Color("#8598c8").lerp(Color("#fff1d8"), sun_up).lerp(Color("#ff9a4e"), maxf(dawn, low_sun))
 	var gray: float = [0.0, 0.42, 0.63, 0.76][weather] * day
 	var horizon := Color("#17223b").lerp(Color("#b0c0c1"), day).lerp(Color("#d7a385"), dawn)
-	horizon = horizon.lerp(Color("#85939e"), gray)
+	horizon = horizon.lerp(Color("#c98a72"), low_sun * 0.55)
+	horizon = horizon.lerp(Color("#5f6b77") if weather == 3 else Color("#85939e"), gray)
 	env.fog_light_color = horizon
 	env.ambient_light_color = Color("#526381").lerp(Color("#a5bdd0"), day)
-	env.ambient_light_energy = lerpf(0.85, 0.65, day)
+	env.ambient_light_energy = lerpf(0.85, 0.65, day) + _flash * 0.35
+	sky.set_shader_parameter("flash", _flash)
+	sky.set_shader_parameter("low_sun", low_sun)
+	sky.set_shader_parameter("bow", clampf((_bow_until - world.s.hour) * 1.6, 0.0, 1.0) * day)
 	_torch.light_energy = 1.1 * (1.0 - day)
 	_drift += get_process_delta_time() * [0.006, 0.009, 0.003, 0.024][weather]
 	sky.set_shader_parameter("drift", _drift)
@@ -181,7 +200,7 @@ func _update_sky() -> void:
 	if step != _sky_step:
 		_sky_step = step
 		var zenith := Color("#101725").lerp(Color("#426f9f"), day).lerp(Color("#5b6d86"), gray)
-		var clouds := Color("#202b42").lerp(Color("#e1dcd1"), day).lerp(Color("#9a9690"), gray)
+		var clouds := Color("#202b42").lerp(Color("#e1dcd1"), day).lerp(Color("#6f7278") if weather == 3 else Color("#9a9690"), gray)
 		sky.set_shader_parameter("zenith", zenith)
 		sky.set_shader_parameter("horizon", horizon)
 		sky.set_shader_parameter("clouds", clouds.lerp(Color("#e19573"), dawn * 0.52))
@@ -190,6 +209,7 @@ func _update_sky() -> void:
 		sky.set_shader_parameter("cloud_cover", [0.37, 0.62, 0.52, 0.87][weather])
 		sky.set_shader_parameter("night", (1.0 - smoothstep(-0.34, -0.10, altitude)) * (1.0 - gray * 0.6) * [1.0, 0.35, 0.25, 0.1][weather])
 		var moon: float = world.s.hour / 24.0 / 29.0 * TAU
+		sky.set_shader_parameter("aurora", 1.0 if weather == 0 and Country.season(world) == 3 else 0.0)
 		sky.set_shader_parameter("moon_phase", cos(moon))
 		sky.set_shader_parameter("toward_moon", Vector3(cos(phase + 0.35) * 0.72, maxf(-altitude, -0.3) * 0.8 + 0.12, 0.62).normalized())
 		var year := Flora.season(Country.day(world) / Country.YEAR)
@@ -613,7 +633,7 @@ func draw_work(b: MB, w: Dictionary, o: Vector3, col: Color) -> void: # o: where
 			var c: Color = DB.COLORS.get(w.theme, Color(0.6, 0.85, 1.0))
 			var flags := b.surface(RegionalArt.material(RegionalArt.Surface.PAVER), 1.8)
 			flags.cyl(o - Vector3(0, 0.3, 0), w.r + 0.25, w.r, 0.38, Color(0.52, 0.52, 0.56), 24)
-			var lit := b.surface(Deeps.glowing(c.lerp(Color.WHITE, 0.1), 0.75))
+			var lit := b.surface(Deeps.glowing(c.darkened(0.25), 0.42))
 			for k in 3: # rings let into the stone, broken so that something can get out
 				var rr: float = [w.r - 0.45, w.r * 0.58, 1.1][k]
 				var m := [26, 16, 6][k] as int
@@ -2045,7 +2065,7 @@ func _wagon(c: Dictionary) -> Node3D:
 	var beast := Models.person("horse", [Color(0.36, 0.26, 0.20), Color(0.55, 0.42, 0.28), Color(0.42, 0.40, 0.38)][c.id % 3], Color(0.46, 0.33, 0.22), "", c.id % 2)
 	beast.position.z = -3.35
 	node.add_child(beast)
-	var carter := Models.person("civ", Color.from_hsv(fposmod(c.id * 0.37, 1.0), 0.3, 0.45), Color(0.55, 0.48, 0.36), "field", c.id % Models.SKINS.size())
+	var carter := Models.person("civ", Color.from_hsv(fposmod(c.id * 0.37, 1.0), 0.3, 0.45), Color(0.55, 0.48, 0.36), "field", Models.anyone(c.id * 5))
 	carter.position = Vector3(-0.35, 0.88, -1.35)
 	for leg in ["leg_l", "leg_r"]: carter.get_node(leg).rotation.x = 1.45
 	for arm in ["arm_l", "arm_r"]: carter.get_node(arm).rotation.x = 0.9

@@ -45,7 +45,9 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	plaza.cyl(Vector3(0, 0.02, 0), 10.0 + size * 2.0, 10.0 + size * 2.0, 0.06, Color(0.56, 0.52, 0.46), 14)
 	_b.cyl(Vector3.ZERO, 0.12, 0.1, 9.0, Models.WOOD, 6)
 	Dressing.flag(_b, Vector3(0.1, 8.85, 0), Vector3(0.94, 0, 0.34), 3.4, 2.3, col, th)
-	f.add_obstacle([_org.x, _org.z, 0.4])
+	var step := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 2.0)
+	step.cyl(Vector3.ZERO, 1.15, 1.10, 0.24, Color("#a49c87"), 8).cyl(Vector3.UP * 0.24, 0.75, 0.70, 0.24, Color("#b0a38d"), 8).cyl(Vector3.UP * 0.48, 0.34, 0.28, 0.5, Color("#a49c87"), 8)
+	f.add_obstacle([_org.x, _org.z, 1.05])
 	# Services ring the plaza, each a building with someone standing before it.
 	var kinds := [["site", ""], ["merchant", "%s, merchant" % t.merchant], ["tavern", "%s, tavern keeper" % t.keeper], ["trainer", "%s, master of %s" % [t.trainer.name, DB.SKILL_NAMES[t.trainer.skill]]], ["hall", "%s, %s" % [t.reeve, ["reeve", "castellan", "war council"][size]]]]
 	kinds[0][1] = "%s (%s of %s)" % [DB.SITES[t.theme][t.site][0], DB.SITE_KIND[t.site], DB.SKILL_NAMES[t.theme]]
@@ -152,6 +154,8 @@ func set_lantern_light(strength: float) -> void:
 	for light in _street_lights:
 		light.light_energy = strength
 
+var stalls := []      # [where the trader stands, which way they face], from the middle of town
+var _children := false
 func _plaza_details(ring: float, size: int) -> void:
 	var angle: float = t.id + TAU * 0.5 / 5.0
 	var vector := Vector3(cos(angle), 0, sin(angle))
@@ -162,8 +166,13 @@ func _plaza_details(ring: float, size: int) -> void:
 	var stone := Color(0.56, 0.53, 0.46)
 	# A public well and benches leave the centre of the square open.
 	var well := -vector * 7.0
-	_b.cyl(well, 1.3, 1.25, 0.85, stone, 10)
-	_b.cyl(well + Vector3.UP * 0.85, 1.12, 1.12, 0.04, Color(0.16, 0.29, 0.35), 10)
+	var curb := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6)
+	curb.cyl(well, 1.75, 1.7, 0.14, Color("#a49c87"), 12).cyl(well, 1.3, 1.25, 0.80, Color("#a49c87"), 12).cyl(well + Vector3.UP * 0.80, 1.36, 1.34, 0.13, Color("#b8ab94"), 12)
+	_b.cyl(well + Vector3.UP * 0.925, 1.08, 1.08, 0.02, Color(0.10, 0.19, 0.24), 12)
+	_b.cyl(well + Vector3.UP * 1.95 - across * 1.05, 0.09, 0.09, 2.1, Models.WOOD.lightened(0.1), 8, Vector3(0, yaw, -PI / 2))
+	_b.cyl(well + Vector3.UP * 1.18, 0.016, 0.016, 0.8, Color(0.72, 0.62, 0.42), 4)
+	_b.cyl(well + Vector3.UP * 0.96, 0.13, 0.16, 0.26, Models.WOOD.lightened(0.15), 8)
+	_b.cyl(well + vector * 1.55 + across * 0.7, 0.14, 0.18, 0.30, Models.WOOD.lightened(0.12), 8)
 	for side in [-1, 1]:
 		_b.box(well + across * 0.98 * side + Vector3.UP * 1.35, Vector3(0.15, 2.7, 0.15), Models.WOOD, rotation_)
 		_b.box(-vector * 7.1 + across * 3.0 * side + Vector3.UP * 0.42, Vector3(1.8, 0.26, 0.49), Models.WOOD, rotation_)
@@ -200,6 +209,31 @@ func _plaza_details(ring: float, size: int) -> void:
 		_b.cyl(stall + vector * 1.35 + across * 0.84, 0.48, 0.43, 0.86, Models.WOOD, 8)
 		_b.box(stall + vector * 1.25 - across * 0.54 + Vector3.UP * 0.34, Vector3(0.76, 0.68, 0.74), Models.WOOD.lightened(0.14), rotation_)
 		_obs(stall, 1.35, 0.78, yaw, 1.1)
+	# Traders' stalls round the edge of the paving, clear of the streets to the gates, and a tree with a seat round it.
+	var rr := RandomNumberGenerator.new()
+	rr.seed = hash([G.world.s.seed, t.id, "square"])
+	var edge := 9.4 + size * 2.0
+	var goods := ["food", "pots", "weaver"]
+	for i in size + 1:
+		var a: float = t.id + deg_to_rad([122.0, 238.0, 302.0][i])
+		var d := Vector3(cos(a), 0, sin(a))
+		if size == 0:
+			_seat_tree(d * (edge + 0.6), rr)
+			break
+		var turn := atan2(-d.x, -d.z)
+		Sites.stall(_b, d * edge, turn, [Color(0.62, 0.22, 0.18), Color(0.25, 0.40, 0.52), Color(0.55, 0.46, 0.20)][(i + t.id) % 3], goods[i], rr)
+		_obs(d * edge, 1.95, 1.05, turn, 1.1)
+		stalls.append([d * (edge + 0.75), -d])
+	if size > 0: _seat_tree(Vector3(cos(t.id + deg_to_rad(54.0)), 0, sin(t.id + deg_to_rad(54.0))) * (edge + 0.8), rr)
+
+func _seat_tree(p: Vector3, r: RandomNumberGenerator) -> void:
+	_b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6).cyl(p, 1.12, 1.06, 0.42, Color("#a49c87"), 10)
+	_b.cyl(p + Vector3.UP * 0.42, 0.90, 0.90, 0.03, Color(0.30, 0.23, 0.16), 10)
+	for i in 10:
+		var a := TAU * (i + 0.5) / 10.0
+		_b.box(p + Vector3(cos(a), 0, sin(a)) * 1.08 + Vector3.UP * 0.46, Vector3(0.40, 0.08, 0.70), Models.WOOD.lightened(0.12), Vector3(0, -a, 0))
+	Yards.tree(self, p + Vector3.UP * 0.35, "olive" if RegionalArt.abroad else "birch" if style == RegionalArt.Style.HIGHLAND else "oak", r.randi() % 3, 0.62)
+	f.add_obstacle([_org.x + p.x, _org.z + p.z, 1.35, t.id])
 
 func _obs(p: Vector3, hx: float, hz: float, rot: float, h: float) -> void:
 	f.add_obstacle([_org.x + p.x, _org.z + p.z, hx, hz, cos(-rot), sin(-rot), h, t.id])
@@ -661,6 +695,7 @@ func _populate() -> void:
 		for i in 2:
 			var p: Dictionary = add.call("farmer", q.spots[r.randi() % q.spots.size()], 6.2, 17.5, Color(0.55, 0.45, 0.28).lerp(cloth.call(), 0.4))
 			p.spots = q.spots
+	for q in stalls: add.call("stall", _org + q[0], 7.6, 18.6, cloth.call(), q[1])
 	for q in ponds:
 		for i in 2: add.call("fisher", q.spots[i], 5.8, 16.5, Color(0.3, 0.42, 0.5).lerp(cloth.call(), 0.3), (q.spots[i] - q.c).normalized())
 	for i in [4, 8, 16][t.type]: add.call("town", _square(r), 7.5, 18.0, cloth.call())
@@ -703,6 +738,12 @@ func _whereabouts(p: Dictionary) -> Vector3:
 
 func _daily_round(arriving: bool) -> void:
 	var fight: bool = t.battle >= 0
+	var hour: float = fmod(G.world.s.hour, 24.0)
+	var out_: bool = not fight and hour > 8.5 and hour < 18.2 and G.world.logistics.weather() != 3 and G.world.besiegers(t.id).is_empty()
+	if out_ != _children: # they play in the square until they are called in
+		_children = out_
+		if out_: for i in [2, 4, 6][t.type]: f.critters.add("child", t.pos + Vector2.from_angle(i * 1.3 + t.id) * 6.0, 700000 + t.id, i)
+		else: f.critters.drop(700000 + t.id)
 	var hurry := 5.8 if fight else 2.5
 	for p in _folk:
 		var a: Actor = p.actor if is_instance_valid(p.actor) else null
@@ -718,7 +759,7 @@ func _daily_round(arriving: bool) -> void:
 			p.late = 0.0
 			if a == null:
 				a = f.spawn("militia", -1, to if arriving else p.home)
-				_dress(a, p.col, p.role, posmod(_folk.find(p) + t.id, Models.SKINS.size()))
+				_dress(a, p.col, p.role, posmod(_folk.find(p) + t.id * 7, 997), _name(p))
 				a.slot = 1
 				a.pid = _name(p)
 				p.actor = a
@@ -759,20 +800,36 @@ func _hand_tool(a: Actor, role: String) -> void:
 	mi.mesh = _tools[role]
 	a.model.get_node("arm_r").add_child(mi)
 
-func _dress(a: Actor, col: Color, role: String, appearance: int) -> void:
+## The same person always looks the same. Age shows in the hair, and a farmer's wife does not turn into the farmer overnight.
+func _figure(n: int, pid: int) -> int:
+	var h := posmod(hash([n if pid < 0 else pid, "figure"]), 100000)
+	var skirts := h % 2 == 1
+	var age := 20 + h / 7 % 45
+	if pid >= 0:
+		var who := Folk.person(G.world, pid)
+		age = who.get("age", age)
+		var first := World._FIRST.find(str(who.get("name", "")).get_slice(" ", 0))
+		if first >= 0: skirts = first % 2 == 1
+	var cut: int = [Models.Cut.LONG, Models.Cut.BRAID, Models.Cut.SCARF][h / 3 % 3] if skirts else [Models.Cut.SHORT, Models.Cut.BEARD, Models.Cut.CAP, Models.Cut.BEARD, Models.Cut.BALD if age > 40 else Models.Cut.SHORT][h / 3 % 5]
+	return Models.looks(h / 11 % 4, 4 if age > 50 else h / 17 % 4, cut)
+
+func _dress(a: Actor, col: Color, role: String, n: int, pid := -1) -> void:
 	a.calm = true
 	a.model.free()
 	var highland := style == RegionalArt.Style.HIGHLAND
 	if style == RegionalArt.Style.KETHRAN: col = col.lerp(Color(0.90, 0.84, 0.72), 0.45) # light cloth for a hot country
 	var dye := col.lerp(Color(0.38, 0.42, 0.45) if highland else Color(0.56, 0.44, 0.30), 0.28)
 	var outfit := "wool" if highland else "field" if role in ["farmer", "fisher"] else "plain"
-	if role in ["shop", "tavern", "smith", "merchant", "healer"]: outfit = "apron"
-	a.model = Models.person("civ", dye, dye.lightened(0.27), outfit, appearance)
+	if role in ["stall", "shop", "tavern", "smith", "merchant", "healer"]: outfit = "apron"
+	a.model = Models.person("civ", dye, dye.lightened(0.27), outfit, _figure(n, pid))
+	a.model.scale = Vector3.ONE * (0.94 + posmod(hash([n, pid]), 13) * 0.01)
 	a.add_child(a.model)
 
 func clear_people() -> void:
 	people = false
 	f.critters.drop(t.id)
+	f.critters.drop(700000 + t.id)
+	_children = false
 	for p in _folk: if is_instance_valid(p.actor) and not p.actor.dead: f.remove(p.actor)
 	for a in _guards: if is_instance_valid(a) and not a.dead: f.remove(a)
 	_folk.clear()

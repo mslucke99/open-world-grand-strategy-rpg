@@ -135,7 +135,7 @@ func beam(a: Vector3, b: Vector3, col: Color) -> void:
 	var jag: bool = col == DB.COLORS.storm
 	var steps := clampi(int(long / 1.1), 3, 12) if jag else 1
 	var pts := [a]
-	for i in range(1, steps): pts.append(a.lerp(b, float(i) / steps) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * minf(long * 0.05, 0.42))
+	for i in range(1, steps): pts.append(a.lerp(b, float(i) / steps) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * (long * 0.055 if long > 60.0 else minf(long * 0.05, 0.42)))
 	pts.append(b)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -150,12 +150,12 @@ func beam(a: Vector3, b: Vector3, col: Color) -> void:
 				st.set_normal((x + y).normalized())
 				st.add_vertex(c - a)
 	for i in pts.size() - 1:
-		line.call(pts[i], pts[i + 1], 0.05)
-		if jag and i % 3 == 1: line.call(pts[i], pts[i] + (pts[i + 1] - pts[i]).rotated(Vector3.UP, randf_range(-1.2, 1.2)) * 1.2, 0.025)
+		line.call(pts[i], pts[i + 1], maxf(0.05, long * 0.0045 if long > 60.0 else 0.0))
+		if jag and i % 3 == 1: line.call(pts[i], pts[i] + (pts[i + 1] - pts[i]).rotated(Vector3.UP, randf_range(-1.2, 1.2)) * 1.2, maxf(0.025, long * 0.002 if long > 60.0 else 0.0))
 	var n := MeshInstance3D.new()
 	n.mesh = st.commit()
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.material_override = f.glow(col.lerp(Color.WHITE, 0.35), 0.9)
+	n.material_override = f.glow(col.lerp(Color.WHITE, 0.8 if long > 60.0 else 0.35), 0.9)
 	f.add_child(n)
 	n.position = a
 	var tw := n.create_tween()

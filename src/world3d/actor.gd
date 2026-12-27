@@ -113,7 +113,8 @@ func setup(f: Node3D, t: String, s: int, power := 1.0) -> void:
 	elif t == "wraith": cloth = Color(0.2, 0.4, 0.5)
 	hp = max_hp
 	var outfit := "plate" if d.armor >= 30 else ""
-	var appearance := posmod(hash([t, s]), Models.SKINS.size())
+	var appearance := posmod(hash([t, s]), 4)
+	if d.look != "bones" and not d.get("beast", false): appearance = Models.anyone(posmod(hash([t, s]), 7) + (get_instance_id() / 2 % 3) * 21)
 	model = Models.person(d.look, cloth, accent, outfit, appearance)
 	add_child(model)
 	if d.get("mounted", false) and f.dungeon == null: # riders go on foot underground
@@ -663,13 +664,24 @@ var _limbs_of: Node3D
 func animate(dt: float) -> void:
 	if _limbs_of != model:
 		_limbs_of = model
-		_limbs = ["leg_l", "leg_r", "arm_r", "arm_l"].map(func(k): return model.get_node_or_null(k))
+		_limbs = ["leg_l", "leg_r", "arm_r", "arm_l", "hind_l", "hind_r", "tail", "body"].map(func(k): return model.get_node_or_null(k))
 	_phase += dt * (3.0 + moving * 1.5)
 	var a := sin(_phase) * minf(moving * 0.16, 0.85)
 	var ll: Node3D = _limbs[0]
 	if ll:
 		ll.rotation.x = a
 		_limbs[1].rotation.x = -a
+	if _limbs[4]: # on four legs
+		var run := smoothstep(3.5, 7.0, moving)
+		_limbs[4].rotation.x = sin(_phase + lerpf(PI, PI * 0.72, run)) * minf(moving * 0.16, 0.85)
+		_limbs[5].rotation.x = sin(_phase + lerpf(0.0, PI * 0.55, run)) * minf(moving * 0.16, 0.85)
+		_limbs[1].rotation.x = lerpf(-a, a * 0.8, run)
+		_limbs[6].rotation = Vector3(0.2 - run * 0.9, sin(_phase * 0.7) * 0.25, 0)
+	if _limbs[2] == null and _swing > 0.0: # it throws its whole weight at you
+		_swing -= dt
+		var t := 1.0 - _swing / _swing_len
+		_limbs[7].rotation.x = sin(t * PI) * 0.35
+		_limbs[7].position.z = -sin(t * PI) * 0.45
 	var ar: Node3D = _limbs[2]
 	if ar:
 		if _swing > 0.0:

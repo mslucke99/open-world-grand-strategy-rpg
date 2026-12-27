@@ -11,6 +11,7 @@ const KINDS := {
 	"cow": {"pace": 0.6, "run": 3.4, "near": 2.4, "roam": 10.0, "size": 1.0},
 	"goat": {"pace": 0.9, "run": 5.0, "near": 3.4, "roam": 9.0, "size": 1.0},
 	"deer": {"pace": 0.9, "run": 11.5, "near": 26.0, "roam": 14.0, "size": 1.0},
+	"child": {"pace": 3.1, "run": 3.6, "near": 0.0, "roam": 8.5, "size": 1.0},
 	"rabbit": {"pace": 1.2, "run": 8.5, "near": 10.0, "roam": 8.0, "size": 1.0},
 }
 static var _meshes := {}
@@ -18,8 +19,26 @@ static var _shader: Shader
 
 func _init(field: Node3D) -> void: f = field
 
+static func _child(b: MB, v: int) -> void:
+	var skin: Color = Models.SKINS[v % 4]
+	var hair: Color = Models.HAIR[(v + 1) % 4]
+	var cloth: Color = [Color(0.62, 0.30, 0.22), Color(0.30, 0.42, 0.52), Color(0.58, 0.50, 0.28), Color(0.36, 0.46, 0.30), Color(0.50, 0.32, 0.46), Color(0.70, 0.62, 0.48)][v]
+	var part := func(c: Color, a: float) -> Color: return Color(c.r, c.g, c.b, a)
+	for s in [-1, 1]:
+		var a := 0.6 if s > 0 else 0.3
+		b.cyl(Vector3(s * 0.075, 0.05, 0), 0.045, 0.062, 0.46, part.call([Color(0.34, 0.26, 0.19), Color(0.28, 0.29, 0.32)][v % 2], a), 6)
+		b.box(Vector3(s * 0.075, 0.035, -0.03), Vector3(0.085, 0.07, 0.17), part.call(Models.LEATHER.lightened(0.1), a))
+		b.cyl(Vector3(s * 0.20, 0.56, -0.02), 0.032, 0.048, 0.32, part.call(cloth.lightened(0.12), a), 6, Vector3(0, 0, s * 0.18))
+		b.ball(Vector3(s * 0.225, 0.54, -0.03), 0.042, part.call(skin, a), 1.0, 5)
+	var hem := 0.24 if v % 2 else 0.42
+	Models._loft(b, [[0, hem, 0, 0.175 if v % 2 else 0.145, 0.15], [0, 0.62, 0, 0.120, 0.095], [0, 0.82, 0, 0.140, 0.095], [0, 0.90, 0, 0.060, 0.055]], cloth, 8)
+	Models._loft(b, [[0, 0.60, 0, 0.128, 0.103], [0, 0.64, 0, 0.126, 0.101]], Models.LEATHER, 8)
+	Models._loft(b, [[0, 0.88, -0.02, 0.060, 0.062], [0, 0.96, -0.012, 0.100, 0.100], [0, 1.06, 0, 0.108, 0.106], [0, 1.15, 0, 0.060, 0.060]], skin, 9)
+	Models._loft(b, [[0, 0.86 if v % 2 else 0.96, 0.055, 0.098, 0.062], [0, 1.09, 0.020, 0.118, 0.112], [0, 1.175, 0.008, 0.066, 0.064]], hair, 9)
+	for s in [-1, 1]: b.box(Vector3(s * 0.040, 1.035, -0.106), Vector3(0.018, 0.022, 0.012), Color(0.12, 0.10, 0.09))
+
 static func mesh(kind: String, variant: int) -> Mesh: # alpha: 1 body, 0.8 head, 0.6 and 0.3 the two pairs of legs
-	var key := [kind, variant % 3]
+	var key := [kind, variant % (6 if kind == "child" else 3)]
 	if _meshes.has(key): return _meshes[key]
 	var b := MB.new()
 	var v := variant % 3
@@ -28,6 +47,9 @@ static func mesh(kind: String, variant: int) -> Mesh: # alpha: 1 body, 0.8 head,
 	var legs := func(x: float, z0: float, z1: float, h: float, r: float, c: Color) -> void:
 		for q in [[x, z0, 0.6], [-x, z0, 0.3], [x, z1, 0.3], [-x, z1, 0.6]]: b.cyl(Vector3(q[0], 0.0, q[1]), r * 0.75, r, h, part.call(c, q[2]), 5)
 	match kind:
+		"child":
+			hip = 0.50
+			_child(b, variant % 6)
 		"hen":
 			var c: Color = [Color(0.86, 0.82, 0.74), Color(0.58, 0.32, 0.16), Color(0.22, 0.19, 0.18)][v]
 			hip = 0.17
@@ -181,6 +203,10 @@ func tick(dt: float) -> void:
 			if q.wait <= 0.0:
 				q.goal = q.home + Vector2.from_angle(randf() * TAU) * randf() * k.roam
 				q.wait = 0.0 if randf() < 0.55 else randf_range(2.0, 9.0)
+				if q.kind == "child": # one runs, the others are after them
+					var others := herd.filter(func(o): return o.owner == q.owner and o != q)
+					q.wait = 0.0 if randf() < 0.8 else randf_range(0.6, 2.5)
+					if not others.is_empty() and randf() < 0.6: q.goal = f.flat(others.pick_random().node.position)
 				if q.wait > 0.0: q.goal = here
 				if q.scare < -20.0 and here.distance_to(q.home) > k.roam * 4.0: q.home = here # they have moved on
 		q.phase += dt * (pace * 5.0 / maxf(sqrt(KINDS[q.kind].size), 0.5) if pace > 0.0 else 0.0)

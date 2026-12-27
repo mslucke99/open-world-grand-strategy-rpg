@@ -114,6 +114,8 @@ const ABILITIES := {
 	"calltoarms": {"name": "Call to Arms", "skill": "command", "i": 2, "kind": "summon", "n": 3, "dur": 40, "res": "sp", "cost": 45, "cd": 50, "desc": "Three soldiers of your best troop type fight for 40s."},
 	"banner": {"name": "Banner of Conquest", "skill": "command", "i": 3, "kind": "buff", "ally": true, "radius": 30, "res": "sp", "cost": 55, "cd": 55, "dur": 18, "mods": {"dmg_all": 0.35, "armor": 40, "hp_regen": 5}, "desc": "The whole line surges for 18s."}}
 
+static func many(one: String) -> String: return one.trim_suffix("man") + "men" if one.ends_with("man") else one + "s"
+
 static func ability_of(skill: String, i: int) -> String:
 	for id in ABILITIES:
 		if ABILITIES[id].skill == skill and ABILITIES[id].i == i: return id

@@ -32,6 +32,11 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 - **War.** Timber towns stand behind sharpened logs. Siege towers, rams and stone throwers are redrawn, and roofs burn in a town under them. Arrows that miss stay in the ground. Spells, blows and falling walls throw sparks, dust and trails.
 - **The fair and the roads.** Stalls with goods, bunting and tents. Wagons have a horse, a driver and wheels that turn. Watchtowers and guard camps are redrawn.
 - **Spring starts green.** The snow now goes at the very end of winter; before, every new game opened in deep snow.
+- **People.** Townsfolk differ in hair, beards, hats, skirts, sleeves and height. A named person always looks the same, and their age shows. Children play in the square by day. Soldiers of one kind no longer share one face.
+- **Monsters.** Wolves, spiders, skeletons, wraiths and trolls are redrawn. Wolves run on four legs and lunge.
+- **Squares.** Traders' stalls, a stepped banner, a stone well and a tree with a seat round it.
+- **Sky.** Colour at dawn and dusk, dark storms with distant lightning and thunder, rainbows after rain, northern lights on clear winter nights.
+- **Interface.** A live scene behind the title, framed panels, drawn icons for every ability, and a map with towns, woods and hills drawn on it.
 - **Graphics setting** in the pause menu: Light, Balanced, Rich. Balanced is the default on a built-in graphics chip.
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.

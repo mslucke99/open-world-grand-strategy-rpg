@@ -287,6 +287,19 @@ static func stall(b: MB, p: Vector3, yaw: float, col: Color, trade: String, r: R
 	for s in [-1, 1]: b.box(p + bs * Vector3(s * 1.5, 0.44, 0.0), Vector3(0.09, 0.95, 0.09), Dressing.WOOD, turn)
 	var top := func(x: float, z := 0.35) -> Vector3: return p + bs * Vector3(x, 0.96, z)
 	match trade:
+		"food":
+			for i in 5:
+				var c: Color = [Color(0.74, 0.18, 0.13), Color(0.86, 0.60, 0.20), Color(0.42, 0.58, 0.22), Color(0.80, 0.76, 0.62), Color(0.52, 0.22, 0.34)][i]
+				var q: Vector3 = top.call(-1.3 + i * 0.65, 0.45)
+				b.box(q + Vector3.UP * 0.08, Vector3(0.58, 0.16, 0.72), Dressing.WOOD.lightened(0.28), turn + Vector3(0.14, 0, 0))
+				for k in 12: b.ball(q + bs * Vector3((k % 3 - 1) * 0.17, 0.20 - (k / 3 - 1.5) * 0.02, (k / 3 - 1.5) * 0.165), 0.092 + 0.012 * (k * 7 % 3), c.lightened(0.07 * (k * 5 % 3)), 0.9, 6)
+			Wares.larder(b, p + bs * Vector3(-1.5, 2.25, -0.75), p + bs * Vector3(1.5, 2.25, -0.75), r)
+			Dressing.sacks(b, p + bs * Vector3(2.3, 0, 0.2), yaw)
+			Dressing.barrel(b, p + bs * Vector3(-2.3, 0, 0.1), 0.9, false)
+		"pots":
+			for i in 9: Wares.pot(b, top.call(-1.35 + (i % 5) * 0.62, 0.15 + (i / 5) * 0.5), [Color(0.66, 0.36, 0.22), Color(0.40, 0.46, 0.50), Color(0.76, 0.66, 0.46)][i % 3], 0.9 + 0.25 * (i * 5 % 3))
+			for i in 4: Wares.pot(b, p + bs * Vector3(2.2 + 0.35 * (i % 2), 0, -0.4 + i * 0.42), Color(0.62, 0.34, 0.22).lightened(0.06 * i), 2.2)
+			Dressing.crate(b, p + bs * Vector3(-2.3, 0, 0.0), yaw + 0.2, 0.7, Color(0.80, 0.72, 0.48))
 		"smith":
 			for i in 4: b.box(top.call(-1.2 + i * 0.42) + Vector3.UP * 0.02, Vector3(0.07, 0.025, 0.85), Color(0.74, 0.76, 0.79), turn + Vector3(0, 0.08 * (i - 1.5), 0)).box(top.call(-1.2 + i * 0.42, -0.02) + Vector3.UP * 0.02, Vector3(0.24, 0.04, 0.05), Color(0.70, 0.54, 0.27), turn)
 			for i in 3: b.ball(top.call(0.55 + i * 0.4) + Vector3.UP * 0.12, 0.16, Color(0.62, 0.64, 0.68).darkened(0.08 * i), 0.95, 8)

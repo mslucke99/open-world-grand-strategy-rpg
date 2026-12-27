@@ -118,7 +118,7 @@ func _build(place: int) -> void:
 		var a: Actor = f.spawn("militia", -1, f.at(p))
 		a.calm = true
 		a.model.free()
-		a.model = Models.person("civ", Color.from_hsv(fposmod(hash(role) * 0.0001, 1.0), 0.35, 0.5), Color(0.55, 0.48, 0.36), look, posmod(hash([role, t.id]), Models.SKINS.size()))
+		a.model = Models.person("civ", Color.from_hsv(fposmod(hash(role) * 0.0001, 1.0), 0.35, 0.5), Color(0.55, 0.48, 0.36), look, Models.anyone(posmod(hash([role, t.id]), 960)))
 		a.add_child(a.model)
 		a.slot = 1
 		a.stride = 1.6

@@ -42,6 +42,7 @@ func _ready() -> void:
 	panel = PanelContainer.new()
 	panel.theme = th
 	panel.visible = false
+	panel.draw.connect(func(): Ornament.frame(panel, Rect2(Vector2.ZERO, panel.size)))
 	add_child(panel)
 	G.toast.connect(hud.add_toast)
 
@@ -52,11 +53,21 @@ func _theme() -> Theme:
 		s.bg_color = c
 		s.border_color = border
 		s.set_border_width_all(1)
-		s.set_corner_radius_all(4)
+		s.set_corner_radius_all(3)
 		s.set_content_margin_all(m)
 		return s
 	var edge := Color(0.55, 0.45, 0.28)
-	t.set_stylebox("panel", "PanelContainer", box.call(Color(0.1, 0.09, 0.085, 0.97), edge, 18.0))
+	var board: StyleBoxFlat = box.call(Color(0.095, 0.082, 0.072, 0.975), edge, 24.0)
+	board.shadow_color = Color(0, 0, 0, 0.55)
+	board.shadow_size = 22
+	board.set_border_width_all(2)
+	t.set_stylebox("panel", "PanelContainer", board)
+	var bar_: StyleBoxFlat = box.call(Color(0.42, 0.34, 0.20), Color(0.42, 0.34, 0.20), 3.0)
+	t.set_stylebox("grabber", "VScrollBar", bar_)
+	t.set_stylebox("grabber_highlight", "VScrollBar", bar_)
+	t.set_stylebox("scroll", "VScrollBar", box.call(Color(0, 0, 0, 0.25), Color(0, 0, 0, 0), 3.0))
+	t.set_stylebox("normal", "LineEdit", box.call(Color(0.06, 0.05, 0.045), edge.darkened(0.3)))
+	t.set_color("font_hover_color", "Button", Color(1.0, 0.95, 0.80))
 	t.set_stylebox("normal", "Button", box.call(Color(0.2, 0.17, 0.14), edge.darkened(0.3)))
 	t.set_stylebox("hover", "Button", box.call(Color(0.32, 0.26, 0.18), edge.lightened(0.2)))
 	t.set_stylebox("pressed", "Button", box.call(Color(0.42, 0.33, 0.18), Color.GOLD))
@@ -146,6 +157,7 @@ func refresh() -> void:
 func _settle() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	panel.position = ((vp - panel.custom_minimum_size) / 2.0).max(Vector2(8, 8))
+	if _title and G.field == null and builder == _title_panel: panel.position.x = maxf(vp.x * 0.055, 8.0) # beside the picture, not over it
 	for i in 3:
 		panel.reset_size()
 		await get_tree().process_frame
@@ -169,12 +181,15 @@ func text(s: String, parent: Node = null, size_ := 15) -> RichTextLabel:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(parent if parent else body).add_child(l)
 	return l
-func head(s: String, parent: Node = null) -> void: text("[color=#e8c873]%s[/color]" % s, parent, 22)
+func head(s: String, parent: Node = null) -> void: text("[color=#e8c873]%s[/color]" % s, parent, 24).add_theme_font_override("normal_font", Ornament.serif())
 func button(s: String, f: Callable, parent: Node = null, off := false, stay := true) -> Button:
 	var b := Button.new()
 	b.text = s
 	b.disabled = off
 	b.focus_mode = Control.FOCUS_NONE
+	if builder == _title_panel:
+		b.add_theme_font_override("font", Ornament.serif())
+		b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(func():
 		Sfx.play("click")
 		f.call()
@@ -208,12 +223,24 @@ func show_title() -> void:
 	if _title == null:
 		_title = ColorRect.new()
 		_title.color = Color(0.09, 0.1, 0.13)
+		if DisplayServer.get_name() != "headless" and G.field == null: # the hill, the rider and the town
+			_title.color = Color(0, 0, 0, 0)
+			_title.add_child(Overture.new())
+			_title.draw.connect(func():
+				var s := _title.size
+				var shade := Color(0.05, 0.035, 0.03, 0.66)
+				_title.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x * 0.5, 0), Vector2(s.x * 0.5, s.y), Vector2(0, s.y)]), PackedColorArray([shade, Color(shade, 0.0), Color(shade, 0.0), shade])))
 		_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(_title)
 		move_child(_title, 0)
-	open(_title_panel, Vector2(560, 470))
+	open(_title_panel, Vector2(540, 420))
 func _title_panel() -> void:
-	text("[center][color=#e8c873]BANNERS & BOONS[/color][/center]", null, 40)
+	var name_ := text("[center][color=#f0d28a]Banners & Boons[/color][/center]", null, 52)
+	name_.add_theme_font_override("normal_font", Ornament.serif())
+	var line := Control.new()
+	line.custom_minimum_size = Vector2(0, 14)
+	line.draw.connect(func() -> void: Ornament.rule(line, Vector2(30, 6), Vector2(line.size.x - 30, 6)))
+	body.add_child(line)
 	text("[center]An open-world RPG inside a war that does not wait for you.\nThe land your side holds is the build you play.[/center]")
 	button("New Game", func():
 		G.SAVE = G.CAMPAIGN_SAVE
@@ -929,7 +956,7 @@ func _site_unlock(t: Dictionary) -> String:
 			for k in DB.ARROWS:
 				if DB.ARROWS[k].get("theme", "") == t.theme: s += "; unlocks %s" % DB.ARROWS[k].name
 			return s
-	return "Barracks: %s fight in our armies and can join your retinue" % (DB.TROOPS["t_" + t.theme].name + "s")
+	return "Barracks: %s fight in our armies and can join your retinue" % DB.many(DB.TROOPS["t_" + t.theme].name)
 
 # ---------------------------------------------------------------- character
 func _field_camp_panel() -> void:

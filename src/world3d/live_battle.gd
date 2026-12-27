@@ -485,7 +485,13 @@ func _set_front() -> void:
 	var bld := MB.new()
 	for i in 30:
 		var p: Vector2 = f.flat(objective_pos) + Vector2.from_angle(TAU * i / 30.0) * zone
-		bld.cyl(f.at(p) - objective_pos, 0.14, 0.1, 0.55, Color.GOLD, 5)
+		var foot: Vector3 = f.at(p) - objective_pos
+		if i % 3: # a rope pegged out between pennants
+			bld.cyl(foot, 0.035, 0.025, 0.45, Models.WOOD.lightened(0.2), 4)
+			continue
+		var along: Vector3 = (f.at(f.flat(objective_pos) + Vector2.from_angle(TAU * (i + 1) / 30.0) * zone) - f.at(p)).normalized()
+		bld.cyl(foot, 0.035, 0.025, 1.3, Models.WOOD, 5)
+		Dressing.flag(bld, foot + Vector3.UP * 1.27, along, 0.6, 0.27, Color(0.88, 0.68, 0.22), Color(0.98, 0.90, 0.62), true)
 	_front_marker.add_child(bld.node())
 	for s in units.size():
 		for u in units[s]:

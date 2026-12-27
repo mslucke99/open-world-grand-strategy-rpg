@@ -46,7 +46,7 @@ func _hamlet(h: Dictionary, dist: float) -> void:
 			var a: Actor = f.spawn("militia", -1, at + Vector3(i * 0.7, 0, 1.0))
 			a.calm = true
 			a.model.free()
-			a.model = Models.person("civ", Color.from_hsv(fposmod(h.id * 0.17 + i * 0.21, 1.0), 0.3, 0.5), Color(0.55, 0.48, 0.36), "field", posmod(h.id + i, Models.SKINS.size()))
+			a.model = Models.person("civ", Color.from_hsv(fposmod(h.id * 0.17 + i * 0.21, 1.0), 0.3, 0.5), Color(0.55, 0.48, 0.36), "field", Models.anyone(posmod(h.id * 5 + i * 7, 960)))
 			a.add_child(a.model)
 			a.slot = 1
 			a.stride = 1.8

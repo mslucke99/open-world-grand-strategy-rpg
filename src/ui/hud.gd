@@ -3,6 +3,7 @@ var ui: CanvasLayer
 var toasts: Array = []   # [text, color, time]
 var hurt := 0.0
 var _hp := 0.0
+var _late := 0.0
 var _spot := {}
 var _t := 0.0
 
@@ -25,6 +26,8 @@ func _process(dt: float) -> void:
 		_spot = G.field.interact_spot()
 	if G.hero.hp < _hp - 0.5: hurt = 0.5
 	_hp = G.hero.hp
+	var now: float = _hp / maxf(G.hero.st("max_hp"), 1.0)
+	_late = now if _late < now else move_toward(_late, now, dt * (0.05 if hurt > 0.0 else 0.4)) # what the last blow took, for a moment
 	hurt = maxf(hurt - dt, 0.0)
 	queue_redraw()
 
@@ -36,9 +39,11 @@ func _text(p: Vector2, s: String, size_ := 16, col := Color.WHITE, align := HORI
 	draw_string_outline(f, p, s, align, width, size_, 5, Color(0, 0, 0, 0.75))
 	draw_string(f, p, s, align, width, size_, col)
 
-func _bar(r: Rect2, v: float, m: float, col: Color, label := "") -> void:
-	draw_rect(r.grow(2), Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v / maxf(m, 1.0), 0, 1), r.size.y)), col)
+func _bar(r: Rect2, v: float, m: float, col: Color, label := "", lost := 0.0) -> void:
+	if r.size.y > 7.0: Ornament.bar(self, r, v / maxf(m, 1.0), col, lost)
+	else:
+		draw_rect(r.grow(1.5), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(v / maxf(m, 1.0), 0, 1), r.size.y)), col)
 	if label != "": _text(r.position + Vector2(0, r.size.y - 3), label, 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 func _draw() -> void:
@@ -50,7 +55,7 @@ func _draw() -> void:
 		if hurt > 0.0:
 			for i in 5: draw_rect(Rect2(i * 14, i * 14, w - i * 28, hgt - i * 28), Color(0.8, 0.05, 0.05, hurt * 0.35), false, 14)
 		if p.veil > 0.0: draw_rect(Rect2(0, 0, w, hgt), Color(0.12, 0.05, 0.25, 0.22))
-		_bar(Rect2(28, hgt - 92, 300, 20), h.hp, h.st("max_hp"), Color(0.75, 0.16, 0.16), "%d / %d%s" % [h.hp, h.st("max_hp"), "  +%d" % p.absorb if p.absorb > 1.0 else ""])
+		_bar(Rect2(28, hgt - 92, 300, 20), h.hp, h.st("max_hp"), Color(0.75, 0.16, 0.16), "%d / %d%s" % [h.hp, h.st("max_hp"), "  +%d" % p.absorb if p.absorb > 1.0 else ""], _late)
 		_bar(Rect2(28, hgt - 66, 260, 14), h.mp, h.st("max_mp"), Color(0.2, 0.4, 0.85), "%d" % h.mp)
 		_bar(Rect2(28, hgt - 46, 230, 12), h.sp, h.st("max_sp"), Color(0.35, 0.7, 0.25))
 		_text(Vector2(28, hgt - 104), "Level %d   %d gold   %d influence" % [h.h.level, h.h.gold, h.h.influence], 15, Color(0.95, 0.88, 0.65))
@@ -61,20 +66,22 @@ func _draw() -> void:
 		var x := w / 2 - 6 * 33
 		for i in 6: # hotbar
 			var r := Rect2(x + i * 66, hgt - 78, 60, 60)
-			draw_rect(r, Color(0, 0, 0, 0.55))
+			draw_rect(r.grow(2), Color(0.05, 0.04, 0.03, 0.80))
 			var id: String = h.h.hotbar[i]
 			if id != "" and h.known.has(id):
 				var a: Dictionary = DB.ABILITIES[id]
 				var col: Color = DB.COLORS[a.skill]
-				draw_rect(r.grow(-3), col.darkened(0.55))
-				draw_rect(r, col if a.i < 2 else Color.GOLD, false, 2)
-				var words: PackedStringArray = a.name.split(" ")
-				for k in mini(words.size(), 3): _text(r.position + Vector2(1, 25 + k * 13 - (6 if words.size() > 2 else 0)), words[k].left(12), 11 if words[k].length() < 9 else 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 58)
+				Ornament.icon(self, r, a)
+				draw_rect(Rect2(r.position + Vector2(0, 47), Vector2(60, 13)), Color(0, 0, 0, 0.62))
+				draw_rect(r, Color(Ornament.GOLD, 0.9) if a.i >= 2 else col.darkened(0.1), false, 2)
+				var room: int = 10
+				while room > 7 and get_theme_default_font().get_string_size(a.name, HORIZONTAL_ALIGNMENT_LEFT, -1, room).x > 58.0: room -= 1
+				_text(r.position + Vector2(1, 57), a.name, room, Color(0.96, 0.92, 0.82), HORIZONTAL_ALIGNMENT_CENTER, 58)
 				if (h.mp if a.res == "mp" else h.sp) < p.ability_cost(id): draw_rect(r, Color(0.1, 0.1, 0.2, 0.6))
 				if p.cds.has(id):
 					draw_rect(Rect2(r.position, Vector2(60, 60 * clampf(p.cds[id] / a.cd, 0, 1))), Color(0, 0, 0, 0.65))
 					_text(r.position + Vector2(0, 38), "%.0f" % ceilf(p.cds[id]), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60)
-			else: draw_rect(r, Color(0.4, 0.4, 0.4, 0.6), false, 1)
+			else: draw_rect(r, Color(Ornament.GOLD, 0.35), false, 1)
 			_text(r.position + Vector2(3, 13), str(i + 1), 12, Color(1, 1, 1, 0.8))
 		var said := G.sentence()
 		if not said.is_empty():
@@ -143,7 +150,7 @@ func _battle(w: float) -> void:
 	for s in 2:
 		var nat: Dictionary = G.world.nation(L.b.atk if s == 0 else L.b.def)
 		var r := Rect2(w / 2 - 310 if s == 0 else w / 2 + 10, y, 300, 14)
-		draw_rect(r.grow(2), Color(0, 0, 0, 0.6))
+		Ornament.bar(self, r, 0.0, nat.color)
 		var k := clampf(L.men(s) / maxf(L.men0(s), 1.0), 0, 1)
 		if L.men0(s) <= 0.0: k = 1.0
 		draw_rect(Rect2(r.position + Vector2(r.size.x * (1 - k) if s == 0 else 0.0, 0), Vector2(r.size.x * k, 14)), nat.color)
@@ -166,7 +173,12 @@ func _battle(w: float) -> void:
 
 func _compass(w: float, p: Player) -> void:
 	var c := Vector2(w / 2, 26)
-	draw_rect(Rect2(c - Vector2(260, 14), Vector2(520, 28)), Color(0, 0, 0, 0.4))
+	for i in 26: draw_rect(Rect2(c + Vector2(-260 + i * 20, -14), Vector2(20, 28)), Color(0.05, 0.04, 0.03, 0.55 * minf((13.0 - absf(i - 12.5)) / 5.0, 1.0)))
+	for s in [-14, 13]: draw_line(c + Vector2(-215, s), c + Vector2(215, s), Color(Ornament.GOLD, 0.55), 1.0)
+	for i in 24:
+		var d := wrapf(p.yaw + i * TAU / 24.0, -PI, PI)
+		if absf(d) < 1.1: draw_line(c + Vector2(d / 1.2 * 250, -13), c + Vector2(d / 1.2 * 250, -8 if i % 6 else -5), Color(1, 1, 1, 0.45), 1.0)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -18), c + Vector2(5, -18), c + Vector2(0, -10)]), Ornament.GOLD)
 	var used := []
 	var mark := func(ang: float, text: String, col: Color, sz: int) -> void:
 		var d := wrapf(ang, -PI, PI)

@@ -3128,7 +3128,7 @@ const VIEWS := {
 	"meadow": [3, 11.0, 34.0], "wood": [4, 9.0, 30.0], "marsh": [2, 6.6, 5.0], "coast": [1, 17.6, 30.0], "moor": [5, 16.0, 40.0],
 	"crag": [6, 14.0, 30.0], "snow": [7, 12.0, 30.0], "bridge": ["bridge", 10.0, 30.0], "river-dusk": ["bridge", 18.6, 30.0],
 	"spring": [3, 10.0, 6.0], "autumn": [3, 15.0, 60.0], "autumn-wood": [4, 16.0, 62.0], "winter": [3, 11.0, 88.0], "winter-town": ["town", 15.0, 88.0],
-	"stars": [3, 0.0, 34.0], "lair": ["poi4", 11.0, 34.0], "shrine": ["poi5", 19.0, 34.0], "marvel1": ["marvel0", 9.0, 34.0], "marvel2": ["marvel1", 17.0, 34.0], "marvel3": ["marvel2", 11.0, 34.0], "marvel4": ["marvel3", 11.0, 34.0], "inn": ["inn", 20.0, 34.0], "shop": ["shop", 11.0, 34.0], "dungeon": ["dungeon", 11.0, 34.0], "cavern": ["dungeon", 11.0, 34.0], "cellar": ["dungeon", 11.0, 34.0], "kfields": ["kfields", 9.0, 34.0], "kwood": [4, 15.0, 34.0], "folk": ["folk", 11.0, 34.0], "watch": ["post_watch", 10.0, 34.0], "guard": ["post_camp", 10.0, 34.0], "wagon": ["wagon", 10.0, 34.0], "siege1": ["siege0", 10.0, 34.0], "siege2": ["siege1", 10.0, 34.0], "siege3": ["siege2", 19.6, 34.0], "stake": ["stake", 9.0, 34.0], "day1": ["town", 9.0, 0.2], "day1wood": [4, 9.0, 0.2], "rain": ["town", 13.0, 30.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
+	"stars": [3, 0.0, 34.0], "lair": ["poi4", 11.0, 34.0], "shrine": ["poi5", 19.0, 34.0], "marvel1": ["marvel0", 9.0, 34.0], "marvel2": ["marvel1", 17.0, 34.0], "marvel3": ["marvel2", 11.0, 34.0], "marvel4": ["marvel3", 11.0, 34.0], "inn": ["inn", 20.0, 34.0], "shop": ["shop", 11.0, 34.0], "dungeon": ["dungeon", 11.0, 34.0], "cavern": ["dungeon", 11.0, 34.0], "cellar": ["dungeon", 11.0, 34.0], "kfields": ["kfields", 9.0, 34.0], "kwood": [4, 15.0, 34.0], "folk": ["folk", 11.0, 34.0], "zoo": [3, 11.0, 34.0], "bow": ["bow", 8.4, 34.0], "aurora": ["north", 23.0, 88.0], "flash": ["flash", 15.0, 34.0], "dawn": [3, 6.6, 34.0], "dusk": ["town", 17.6, 34.0], "eve": [0, 18.2, 34.0], "noon": [0, 12.0, 34.0], "faces": [3, 11.0, 34.0], "watch": ["post_watch", 10.0, 34.0], "guard": ["post_camp", 10.0, 34.0], "wagon": ["wagon", 10.0, 34.0], "siege1": ["siege0", 10.0, 34.0], "siege2": ["siege1", 10.0, 34.0], "siege3": ["siege2", 19.6, 34.0], "stake": ["stake", 9.0, 34.0], "day1": ["town", 9.0, 0.2], "day1wood": [4, 9.0, 0.2], "rain": ["town", 13.0, 30.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
 	"wood-dusk": [4, 19.0, 36.0], "hamlet": ["hamlet", 11.0, 34.0], "kethra": ["kethra", 11.0, 34.0], "autumn-town": ["high", 15.0, 64.0], "storm": ["storm", 13.0, 34.0],
 }
 func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
@@ -3158,7 +3158,7 @@ func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
 		w.s["born"] = 0.0
 		for d in 40: # the sky that was asked for, near that day of the year
 			w.s.hour = (how[2] + (d if d < 20 else 20 - d) * 0.5) * 24.0 + how[1]
-			if (d % 2 == 0) and w.logistics.weather() == (3 if nm in ["storm", "rain"] else 0) and Country.season(w) == int(how[2] / 24.0): break
+			if (d % 2 == 0) and w.logistics.weather() == (3 if nm in ["storm", "rain", "flash"] else 0) and Country.season(w) == int(how[2] / 24.0): break
 		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + how[1]
 		if str(how[0]) == "dungeon":
 			var den: Dictionary = w.s.pois.filter(func(x): return x.kind == ("cave" if nm == "cavern" else "ruin" if nm == "cellar" else "barrow"))[0]
@@ -3198,11 +3198,30 @@ func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
 		var to: Vector3 = f.at(spot[1], spot[3])
 		eye.global_position = from
 		eye.look_at(to)
+		if nm in ["zoo", "faces"]: # stand them in a row and look at them
+			var row := []
+			for i in (6 if nm == "zoo" else 8):
+				var m: Node3D = Models.person(["bones", "wraith", "troll", "wolf", "spider", "axe1"][i], [Color(0.4, 0.36, 0.3), Color(0.2, 0.4, 0.5), Color(0.4, 0.36, 0.3), Color(0.35, 0.34, 0.36), Color(0.2, 0.16, 0.2), Color(0.4, 0.36, 0.3)][i], Color(0.5, 0.42, 0.3), "", i) if nm == "zoo" else Models.person("civ", Color.from_hsv(i * 0.13, 0.35, 0.5), Color.from_hsv(i * 0.13 + 0.4, 0.35, 0.6), ["plain", "apron", "field"][i % 3], Models.looks(i % 4, i % 5, i + 1))
+				f.outdoors.add_child(m)
+				var ahead := -eye.global_basis.z.slide(Vector3.UP).normalized()
+				m.position = f.at(f.flat(eye.global_position + ahead * 5.2 + eye.global_basis.x * (i - (2.5 if nm == "zoo" else 3.5)) * (1.75 if nm == "zoo" else 0.95)))
+				m.rotation.y = atan2(ahead.x, ahead.z) + 0.45 + PI * 0
+				if i == 2 and nm == "zoo": m.scale = Vector3.ONE * 1.7
+				row.append(m)
+			eye.global_position.y = row[2].position.y + 1.7
+			eye.look_at(row[row.size() / 2].position.lerp(row[row.size() / 2 - 1].position, 0.5) + Vector3.UP * 1.05)
+			await wait(0.3)
 		if nm == "wagon":
 			for k_ in f._wagons: eye.global_position = f._wagons[k_].position + Vector3(7.5, 3.2, -3.0)
 			for k_ in f._wagons: eye.look_at(f._wagons[k_].position + Vector3.UP * 1.2)
 		eye.make_current()
+		if nm == "bow": f._bow_until = w.s.hour + 2.0
 		await wait(0.8)
+		if nm == "flash":
+			f._flash = 1.0
+			var strike: Vector3 = eye.global_position - eye.global_basis.z.slide(Vector3.UP).normalized() * 260.0
+			f.sparks.beam(strike + Vector3(12, 95, 0), strike - Vector3(0, 20, 0), DB.COLORS.storm)
+			await get_tree().process_frame
 		if out != "": await shot("v-" + nm)
 		var best := Performance.get_monitor(Performance.TIME_FPS)
 		print("%s %s: fps %d, draws %d, tris %dk" % [nm, spot[0].round(), best, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
@@ -3284,6 +3303,9 @@ func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye
 				"siege0": return [h_.pos + way * (wid + 44.0) + way.orthogonal() * -20.0, h_.pos + way * wid, 7.0, 4.0]
 				"siege1": return [h_.pos + way * (wid + 76.0) + way.orthogonal() * 34.0, h_.pos + way * (wid + 40.0) + way.orthogonal() * 14.0, 5.0, 3.0]
 			return [h_.pos + way * (wid + 150.0) + way.orthogonal() * -60.0, h_.pos, 16.0, 8.0]
+		"bow", "north", "flash":
+			var here_: Vector2 = _view_spot(3)[0]
+			return [here_, here_ + (Vector2(0, -60) if str(what) == "north" else -Vector2.from_angle(atan2(cos(1.0 + cos((8.4 - 6.0) * PI / 12.0) * 1.9), sin(1.0 + cos((8.4 - 6.0) * PI / 12.0) * 1.9))) * 60.0), 3.0, 22.0]
 		"post_watch", "post_camp":
 			var all_: Array = w.s.posts.filter(func(x): return (x.kind == "watch") == (str(what) == "post_watch") and x.kind != "bridge")
 			return [all_[0].pos + Vector2(9, 13), all_[0].pos, 3.0, 3.0]

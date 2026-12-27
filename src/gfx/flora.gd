@@ -23,7 +23,7 @@ static func season(y: float) -> Dictionary:
 	return {
 		"spring": smoothstep(-0.03, 0.04, y) * (1.0 - smoothstep(0.17, 0.27, y)) + 0.39 * smoothstep(0.96, 1.0, y),
 		"autumn": smoothstep(0.47, 0.62, y) * (1.0 - smoothstep(0.90, 1.0, y)) + (1.0 - smoothstep(0.0, 0.05, y)) * 0.0,
-		"bare": maxf(smoothstep(0.66, 0.77, y) * (1.0 - 0.65 * smoothstep(0.96, 1.0, y)), 0.35 * (1.0 - smoothstep(0.0, 0.045, y))),
+		"bare": smoothstep(0.66, 0.77, y) * (1.0 - smoothstep(0.94, 1.0, y)),
 		"snow": smoothstep(0.775, 0.825, y) * (1.0 - smoothstep(0.955, 0.995, y)), # gone by the first day of spring, but for the high ground
 	}
 

@@ -11,6 +11,7 @@ var sel := -1
 var hover := -1
 var fits := {}
 var world: World
+var _signs := []
 static var shade := PackedFloat32Array()
 static var shade_seed := -1
 static var shade_version := ""
@@ -58,8 +59,16 @@ func rebuild() -> void:
 				if a != id or b != id:
 					var far: bool = world.s.counties[a].province != world.s.counties[id].province or world.s.counties[b].province != world.s.counties[id].province
 					c = c.darkened(0.6 if far else 0.25)
+			if mode != 3: s = lerpf(s, 0.92, 0.5) # the hills are drawn; the shading need only hint at them
 			img.set_pixel(i, j, Color(c.r * s, c.g * s, c.b * s))
 	tex = ImageTexture.create_from_image(img)
+	_signs.clear() # what grows and rises there, for the mapmaker to draw
+	var step := world.land.hx * 2.0 / 58.0
+	for j in int(world.land.hz * 2.0 / step): for i in 58:
+		var luck := hash([i, j, world.s.seed])
+		var p := Vector2(-world.land.hx + (i + 0.5 + (luck % 100) * 0.006 - 0.3) * step, -world.land.hz + (j + 0.5 + (luck / 100 % 100) * 0.006 - 0.3) * step)
+		var kind: int = world.land.rough_biome(p.x, p.y)
+		if kind in [Land.Biome.WOODLAND, Land.Biome.HIGHLAND, Land.Biome.SNOW, Land.Biome.MARSH, Land.Biome.MOOR] and not world.s.setts.any(func(t): return t.pos.distance_to(p) < step * 0.9): _signs.append([p, kind, luck % 97])
 	queue_redraw()
 
 func _k() -> float: return size.x / (world.land.hx * 2.0) * zoom
@@ -171,6 +180,10 @@ func _draw() -> void:
 	var route: Dictionary = world.s.get("regional_route", {})
 	draw_rect(Rect2(Vector2.ZERO, size), Land.BIOME_COLORS[Land.Biome.WATER])
 	draw_texture_rect(tex, Rect2(to_map(Vector2(-world.land.hx, -world.land.hz)), Vector2(world.land.hx, world.land.hz) * 2.0 * _k()), false)
+	var pen := clampf(sqrt(zoom), 0.8, 1.9)
+	if mode != 3 or zoom > 1.2: for q in _signs:
+		var at := to_map(q[0])
+		if at.x > -20 and at.y > -20 and at.x < size.x + 20 and at.y < size.y + 20: Ornament.terrain(self, at, q[1], pen * 0.92, q[2])
 	for e in world.s.edges:
 		var a: Vector2 = world.s.setts[e[0]].pos
 		var b: Vector2 = world.s.setts[e[1]].pos
@@ -220,12 +233,13 @@ func _draw() -> void:
 			for i in range(c.leg + 1, c.path.size()):
 				points.append(to_map(world.s.setts[c.path[i]].pos))
 			draw_polyline(points, world.nation(c.nation).color.lightened(0.34), 1.8 if c.kind == "trade" else 3.0, true)
+	var serif := Ornament.serif()
 	for p in world.s.provinces:
 		var c := Vector2.ZERO
 		for cid in p.counties: c += world.s.counties[cid].pos / 3.0
 		var sz := int(20 * sqrt(zoom))
-		draw_string_outline(f, to_map(c) - Vector2(150, 0), p.name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 300, sz, 6, Color(0, 0, 0, 0.35))
-		draw_string(f, to_map(c) - Vector2(150, 0), p.name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 300, sz, Color(1, 1, 1, 0.55))
+		draw_string_outline(serif, to_map(c) - Vector2(150, 0), p.name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 300, sz, 6, Color(0, 0, 0, 0.35))
+		draw_string(serif, to_map(c) - Vector2(150, 0), p.name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 300, sz, Color(1, 0.97, 0.88, 0.68))
 	for q in world.s.pois:
 		if not q.found: continue
 		var p := to_map(q.pos)
@@ -246,9 +260,7 @@ func _draw() -> void:
 		var r: float = [4.5, 6.5, 9.0][t.type]
 		var col: Color = world.nation(News.holder(world, t)).color
 		if t.id == sel or t.id == hover: draw_circle(p, r + 5, Color(1, 1, 1, 0.8))
-		draw_circle(p, r + 2, Color(0.05, 0.05, 0.05))
-		draw_circle(p, r, col)
-		draw_circle(p, r * 0.5, DB.COLORS[t.theme])
+		Ornament.place(self, p, t.type, col, DB.COLORS[t.theme], 0.85 * pen)
 		if t.seat: draw_arc(p, r + 3.5, 0, TAU, 18, Color(1, 0.9, 0.5), 1.5)
 		if mode == 4 and t.food < Logistics.STORAGE[t.type] * 0.30: draw_arc(p, r + 5, 0, TAU, 18, Color.SALMON, 2.0)
 		if mode == 2 and fits[t.id] > 0.22: draw_arc(p, r + 6, 0, TAU, 20, Color(1, 0.85, 0.2, clampf(fits[t.id], 0.3, 1.0)), 2.5)
@@ -277,6 +289,16 @@ func _draw() -> void:
 		draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), col.lightened(0.2))
 		draw_string_outline(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, 4, Color(0, 0, 0, 0.8))
 		draw_string(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color.WHITE)
+	Ornament.rose(self, Vector2(size.x - 62, size.y - 66), 34.0)
+	var km := 500.0 * _k() # a kilometre, and as many of them as fit in the corner
+	var many := 1
+	while km * many < 60.0: many *= 2
+	var o := Vector2(22, size.y - 24)
+	for i in 4: draw_rect(Rect2(o + Vector2(km * many * i / 4.0, 0), Vector2(km * many / 4.0, 6)), Color(0.92, 0.86, 0.70) if i % 2 else Ornament.INK)
+	draw_rect(Rect2(o, Vector2(km * many, 6)), Ornament.INK, false, 1.0)
+	draw_string_outline(serif, o + Vector2(0, -6), "%d km" % many, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.7))
+	draw_string(serif, o + Vector2(0, -6), "%d km" % many, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.95, 0.90, 0.76))
+	Ornament.frame(self, Rect2(Vector2.ZERO, size))
 	if mode == 4: _draw_supply_icons(f)
 	_draw_quests(f)
 	if G.field:
