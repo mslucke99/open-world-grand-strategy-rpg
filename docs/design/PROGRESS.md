@@ -49,6 +49,7 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 - **Night.** Street lamps and braziers light the ground round them. The light is painted on, so it costs almost nothing, but it does not fall on people.
 - **Sound.** The country has its own sounds, all worked out by the game at start: wind, rain, rivers, surf, crickets, fires, talk in the towns, bells at six, noon and six, a smith at work, birds by country and season, and the din of a large fight. Steps and hooves sound like what is under them. The `sounds` scenario checks that the right ones play and that none clips. Nobody has listened to them yet, so how good they are is still open.
 - **Crows.** They gather over a field where many have fallen, once the fighting is over.
+- **Defences.** City walls have round towers, buttresses, splayed feet and arrow slits. Stone gates are arched, with a portcullis drawn up; timber gates have a roofed gallery. Both carry the arms of whoever holds them. Besiegers put out mantlets, stakes and baskets of earth round their engines. The wall towers are solid; the siege screens are only for show.
 - **Graphics setting** in the pause menu: Light, Balanced, Rich. Balanced is the default on a built-in graphics chip.
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.

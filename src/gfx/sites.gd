@@ -388,6 +388,24 @@ static func belfry(b: MB, p: Vector3, yaw: float, h: float, col: Color) -> void:
 	b.cyl(p + bs * Vector3(1.6, h * 1.2, 1.4), 0.05, 0.04, 2.6, Dressing.WOOD, 5)
 	Dressing.flag(b, p + bs * Vector3(1.6, h * 1.2 + 2.5, 1.4), Vector3(0.94, 0, 0.34), 1.7, 0.8, col, Color(0.90, 0.85, 0.70), true)
 
+static func mantlet(b: MB, p: Vector3, yaw: float) -> void: # a screen of planks to shoot from behind; +z is where the arrows come from
+	var bs := Basis(Vector3.UP, yaw)
+	for i in 5: b.box(p + bs * Vector3((i - 2) * 0.42, 0.95, 0), Vector3(0.40, 1.9 + 0.12 * (i % 2), 0.10), Dressing.WOOD.darkened(0.07 * (i % 3)), Vector3(-0.22, yaw, 0))
+	for y in [0.5, 1.4]: b.box(p + bs * Vector3(0, y, -0.1), Vector3(2.1, 0.13, 0.09), Dressing.WOOD.darkened(0.25), Vector3(-0.22, yaw, 0))
+	for s in [-1, 1]: Models._rod(b, p + bs * Vector3(s * 0.8, 1.5, -0.2), p + bs * Vector3(s * 0.8, 0, -1.15), 0.05, 0.05, Dressing.WOOD.darkened(0.2), 4)
+	for q in [[-0.5, 1.2, 0.5], [0.3, 0.8, 0.45], [0.7, 1.5, 0.4]]: Models._rod(b, p + bs * Vector3(q[0], q[1], 0.0), p + bs * Vector3(q[0] + 0.05, q[1] + 0.16, q[2]), 0.014, 0.014, Color(0.80, 0.74, 0.60), 3) # what has been sent back
+
+static func gabion(b: MB, p: Vector3, s := 1.0) -> void: # a basket of earth
+	b.cyl(p, 0.42 * s, 0.50 * s, 1.0 * s, Color("#7d6442"), 8)
+	for y in [0.15, 0.5, 0.85]: b.cyl(p + Vector3.UP * y * s, 0.47 * s, 0.49 * s, 0.10 * s, Color("#96794f"), 8)
+	b.ball(p + Vector3.UP * 0.98 * s, 0.44 * s, Color("#594632"), 0.5, 6)
+
+static func stakes(b: MB, a: Vector3, z: Vector3, lean: Vector3) -> void:
+	var many := maxi(int(a.distance_to(z) / 0.7), 2)
+	for i in many:
+		var p := a.lerp(z, float(i) / (many - 1))
+		Models._rod(b, p + Vector3.DOWN * 0.2, p + lean * 0.95 + Vector3.UP * (1.15 + 0.15 * (i % 3)), 0.07, 0.015, Dressing.WOOD.darkened(0.06 * (i % 3)), 5)
+
 static func ram(b: MB, p: Vector3, yaw: float) -> void: # its head towards -z
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)

@@ -199,6 +199,15 @@ func _gear() -> void:
 					var at_: Vector3 = d.dir * (town.wall_r + 52.0) + side * (i * 14.0 + 8.0)
 					at_.y = f.ground(town._org.x + at_.x, town._org.z + at_.z) - town._org.y
 					Sites.thrower(b, at_, atan2(d.dir.x, d.dir.z))
+				var foot := func(out_: float, along: float) -> Vector3:
+					var q: Vector3 = d.dir * (town.wall_r + out_) + side * along
+					q.y = f.ground(town._org.x + q.x, town._org.z + q.z) - town._org.y
+					return q
+				var face := atan2(-d.dir.x, -d.dir.z)
+				for i in 4: Sites.mantlet(b, foot.call(34.0 + (i % 2) * 3.0, 9.0 + i * 5.5), face + (i % 3 - 1) * 0.12)
+				for i in 9: Sites.gabion(b, foot.call(46.5 + 0.2 * (i % 2), 6.5 + i * 1.15 + (4.5 if i > 4 else 0.0)), 1.0 + 0.08 * (i % 3))
+				for i in 2: Sites.stakes(b, foot.call(43.5, 5.0 + i * 13.0), foot.call(43.5, 14.0 + i * 13.0), -d.dir)
+				for i in 12: b.ball(foot.call(53.5 + (i % 3) * 0.75, 14.0 + (i / 3) * 0.72) + Vector3.UP * (0.3 + 0.12 * (i % 2)), 0.36, Color("#8b867a").darkened(0.07 * (i % 3)), 0.9, 6) # stones to throw
 		var node := b.node()
 		add_child(node)
 		gear[k] = node

@@ -670,8 +670,20 @@ func _walls(size: int, rad: float, col: Color) -> void:
 			Sites.palisade(b, p, rot, seg + 0.4, h, c)
 			return
 		b.surface(RegionalArt.material(RegionalArt.Surface.STONE)).box(p + Vector3(0, h / 2 - 0.5, 0), Vector3(seg + 0.4, h + 1.0, 1.1 if size == 2 else 0.5), c.darkened(0.05 * (i % 2)), Vector3(0, rot, 0))
-		if size == 2:
-			for q in 3: b.box(p + Basis(Vector3.UP, rot) * Vector3((q - 1) * seg / 3, h + 0.35, 0), Vector3(seg / 6, 0.7, 1.1), c, Vector3(0, rot, 0))
+		var bs := Basis(Vector3.UP, rot)
+		var turn := Vector3(0, rot, 0)
+		var ash := b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
+		var pale := c.lightened(0.48)
+		if size < 2: # a low wall with a coping
+			ash.box(p + bs * Vector3(0, h + 0.06, 0), Vector3(seg + 0.4, 0.24, 0.76), pale, turn).box(p + bs * Vector3(0, 0.3, 0.12), Vector3(seg + 0.4, 1.6, 0.66), c.darkened(0.14), turn)
+			return
+		for q in 5:
+			var at := p + bs * Vector3((q - 2) * seg / 5.0, h + 0.42, 0.18)
+			ash.box(at, Vector3(seg * 0.115, 0.95, 0.72), c, turn).box(at + Vector3.UP * 0.52, Vector3(seg * 0.115 + 0.14, 0.13, 0.86), pale, turn)
+		ash.box(p + bs * Vector3(0, h - 0.55, 0.12), Vector3(seg + 0.4, 0.26, 1.14), pale, turn) # a course under the walk
+		ash.box(p + bs * Vector3(0, 0.35, 0.22), Vector3(seg + 0.4, 1.9, 1.16), c.darkened(0.22), turn) # a splayed foot
+		ash.box(p + bs * Vector3(0, h * 0.36, 0.62), Vector3(1.15, h * 0.82, 0.62), c.lightened(0.20), turn).box(p + bs * Vector3(0, h * 0.77 + 0.1, 0.56), Vector3(1.3, 0.2, 0.74), pale, turn)
+		for sx in [-0.27, 0.27]: b.box(p + bs * Vector3(sx * seg, h * 0.56, 0.545), Vector3(0.17, 1.3, 0.05), Color("#2b2723"), turn).box(p + bs * Vector3(sx * seg, h * 0.56 + 0.1, 0.545), Vector3(0.52, 0.17, 0.05), Color("#2b2723"), turn)
 	for i in n:
 		var a = i * TAU / n + t.id
 		var p := Vector3(cos(a), 0, sin(a)) * rad
@@ -687,13 +699,62 @@ func _walls(size: int, rad: float, col: Color) -> void:
 				for s in [-1, 1]: Building.lantern(_b, q + gb * Vector3(-sx * 0.75, 2.9, s * 1.42), rot)
 				f.add_obstacle([_org.x + q.x, _org.z + q.z, 1.2, 1.2, 1.0, 0.0, h, t.id])
 			facing.box(p + Vector3(0, h + 0.7, 0), Vector3(seg, 1.2, 1.4), c, Vector3(0, rot, 0))
+			_gatehouse(p, rot, seg, h, c, col, stony)
 			continue
+		if stony and size == 2 and n / 4 >= 9 and i % (n / 4) in ([n / 8 - 2, n / 8 + 1] if n < 64 else [4, n / 8 - 2, n / 8 + 1, n / 4 - 5]): _wall_tower(rad, (i + 0.5) * TAU / n + t.id, h, c, col)
 		if Ramparts.breakable(i, n): continue
 		piece.call(_b, i)
 		_obs(p, seg / 2 + 0.2, 0.6, rot, h)
 	ramparts = Ramparts.new()
 	add_child(ramparts)
 	ramparts.build(self, n, h, seg, piece)
+
+## A round tower at each end of the stretch that engines can bring down, so that a breach has shoulders.
+func _wall_tower(rad: float, a: float, h: float, c: Color, col: Color) -> void:
+	var out := Vector3(cos(a), 0, sin(a))
+	var p := out * (rad + 0.35)
+	var ash := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
+	var pale := c.lightened(0.48)
+	ash.cyl(p + Vector3.DOWN * 0.5, 2.55, 2.05, 2.1, c.darkened(0.12), 12).cyl(p + Vector3.UP * 1.5, 2.05, 1.95, h + 0.7, c.lightened(0.16), 12)
+	ash.cyl(p + Vector3.UP * (h + 1.6), 1.97, 2.35, 0.55, pale, 12).cyl(p + Vector3.UP * (h + 2.1), 2.35, 2.35, 0.35, c, 12)
+	for k in 8:
+		var q := Vector3(cos(k * TAU / 8.0), 0, sin(k * TAU / 8.0))
+		ash.box(p + q * 2.12 + Vector3.UP * (h + 2.8), Vector3(0.95, 0.85, 0.42), c, Vector3(0, atan2(q.x, q.z), 0))
+	for k in [-0.8, 0.0, 0.8]:
+		var q := out.rotated(Vector3.UP, k)
+		_b.box(p + q * 2.0 + Vector3.UP * (h * 0.62), Vector3(0.17, 1.3, 0.12), Color("#2b2723"), Vector3(0, atan2(q.x, q.z), 0))
+	_b.cyl(p + Vector3.UP * (h + 2.3), 0.06, 0.04, 3.4, Models.WOOD, 5)
+	Dressing.flag(_b, p + Vector3.UP * (h + 5.6), Vector3(0.94, 0, 0.34), 1.6, 0.8, col, Color(0.92, 0.86, 0.68), true)
+	_obs(p, 1.9, 1.9, -a + PI / 2, h)
+
+## What stands over a gate. +z is outside.
+func _gatehouse(p: Vector3, rot: float, seg: float, h: float, c: Color, col: Color, stony: bool) -> void:
+	var bs := Basis(Vector3.UP, rot)
+	var turn := Vector3(0, rot, 0)
+	var half := seg * 0.5 - 0.7
+	Dressing.shine(_b, p + bs * Vector3(0, 0.12, 1.5), 6.0)
+	if stony:
+		var ash := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
+		var pale := c.lightened(0.48)
+		for s in [-1, 1]: for k in 5: # the shoulders of an arch, course upon course
+			var w: float = half * [0.34, 0.24, 0.16, 0.09, 0.04][k]
+			ash.box(p + bs * Vector3(s * (half - w * 0.5 + 0.1), h + 0.1 - k * 0.38 - 0.19, 0), Vector3(w, 0.40, 1.3), pale.darkened(0.05 * (k % 2)), turn)
+		for q in 7: ash.box(p + bs * Vector3((q - 3) * seg / 7.6, h + 1.75, 0.45), Vector3(seg * 0.075, 0.95, 0.5), c, turn)
+		ash.box(p + bs * Vector3(0, h + 1.25, 0.1), Vector3(seg - 0.6, 0.22, 1.72), pale, turn)
+		for q in 9: # the teeth of a portcullis, drawn up
+			_b.box(p + bs * Vector3((q - 4) * half * 0.15, h - 0.12, 0), Vector3(0.12, 0.75, 0.12), Color("#38332f"), turn)
+		_b.box(p + bs * Vector3(0, h - 0.05, 0), Vector3(half * 1.32, 0.13, 0.1), Color("#38332f"), turn)
+	else:
+		var wood := _b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER), 1.9)
+		var dark := c.darkened(0.12)
+		for s in [-1, 1]:
+			Models._rod(_b, p + bs * Vector3(s * half, h - 1.5, 0), p + bs * Vector3(s * (half - 1.6), h + 0.15, 0), 0.15, 0.15, dark, 5)
+			for x in [0.98, 0.34]: wood.box(p + bs * Vector3(s * half * x, h + 2.1, 0.55), Vector3(0.18, 1.7, 0.18), dark, turn).box(p + bs * Vector3(s * half * x, h + 2.1, -0.55), Vector3(0.18, 1.7, 0.18), dark, turn)
+		for q in 11: wood.box(p + bs * Vector3((q - 5) * half * 0.19, h + 1.75, 0.62), Vector3(half * 0.175, 1.0 + 0.10 * (q % 3), 0.10), c.lightened(0.05 * (q % 2)), turn) # a gallery of boards to stand behind
+		_roof(_b, p + Vector3.UP * (h + 2.9), Vector3(1.9, 0, half * 2.0 + 0.2), rot + PI / 2, RegionalArt.ROOFS[style], c)
+	for s in [-1, 1]: # the arms of whoever holds it, inside and out
+		var at := p + bs * Vector3(0, h + 0.72, s * 0.78)
+		_b.box(at + Vector3.UP * 0.12, Vector3(1.0, 0.85, 0.1), col, turn).box(at + Vector3.DOWN * 0.42, Vector3(0.62, 0.4, 0.1), col, turn).box(at + bs * Vector3(0, 0, s * 0.06), Vector3(0.22, 1.0, 0.05), Color(0.92, 0.86, 0.68), turn).box(at + Vector3.UP * 0.14 + bs * Vector3(0, 0, s * 0.06), Vector3(0.9, 0.2, 0.05), Color(0.92, 0.86, 0.68), turn)
 
 # ---------------------------------------------------------------- the people
 const HOURS := {"merchant": [8, 19], "trainer": [7, 18], "hall": [7, 18]}
