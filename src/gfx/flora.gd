@@ -76,6 +76,18 @@ static func limb(b: MB, a: Vector3, z: Vector3, r0: float, r1: float, col: Color
 		b.tri(a + p * r0, a + q * r0, z + p * r1, (a + z) * 0.5, col)
 		if r1 > 0.0: b.tri(a + q * r0, z + q * r1, z + p * r1, (a + z) * 0.5, col)
 
+## What is left when the leaves are down: thin boughs that fork once, spreading out and up from p.
+static func twigs(b: MB, p: Vector3, many: int, far: float, col: Color, up := 0.5) -> void:
+	var out := Vector3(p.x, 0, p.z).normalized()
+	for i in many:
+		var a := i * 2.4 + p.x * 3.1 + p.z * 1.7
+		var d := (Vector3(cos(a), up + 0.25 * sin(a * 2.0), sin(a)) + out * 0.55).normalized()
+		var m := p + d * far * (0.5 + 0.12 * sin(a * 5.0))
+		limb(b, p, m, 0.045, 0.026, col, 3)
+		for k: float in [-1.0, 1.0]:
+			var e := (d + d.cross(Vector3.UP).normalized() * k * 0.55 + Vector3.UP * 0.22).normalized()
+			limb(b, m, m + e * far * 0.55, 0.026, 0.0, col, 3)
+
 ## A trunk that wanders, with roots at its foot. Returns its top.
 static func trunk(b: MB, h: float, r0: float, r1: float, lean: Vector2, col: Color, r: RandomNumberGenerator, parts := 4) -> Vector3:
 	var at := Vector3(0, -0.25, 0)
@@ -114,6 +126,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 			var high := of(Color(0.47, 0.57, 0.25), LEAF)
 			if far:
 				limb(b, Vector3.ZERO, Vector3(0, 3.0, 0), 0.34, 0.25, BARK, 3)
+				for i in 6: limb(b, Vector3(0, 2.8, 0), Vector3(cos(i * 1.05) * 1.7, 4.6 + (i % 2) * 0.9, sin(i * 1.05) * 1.7), 0.12, 0.0, BARK, 3)
 				clump(b, Vector3(0.1, 4.6, 0), Vector3(2.7, 1.9, 2.6), low, high, r, false, 0.14)
 			else:
 				var top := trunk(b, 2.9, 0.38, 0.24, Vector2(r.randf_range(-0.4, 0.4), r.randf_range(-0.4, 0.4)), BARK, r)
@@ -121,8 +134,10 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 					var o := Vector2.from_angle(i * TAU / 6.0 + r.randf() * 0.7) * r.randf_range(1.25, 2.0)
 					var c := Vector3(o.x, r.randf_range(3.6, 4.7), o.y)
 					limb(b, top - Vector3.UP * r.randf_range(0.1, 0.9), c, 0.15, 0.06, BARK, 4)
+					twigs(b, c, 4, 1.35, BARK)
 					clump(b, c, Vector3(1.25, 0.95, 1.25) * r.randf_range(0.86, 1.18), low, high, r)
 				limb(b, top, Vector3(0, 4.9, 0), 0.2, 0.08, BARK, 5)
+				twigs(b, Vector3(0, 4.85, 0), 6, 1.6, BARK, 0.9)
 				clump(b, Vector3(r.randf_range(-0.4, 0.4), 5.5, r.randf_range(-0.4, 0.4)), Vector3(1.75, 1.25, 1.75), low.lightened(0.04), high.lightened(0.05), r)
 				clump(b, Vector3(0, 4.5, 0), Vector3(1.6, 1.0, 1.6), low.darkened(0.1), high.darkened(0.12), r, false)
 		"apple":
@@ -135,6 +150,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 					var o := Vector2.from_angle(i * TAU / 4.0 + r.randf()) * 0.95
 					var c := Vector3(o.x, r.randf_range(2.2, 2.8), o.y)
 					limb(b, top, c, 0.10, 0.04, BARK, 4)
+					twigs(b, c, 4, 0.95, BARK)
 					clump(b, c, Vector3(0.95, 0.72, 0.95), low, high, r)
 					for k in 3:
 						var q := c + Vector3(r.randf_range(-0.8, 0.8), r.randf_range(-0.6, 0.2), r.randf_range(-0.8, 0.8))
@@ -155,6 +171,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 					var o := Vector2.from_angle(i * 2.4) * (1.05 - i * 0.10)
 					var c := Vector3(o.x + top.x * 0.6, 3.3 + i * 0.55, o.y + top.z * 0.6)
 					limb(b, c * Vector3(0.2, 1, 0.2) - Vector3.UP * 0.5, c, 0.05, 0.02, pale.darkened(0.3), 3)
+					twigs(b, c, 2, 0.8, pale.darkened(0.45), 0.3)
 					clump(b, c, Vector3(0.78, 0.66, 0.78) * r.randf_range(0.85, 1.15), low, high, r)
 		"cypress":
 			var low := of(Color(0.11, 0.21, 0.13), NEEDLE)
@@ -205,6 +222,8 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 			if far: clump(b, Vector3(0, 5.0, 0), Vector3(1.1, 4.3, 1.1), low, high, r, false)
 			else:
 				trunk(b, 2.0, 0.27, 0.2, Vector2.ZERO, BARK, r, 3)
+				limb(b, Vector3(0, 1.9, 0), Vector3(0, 9.0, 0), 0.2, 0.03, BARK, 5)
+				for i in 6: twigs(b, Vector3(0, 2.2 + i * 1.05, 0), 3, 1.35, BARK, 1.9)
 				for i in 6: clump(b, Vector3(r.randf_range(-0.2, 0.2), 2.2 + i * 1.25, r.randf_range(-0.2, 0.2)), Vector3(1.05 - absf(i - 1.6) * 0.17, 1.05, 1.05 - absf(i - 1.6) * 0.17), low, high, r)
 		"spruce":
 			var low := of(Color(0.10, 0.20, 0.15), NEEDLE)
@@ -327,6 +346,32 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 				clump(b, Vector3(o.x, s * 0.34, o.y), Vector3(s * 1.1, s * (0.78 + variant * 0.22), s * 0.92), low, high, r, not far, 0.17)
 			if not far and variant == 0: # moss on the shoulder of it
 				clump(b, Vector3(0.08, 0.92, 0), Vector3(0.62, 0.22, 0.5), of(Color(0.27, 0.36, 0.16), NEEDLE), of(Color(0.42, 0.50, 0.22), NEEDLE), r, true, 0.12)
+		"heather": # low cushions, in flower or gone brown
+			for i in 4:
+				var o := Vector2.from_angle(i * 2.4 + variant) * i * 0.30
+				clump(b, Vector3(o.x, 0.12, o.y), Vector3(0.50, 0.25 + (i % 2) * 0.07, 0.46), of(Color(0.25, 0.25, 0.17), NEEDLE), of([Color(0.56, 0.36, 0.50), Color(0.46, 0.34, 0.26)][variant % 2], NEEDLE), r, false, 0.30)
+		"cotton": # bog cotton: white tufts on thin stalks
+			for i in 9:
+				var o := Vector2.from_angle(i * 2.4) * (0.05 + i * 0.07)
+				var h := 0.42 + (i % 3) * 0.12
+				blade(b, Vector3(o.x, -0.05, o.y), Vector2.from_angle(i * 1.9) * 0.3, h, 0.016, of(Color(0.36, 0.42, 0.22), REED), of(Color(0.52, 0.52, 0.30), REED))
+				clump(b, Vector3(o.x, h, o.y) + Vector3(cos(i * 1.9), 0, sin(i * 1.9)) * h * 0.16, Vector3(0.05, 0.07, 0.05), of(Color(0.84, 0.84, 0.80), REED), of(Color(0.97, 0.97, 0.94), REED), r, false, 0.1)
+		"wrack": # what the tide left: weed, and on some of it a bleached limb
+			for i in 6: clump(b, Vector3((i - 2.5) * 0.42, 0.09, sin(i * 1.9) * 0.16), Vector3(0.34, 0.07, 0.17), Color(0.17, 0.16, 0.08), Color(0.32, 0.28, 0.12), r, false, 0.3)
+			if variant == 1:
+				var pale := Color(0.70, 0.65, 0.56)
+				limb(b, Vector3(-1.1, 0.16, 0.3), Vector3(0.9, 0.30, 0.1), 0.13, 0.09, pale, 6)
+				limb(b, Vector3(0.9, 0.30, 0.1), Vector3(1.7, 0.72, -0.1), 0.09, 0.03, pale, 5)
+				limb(b, Vector3(0.3, 0.26, 0.15), Vector3(0.7, 0.75, 0.6), 0.06, 0.02, pale, 4)
+		"shells":
+			for i in 7:
+				var o := Vector2.from_angle(i * 2.4) * (0.1 + i * 0.13)
+				clump(b, Vector3(o.x, 0.12, o.y), Vector3(0.07, 0.04, 0.09) * (1.0 + (i % 3) * 0.35), Color(0.74, 0.60, 0.52), [Color(0.93, 0.88, 0.80), Color(0.88, 0.68, 0.60), Color(0.58, 0.56, 0.58)][i % 3], r, false, 0.1)
+		"scree": # broken stone at the foot of things
+			for i in 9:
+				var o := Vector2.from_angle(i * 2.4 + variant) * (0.15 + i * 0.17)
+				var s := 0.11 + ((i * 7 + variant * 3) % 5) * 0.055
+				clump(b, Vector3(o.x, 0.11 + s * 0.3, o.y), Vector3(s * 1.2, s * 0.75, s), Color(0.36, 0.34, 0.31), Color(0.58, 0.56, 0.50), r, false, 0.22)
 		"stack": # a tor: slabs that have weathered in a pile
 			var y := -0.2
 			for i in 4:
@@ -390,13 +435,13 @@ const GROWS := {
 }
 ## Smaller things between: [mesh, variant, how many to a piece of land 200 m square]. Nobody bumps into these.
 const BETWEEN := {
-	Land.Biome.COAST: [["dune", 0, 60], ["rock", 0, 6]],
-	Land.Biome.MARSH: [["reeds", 0, 70], ["bush", 0, 8]],
+	Land.Biome.COAST: [["dune", 0, 60], ["rock", 0, 6], ["wrack", 0, 13], ["wrack", 1, 6], ["shells", 0, 24]],
+	Land.Biome.MARSH: [["reeds", 0, 84], ["bush", 0, 8], ["cotton", 0, 46], ["log", 0, 4]],
 	Land.Biome.MEADOW: [["bush", 0, 14], ["bush", 1, 8], ["rock", 0, 5]],
 	Land.Biome.WOODLAND: [["fern", 0, 110], ["bush", 0, 26], ["log", 0, 7], ["stump", 0, 6], ["mushrooms", 0, 9], ["mushrooms", 1, 9]],
-	Land.Biome.MOOR: [["gorse", 0, 40], ["gorse", 1, 70], ["rock", 0, 7]],
-	Land.Biome.HIGHLAND: [["rock", 1, 26], ["bush", 0, 8], ["gorse", 1, 12]],
-	Land.Biome.SNOW: [["rock", 1, 10]],
+	Land.Biome.MOOR: [["gorse", 0, 22], ["gorse", 1, 18], ["heather", 0, 120], ["heather", 1, 44], ["cotton", 0, 10], ["rock", 0, 8]],
+	Land.Biome.HIGHLAND: [["rock", 1, 26], ["scree", 0, 34], ["scree", 1, 34], ["heather", 0, 22], ["heather", 1, 18], ["bush", 0, 8]],
+	Land.Biome.SNOW: [["rock", 1, 16], ["scree", 0, 26], ["rock", 0, 8]],
 }
 
 ## What the far shore plants on its terraces, where it differs.
@@ -407,7 +452,7 @@ const GROWS_FAR := {
 	Land.Biome.MOOR: [["agave", 0, 0.52, 1.5], ["rock", 0, 0.22, 0.8], ["stack", 0, 0.12, 0.9], ["olive", 1, 0.14, 0.8]],
 }
 const BETWEEN_FAR := {
-	Land.Biome.COAST: [["dune", 0, 40], ["agave", 0, 14]],
+	Land.Biome.COAST: [["dune", 0, 40], ["agave", 0, 14], ["wrack", 0, 10], ["shells", 0, 22]],
 	Land.Biome.MEADOW: [["agave", 0, 10], ["bush", 0, 10], ["rock", 0, 9]],
 	Land.Biome.WOODLAND: [["fern", 0, 40], ["bush", 0, 26], ["rock", 0, 10]],
 	Land.Biome.MOOR: [["agave", 0, 44], ["rock", 0, 20]],

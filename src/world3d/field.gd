@@ -203,6 +203,7 @@ func _update_sky() -> void:
 		var clouds := Color("#202b42").lerp(Color("#e1dcd1"), day).lerp(Color("#6f7278") if weather == 3 else Color("#9a9690"), gray)
 		sky.set_shader_parameter("zenith", zenith)
 		sky.set_shader_parameter("horizon", horizon)
+		_terrain_mat.set_shader_parameter("sky_tint", horizon.lerp(zenith, 0.45))
 		sky.set_shader_parameter("clouds", clouds.lerp(Color("#e19573"), dawn * 0.52))
 		sky.set_shader_parameter("toward_sun", sun.basis.z)
 		sky.set_shader_parameter("daylight", sun_up * (1.0 - gray))
@@ -216,6 +217,7 @@ func _update_sky() -> void:
 		for k in year:
 			Flora.material().set_shader_parameter(k, year[k])
 			if k != "bare": _terrain_mat.set_shader_parameter(k, year[k])
+		RegionalArt.set_snow(year.snow, origin)
 		Flora.material().set_shader_parameter("wind", [0.55, 0.9, 0.3, 1.9][weather])
 		_sea_mat.set_shader_parameter("chop", [0.35, 0.6, 0.25, 1.0][weather])
 
@@ -266,8 +268,8 @@ func _stream(n: int) -> void:
 		if _todo.is_empty(): return
 		_chunk(_todo.pop_back())
 
-func ground_color(x: float, z: float, hgt: float, slope: float) -> Color:
-	var biome := land.biome(x, z, hgt)
+func ground_color(x: float, z: float, hgt: float, slope: float, biome := -1) -> Color:
+	if biome < 0: biome = land.biome(x, z, hgt)
 	var col: Color = Land.BIOME_COLORS[biome]
 	var variation := land.n_hill.get_noise_2d(x * 5.0, z * 5.0)
 	col = col.lightened(maxf(variation, 0.0) * 0.18).darkened(maxf(-variation, 0.0) * 0.18)
@@ -294,6 +296,8 @@ func _chunk(c: Vector2i) -> void:
 	for j in 28:
 		for i in 28: hs.append(land.height_at(maxi(c.x * 25 + i - 1, 0), maxi(c.y * 25 + j - 1, 0)))
 	var norms := PackedVector3Array()
+	var lanes := land.lanes(c.x * 25, c.y * 25, 26)
+	var extra := PackedFloat32Array() # the road here, and what kind of country it is
 	for j in 26:
 		for i in 26:
 			var gi := c.x * 25 + i
@@ -306,12 +310,17 @@ func _chunk(c: Vector2i) -> void:
 			verts.append(Vector3(x - origin.x, hh, z - origin.y))
 			var slope := (absf(hs[o + 1] - hh) + absf(hs[o + 28] - hh)) / Land.CELL
 			norms.append(Vector3(hs[o - 1] - hs[o + 1], Land.CELL * 2.0, hs[o - 28] - hs[o + 28]).normalized())
-			var col := ground_color(x, z, hh, slope)
+			var kind := land.biome(x, z, hh)
+			var lane := lanes[j * 26 + i]
+			extra.append_array([lane.x, lane.y, float(kind == Land.Biome.MOOR) - float(kind == Land.Biome.SNOW), float(kind == Land.Biome.MARSH) - float(kind == Land.Biome.COAST)])
+			var col := ground_color(x, z, hh, slope, kind)
 			cols.append(col)
 			var highland := RegionalArt.highland_weight(hh)
 			var rock := maxf(smoothstep(0.36, 0.85, slope), smoothstep(35.0, 52.0, hh) * 0.8)
 			var vegetation := float(hh > 4.5) * (1.0 - highland * 0.52)
-			var worn := land.road_at(gi, gj)
+			var on_way := land.road_at(gi, gj)
+			for t in trodden: if t.type > 0 and Vector2(x, z).distance_squared_to(t.pos) < (World.radius(t) + 46.0) ** 2: on_way = 0.0 # these go by the gate
+			var worn := maxf(on_way, smoothstep(7.0, 2.5, absf(lane.x))) * (1.0 - lane.y) # where one road runs alone the shader draws it to its true edge
 			for t in trodden: # where a town lives the grass is walked away
 				worn = maxf(worn, trod(t, x, z))
 			masks.append(Vector2(worn, rock))
@@ -327,9 +336,10 @@ func _chunk(c: Vector2i) -> void:
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_TEX_UV] = masks
 	arr[Mesh.ARRAY_TEX_UV2] = region
+	arr[Mesh.ARRAY_CUSTOM0] = extra
 	arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	m.surface_set_material(0, _terrain_mat)
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
@@ -396,7 +406,7 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 		var big: bool = tree or key[0] in ["rock", "stack"]
 		var near := _multi(Flora.mesh(key[0], key[1]), by[key], NEAR if big else 215.0)
 		parent.add_child(near)
-		if key[0] in ["fern", "mushrooms", "reeds", "dune"]: near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if key[0] in ["fern", "mushrooms", "reeds", "dune", "heather", "wrack", "shells", "scree", "cotton"]: near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not big: continue
 		var far := _multi(Flora.mesh(key[0], key[1], true), by[key], 1500.0 if tree else 700.0)
 		far.visibility_range_begin = NEAR
@@ -508,6 +518,7 @@ func _recentre(p: Vector2) -> void:
 	origin = to
 	_shift(d)
 	for m in [_terrain_mat, _sea_mat, Flora.material()]: m.set_shader_parameter("origin", origin)
+	RegionalArt.set_snow(RegionalArt._snow, origin)
 
 const PLACES := ["pos", "base", "top", "stand", "out", "guests", "c", "din", "dout", "spots", "home", "work", "eve", "shelter"]
 func _shift(d: Vector3) -> void:
@@ -1620,6 +1631,7 @@ func _wound(t: Actor, amount: float, by: Actor) -> void:
 
 func _die(t: Actor, by: Actor) -> void:
 	t.dead = true
+	sparks.leave(t)
 	if by and is_instance_valid(by) and t.status.has("burn") and has_flag(by, "f_burn_explode"):
 		fx_ring(t.position, 4.0, DB.COLORS.fire)
 		sound("boom", t.position)

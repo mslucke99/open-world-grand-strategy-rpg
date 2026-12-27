@@ -126,11 +126,15 @@ func bake(w: World) -> void:
 	_tiles.clear()
 	_tiles.resize(tnx * tnz)
 	_near_tile.clear()
-	for i in tnx * tnz: _near_tile.append({"edges": [], "flats": [], "bridges": []})
+	for i in tnx * tnz: _near_tile.append({"edges": [], "flats": [], "bridges": [], "spurs": [], "ways": []})
 	for e in w.s.edges:
 		var a: Vector2 = w.s.setts[e[0]].pos
 		var b: Vector2 = w.s.setts[e[1]].pos
 		_note("edges", [a, b], a.min(b), a.max(b), a.distance_to(b) * 0.08 + CELL * 2.0)
+		var line := _way(w, w.s.setts[e[0]], w.s.setts[e[1]])
+		var box := Rect2(line[0], Vector2.ZERO)
+		for p in line: box = box.expand(p)
+		_note("ways", line, box.position, box.end, CELL * 4.0)
 	for t in w.s.setts: _note_flat(t.pos, World.radius(t) * 1.3, World.radius(t) * 1.3 + 95.0)
 	for p in w.s.pois: _note_flat(p.pos, 18.0, 34.0)
 	for q in bridges: _note("bridges", q, q.pos, q.pos, q.half + 40.0 + CELL * 2.0)
@@ -144,6 +148,37 @@ func bake(w: World) -> void:
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, CGZ))
 	county.clear()
 	for line in lines: county.append_array(line)
+
+## A road as it is drawn. At a walled place it leaves the straight way and bends to the nearest gate.
+func _way(w: World, from: Dictionary, to: Dictionary) -> PackedVector2Array:
+	var steps := maxi(2, int(from.pos.distance_to(to.pos) / 9.0))
+	var line := PackedVector2Array()
+	for k in steps + 1: line.append(road_point(from.pos, to.pos, float(k) / steps))
+	for t in [from, to]:
+		line.reverse() # the end is the end to work at
+		if t.type == 0: continue
+		var here: Vector2 = t.pos
+		var rad := World.radius(t)
+		var off := rad + 40.0
+		for q in bridges:
+			if q.edge.x in [from.id, to.id] and q.edge.y in [from.id, to.id] and q.pos.distance_to(here) < off + q.half + 10.0: off = maxf(q.pos.distance_to(here) - q.half - 3.0, rad + 5.0)
+		while line.size() > 2 and line[-1].distance_to(here) < off: line.remove_at(line.size() - 1)
+		var meet := line[-1]
+		var out := Vector2.from_angle(t.id)
+		for g in 4:
+			var d := Vector2.from_angle(g * PI / 2 + t.id)
+			if d.dot(meet - here) > out.dot(meet - here): out = d
+		var bend := here + out * (rad + 14.0)
+		var gate := here + out * (rad - 1.0)
+		for k in range(1, 7): line.append(meet.bezier_interpolate(meet.lerp(bend, 0.6), bend, gate, k / 6.0))
+		_note("spurs", [meet, bend], meet.min(bend), meet.max(bend), CELL * 3.0)
+		_note("spurs", [bend, gate], bend.min(gate), bend.max(gate), CELL * 3.0)
+	return line
+
+func near_spur(p: Vector2, wide: float) -> bool: # is this on the way to somebody's gate
+	var ti := clampi(floori((p.x + hx) / (CELL * TILE)), 0, tnx - 1)
+	var tj := clampi(floori((p.y + hz) / (CELL * TILE)), 0, tnz - 1)
+	return _near_tile[tj * tnx + ti].spurs.any(func(s): return Geometry2D.get_closest_point_to_segment(p, s[0], s[1]).distance_to(p) < wide)
 
 func _note(kind: String, what: Variant, lo: Vector2, hi: Vector2, pad: float) -> void:
 	var size := CELL * TILE
@@ -239,6 +274,52 @@ func height_at(i: int, j: int) -> float:
 	return _tile((j / TILE) * tnx + i / TILE)[0][(j % TILE) * (TILE + 1) + i % TILE]
 
 func road_at(i: int, j: int) -> float: return _tile((j / TILE) * tnx + i / TILE)[1][(j % TILE) * (TILE + 1) + i % TILE]
+
+## For the eye only: on w by w points of the grid, how far each lies to one side of the nearest road, and how sure it is that only one road is near.
+func lanes(i0: int, j0: int, w: int) -> PackedVector2Array:
+	const REACH := 24.0
+	var out := PackedVector2Array()
+	out.resize(w * w)
+	var lo := Vector2(i0 * CELL - hx, j0 * CELL - hz)
+	var box := Rect2(lo, Vector2.ONE * (w - 1) * CELL).grow(REACH)
+	var roads := []
+	for tj in range(maxi(floori((box.position.y + hz) / (CELL * TILE)), 0), mini(floori((box.end.y + hz) / (CELL * TILE)), tnz - 1) + 1):
+		for ti in range(maxi(floori((box.position.x + hx) / (CELL * TILE)), 0), mini(floori((box.end.x + hx) / (CELL * TILE)), tnx - 1) + 1):
+			for line in _near_tile[tj * tnx + ti].ways: if not roads.has(line): roads.append(line)
+	var best := PackedFloat32Array()
+	best.resize(w * w)
+	best.fill(99.0)
+	var second := best.duplicate()
+	var side := best.duplicate()
+	for line: PackedVector2Array in roads:
+		var near := PackedFloat32Array()
+		for k in range(1, line.size()):
+			var a := line[k - 1]
+			var p := line[k]
+			if not box.has_point(a) and not box.has_point(p): continue
+			if near.is_empty():
+				near.resize(w * w)
+				near.fill(99.0)
+			var dir := p - a
+			var len2 := maxf(dir.length_squared(), 0.01)
+			var from := ((a.min(p) - lo - Vector2.ONE * REACH) / CELL).ceil()
+			var till := ((a.max(p) - lo + Vector2.ONE * REACH) / CELL).floor()
+			for j in range(maxi(int(from.y), 0), mini(int(till.y), w - 1) + 1):
+				for i in range(maxi(int(from.x), 0), mini(int(till.x), w - 1) + 1):
+					var q := lo + Vector2(i, j) * CELL - a
+					var d := q.distance_to(dir * clampf(q.dot(dir) / len2, 0.0, 1.0))
+					var o := j * w + i
+					if d >= absf(near[o]): continue
+					near[o] = d if dir.cross(q) >= 0.0 else -d
+		for o in near.size():
+			var d := absf(near[o])
+			if d < best[o]:
+				second[o] = best[o]
+				best[o] = d
+				side[o] = near[o]
+			elif d < second[o]: second[o] = d
+	for o in w * w: out[o] = Vector2(clampf(side[o], -REACH, REACH), (1.0 - smoothstep(11.3, 12.7, best[o])) * smoothstep(13.0, 21.0, second[o]))
+	return out
 
 static func road_point(a: Vector2, b: Vector2, t: float) -> Vector2:
 	var side := (b - a).orthogonal() * 0.07 * sin(t * TAU) * (1.0 if fmod(a.x + b.y, 2.0) > 1.0 else -1.0)

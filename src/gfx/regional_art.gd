@@ -37,8 +37,35 @@ static func material(surface: Surface, outdoors := true) -> StandardMaterial3D:
 		mat.roughness = DRY_ROUGHNESS[surface]
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_materials[key] = mat
-		if outdoors: _weather_material(mat, surface)
+		if outdoors:
+			_weather_material(mat, surface)
+			_lay_snow(mat, surface)
 	return _materials[key]
+
+static var _snow := 0.0
+static var _caps := {}
+const HOLDS_SNOW := {Surface.TILE: 1.0, Surface.SLATE: 1.0, Surface.STONE: 0.86, Surface.TIMBER: 0.80, Surface.PLASTER: 0.94, Surface.PAVER: 0.50, Surface.GRAVEL: 0.46, Surface.DIRT: 0.46}
+
+static func set_snow(value: float, origin: Vector2) -> void: # the skin of snow is only there while there is snow
+	var shown := _snow > 0.02
+	_snow = value
+	for k in _caps:
+		_caps[k].set_shader_parameter("snow", value)
+		_caps[k].set_shader_parameter("origin", origin)
+	if shown == (value > 0.02): return
+	for key: Vector2i in _materials: if key.y: _lay_snow(_materials[key], key.x)
+
+static func _lay_snow(mat: StandardMaterial3D, surface: Surface) -> void:
+	if _snow <= 0.02 or not HOLDS_SNOW.has(surface):
+		mat.next_pass = null
+		return
+	if not _caps.has(surface):
+		var cap := ShaderMaterial.new()
+		cap.shader = preload("res://src/gfx/snowcap.gdshader")
+		cap.set_shader_parameter("cover", HOLDS_SNOW[surface])
+		cap.set_shader_parameter("snow", _snow)
+		_caps[surface] = cap
+	mat.next_pass = _caps[surface]
 
 static func set_wetness(value: float) -> void:
 	if is_equal_approx(value, _wetness): return

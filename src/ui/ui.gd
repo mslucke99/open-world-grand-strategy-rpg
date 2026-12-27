@@ -249,13 +249,16 @@ func _title_panel() -> void:
 		open(_new_panel, Vector2(1180, 800)), null, false, false)
 	button("Continue", func():
 		G.SAVE = G.CAMPAIGN_SAVE
-		if not G.load_game(): G.say("The save could not be read", Color.TOMATO), null, not G.has_save(G.CAMPAIGN_SAVE), false)
+		_reload("Back to the war"), null, not G.has_save(G.CAMPAIGN_SAVE), false)
 	if G.has_save(G.AGE_SAVE): button("Continue the Second Age", func():
 		G.SAVE = G.AGE_SAVE
-		if not G.load_game(): G.say("The save could not be read", Color.TOMATO), null, false, false)
-	button("Continue Market to Highland" if G.has_save(G.ROUTE_SAVE) else "Market to Highland", G.start_regional_route, null, false, false)
+		_reload("The Second Age"), null, false, false)
+	button("Continue Market to Highland" if G.has_save(G.ROUTE_SAVE) else "Market to Highland", func(): Curtain.over(self, "Market to Highland", G.start_regional_route), null, false, false)
 	button("Controls", func(): open(help_panel, Vector2(900, 700)), null, false, false)
 	button("Quit", func(): get_tree().quit(), null, false, false)
+
+func _reload(words: String) -> void:
+	Curtain.over(self, words, func(): if not G.load_game(): G.say("The save could not be read", Color.TOMATO))
 
 func _new_panel() -> void:
 	head("A new war")
@@ -324,7 +327,7 @@ func _new_panel() -> void:
 		text("%s\n%s\n%s" % [bg.desc, ", ".join(bg.skills.keys().map(func(q): return "%s %d" % [skill(q), bg.skills[q]])), note], bx, 13)
 	var br := row()
 	button("Back", show_title, br, false, false)
-	var go := button("Begin", func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, ng.get("fair", false)), br, false, false)
+	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if ng.get("fair", false) else _preview.nation(ng.nation).name, func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, ng.get("fair", false))), br, false, false)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _pick(p: Node, s: String, on: bool, f: Callable) -> void:
@@ -336,7 +339,7 @@ func pause_panel() -> void:
 	head("Paused")
 	button("Resume", close, null, false, false)
 	button("Save" if G.can_save() else "Save (not in battle or underground)", func(): G.say("Saved" if G.save_game(true) else "Could not save", Color.KHAKI), null, not G.can_save())
-	button("Load last save", func(): G.load_game(), null, not FileAccess.file_exists(G.SAVE), false)
+	button("Load last save", func(): _reload("Back to the last save"), null, not FileAccess.file_exists(G.SAVE), false)
 	button("Controls", open_help, null, false, false)
 	if G.world.s.fair.stage in ["fair", "battle"]: button("Skip to the morning after" if G.field.live == null else "Skip to the morning after (not from inside the battle)", G.skip_fair, null, G.field.live != null, false)
 	var r := row()
@@ -1738,7 +1741,7 @@ func _harbour(v: Node, t: Dictionary) -> void:
 	if how == "": text("Past the last island there is fog. Ships that go into it come out facing home. Nobody here can say why.", v, 13)
 	else:
 		text("%s. Six days, one wreck in %d." % [how, maxi(roundi(1.0 / maxf(Shore.risk(w, G.hero.h, true), 0.01)), 2)], v, 13)
-		button("Cross the fog %s: 120 gold" % ("home" if Shore.here(w) else "to the Far Shore"), G.cross_sea.bind(t), v, G.hero.h.gold < 120, false)
+		button("Cross the fog %s: 120 gold" % ("home" if Shore.here(w) else "to the Far Shore"), func(): Curtain.over(self, "Into the fog", G.cross_sea.bind(t)), v, G.hero.h.gold < 120, false)
 		if not Shore.here(w): button("Carry embers from the hearth: 40 gold", G.buy_embers, v, G.hero.h.gold < 40 or G.hero.h.get("embers", 0.0) > w.s.hour + 240.0)
 	var c := Shore.crew(w, t.id)
 	if not c.is_empty():

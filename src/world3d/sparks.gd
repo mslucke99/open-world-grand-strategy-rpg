@@ -204,7 +204,74 @@ func stick(n: Node3D, v: Vector3) -> void: # an arrow that hit nobody stays wher
 		var old: Variant = _stuck.pop_front()
 		if is_instance_valid(old): old.queue_free()
 
+const LEFT := 90             # shields, helmets and blades lying where people fell
+var _left: Array = []
+static var _lost := {}
+
+static func _relic(kind: String, col: Color) -> Mesh:
+	var key := [kind, col.to_rgba32() if kind == "shield" or kind == "colours" else 0]
+	if _lost.has(key): return _lost[key]
+	var b := MB.new()
+	var steel := Color(0.60, 0.62, 0.66)
+	match kind:
+		"shield":
+			b.cyl(Vector3(0, 0.03, 0), 0.40, 0.36, 0.05, Dressing.WOOD.lightened(0.1), 10)
+			b.cyl(Vector3(0, 0.075, 0), 0.36, 0.34, 0.012, col, 10).ball(Vector3(0, 0.09, 0), 0.10, steel, 0.6, 6)
+			b.box(Vector3(0, 0.092, 0), Vector3(0.66, 0.012, 0.09), col.darkened(0.45))
+		"helm":
+			b.ball(Vector3(0, 0.12, 0), 0.17, steel, 0.9, 8)
+			b.cyl(Vector3(0, 0.03, 0), 0.215, 0.18, 0.05, steel.darkened(0.25), 9)
+		"sword":
+			b.box(Vector3(0, 0.03, -0.40), Vector3(0.065, 0.02, 0.85), steel)
+			b.box(Vector3(0, 0.03, 0.05), Vector3(0.24, 0.04, 0.05), Color(0.62, 0.50, 0.26)).box(Vector3(0, 0.03, 0.17), Vector3(0.045, 0.045, 0.2), Dressing.WOOD.darkened(0.3))
+		"axe":
+			b.box(Vector3(0, 0.04, 0), Vector3(0.05, 0.05, 1.2), Dressing.WOOD.lightened(0.12))
+			b.box(Vector3(0.12, 0.04, -0.48), Vector3(0.24, 0.03, 0.30), steel)
+		"spear":
+			b.box(Vector3(0, 0.035, 0), Vector3(0.045, 0.045, 1.35), Dressing.WOOD.lightened(0.18))
+			b.box(Vector3(0.10, 0.035, 0.98), Vector3(0.045, 0.045, 0.55), Dressing.WOOD.lightened(0.18), Vector3(0, 0.5, 0)) # snapped
+			b.cyl(Vector3(0, 0.035, -0.66), 0.055, 0.0, 0.30, steel, 4, Vector3(-PI / 2, 0, 0))
+		"bow":
+			for i in 6:
+				var a := -1.1 + i * 0.37
+				Models._rod(b, Vector3(cos(a) * 0.62 - 0.4, 0.03, sin(a) * 0.72), Vector3(cos(a + 0.37) * 0.62 - 0.4, 0.03, sin(a + 0.37) * 0.72), 0.022, 0.020, Dressing.WOOD.lightened(0.05), 4)
+		"colours":
+			b.box(Vector3(0, 0.04, 0), Vector3(0.06, 0.06, 2.3), Dressing.WOOD)
+			for i in 4: b.box(Vector3(0.18 + i * 0.27, 0.04 + 0.03 * (i % 2), -0.65), Vector3(0.28, 0.02, 0.85), col.darkened(0.08 * (i % 2)), Vector3(0, 0, 0.16 * (1 - 2 * (i % 2))))
+	_lost[key] = b.mesh()
+	return _lost[key]
+
+func leave(a: Node3D) -> void: # what somebody was holding when they went down
+	if f.dungeon or a.d.get("beast", false) or a.d.look in ["wolf", "spider", "troll", "wraith", "bones"] or not _near(a.position): return
+	var skill: String = a.d.get("skill", "blade")
+	var col: Color = G.world.nation(a.side).color if a.side >= 0 and a.side < G.world.s.nations.size() else Color(0.42, 0.36, 0.28)
+	var arm: String = {"great": "axe", "archery": "bow", "bulwark": "spear", "command": "spear"}.get(skill, "sword")
+	var what := [arm]
+	if skill in ["bulwark", "command", "blade"] and randf() < 0.7: what.append("shield")
+	if a.d.get("armor", 0) > 10 and randf() < 0.45: what.append("helm")
+	if a.d.get("name", "") == "Banner Knight": what.append("colours")
+	for kind in what:
+		var p: Vector3 = a.position + Vector3(randf_range(-0.9, 0.9), 0, randf_range(-0.9, 0.9))
+		var g: Vector3 = f.at(f.flat(p))
+		if absf(g.y - a.position.y) > 0.8: g.y = a.position.y # on a wall or a floor
+		var n := MeshInstance3D.new()
+		n.mesh = _relic(kind, col)
+		n.visibility_range_end = 90.0
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f.outdoors.add_child(n)
+		n.position = g + Vector3.UP * 0.02
+		n.rotation = Vector3(randf_range(-0.09, 0.09), randf() * TAU, randf_range(-0.09, 0.09))
+		if kind == "sword" and randf() < 0.35: # some stand where they were dropped
+			n.rotation = Vector3(-PI / 2 + randf_range(-0.35, 0.35), randf() * TAU, 0)
+			n.position.y += 0.55
+		_left.append(n)
+	while _left.size() > LEFT:
+		var old: Variant = _left.pop_front()
+		if is_instance_valid(old): old.queue_free()
+
 func clear() -> void:
+	for n in _left: if is_instance_valid(n): n.queue_free()
+	_left = []
 	for n in _stuck: if is_instance_valid(n): n.queue_free()
 	_stuck = []
 

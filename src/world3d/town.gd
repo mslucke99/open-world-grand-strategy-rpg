@@ -15,6 +15,7 @@ var wall_n := 1
 var sails: Node3D          # the mill's, if there is one
 var fields: Array = []     # {c, dir, spots}
 var ponds: Array = []
+var worn := {}              # Vector2i(m) from the middle of the place -> true: streets and paths
 var _folk: Array = []      # {role, home, work, eve, from, to, off, actor, late, tool, face}
 var _guards: Array = []
 var _b: MB
@@ -121,6 +122,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		_b.cyl(point, 0.072, 0.065, 2.8, Models.WOOD, 6)
 		Building.lantern(_b, point + Vector3.UP * 2.7, 0.0)
 		f.add_obstacle([_org.x + point.x, _org.z + point.z, 0.14, t.id])
+	Streets.new(self).lay(size, ring, rad)
 	Yards.town(self, size, rad, ring, col, th)
 	var mi := _b.node()
 	add_child(mi)
@@ -332,7 +334,7 @@ func _outskirts(size: int, rad: float, r: RandomNumberGenerator) -> void:
 		for i in 9:
 			var q: Vector2 = t.pos + c + (Vector2.ZERO if i == 0 else Vector2.from_angle(i * TAU / 8.0) * reach)
 			var h: float = f.land.ground(q.x, q.y)
-			if h < 0.6 or absf(h - _org.y) > 2.2 or f.land.has_road(q.x, q.y) or not f.land.river_at(q).is_empty(): return false
+			if h < 0.6 or absf(h - _org.y) > 2.2 or f.land.has_road(q.x, q.y) or f.land.near_spur(q, 7.0) or not f.land.river_at(q).is_empty(): return false
 		return true
 	var gateward := func(c: Vector2) -> bool: # not across the way in
 		if size == 0: return false
@@ -387,6 +389,7 @@ func _crop_leaves(root: Vector3, color: Color, turn: float) -> void:
 		_b.tri(tip, fold + side, root, fold - Vector3.UP, shade.lightened(0.12))
 
 func paved(p: Vector2) -> bool: # nothing wild grows on worked land
+	if worn.has(Vector2i(floori(p.x - position.x), floori(p.y - position.z))): return true
 	for q in fields + ponds: if Vector2(q.c.x, q.c.z).distance_squared_to(p) < 100.0: return true
 	return false
 

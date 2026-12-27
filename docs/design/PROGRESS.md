@@ -37,6 +37,12 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 - **Squares.** Traders' stalls, a stepped banner, a stone well and a tree with a seat round it.
 - **Sky.** Colour at dawn and dusk, dark storms with distant lightning and thunder, rainbows after rain, northern lights on clear winter nights.
 - **Interface.** A live scene behind the title, framed panels, drawn icons for every ability, and a map with towns, woods and hills drawn on it.
+- **Roads.** Drawn to their true edge, with wheel ruts, a grassy middle and puddles after rain. They bend to the town gates. This is paint only: the roads that carts and armies follow are unchanged, so for the last 40 m they still head straight for the middle of a walled town.
+- **Wild country.** Heather, bracken and peat on the moor, pools and bog cotton in the marsh, weed and shells on the beach, wind-cut snow and bare stone on the heights.
+- **Streets.** Paved streets with kerbs and lamps from each gate to the square, a path from most doorsteps, pennants across the streets of cities.
+- **Winter.** Snow lies on roofs and walls, pools freeze, ruts show through on the roads, and bare trees have branches.
+- **After a fight.** Shields, helmets and weapons stay where they fell, up to 90 at a time.
+- **Loading.** A card with a piece of advice covers starting, loading and crossing the sea.
 - **Graphics setting** in the pause menu: Light, Balanced, Rich. Balanced is the default on a built-in graphics chip.
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.

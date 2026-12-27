@@ -88,6 +88,7 @@ static func town(t: Town, size: int, rad: float, ring: float, col: Color, mark: 
 			var gd := Vector2.from_angle(g * PI / 2 + t.t.id)
 			if q.dot(gd) > 0.0 and absf(q.cross(gd)) < 3.6 + wide * 0.5: return false
 		if t.f.land.has_road(t.t.pos.x + q.x, t.t.pos.y + q.y): return false
+		for k in 5: if t.worn.has(Vector2i((q + (Vector2.from_angle(k * PI / 2) * wide * 0.7 if k < 4 else Vector2.ZERO)).floor())): return false
 		return not spots.any(func(o): return Vector2(o[0], o[1]).distance_to(q) < o[2] + wide)
 	for h in t.houses:
 		house(b, h[0], h[1], h[2], t.style, r, free, size)
@@ -142,6 +143,12 @@ static func _signs(t: Town, b: MB, rad: float) -> void:
 		ways.append([o.name, t.t.pos.direction_to(o.pos), t.t.pos.distance_to(o.pos)])
 	if ways.is_empty(): return
 	var d: Vector2 = ways[0][1]
+	if t.t.type > 0: # by the gate the road goes to
+		var best := d
+		for g in 4:
+			var gd := Vector2.from_angle(g * PI / 2 + t.t.id)
+			if g == 0 or gd.dot(d) > best.dot(d): best = gd
+		d = best
 	var q := d * (rad + 9.0) + d.orthogonal() * 4.6
 	for i in 6: # beside the road, not on it
 		if not land.has_road(t.t.pos.x + q.x, t.t.pos.y + q.y, 1): break

@@ -381,6 +381,10 @@ func towns() -> void:
 	G.ui.open(G.ui._new_panel, Vector2(1180, 800))
 	await wait(0.4)
 	await shot("newgame")
+	Curtain.over(G.ui, "Kingdom of Valmere", func(): pass)
+	await wait(0.25)
+	await shot("curtain")
+	await wait(1.5)
 	G.new_game(4242, 0, 1, "ranger", "Tester")
 	await wait(2.5)
 	await shot("start")
@@ -2999,6 +3003,7 @@ func opening() -> void: # the fair, the first battle and the morning after, play
 	assert(G.hero.h.gear.weapon != own)
 	go.call(fg.here(15, 8.4))
 	await wait(0.4)
+	for i in 50: if fg.straws.size() < 2 or not is_instance_valid(fg.straws[1]): await wait(0.1) # the ground is laid out again after a jump
 	aim(fg.straws[1].chest())
 	await press("attack", true)
 	await wait(1.2)
@@ -3126,7 +3131,7 @@ func tide() -> void:
 const VIEWS := {
 	"plaza": ["town", 12.0, 30.0], "gate": ["gate", 18.4, 30.0], "village": ["high", 10.0, 30.0], "market-night": ["town", 22.5, 30.0],
 	"meadow": [3, 11.0, 34.0], "wood": [4, 9.0, 30.0], "marsh": [2, 6.6, 5.0], "coast": [1, 17.6, 30.0], "moor": [5, 16.0, 40.0],
-	"crag": [6, 14.0, 30.0], "snow": [7, 12.0, 30.0], "bridge": ["bridge", 10.0, 30.0], "river-dusk": ["bridge", 18.6, 30.0],
+	"roadrain": ["road", 13.0, 34.0], "citytop": ["citytop", 10.0, 34.0], "arms": [3, 11.0, 34.0], "wmoor": [5, 12.0, 88.0], "wmarsh": [2, 12.0, 88.0], "wroad": ["road", 11.0, 88.0], "wtown": ["towntop", 11.0, 88.0], "amoor": [5, 12.0, 62.0], "ktown": ["towntop", 10.0, 34.0], "towntop": ["towntop", 10.0, 34.0], "hightop": ["hightop", 10.0, 34.0], "roadeve": ["road", 17.8, 40.0], "crag": [6, 14.0, 30.0], "snow": [7, 12.0, 30.0], "bridge": ["bridge", 10.0, 30.0], "river-dusk": ["bridge", 18.6, 30.0],
 	"spring": [3, 10.0, 6.0], "autumn": [3, 15.0, 60.0], "autumn-wood": [4, 16.0, 62.0], "winter": [3, 11.0, 88.0], "winter-town": ["town", 15.0, 88.0],
 	"stars": [3, 0.0, 34.0], "lair": ["poi4", 11.0, 34.0], "shrine": ["poi5", 19.0, 34.0], "marvel1": ["marvel0", 9.0, 34.0], "marvel2": ["marvel1", 17.0, 34.0], "marvel3": ["marvel2", 11.0, 34.0], "marvel4": ["marvel3", 11.0, 34.0], "inn": ["inn", 20.0, 34.0], "shop": ["shop", 11.0, 34.0], "dungeon": ["dungeon", 11.0, 34.0], "cavern": ["dungeon", 11.0, 34.0], "cellar": ["dungeon", 11.0, 34.0], "kfields": ["kfields", 9.0, 34.0], "kwood": [4, 15.0, 34.0], "folk": ["folk", 11.0, 34.0], "zoo": [3, 11.0, 34.0], "bow": ["bow", 8.4, 34.0], "aurora": ["north", 23.0, 88.0], "flash": ["flash", 15.0, 34.0], "dawn": [3, 6.6, 34.0], "dusk": ["town", 17.6, 34.0], "eve": [0, 18.2, 34.0], "noon": [0, 12.0, 34.0], "faces": [3, 11.0, 34.0], "watch": ["post_watch", 10.0, 34.0], "guard": ["post_camp", 10.0, 34.0], "wagon": ["wagon", 10.0, 34.0], "siege1": ["siege0", 10.0, 34.0], "siege2": ["siege1", 10.0, 34.0], "siege3": ["siege2", 19.6, 34.0], "stake": ["stake", 9.0, 34.0], "day1": ["town", 9.0, 0.2], "day1wood": [4, 9.0, 0.2], "rain": ["town", 13.0, 30.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
 	"wood-dusk": [4, 19.0, 36.0], "hamlet": ["hamlet", 11.0, 34.0], "kethra": ["kethra", 11.0, 34.0], "autumn-town": ["high", 15.0, 64.0], "storm": ["storm", 13.0, 34.0],
@@ -3158,7 +3163,7 @@ func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
 		w.s["born"] = 0.0
 		for d in 40: # the sky that was asked for, near that day of the year
 			w.s.hour = (how[2] + (d if d < 20 else 20 - d) * 0.5) * 24.0 + how[1]
-			if (d % 2 == 0) and w.logistics.weather() == (3 if nm in ["storm", "rain", "flash"] else 0) and Country.season(w) == int(how[2] / 24.0): break
+			if (d % 2 == 0) and w.logistics.weather() == (3 if nm in ["storm", "rain", "flash", "roadrain"] else 0) and Country.season(w) == int(how[2] / 24.0): break
 		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + how[1]
 		if str(how[0]) == "dungeon":
 			var den: Dictionary = w.s.pois.filter(func(x): return x.kind == ("cave" if nm == "cavern" else "ruin" if nm == "cellar" else "barrow"))[0]
@@ -3198,6 +3203,14 @@ func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
 		var to: Vector3 = f.at(spot[1], spot[3])
 		eye.global_position = from
 		eye.look_at(to)
+		if nm == "arms": # what is left lying after a fight, laid out
+			var ahead_ := -eye.global_basis.z.slide(Vector3.UP).normalized()
+			for i in 7:
+				var thing := MeshInstance3D.new()
+				thing.mesh = Sparks._relic(["shield", "helm", "sword", "axe", "spear", "bow", "colours"][i], Color(0.2, 0.33, 0.7))
+				f.outdoors.add_child(thing)
+				thing.position = f.at(f.flat(eye.global_position + ahead_ * (3.4 + i % 2) + eye.global_basis.x * (i - 3) * 0.95)) + Vector3.UP * 0.12
+			eye.look_at(f.at(f.flat(eye.global_position + ahead_ * 3.8)))
 		if nm in ["zoo", "faces"]: # stand them in a row and look at them
 			var row := []
 			for i in (6 if nm == "zoo" else 8):
@@ -3268,12 +3281,16 @@ func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye
 		"camp":
 			var a: Dictionary = w.s.armies[0]
 			return [a.pos + Vector2(17, 20), a.pos, 4.6, 1.2]
+		"citytop", "towntop", "hightop":
+			var c: Dictionary = w.s.setts.filter(func(x): return x.type == (["hightop", "towntop", "citytop"].find(str(what))))[0]
+			var rr := World.radius(c)
+			return [c.pos + Vector2(rr * 0.75, rr * 0.6), c.pos, rr * 0.55, 0.0]
 		"city", "citygate", "keep", "street":
 			var c: Dictionary = w.s.setts.filter(func(x): return x.type == 2)[0]
 			var cr := World.radius(c)
 			var d := Vector2.from_angle(c.id)
 			if str(what) == "city": return [c.pos - d * (cr + 60.0), c.pos, 26.0, 4.0]
-			if str(what) == "citygate": return [c.pos + d * (cr + 30.0) + d.orthogonal() * 5.0, c.pos + d * cr, 2.4, 6.0]
+			if str(what) == "citygate": return [c.pos + d * (cr + 52.0) + d.orthogonal() * 16.0, c.pos + d * cr, 7.0, 3.0]
 			if str(what) == "street": return [c.pos + d * (cr * 0.72), c.pos, 2.4, 4.0]
 			var kd := Vector2.from_angle(PI / 4 + c.id)
 			return [c.pos + kd * (cr * 0.66 - 34.0) + kd.orthogonal() * 8.0, c.pos + kd * cr * 0.66, 3.0, 9.0]
@@ -3379,4 +3396,4 @@ func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye
 		if h < low and (h > -12.0 or int(what) == 1):
 			low = h
 			to = q
-	return [best, to, 3.2, 1.6 if low > w.land.raw(best.x, best.y) - 9.0 else 5.0]
+	return [best, to, 3.2, maxf(1.6, w.land.raw(best.x, best.y) - 6.0 - low)]

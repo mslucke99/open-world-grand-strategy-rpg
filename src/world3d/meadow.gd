@@ -39,12 +39,13 @@ func _grow(k: Vector2i) -> void:
 	var hs := PackedFloat32Array()
 	var roads := PackedFloat32Array()
 	var cols := PackedColorArray()
+	var lanes := land.lanes(k.x * 5, k.y * 5, 6)
 	for j in 6: for i in 6:
 		var gi := k.x * 5 + i
 		var gj := k.y * 5 + j
 		var h := land.height_at(gi, gj)
 		hs.append(h)
-		roads.append(land.road_at(gi, gj))
+		roads.append(maxf(land.road_at(gi, gj), smoothstep(7.0, 2.5, absf(lanes[j * 6 + i].x))) * (1.0 - lanes[j * 6 + i].y))
 		cols.append(f.ground_color(corner.x + i * 8.0, corner.y + j * 8.0, h, (absf(land.height_at(gi + 1, gj) - h) + absf(land.height_at(gi, gj + 1) - h)) / 8.0))
 	var middle := corner + Vector2(20, 20)
 	var built: bool = f.world.s.setts.any(func(t): return t.pos.distance_squared_to(middle) < (World.radius(t) + 60.0) ** 2) or not f.works.is_empty()
@@ -55,6 +56,7 @@ func _grow(k: Vector2i) -> void:
 	var short := PackedFloat32Array() # the three kinds: grass, sedge, flowers
 	var tall := PackedFloat32Array()
 	var petals := PackedFloat32Array()
+	var low_ := {} # cushions of heather, broken stone, what the sea leaves
 	for cj in 5: for ci in 5:
 		var a := cj * 6 + ci
 		var h00 := hs[a]
@@ -79,17 +81,33 @@ func _grow(k: Vector2i) -> void:
 		var blooms := int(clampf((gay - 0.12) * 26.0, 0.0, 9.0)) if bloom and biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.MOOR] else 0
 		if biome == Land.Biome.WOODLAND: blooms /= 3
 		var petal: Color = PETALS[posmod(int(floorf(land.n_moisture.get_noise_2d(mx * 2.0 + 900.0, mz * 2.0) * 9.0)), PETALS.size())]
+		var strewn: Array = {Land.Biome.MOOR: ["heather", 6.5], Land.Biome.HIGHLAND: ["scree", 2.2], Land.Biome.SNOW: ["scree", 0.9], Land.Biome.COAST: ["shells", 1.2]}.get(biome, ["", 0.0])
+		for q in int(strewn[1] * clampf(0.8 + lush * 2.6, 0.0, 2.0) * Look.GRASS[maxi(Look.level, 0)] + r.randf()):
+			var at := Vector2(ci + r.randf(), cj + r.randf()) * 8.0
+			if roads[a] > 0.0 or low < 1.0 or absf(lanes[a].x) < 11.0 and absf(lanes[a].lerp(lanes[a + 7], at.x / 8.0 - ci).x) < 4.2 or built and f._paved(corner.x + at.x - f.origin.x, corner.y + at.y - f.origin.y) or wet and not land.river_at(corner + at, 0.6).is_empty(): continue
+			var s := r.randf_range(0.42, 0.95)
+			var turn := r.randf() * TAU
+			var c := cos(turn) * s
+			var d := sin(turn) * s
+			var tone := r.randf_range(0.86, 1.08)
+			low_.get_or_add([strewn[0], int(gay * 40.0) & 1], []).append_array([c, 0.0, d, at.x, 0.0, s, 0.0, land.ground(corner.x + at.x, corner.y + at.y) - 0.06, -d, 0.0, c, at.y, tone, tone, tone, 1.0])
 		for q in many + blooms:
 			var u := r.randf()
 			var v := r.randf()
 			var road := lerpf(lerpf(roads[a], roads[a + 1], u), lerpf(roads[a + 6], roads[a + 7], u), v)
 			if road > 0.16: continue
+			var lane := lanes[a].lerp(lanes[a + 1], u).lerp(lanes[a + 6].lerp(lanes[a + 7], u), v)
+			var off := absf(lane.x)
+			var verge := 1.0
+			if lane.y > 0.5:
+				if off < 2.9 and (off > 0.34 or q % 3): continue # wheels keep it down, but for a strip in the middle
+				verge = 0.5 if off < 1.0 else 1.35 if off < 5.2 else 1.0
 			var x := (ci + u) * 8.0
 			var z := (cj + v) * 8.0
 			if wet and not land.river_at(corner + Vector2(x, z), 0.3).is_empty(): continue
 			if built and f._paved(corner.x + x - f.origin.x, corner.y + z - f.origin.y): continue
 			var h := h00 + (h10 - h00) * u + (h01 - h00) * v if u + v < 1.0 else h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)
-			var s := r.randf_range(0.75, 1.5) * (1.0 - road * 3.0) * low
+			var s := r.randf_range(0.75, 1.5) * (1.0 - road * 3.0) * low * verge
 			var turn := r.randf() * TAU
 			var c := cos(turn) * s
 			var d := sin(turn) * s
@@ -101,14 +119,16 @@ func _grow(k: Vector2i) -> void:
 			var bright := r.randf_range(1.0, 1.2)
 			var up := s * (1.0 + lush * 0.5)
 			(tall if sedge or r.randf() < 0.09 and low == 1.0 else short).append_array([c, 0.0, d, x, 0.0, up, 0.0, h, -d, 0.0, c, z, col.r * bright, col.g * bright, col.b * bright, 1.0])
-	if short.is_empty() and tall.is_empty() and petals.is_empty(): return
+	if short.is_empty() and tall.is_empty() and petals.is_empty() and low_.is_empty(): return
 	var tile := Node3D.new()
-	for q in [["grass", short], ["sedge", tall], ["flowers", petals]]:
+	var kinds := [["grass", short, 0], ["sedge", tall, 0], ["flowers", petals, 0]]
+	for q in low_: kinds.append([q[0], PackedFloat32Array(low_[q]), q[1]])
+	for q in kinds:
 		if q[1].is_empty(): continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = Flora.mesh(q[0])
+		mm.mesh = Flora.mesh(q[0], q[2])
 		mm.instance_count = q[1].size() / 16
 		mm.buffer = q[1]
 		var mi := MultiMeshInstance3D.new()
