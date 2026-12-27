@@ -30,11 +30,11 @@ About one person in a hundred thousand is born Whole. Most people carry about a 
 |---|---|
 | cross any border, even in wartime | own land, or hold a title over it |
 | keep an armed private company | swear for life to one realm |
-| petition any council, and must be heard | sit on a council or vote |
+| petition any council, and must be heard | vote without a recognised council seat |
 | take a place by force under a crown's pledge | keep it for more than three days |
 | claim shelter in any town not at war with their pledge | refuse a summons from the Assize |
 
-This gives the existing game its reasons. You storm towns yet never rule them. You petition rather than command. Enemy towns let you in until you give them cause not to. Everyone is polite, and nobody turns their back on you.
+The **Borrowed Seal** lets a realm give a Freehand a revocable seat and a vote while the realm keeps title to its hearths. The office carries duties and authority under a charter. It grants no hereditary claim. Enemy towns can recognise your warrant while contesting your appointment or your orders. See [Bannerwardens](16-council-seats-and-campaign-origins.md#the-bannerwardens).
 
 ### The Warrant
 
@@ -67,11 +67,11 @@ A pledge runs for a year and is renewed at midwinter, when every crown makes you
 
 ## How a realm is run
 
-**[new]** Today "the council" is a number you roll against. It becomes six people and a ruler. Each has a face, a house, a rival on the same council, a private want, and a reason to say yes to you that you can discover.
+**[extends]** Every realm is governed by a council of **Bannerwardens**. The offices below are the reference court. A realm's [charter](16-council-seats-and-campaign-origins.md#charters-that-vary-by-world) decides who sits, who chairs, how powers are divided and how votes pass. Each member has a face, a constituency, a rival and a private want. The player's appointment, suspension and replacement follow the same rules as other members'.
 
 | Seat | Decides | Bring them |
 |---|---|---|
-| **Crown** | war, peace, who keeps their seat | results |
+| **Chair** (Crown, Dominar or local title) | convenes the council and sponsors major acts under the charter | results and signatures |
 | **Marshal** | which hosts go where | scouting, trophies, a plan |
 | **Chancellor** | treaties, hostages, envoys | leverage, letters |
 | **Steward** | money, grain, recruits, roads | convoys, trade, honest accounts |
@@ -85,7 +85,7 @@ Below them: a **Warden** for each province, a **Sheriff** for each county, a **R
 
 **Offices change hands.** People age, are dismissed, are captured, are poisoned. Your best friend on the council can lose the seat over a siege you did not turn up for.
 
-**Away from you:** councils weigh war aims monthly by what each member wants. This replaces today's single scoring of targets with several, so a realm's behaviour comes from its people. **Feeds:** army orders, taxes, rebellions, crime, destinies.
+**Away from you.** Councils [choose plans for the season](03-factions.md#how-a-council-chooses-a-campaign) from proposals by their members. Captains can act on standing orders while a rider carries news back to the council.
 
 ## The Deep Truth
 
@@ -103,3 +103,23 @@ The truth shades every destiny in that world, decides which endings are possible
 ## Everyday belief
 
 Lore should mostly arrive sideways. People swear by the Ten, bury soldiers with a thread from their banner, will not whistle near a hearthstone, and leave the tenth chair at a table empty. Each region has its own version of these. Books are short. Songs are about people you can meet.
+
+## The third night
+
+**[new]** Capturing a settlement gives a Freehand three days in which to decide what victory meant. Spend them in the place you took. Nobody has slept, the garrison still has its weapons and somebody has to pay the bakers.
+
+- **First night, the keys.** Choose who guards the granary, gaol, treasury and hearth until handover. You can leave the old watch on duty. Empty the gaol and you may also free the person who knows where the treasury went.
+- **Second night, the claims.** Your sponsor sends a Warden. A dispossessed family brings a charter. The citizens offer to keep a free market if you will hear them out. Each needs someone able to deliver what they promise. A child heir can have a stronger claim than a general and no way to hold a gate.
+- **Third night, the banner.** Hand over to your sponsor, secure recognition for a different settlement of claims, give the keys back under terms, walk away into a contested succession or keep them and break the Statute. Show exactly which gifts each banner will carry. An agreement made in a locked room still needs people willing to hoist the cloth.
+
+The clock starts when you actually take custody. Passing the keys around your company cannot renew it. If a relief army retakes the place on the second night, your orders, the prisoners you released and the promises you made survive the loss.
+
+## A court that can change its mind
+
+**[new]** The Assize rides a circuit so that the law has to cross the same dangerous country as everybody else. A winter docket might include a dispute over fishing, an accusation against your lieutenant and a case that will decide whether a Whole may inherit a ship with a thousand people living on it.
+
+**Plead a case by doing things.** Find the first register of births aboard the ship. Take the judges out at low tide to see whether the keel touches land. Ask a rival Freehand to defend a principle that will help you both. The strongest argument against you may come from the sailor who would inherit if you lose.
+
+A judgment names a test that future courts can apply. If the ship counts as land because it collects rents, a floating market can stop collecting them. If the inhabitants alone decide, a town can ask why the same courtesy is denied on shore. A hostile crown can defy the ruling at the price of losing other crowns' help enforcing its own warrants. Carry a certified copy to an occupied port and see whether its guard has heard.
+
+**You may outlive the judge.** Collect contradictory rulings and force a full sitting at midwinter. A reform needs people to bring cases, a coalition to accept the result and a way to enforce it. The same process lets an ambitious ruler slowly close the gates on every Freehand, even in a world without a destiny about the Statute.

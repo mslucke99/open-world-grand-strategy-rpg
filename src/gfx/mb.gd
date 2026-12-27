@@ -128,9 +128,35 @@ func _add_surface(m: ArrayMesh, mat: Material) -> void:
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_NORMAL] = n
 	arr[Mesh.ARRAY_COLOR] = c
-	if not _uv.is_empty(): arr[Mesh.ARRAY_TEX_UV] = _uv
+	if not _uv.is_empty():
+		arr[Mesh.ARRAY_TEX_UV] = _uv
+		if mat is BaseMaterial3D and mat.normal_enabled:
+			arr[Mesh.ARRAY_TANGENT] = _tangents()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	m.surface_set_material(m.get_surface_count() - 1, mat)
+
+func _tangents() -> PackedFloat32Array:
+	var result := PackedFloat32Array()
+	result.resize(v.size() * 4)
+	for i in range(0, v.size(), 3):
+		var ab := v[i + 1] - v[i]
+		var ac := v[i + 2] - v[i]
+		var uv_b := _uv[i + 1] - _uv[i]
+		var uv_c := _uv[i + 2] - _uv[i]
+		var area := uv_b.cross(uv_c)
+		var tangent := Vector3.UP.cross(n[i]).normalized() if absf(n[i].y) < 0.99 else Vector3.RIGHT
+		var handedness := 1.0
+		if not is_zero_approx(area):
+			tangent = ((ab * uv_c.y - ac * uv_b.y) / area).normalized()
+			var bitangent := (ac * uv_b.x - ab * uv_c.x) / area
+			handedness = -1.0 if n[i].cross(tangent).dot(bitangent) < 0.0 else 1.0
+		for corner in 3:
+			var offset := (i + corner) * 4
+			result[offset] = tangent.x
+			result[offset + 1] = tangent.y
+			result[offset + 2] = tangent.z
+			result[offset + 3] = handedness
+	return result
 
 func mesh() -> ArrayMesh:
 	var m := ArrayMesh.new()

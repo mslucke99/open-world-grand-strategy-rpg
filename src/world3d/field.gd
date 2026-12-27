@@ -1,4 +1,5 @@
 extends Node3D
+const Building := preload("res://src/gfx/regional_building.gd")
 ## The playable 3D space: streams terrain, towns, camps and sites around the player, owns every actor,
 ## and resolves combat. The strategic world decides what exists; this only shows it and reports results.
 var land: Land
@@ -15,7 +16,8 @@ var spots: Array = []      # current interactables in the dungeon
 var in_danger := false
 var sun: DirectionalLight3D
 var env: Environment
-var sky: ProceduralSkyMaterial
+var sky: ShaderMaterial
+var _sky_step := -1
 var _obst := {}            # Vector2i(16m cell) -> [[cx,cz,hx,hz,cos,sin,h] or [cx,cz,r]]
 var _shots: Array = []
 var _rains: Array = []
@@ -37,6 +39,10 @@ var _torch: OmniLight3D
 var _weather_rain: GPUParticles3D
 var _wagons := {}
 var _post_nodes := {}
+var wayside := Wayside.new(self) # hamlets, trails, bridges lost, rivers in flood
+var sentences := Sentences.new(self) # spells being spoken
+var fairground := Fairground.new(self) # one gathering a year, and the day it went wrong
+var destinies := Destinies.new(self) # who you meet because of a story bigger than the war
 
 func _ready() -> void:
 	world = G.world
@@ -55,14 +61,17 @@ func _ready() -> void:
 func _make_sky() -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 110
-	sun.shadow_normal_bias = 3.0
-	sun.shadow_bias = 0.12
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 145
+	sun.shadow_normal_bias = 1.25
+	sun.shadow_bias = 0.07
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	add_child(sun)
 	env = Environment.new()
-	sky = ProceduralSkyMaterial.new()
+	sky = ShaderMaterial.new()
+	sky.shader = preload("res://src/gfx/chronicle_sky.gdshader")
 	var s := Sky.new()
+	s.radiance_size = Sky.RADIANCE_SIZE_64
+	s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	s.sky_material = sky
 	env.sky = s
 	env.background_mode = Environment.BG_SKY
@@ -95,11 +104,11 @@ func _make_rain() -> void:
 	process.gravity = Vector3(0, -7.0, 0)
 	_weather_rain.process_material = process
 	var drop := BoxMesh.new()
-	drop.size = Vector3(0.022, 0.45, 0.022)
+	drop.size = Vector3(0.014, 0.39, 0.014)
 	var mat_ := StandardMaterial3D.new()
 	mat_.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat_.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat_.albedo_color = Color(0.69, 0.80, 0.89, 0.44)
+	mat_.albedo_color = Color(0.69, 0.80, 0.89, 0.32)
 	drop.material = mat_
 	_weather_rain.draw_pass_1 = drop
 	_weather_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -115,26 +124,40 @@ func _update_sky() -> void:
 	if weather != _terrain_weather:
 		_terrain_weather = weather
 		_terrain_mat.set_shader_parameter("wet_ground", [0.0, 0.55, 0.10, 0.82][weather])
+		RegionalArt.set_wetness([0.0, 0.55, 0.10, 0.82][weather])
+		_sky_step = -1
 	env.fog_density = lerpf(env.fog_density, [0.0009, 0.0025, 0.0130, 0.0050][weather], 0.045)
 	_weather_rain.emitting = weather in [1, 3]
 	_weather_rain.amount_ratio = 1.0 if weather == 3 else 0.54
 	_weather_rain.position = player.position + Vector3(0, 10, 0)
 	var t := fmod(world.s.hour, 24.0)
-	var a := (t - 6.0) / 12.0 * PI
-	var day := clampf(sin(a) * 2.5 + 0.35, 0.0, 1.0)
-	var dusk := clampf(1.0 - absf(sin(a)) * 3.0, 0.0, 1.0)
-	sun.rotation = Vector3(-maxf(absf(sin(a)), 0.25) * 1.15, 0.6 + cos(a) * 0.9, 0)
-	sun.light_energy = lerpf(0.22, 1.25, day) * [1.0, 0.66, 0.54, 0.41][weather]
-	sun.light_color = Color(0.55, 0.65, 1.0).lerp(Color(1, 0.96, 0.88), day).lerp(Color(1, 0.6, 0.35), dusk * day)
-	var hor := Color(0.05, 0.07, 0.13).lerp(Color(0.68, 0.78, 0.88), day).lerp(Color(0.95, 0.6, 0.4), dusk * 0.6)
-	sky.sky_top_color = Color(0.02, 0.03, 0.08).lerp(Color(0.25, 0.45, 0.78), day)
-	sky.sky_horizon_color = hor.lerp(Color(0.49, 0.55, 0.61), 0.38 * day if weather != 0 else 0.0)
-	sky.ground_horizon_color = hor
-	sky.ground_bottom_color = hor.darkened(0.4)
-	env.fog_light_color = hor
-	env.ambient_light_color = Color(0.3, 0.36, 0.55).lerp(Color(0.72, 0.76, 0.85), day)
-	env.ambient_light_energy = lerpf(0.6, 0.62, day)
+	var phase := (t - 6.0) * PI / 12.0
+	var altitude := sin(phase)
+	var day := smoothstep(-0.29, 0.45, altitude)
+	var dawn := (1.0 - smoothstep(0.02, 0.49, absf(altitude))) * day
+	var sun_up := smoothstep(-0.045, 0.16, altitude)
+	sun.rotation = Vector3(-maxf(altitude * 0.95, 0.055), 1.0 + cos(phase) * 1.9, 0)
+	sun.light_energy = lerpf(0.12, 1.24, sun_up) * [1.0, 0.66, 0.54, 0.41][weather]
+	sun.light_color = Color("#8598c8").lerp(Color("#fff1d8"), sun_up).lerp(Color("#ffb16d"), dawn)
+	var gray: float = [0.0, 0.42, 0.63, 0.76][weather] * day
+	var horizon := Color("#17223b").lerp(Color("#b0c0c1"), day).lerp(Color("#d7a385"), dawn)
+	horizon = horizon.lerp(Color("#85939e"), gray)
+	env.fog_light_color = horizon
+	env.ambient_light_color = Color("#526381").lerp(Color("#a5bdd0"), day)
+	env.ambient_light_energy = lerpf(0.46, 0.65, day)
 	_torch.light_energy = 1.1 * (1.0 - day)
+	for town in towns.values(): town.set_lantern_light(1.25 * (1.0 - sun_up) + 0.42 * gray)
+	var step := floori(t * 20.0)
+	if step != _sky_step:
+		_sky_step = step
+		var zenith := Color("#101725").lerp(Color("#426f9f"), day).lerp(Color("#5b6d86"), gray)
+		var clouds := Color("#202b42").lerp(Color("#e1dcd1"), day).lerp(Color("#9a9690"), gray)
+		sky.set_shader_parameter("zenith", zenith)
+		sky.set_shader_parameter("horizon", horizon)
+		sky.set_shader_parameter("clouds", clouds.lerp(Color("#e19573"), dawn * 0.52))
+		sky.set_shader_parameter("toward_sun", sun.basis.z)
+		sky.set_shader_parameter("daylight", sun_up * (1.0 - gray))
+		sky.set_shader_parameter("cloud_cover", [0.37, 0.62, 0.52, 0.87][weather])
 
 const HERB_NAMES := ["", "Saltwort", "Reedmint", "Yarrow", "Wood Sorrel", "Heather Tips", "Stonecrop", "Snowroot"]
 const HERB_COLORS := [
@@ -154,10 +177,11 @@ uniform sampler2D dirt_tile : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel_tile : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_tile : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wet_ground = 0.0;
+uniform vec2 origin = vec2(0.0);
 varying vec2 ground_position;
 
 void vertex() {
-	ground_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	ground_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz + origin;
 }
 
 void fragment() {
@@ -166,21 +190,22 @@ void fragment() {
 	NORMAL = normal;
 	vec2 p = ground_position;
 	float patches = sin(p.x * 0.13 + sin(p.y * 0.17)) * sin(p.y * 0.21);
-	float road = smoothstep(0.10, 0.78, UV.x + patches * 0.10);
+	float fields = sin(p.x * 0.029 + sin(p.y * 0.061)) * sin(p.y * 0.037 - p.x * 0.017);
+	float road = smoothstep(0.12, 0.79, UV.x + patches * 0.08);
 	float upland = smoothstep(0.22, 0.66, UV2.x);
-	vec3 track = mix(vec3(0.51, 0.37, 0.22), vec3(0.57, 0.56, 0.51), upland);
-	vec3 color = mix(COLOR.rgb, track, road * 0.92);
+	vec3 track = mix(vec3(0.58, 0.44, 0.29), vec3(0.58, 0.56, 0.49), upland);
+	vec3 color = mix(COLOR.rgb * (0.98 + fields * 0.083), track, road * 0.92);
 	float detail = 1.0;
 	float near_ground = 1.0 - smoothstep(95.0, 230.0, length(VERTEX));
 	if (near_ground > 0.0) {
 		float grass = texture(grass_tile, p / 3.4).r;
 		float dirt = texture(dirt_tile, p / 4.6).r;
 		float gravel = texture(gravel_tile, p / 3.0).r;
-		float rock = texture(rock_tile, p / 7.2).r;
+		float rock = texture(rock_tile, vec2(p.x - p.y * 0.26, p.y + ground_position.x * 0.12) / 7.2).r;
 		float cover = mix(dirt, grass, UV2.y);
 		detail = mix(mix(cover, rock, UV.y), mix(dirt, gravel, upland), road) * 1.27;
 	}
-	ALBEDO = pow(color, vec3(2.2)) * (1.0 + patches * 0.13) * mix(1.0, detail, near_ground)
+	ALBEDO = pow(color, vec3(2.2)) * (1.0 + patches * 0.10) * mix(1.0, detail, near_ground)
 		* (1.0 - wet_ground * mix(0.16, 0.28, road));
 	ROUGHNESS = 1.0 - wet_ground * 0.23;
 }
@@ -244,25 +269,23 @@ func _chunk(c: Vector2i) -> void:
 	var masks := PackedVector2Array()
 	var region := PackedVector2Array()
 	var idx := PackedInt32Array()
-	var w := land.nx + 1
 	var top := -99.0
 	for j in 26:
 		for i in 26:
 			var gi := c.x * 25 + i
 			var gj := c.y * 25 + j
-			var o := gj * w + gi
-			var hh := land.h[o]
+			var hh := land.height_at(gi, gj)
 			top = maxf(top, hh)
 			var x := gi * Land.CELL - land.hx
 			var z := gj * Land.CELL - land.hz
-			verts.append(Vector3(x, hh, z))
-			var slope := (absf(land.h[mini(o + 1, land.h.size() - 1)] - hh) + absf(land.h[mini(o + w, land.h.size() - 1)] - hh)) / Land.CELL
+			verts.append(Vector3(x - origin.x, hh, z - origin.y))
+			var slope := (absf(land.height_at(gi + 1, gj) - hh) + absf(land.height_at(gi, gj + 1) - hh)) / Land.CELL
 			var col := ground_color(x, z, hh, slope)
 			cols.append(col)
 			var highland := RegionalArt.highland_weight(hh)
 			var rock := maxf(smoothstep(0.36, 0.85, slope), smoothstep(35.0, 52.0, hh) * 0.8)
 			var vegetation := float(hh > 4.5) * (1.0 - highland * 0.52)
-			masks.append(Vector2(land.road[o], rock))
+			masks.append(Vector2(land.road_at(gi, gj), rock))
 			region.append(Vector2(highland, vegetation))
 			if i < 25 and j < 25:
 				var a := j * 26 + i
@@ -302,14 +325,19 @@ func scenery_mesh(biome: Land.Biome) -> Mesh:
 				if biome == Land.Biome.MARSH:
 					b.cyl(Vector3(offset.x, height - 0.26, offset.y), 0.065, 0.052, 0.23, bark, 5)
 		Land.Biome.MEADOW:
-			b.cyl(Vector3.ZERO, 0.24, 0.15, 3.3, bark, 5)
-			b.ball(Vector3(0, 4.0, 0), 2.0, Color(0.42, 0.56, 0.23), 0.77, 7)
-			b.ball(Vector3(1.2, 3.6, 0.5), 1.35, Color(0.49, 0.60, 0.25), 0.72)
+			b.cyl(Vector3.ZERO, 0.27, 0.17, 3.75, bark, 6, Vector3(0.0, 0.0, 0.07))
+			b.cyl(Vector3(0, 1.9, 0), 0.16, 0.06, 2.20, bark.lightened(0.07), 5, Vector3(0.10, 0.0, -0.56))
+			b.cyl(Vector3(-0.12, 2.44, 0), 0.16, 0.048, 1.80, bark, 5, Vector3(-0.58, 0.0, 0.35))
+			b.ball(Vector3(-0.32, 4.3, 0), 1.88, Color("#627c39"), 0.79, 8)
+			b.ball(Vector3(1.35, 3.76, 0.35), 1.35, Color("#728547"), 0.72, 7)
+			b.ball(Vector3(-1.12, 3.64, -0.83), 1.14, Color("#586f3c"), 0.76, 7)
+			b.ball(Vector3(0.28, 4.50, 1.07), 1.04, Color("#75884a"), 0.86, 7)
 		Land.Biome.WOODLAND, Land.Biome.SNOW:
 			var needles := Color(0.17, 0.34, 0.23) if biome == Land.Biome.WOODLAND else Color(0.52, 0.66, 0.66)
 			b.cyl(Vector3.ZERO, 0.28, 0.14, 4.0, bark, 5)
-			for i in 4:
-				b.cyl(Vector3(0, 1.5 + i * 1.5, 0), 2.05 - i * 0.42, 0.0, 2.8, needles.lightened(i * 0.072), 7)
+			for i in 5:
+				b.cyl(Vector3(sin(i * 1.9) * 0.12, 1.48 + i * 1.09, cos(i * 1.9) * 0.13),
+					2.00 - i * 0.35, 0.0, 2.55 - i * 0.15, needles.lightened(i * 0.05), 7, Vector3(0.06, i * 0.4, -0.07))
 		Land.Biome.MOOR:
 			for i in 6:
 				var offset: Vector2 = Vector2.from_angle(i * 2.4) * i * 0.25
@@ -349,10 +377,10 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 		if sites.any(func(q): return q.pos.distance_squared_to(p) < 900.0): continue
 		if posts.any(func(q): return q.pos.distance_squared_to(p) < 120.0): continue
 		var s := r.randf_range(0.8, 1.7)
-		var transform_ := Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, g - 0.13, z))
+		var transform_ := Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x - origin.x, g - 0.13, z - origin.y))
 		by.get_or_add(biome, []).append(transform_)
 		if first and biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.HIGHLAND, Land.Biome.SNOW]:
-			add_obstacle([x, z, s * (0.8 if biome == Land.Biome.HIGHLAND else 0.32)])
+			add_obstacle([x - origin.x, z - origin.y, s * (0.8 if biome == Land.Biome.HIGHLAND else 0.32)])
 	for biome in by:
 		var far := 530.0 if biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.HIGHLAND, Land.Biome.SNOW] else 230.0
 		parent.add_child(_multi(scenery_mesh(biome), by[biome], far))
@@ -368,7 +396,7 @@ func _seed_herbs(c: Vector2i) -> void:
 	for slot in 5:
 		for attempt in 8:
 			var p := origin + Vector2(r.randf_range(9.0, 191.0), r.randf_range(9.0, 191.0))
-			var pos := Vector3(p.x, land.ground(p.x, p.y), p.y)
+			var pos := scene(p, land.ground(p.x, p.y))
 			if pos.y < 0.15 or absf(p.x) > land.hx - 40.0 or absf(p.y) > land.hz - 40.0 or land.has_road(p.x, p.y):
 				continue
 			if setts.any(func(t): return t.pos.distance_to(p) < World.radius(t) * 1.3 + 8.0) or sites.any(func(q): return q.pos.distance_squared_to(p) < 1600.0):
@@ -424,7 +452,7 @@ func _gather(patch: Dictionary) -> void:
 		Sfx.play("step")
 		G.say("Gathered %d %s" % [amount, HERB_NAMES[patch.biome]], Color.LIGHT_GREEN)
 
-func _paved(x: float, z: float) -> bool:
+func _paved(x: float, z: float) -> bool: # in scene coordinates
 	for sid in towns:
 		if Vector2(x - towns[sid].position.x, z - towns[sid].position.z).length() < 13.0 + world.s.setts[sid].type * 3.0 or towns[sid].paved(Vector2(x, z)): return true
 	for w in works:
@@ -463,7 +491,7 @@ func _ground_cover(biome: Land.Biome) -> Mesh:
 	return _cover_mesh[biome]
 
 func _update_grass() -> void: # small tiles of ground cover around the player
-	var here := Vector2i(floori(player.position.x / 40.0), floori(player.position.z / 40.0))
+	var here := Vector2i((flat(player.position) / 40.0).floor())
 	for k in _grass.keys():
 		if maxi(absi(k.x - here.x), absi(k.y - here.y)) > 3:
 			if _grass[k]: _grass[k].queue_free()
@@ -486,11 +514,11 @@ func _update_grass() -> void: # small tiles of ground cover around the player
 		var x := (next.x + r.randf()) * 40.0
 		var z := (next.y + r.randf()) * 40.0
 		var g := land.ground(x, z)
-		if g < 0.0 or land.has_road(x, z) or _paved(x, z): continue
+		if g < 0.0 or land.has_road(x, z) or _paved(x - origin.x, z - origin.y): continue
 		var biome := land.biome(x, z, g)
 		if biome in [Land.Biome.COAST, Land.Biome.SNOW] and q >= 45: continue
 		var shape := Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.7, 1.8))
-		by.get_or_add(biome, []).append(Transform3D(shape, Vector3(x, g, z)))
+		by.get_or_add(biome, []).append(Transform3D(shape, Vector3(x - origin.x, g, z - origin.y)))
 	_grass[next] = null
 	if by.is_empty(): return
 	var tile := Node3D.new()
@@ -502,31 +530,86 @@ func _update_grass() -> void: # small tiles of ground cover around the player
 	outdoors.add_child(tile)
 
 # ---------------------------------------------------------------- space queries
+# The scene is kept near its own origin, or everything would tremble far from the middle of a wide map. `origin` is the place
+# on the map where the scene's (0, 0, 0) lies. Positions of nodes and actors, and every Vector3 kept anywhere in the 3D layer,
+# are scene positions; every Vector2 is a place on the map. at(), scene() and flat() convert. Whoever stores a new Vector3
+# that outlives the moment must add it to _shift().
+var origin := Vector2.ZERO
+func scene(p: Vector2, y := 0.0) -> Vector3: return Vector3(p.x - origin.x, y, p.y - origin.y)
+
+## Moves the scene's origin close to a place on the map. Nothing moves in the world: only in quiet moments, never in a fight.
+func _recentre(p: Vector2) -> void:
+	var to := (p / 160.0).round() * 160.0
+	if to == origin: return
+	var d := Vector3(origin.x - to.x, 0, origin.y - to.y)
+	origin = to
+	_shift(d)
+	_terrain_mat.set_shader_parameter("origin", origin)
+
+const PLACES := ["pos", "base", "top", "stand", "out", "guests", "c", "din", "dout", "spots", "home", "work", "eve", "shelter"]
+func _shift(d: Vector3) -> void:
+	for n in get_children() + outdoors.get_children():
+		if n is Node3D and n != outdoors and n != dungeon and not n.is_queued_for_deletion(): n.position += d
+	_field_pos += d
+	wayside.shift(d)
+	var seen := []
+	for w in works: _slide(w, d, seen)
+	for k in _herbs: for patch in _herbs[k]: patch.pos += d
+	for sid in towns:
+		var t: Town = towns[sid]
+		t._org += d
+		for list in [t.gates, t.homes, t.services, t.rooms, t.fields, t.ponds, t._folk]: _slide(list, d, seen)
+	for a in actors:
+		if a.post != Vector3.INF: a.post += d
+		if a.mark != Vector3.INF: a.mark += d
+		a._way_goal = Vector3.INF
+		if not a.perch.is_empty(): _slide(a.perch, d, seen)
+
+func _slide(what: Variant, d: Vector3, seen: Array) -> void: # each list or record once, however many share it
+	if seen.any(func(x): return is_same(x, what)): return
+	seen.append(what)
+	if what is Array:
+		for i in what.size():
+			if what[i] is Vector3: what[i] += d
+			elif what[i] is Dictionary: _slide(what[i], d, seen)
+	else:
+		for k in PLACES:
+			if not what.has(k): continue
+			if what[k] is Vector3: what[k] += d
+			elif what[k] is Array: _slide(what[k], d, seen)
+
 func ground(x: float, z: float) -> float:
 	if dungeon: return 0.0
+	x += origin.x
+	z += origin.y
 	var p := Vector2(x, z)
 	var deck := land.bridge_height(p)
 	if deck > -INF: return deck
 	var height := maxf(land.ground(x, z), -0.9)
-	var stream := land.river_at(p)
+	var stream := land.water_at(p)
+	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(p)): return maxf(height, stream.level)
 	return maxf(height, stream.level - 0.82) if not stream.is_empty() else height
 
 func in_water(p: Vector3) -> bool:
 	if dungeon or land.bridge_height(flat(p)) > -INF: return false
-	var stream := land.river_at(flat(p))
-	return land.ground(p.x, p.z) < -0.5 or (not stream.is_empty() and p.y < stream.level + 0.2)
+	var stream := land.water_at(flat(p))
+	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(flat(p))): return false
+	return land.ground(p.x + origin.x, p.z + origin.y) < -0.5 or (not stream.is_empty() and p.y < stream.level + 0.2)
 
 func terrain_speed(p: Vector3) -> float:
 	if dungeon or not player.perch.is_empty() or in_room(p): return 1.0
 	if in_water(p): return player.hero.terrain_speed(Land.Biome.WATER) * (0.74 if world.logistics.weather() == 3 else 0.89)
-	var on_road := land.has_road(p.x, p.z)
+	var on_road := land.has_road(p.x + origin.x, p.z + origin.y) or wayside.on_trail(flat(p)) >= 2
 	var weather := lerpf(1.0, world.logistics.road_factor(on_road), 0.26 if on_road else 0.51)
-	return weather if on_road else player.hero.terrain_speed(land.biome_at(p.x, p.z)) * weather
-func at(p: Vector2, up := 0.0) -> Vector3: return Vector3(p.x, ground(p.x, p.y) + up, p.y)
-func flat(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
+	return weather if on_road else player.hero.terrain_speed(land.biome_at(p.x + origin.x, p.z + origin.y)) * weather
+func at(p: Vector2, up := 0.0) -> Vector3: return scene(p, ground(p.x - origin.x, p.y - origin.y) + up)
+func flat(v: Vector3) -> Vector2: return Vector2(v.x + origin.x, v.z + origin.y)
 
+# Obstacles are handed over in scene coordinates but kept in map coordinates, so they stay put when the scene moves.
 var _owned := {}           # owner id -> cells its obstacles are in
 func add_obstacle(o: Array) -> void:
+	o[0] += origin.x
+	o[1] += origin.y
 	var mine: Dictionary = {}
 	if o.size() == 4 or o.size() > 7: mine = _owned.get_or_add(o[3] if o.size() == 4 else o[7], {})
 	var r: float = o[2] + 2.0 if o.size() < 6 else Vector2(o[2], o[3]).length() + 2.0
@@ -548,16 +631,16 @@ var _field_pos := Vector3.ZERO
 const FIELD_OWNER := -100
 
 func add_work(owner_id: int, kind: String, p: Vector2, dir: Vector2, theme := "any", h := 5.2) -> Dictionary:
-	var pos := Vector3(p.x, maxf(land.ground(p.x, p.y), -0.9), p.y)
+	var pos := scene(p, maxf(land.ground(p.x, p.y), -0.9))
 	var w := {"id": "%d:%d:%d" % [owner_id, p.x, p.y], "owner": owner_id, "kind": kind, "pos": pos, "dir": dir, "theme": theme, "h": h, "r": {"tower": 1.6, "ley": 4.6, "cover": 3.6, "banner": 5.5}[kind]}
 	match kind:
 		"tower":
 			w["top"] = pos + Vector3(0, h + 0.12, 0)
 			var b := at(p + dir * 2.3)
 			w["base"] = b
-			add_obstacle([p.x, p.y, 1.5, owner_id])
-		"cover": add_obstacle([p.x, p.y, 1.0, owner_id])
-		"banner": add_obstacle([p.x, p.y, 0.3, owner_id])
+			add_obstacle([pos.x, pos.z, 1.5, owner_id])
+		"cover": add_obstacle([pos.x, pos.z, 1.0, owner_id])
+		"banner": add_obstacle([pos.x, pos.z, 0.3, owner_id])
 	works.append(w)
 	return w
 
@@ -677,18 +760,18 @@ func in_other_room(a: Vector3, b: Vector3) -> bool:
 
 func resolve(p: Vector3, r: float) -> Vector3:
 	if dungeon: return dungeon.resolve(p, r)
-	p.x = clampf(p.x, -land.hx + 40, land.hx - 40)
-	p.z = clampf(p.z, -land.hz + 40, land.hz - 40)
-	for o in _obst.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), []):
-		var dx: float = p.x - o[0]
-		var dz: float = p.z - o[1]
+	var px := clampf(p.x + origin.x, -land.hx + 40, land.hx - 40) # on the map, in double precision
+	var pz := clampf(p.z + origin.y, -land.hz + 40, land.hz - 40)
+	for o in _obst.get(Vector2i(floori(px / 16.0), floori(pz / 16.0)), []):
+		var dx: float = px - o[0]
+		var dz: float = pz - o[1]
 		if o.size() < 6:
 			var rr: float = o[2] + r
 			var l2 := dx * dx + dz * dz
 			if l2 < rr * rr and l2 > 0.0001:
 				var k := rr / sqrt(l2)
-				p.x = o[0] + dx * k
-				p.z = o[1] + dz * k
+				px = o[0] + dx * k
+				pz = o[1] + dz * k
 		else: # oriented box
 			var lx: float = dx * o[4] + dz * o[5]
 			var lz: float = -dx * o[5] + dz * o[4]
@@ -697,21 +780,23 @@ func resolve(p: Vector3, r: float) -> Vector3:
 			if absf(lx) < hx and absf(lz) < hz:
 				if hx - absf(lx) < hz - absf(lz): lx = hx * (1.0 if lx >= 0 else -1.0)
 				else: lz = hz * (1.0 if lz >= 0 else -1.0)
-				p.x = o[0] + lx * o[4] - lz * o[5]
-				p.z = o[1] + lx * o[5] + lz * o[4]
-	return p
+				px = o[0] + lx * o[4] - lz * o[5]
+				pz = o[1] + lx * o[5] + lz * o[4]
+	return Vector3(px - origin.x, p.y, pz - origin.y)
 
 func solid(p: Vector3) -> bool:
 	if dungeon: return p.y < 4.4 and dungeon.solid_at(p.x, p.z)
-	for o in _obst.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), []):
+	var px := p.x + origin.x
+	var pz := p.z + origin.y
+	for o in _obst.get(Vector2i(floori(px / 16.0), floori(pz / 16.0)), []):
 		if o.size() < 6: continue
-		var dx: float = p.x - o[0]
-		var dz: float = p.z - o[1]
+		var dx: float = px - o[0]
+		var dz: float = pz - o[1]
 		if absf(dx * o[4] + dz * o[5]) < o[2] and absf(-dx * o[5] + dz * o[4]) < o[3] and p.y < ground(p.x, p.z) + o[6]: return true
 	return false
 
 ## Next point to walk to: through a gate when a town wall is in the way, along the grid in dungeons.
-func waypoint(from: Vector3, to: Vector3) -> Vector3:
+func waypoint(from: Vector3, to: Vector3, side := -1) -> Vector3:
 	if dungeon: return dungeon.waypoint(from, to)
 	var ra := room_at(from)
 	var rb := room_at(to)
@@ -729,15 +814,24 @@ func waypoint(from: Vector3, to: Vector3) -> Vector3:
 		if a == b: continue
 		var best := Vector3.ZERO
 		var bd := INF
-		for g in t.gates:
-			var dd := g.distance_to(from) + g.distance_to(to)
+		for way in t.ramparts.ways(side):
+			var dd: float = way[0].distance_to(from) + way[0].distance_to(to) + way[1]
 			if dd < bd:
 				bd = dd
-				best = g
+				best = way[0]
 		var outward := (best - t.position).normalized()
 		if from.distance_to(best) < 3.5: return best + outward * (-8.0 if b else 8.0)
 		return best
 	return to
+
+## A ladder at this one's feet, with its goal on the far side of the wall.
+func ladder_for(a: Actor, goal: Vector3) -> Dictionary:
+	if live == null or live.b.sid < 0 or not towns.has(live.b.sid): return {}
+	var t: Town = towns[live.b.sid]
+	if t.ramparts == null or t.ramparts.ladders.is_empty() or not foes(a.side, t.t.owner): return {}
+	if a.position.distance_to(t._org) < t.wall_r or goal.distance_to(t._org) > t.wall_r: return {}
+	var l: Dictionary = t.ramparts.ladder_near(a.position)
+	return {} if l.is_empty() else {"top": t._org + l.top, "inside": t._org + l.inside}
 
 ## True when no wall or house stands between two points at chest height.
 func clear_line(a: Vector3, b: Vector3) -> bool:
@@ -753,7 +847,42 @@ func near(p: Vector3, r: float) -> Array:
 		if a.position.distance_squared_to(p) < r2 and not a.dead: out.append(a)
 	return out
 
-func hostile(a: Actor, b: Actor) -> bool: return a.side != b.side and not a.calm and not b.calm and a.side != -1 and b.side != -1
+# Who is where, taken once a frame, so that a crowd of hundreds need not be searched from end to end by everyone in it.
+# Anyone spawned later in the frame is missing until the next one: use near() where that matters.
+const ROLL := 6.0
+var _ranks := {}            # side -> its people up and about
+var _cells := {}            # Vector2i -> people standing there
+var _enemies := {}          # side -> the sides it fights
+func _muster_roll() -> void:
+	_ranks.clear()
+	_cells.clear()
+	_enemies.clear()
+	for a: Actor in actors:
+		if a.dead: continue
+		if not a.calm: _ranks.get_or_add(a.side, []).append(a)
+		_cells.get_or_add(Vector2i(floori(a.position.x / ROLL), floori(a.position.z / ROLL)), []).append(a)
+
+func ranks(side: int) -> Array: return _ranks.get(side, [])
+
+func enemies(side: int) -> Array:
+	if not _enemies.has(side): _enemies[side] = _ranks.keys().filter(func(s): return foes(side, s))
+	return _enemies[side]
+
+## People in the cells within r of the line from a to b: a rough catch, to be measured by the caller.
+func around(a: Vector3, b: Vector3, r: float) -> Array:
+	var out := []
+	for x in range(floori((minf(a.x, b.x) - r) / ROLL), floori((maxf(a.x, b.x) + r) / ROLL) + 1):
+		for z in range(floori((minf(a.z, b.z) - r) / ROLL), floori((maxf(a.z, b.z) + r) / ROLL) + 1):
+			var here = _cells.get(Vector2i(x, z))
+			if here != null: out.append_array(here)
+	return out
+
+func hostile(a: Actor, b: Actor) -> bool: return a.side != b.side and not a.calm and not b.calm and foes(a.side, b.side)
+
+## Whether two sides fight on sight: realms at war, and beasts and bandits against everyone. Townsfolk are nobody's enemy.
+func foes(a: int, b: int) -> bool:
+	if a == b or a == -1 or b == -1: return false
+	return a == Actor.MONSTER or b == Actor.MONSTER or world.at_war(a, b)
 
 # ---------------------------------------------------------------- actors
 func spawn(t: String, side: int, pos: Vector3, power := 1.0) -> Actor:
@@ -772,7 +901,10 @@ func remove(a: Actor) -> void:
 	a.queue_free()
 
 func place_player(p: Vector2) -> void:
+	if live: live.release(player.dead) # wherever you are going, you are no longer in that fight
 	_clear_people()
+	if p.distance_to(origin) > 1500.0: _recentre(p)
+	land.prepare(p, 2200.0)
 	player.position = resolve(at(p), 0.5)
 	player.position.y = ground(player.position.x, player.position.z)
 	player.vel = Vector3.ZERO
@@ -816,6 +948,10 @@ func sync_retinue() -> void:
 	var i := 0
 	var ranked: Array = player.hero.h.retinue.duplicate() # shields and blades in the front rank, bows and staves behind
 	ranked.sort_custom(func(a, b): return DB.TROOPS[a.type].ai == "melee" and DB.TROOPS[b.type].ai != "melee")
+	ranked = ranked.filter(func(m): return not m.has("away"))
+	if ranked.size() > Company.FIELD: # the best of them stand with you
+		ranked.sort_custom(func(a, b): return Company.grade(a) > Company.grade(b))
+		ranked = ranked.slice(0, Company.FIELD)
 	for r in ranked:
 		var u := spawn(r.type, G.nation(), player.position + Vector3(randf_range(-3, 3), 0, randf_range(1, 4)))
 		u.leader = player
@@ -857,6 +993,10 @@ func _process(dt: float) -> void:
 		_slow = 0.4
 		_update_near()
 		in_danger = actors.any(func(a): return not a.dead and hostile(a, player) and a.target != null and a.position.distance_to(player.position) < 40.0)
+		if dungeon == null:
+			var p := flat(player.position)
+			land.prepare(p, 2200.0)
+			if p.distance_to(origin) > 4000.0 and player._over.is_empty() and live == null and not in_danger and not player.dead and _shots.is_empty() and _rains.is_empty(): _recentre(p)
 		for a in actors:
 			if not a.dead and not a.calm: _feel_ground(a)
 			if a != player and not a.dead and not a.calm: a.seen = a.position.distance_to(player.position) < (26.0 if world.logistics.weather() == 2 and dungeon == null else 50.0) and clear_line(player.cam.position, a.chest())
@@ -866,12 +1006,16 @@ func _process(dt: float) -> void:
 		for sid in towns:
 			if towns[sid].position.distance_squared_to(player.position) < 10000.0: towns[sid].lift_roofs(player.position)
 	_update_sky()
+	_muster_roll()
 	for a in actors.duplicate():
 		if is_instance_valid(a) and not a.is_queued_for_deletion(): a.tick(dt)
 	for a in actors.duplicate():
 		if a.dead and a != player and a.dead_t > 5.0: remove(a)
 	_tick_shots(dt)
 	_tick_rains(dt)
+	sentences.tick(dt)
+	destinies.tick(dt)
+	fairground.tick(dt)
 	if live: live.tick(dt)
 	if player.dead:
 		_dead_wait += dt
@@ -904,12 +1048,16 @@ func _update_near() -> void:
 		if dist < World.radius(t) + 8.0 and t.battle < 0:
 			if not t.visited:
 				t.visited = true
+				t["seen_h"] = world.s.hour
 				G.hero.practice("trailcraft", 7)
 				G.ui.map_dirty = true
 			G.progress("courier", t.id)
 			G.progress("scout", t.id)
+			for said in Company.arrived(G.hero, t.id): G.say(said[0], said[1])
 	for q in world.s.pois: _update_poi(q, q.pos.distance_to(p))
+	wayside.update(p)
 	for a in world.s.armies: _update_camp(a, a.pos.distance_to(p))
+	for g in world.s.get("graves", []): _update_grave(g, g.pos.distance_to(p))
 	if _field_node and live == null and _field_pos.distance_to(player.position) > 170.0: clear_field_works()
 	for id in camps.keys():
 		if world.army(id).is_empty(): _drop_camp(id)
@@ -963,34 +1111,35 @@ func _update_camp(a: Dictionary, dist: float) -> void:
 			for i in tents:
 				var o := Vector2.from_angle(i * TAU / tents) * (12.0 if i % 2 or tents < 8 else 18.0)
 				var g := land.ground(a.pos.x + o.x, a.pos.y + o.y)
-				b.roof(Vector3(a.pos.x + o.x, g - 0.1, a.pos.y + o.y), Vector3(3.2, 2.4, 4.0), Color(0.75, 0.7, 0.58) if i % 2 else col.lightened(0.2), i * 1.1)
+				b.roof(scene(a.pos + o, g - 0.1), Vector3(3.2, 2.4, 4.0), Color(0.75, 0.7, 0.58) if i % 2 else col.lightened(0.2), i * 1.1)
 			var gy := land.ground(a.pos.x, a.pos.y)
-			b.cyl(Vector3(a.pos.x, gy, a.pos.y + 2), 0.07, 0.07, 5.5, Models.WOOD, 5)
-			b.box(Vector3(a.pos.x + 0.9, gy + 4.7, a.pos.y + 2), Vector3(1.7, 1.2, 0.06), col)
-			for i in 3: b.cyl(Vector3(a.pos.x, gy, a.pos.y), 0.08, 0.08, 1.1, Models.WOOD, 4, Vector3(1.1, i * 2.1, 0))
+			var mid := scene(a.pos, gy)
+			b.cyl(mid + Vector3(0, 0, 2), 0.07, 0.07, 5.5, Models.WOOD, 5)
+			b.box(mid + Vector3(0.9, 4.7, 2), Vector3(1.7, 1.2, 0.06), col)
+			for i in 3: b.cyl(mid, 0.08, 0.08, 1.1, Models.WOOD, 4, Vector3(1.1, i * 2.1, 0))
 			node.add_child(b.node())
 			var fl := OmniLight3D.new()
-			fl.position = Vector3(a.pos.x, gy + 1.2, a.pos.y)
+			fl.position = mid + Vector3(0, 1.2, 0)
 			fl.light_color = Color(1, 0.6, 0.3)
 			fl.omni_range = 14
 			node.add_child(fl)
 		for i in clampi(int(a.men / 45.0), 4, 13):
 			var pos: Vector2 = a.pos + Vector2.from_angle(i * 2.4) * (4.0 + i * 0.8)
-			var u := spawn("t_command" if i == 0 else army_troop(a.nation), a.nation, at(pos), foe_power() if a.nation != G.nation() else 1.0)
+			var u := spawn("t_command" if i == 0 else army_troop(a.nation), a.nation, at(pos), foe_power() if world.at_war(a.nation, G.nation()) else 1.0)
 			u.army_id = a.id
 			u.aggro = 30.0
 			u.post = at(pos)
 			c.units.append(u)
 	var c: Dictionary = camps[a.id]
 	var i := 0
-	var asleep: bool = not moving and a.nation != G.nation() and not World.daylight(world.s.hour)
+	var asleep: bool = not moving and world.at_war(a.nation, G.nation()) and not World.daylight(world.s.hour)
 	for u in c.units:
 		if is_instance_valid(u) and not u.dead: u.calm = asleep
 		if is_instance_valid(u) and not u.dead and moving:
 			var pos: Vector2 = a.pos + Vector2(((i % 3) - 1) * 2.0, (i / 3) * 2.2)
 			u.post = at(pos)
 		i += 1
-	if a.nation != G.nation() and live == null and dist < camp_sight(a) and player.veil <= 0.0 and not player.dead: begin_skirmish(a)
+	if world.at_war(a.nation, G.nation()) and live == null and dist < camp_sight(a) and player.veil <= 0.0 and not player.dead: begin_skirmish(a)
 
 ## How near you can come to an enemy host before it is on you. Sleeping sentries miss a quiet step in the dark.
 func camp_sight(a: Dictionary) -> float:
@@ -1018,9 +1167,41 @@ func begin_skirmish(a: Dictionary) -> void:
 	live.start(self, b)
 
 # ---------------------------------------------------------------- places to explore
+## Where a battle was fought: rows of earth once they are buried, and until then something worse. At night it draws wolves.
+var graves := {}           # grave id -> {node, left, wolves}
+func _update_grave(g: Dictionary, dist: float) -> void:
+	if dist > 480.0 or live != null and dist < 200.0:
+		if graves.has(g.id):
+			graves[g.id].node.queue_free()
+			graves.erase(g.id)
+		return
+	var bare: bool = g.left > 0.0
+	if graves.has(g.id) and graves[g.id].bare != bare:
+		graves[g.id].node.queue_free()
+		graves.erase(g.id)
+	if not graves.has(g.id):
+		var b := MB.new()
+		var r := RandomNumberGenerator.new()
+		r.seed = g.id
+		var o := at(g.pos)
+		for i in clampi(int(g.n / 9.0), 5, 46):
+			var q := Vector2(r.randf_range(-1, 1), r.randf_range(-1, 1)) * 16.0 if bare else Vector2((i % 9 - 4) * 2.3, (i / 9 - 2) * 3.4)
+			var p := at(g.pos + q) - o
+			if bare: b.box(p + Vector3(0, 0.12, 0), Vector3(1.5, 0.22, 0.5), Color(0.34, 0.3, 0.28).lightened(r.randf() * 0.15), Vector3(0, r.randf() * 3.0, 0))
+			else: b.box(p + Vector3(0, 0.1, 0), Vector3(1.0, 0.3, 2.1), Color(0.33, 0.26, 0.19)).box(p + Vector3(0, 0.45, -1.0), Vector3(0.1, 0.8, 0.1), Models.WOOD)
+		var node := b.node()
+		outdoors.add_child(node)
+		node.position = o
+		graves[g.id] = {"node": node, "bare": bare, "wolves": false}
+	if bare and not graves[g.id].wolves and dist < 90.0 and live == null and not World.daylight(world.s.hour):
+		graves[g.id].wolves = true
+		for i in 3 + int(g.left > 150.0) * 2:
+			var u := spawn("wolf", Actor.MONSTER, at(g.pos + Vector2.from_angle(i * 1.7) * 7.0), foe_power())
+			u.post = u.position
+
 func _update_poi(q: Dictionary, dist: float) -> void:
-	if q.cleared > 0.0 and world.s.hour - q.cleared > 240.0 and q.kind != "shrine": q.cleared = -1.0
-	if dist > 520.0:
+	if q.cleared > 0.0 and world.s.hour - q.cleared > 240.0 and not q.kind in ["shrine", "marvel"] and not q.has("held"): q.cleared = -1.0
+	if dist > (520.0 if q.kind != "marvel" else 1700.0):
 		if pois.has(q.id):
 			for u in pois[q.id].units:
 				if is_instance_valid(u) and not u.dead: remove(u)
@@ -1039,7 +1220,8 @@ func _update_poi(q: Dictionary, dist: float) -> void:
 		G.ui.map_dirty = true
 	var info: Dictionary = pois[q.id]
 	var def: Dictionary = DB.POIS[q.kind]
-	if def.get("dungeon", false) or q.kind == "shrine" or q.cleared > 0.0: return
+	if q.has("foes"): def = q # a camp somebody in particular made
+	if def.get("dungeon", false) or def.foes.is_empty() or q.cleared > 0.0: return
 	if dist < 110.0 and not info.woken and live == null:
 		info.woken = true
 		info.units = []
@@ -1074,7 +1256,18 @@ func clear_poi(q: Dictionary) -> void:
 	G.hero.h.bag.append(it)
 	G.say("%s is cleared. You find %s, %d gold and a little fame." % [q.name, it.name, G.earn(50 + 45 * q.tier)], DB.RARITY_COLORS[it.rarity])
 	G.gain_influence(4 + q.tier * 2)
+	if q.has("tomb"): # what somebody carried through the first age
+		var old: Dictionary = q.tomb
+		q.erase("tomb")
+		G.hero.h.bag.append(old)
+		G.say("Under the painted lid: %s. The painting shows somebody taller." % old.name, Color.GOLD)
 	G.progress("clear", q.id)
+	var after := Country.cleared(world, q, G.nation())
+	if after != "": G.say(after, Color.KHAKI)
+	var thread := Fate.clue_at(world, "poi", q.id)
+	if not thread.is_empty(): G.find_thread(thread)
+	G.did("site", str(q.id))
+	if q.kind in ["ruin", "barrow", "cave"]: G.find_manual(q)
 	Sfx.play("level")
 
 func _poi_mesh(q: Dictionary) -> Node3D:
@@ -1090,6 +1283,22 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 			for s in [-1, 1]: b.box(o + Vector3(1.6 * s, 1.5, 2.2), Vector3(0.9, 3.4, 1.0), stone)
 			b.box(o + Vector3(0, 3.4, 2.2), Vector3(4.6, 0.8, 1.2), stone).box(o + Vector3(0, 1.4, 1.8), Vector3(2.4, 3, 0.4), Color(0.04, 0.04, 0.05))
 			add_obstacle([o.x, o.z - 5, 5.8])
+		"marvel":
+			match q.form:
+				"tree":
+					b.cyl(o + Vector3(0, 15, 0), 4.2, 2.2, 32, Color(0.33, 0.25, 0.19), 10)
+					for i in 14: b.ball(o + Vector3(r.randf_range(-15, 15), r.randf_range(26, 42), r.randf_range(-15, 15)), r.randf_range(7, 11), Color(0.24, 0.4, 0.2).lightened(r.randf() * 0.15), 0.8, 7)
+				"arch":
+					for i in 15:
+						var a := PI * i / 14.0
+						b.box(o + Vector3(cos(a) * 19, sin(a) * 25, 0), Vector3(6.5, 6.5, 6.0), stone.lightened(r.randf() * 0.12), Vector3(0, 0, a))
+				"bones":
+					for i in 9:
+						for s in [-1, 1]:
+							for k in 6: b.box(o + Vector3(s * sin(k * 0.52) * 8.0, 1.0 + k * 2.3, i * 5.0 - 20.0), Vector3(0.9, 2.9, 0.9), Color(0.82, 0.79, 0.7), Vector3(0, 0, -s * (0.75 - k * 0.42)))
+					b.ball(o + Vector3(0, 3, 29), 5.0, Color(0.82, 0.79, 0.7), 0.8, 9)
+				_: for i in 7: b.box(o + Vector3(cos(i * 0.9) * 15, 8 + i % 3 * 3, sin(i * 0.9) * 15), Vector3(3.2, 18 + i % 3 * 6, 2.4), stone.darkened(0.2), Vector3(0, i, 0.05))
+			if q.form in ["tree", "arch"]: for s in ([0] if q.form == "tree" else [-19, 19]): add_obstacle([o.x + s, o.z, 4.0, -1000 - q.id])
 		"cave":
 			for i in 7: b.ball(o + Vector3(r.randf_range(-6, 6), r.randf_range(0, 2), -5 + r.randf_range(-3, 1)), r.randf_range(2.4, 4.6), stone.darkened(r.randf() * 0.25), 0.9, 6)
 			b.ball(o + Vector3(0, 1.0, -1.2), 2.0, Color(0.04, 0.04, 0.05), 1.0, 8)
@@ -1113,7 +1322,7 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 		var w := add_work(-1000 - q.id, "tower" if q.kind == "camp" else "ley", q.pos + Vector2(4.5, -5.5), Vector2(-0.6, 0.8), q.theme if q.theme in DB.MAGIC else "any", 4.6)
 		draw_work(b, w, w.pos, Color(0.35, 0.12, 0.1))
 	var n := b.node()
-	n.visibility_range_end = 560
+	n.visibility_range_end = 560 if q.kind != "marvel" else 1800
 	if q.kind in ["shrine", "camp"]:
 		var l := OmniLight3D.new()
 		l.position = o + Vector3(0, 3.3, 0)
@@ -1177,32 +1386,49 @@ func interact_spot() -> Dictionary:
 				player.set_mounted(false)
 				player.climb(w, true)
 				Sfx.play("step")})
+		for sid in towns:
+			var r: Ramparts = towns[sid].ramparts
+			if r == null or not world.at_war(player.side, towns[sid].t.owner): continue
+			for l in r.lamps: if l.lit and flat(towns[sid]._org + l.foot).distance_to(flat(player.position)) < 3.4:
+				list.append({"pos": player.position, "label": "Lower the ward-lantern and smother it", "do": r.douse.bind(l.q, 1.0, player)})
+			for l in r.ladders: if flat(towns[sid]._org + l.foot).distance_to(flat(player.position)) < 2.6:
+				list.append({"pos": player.position, "label": "Climb over the wall", "do": player.scale_wall.bind(towns[sid]._org + l.top, towns[sid]._org + l.inside)})
+	if dungeon == null: list.append_array(fairground.gate_spots())
 	if dungeon == null and live == null:
+		if not in_danger:
+			for g in world.s.get("graves", []):
+				if g.left > 0.0 and graves.has(g.id): list.append({"pos": at(g.pos), "r": 14.0, "label": "Bury the dead: %d still lie here (4 hours)" % g.left, "do": G.bury.bind(g)})
+				elif g.has("place") and graves.has(g.id): list.append({"pos": at(g.pos), "r": 6.0, "label": g.place, "do": G.say.bind("%d people lie here." % g.n, Color.LIGHT_GRAY)})
 		if not player.mounted and not in_danger:
 			for patch in _near_herbs:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
+		list.append_array(destinies.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots())
+		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
+			var who := Folk.person(world, a.pid)
+			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})
 		var here: String = room_at(player.position).get("id", "")
 		for sid in towns:
 			if towns[sid].position.distance_to(player.position) < World.radius(world.s.setts[sid]) + 20.0 and world.s.setts[sid].battle < 0:
 				for s in towns[sid].services:
 					if s.get("room", "") != here: continue
 					var shut: String = Town.closed(s.kind, world.s.hour)
-					list.append(s if shut == "" else {"pos": s.pos, "label": "%s: %s" % [s.label, shut], "do": G.say.bind("%s. The tavern never shuts." % shut, Color.GRAY)})
+					list.append(s if shut == "" else {"pos": s.pos, "label": "%s: %s" % [s.label, shut], "do": G.ui.open_shut.bind(sid, s, shut)})
 		for id in pois:
 			var q: Dictionary = world.s.pois[id]
 			var def: Dictionary = DB.POIS[q.kind]
 			if q.pos.distance_to(flat(player.position)) > 14.0: continue
 			if def.get("dungeon", false): list.append({"pos": at(q.pos), "r": 7.0, "label": "Enter %s%s" % [q.name, "  (cleared)" if q.cleared > 0.0 else "  (danger %d)" % (q.tier + 1)], "do": enter_dungeon.bind(q)})
-			elif q.kind == "shrine" and q.cleared < 0.0: list.append({"pos": at(q.pos), "r": 5.0, "label": "Pray at %s" % q.name, "do": _pray.bind(q)})
+			elif q.kind in ["shrine", "marvel"] and q.cleared < 0.0: list.append({"pos": at(q.pos), "r": 5.0, "label": "%s %s" % ["Pray at" if q.kind == "shrine" else "Stand beneath", q.name], "do": _pray.bind(q)})
 		for id in camps:
 			var a := world.army(id)
 			if a.nation == G.nation() and not camps[id].moving: list.append({"pos": at(a.pos), "r": 9.0, "label": "Speak with %s, commander of the %s" % [a.commander, a.name], "do": func(): G.ui.open_camp(a)})
-			elif a.nation != G.nation() and not camps[id].moving and not World.daylight(world.s.hour) and world.s.hour > a.get("burned", -99.0) + 20.0: list.append({"pos": at(a.pos), "r": 24.0, "label": "Burn the stores of the sleeping %s" % a.name, "do": burn_stores.bind(a)})
+			elif world.at_war(a.nation, G.nation()) and not camps[id].moving and not World.daylight(world.s.hour) and world.s.hour > a.get("burned", -99.0) + 20.0: list.append({"pos": at(a.pos), "r": 24.0, "label": "Burn the stores of the sleeping %s" % a.name, "do": burn_stores.bind(a)})
 		for id in _wagons:
 			var c := world.logistics.convoy(id)
 			if not c.is_empty() and c.pos.distance_to(flat(player.position)) < 15.0:
-				list.append({"pos": at(c.pos), "r": 10.0, "label": "Speak to the convoy" if c.nation == G.nation() else "Size up the enemy convoy", "do": G.ui.open_convoy.bind(id)})
+				list.append({"pos": at(c.pos), "r": 10.0, "label": "Speak to the convoy" if not world.at_war(c.nation, G.nation()) else "Size up the enemy convoy", "do": G.ui.open_convoy.bind(id)})
 		for post in world.s.posts:
 			if post.pos.distance_to(flat(player.position)) < 12.0 and (post.owner != G.nation() or post.until < world.s.hour + 24.0):
 				list.append({"pos": at(post.pos), "r": 10.0, "label": "Secure " + world.logistics.post_name(post), "do": G.claim_road_post.bind(post)})
@@ -1226,6 +1452,10 @@ func _pray(q: Dictionary) -> void:
 	fx_ring(at(q.pos), 7.0, DB.COLORS[q.theme])
 	Sfx.play("faith")
 	G.say("An old power settles in you, for good: %s" % DB.mods_text(m), DB.COLORS[q.theme])
+	if q.has("why"): G.say(q.why, Color.KHAKI)
+	Country.cleared(world, q, G.nation())
+	G.did("marvel" if q.kind == "marvel" else "site", str(q.id))
+	if q.kind == "marvel" or Crafts.rank(G.hero.h, "lore") >= 2: G.learn_word("It was carved where only somebody kneeling would see it")
 
 # ---------------------------------------------------------------- combat
 func has_flag(a: Actor, f: String) -> bool:
@@ -1238,9 +1468,11 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 	if tgt.dead or (att and not hostile(att, tgt)): return 0.0
 	var h: Hero = player.hero
 	var by_me := att == player
+	if att and o.has("area") and skill in DB.MAGIC: amount *= _ward(att, tgt.position, skill)
 	if tgt == player:
 		if player.dodge_t > 0.0: return 0.0
 		amount *= world.diff().in
+		if att: sentences.struck(att)
 	var crit := false
 	if att and not o.get("dot", false):
 		var cc := h.st("crit") + player.mod("crit") if by_me else att.crit
@@ -1262,7 +1494,7 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 			amount *= 1.0 + 0.9 * att.gallop()
 			if att.gallop() > 0.7: o["stagger"] = maxf(o.get("stagger", 0.0), 0.5)
 		if blow and tgt.mounted and att.d.look == "spear": amount *= 1.9
-		if o.has("shot"): amount *= (0.5 if tgt.cover else 1.0) * (0.55 if not tgt.perch.is_empty() else 1.0)
+		if o.has("shot"): amount *= (0.5 if tgt.cover or tgt.order == "shields" and tgt.leader else 1.0) * (0.55 if not tgt.perch.is_empty() else 1.0)
 	if tgt.status.has("mark"): amount *= 1.5
 	if tgt.status.has("shock"): amount *= 1.12
 	if att and tgt.status.has("shock") and tgt.chill > 0.0 and has_flag(att, "f_superconduct"): amount *= 1.4
@@ -1289,6 +1521,7 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 		var eat := minf(tgt.absorb, amount)
 		tgt.absorb -= eat
 		amount -= eat
+	if tgt.brain: amount = tgt.brain.taken(amount, att, skill if o.get("ability", false) else "")
 	_wound(tgt, amount, att)
 	if o.get("dot", false): return amount
 	if tgt == player and player.mounted and not player.dead and (amount > player.max_hp * 0.2 or o.get("stagger", 0.0) >= 0.5 and amount > player.max_hp * 0.08): player.thrown()
@@ -1328,6 +1561,23 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 				break
 	return amount
 
+## Ward-lanterns swallow most of a spell cast over the ground they guard. Forcing it costs the caster blood.
+var _burned := 0.0
+func _ward(att: Actor, p: Vector3, skill: String) -> float:
+	for sid in towns:
+		var t: Town = towns[sid]
+		if t.ramparts == null or not foes(att.side, t.t.owner): continue
+		var k := t.ramparts.through(p, skill)
+		if att == player and Company.has(player.hero, "wardbreaker"): k = lerpf(k, 1.0, 0.35)
+		if k >= 0.99: continue
+		if att == player and Time.get_ticks_msec() > _burned:
+			_burned = Time.get_ticks_msec() + 900.0
+			var burn: float = player.max_hp * 0.05 * (1.0 - k)
+			if player.hero.hp > burn + 1.0: player.hero.hp -= burn
+			G.say("The ward-lanterns of %s drink your spell, and it burns you. Put out the light over this wall first." % t.t.name, Color.ORANGE)
+		return k
+	return 1.0
+
 ## One who is struck calls on those standing idle nearby.
 func _cry_out(t: Actor, by: Actor) -> void:
 	if not t.smart or t.side < 0: return
@@ -1336,7 +1586,7 @@ func _cry_out(t: Actor, by: Actor) -> void:
 
 ## Hostile spells falling on someone, once there has been time to notice them.
 func danger(a: Actor) -> Array:
-	return _rains.filter(func(s): return s.side != a.side and s.age >= HEED and Vector2(a.position.x - s.p.x, a.position.z - s.p.z).length() < s.r + 0.5)
+	return _rains.filter(func(s): return foes(s.side, a.side) and s.age >= HEED and Vector2(a.position.x - s.p.x, a.position.z - s.p.z).length() < s.r + 0.5)
 
 func afflict(att: Actor, t: Actor, kind: String, amount: float) -> void:
 	var p := 1.0 + (player.hero.st("status") if att == player else 0.0)
@@ -1359,11 +1609,12 @@ func afflict(att: Actor, t: Actor, kind: String, amount: float) -> void:
 func dot_damage(t: Actor, amount: float, kind: String) -> void:
 	var src: Actor = t.dot_src if is_instance_valid(t.dot_src) else null
 	if t == player: amount *= world.diff().in
+	elif t.brain: amount = t.brain.taken(amount, src, "")
 	_wound(t, amount, src)
 	if src == player: player.hero.gain("fire" if kind == "burn" else "shadow", amount * 0.12, world)
 
 func _wound(t: Actor, amount: float, by: Actor) -> void:
-	if t.dead: return
+	if t.dead or amount <= 0.0: return
 	if t == player:
 		var h := player.hero
 		h.hp -= amount
@@ -1375,6 +1626,7 @@ func _wound(t: Actor, amount: float, by: Actor) -> void:
 				fx_ring(player.position, 6.0, Color.GOLD)
 				return
 			h.hp = 0.0
+			h.h["taken_by"] = by.side if by and is_instance_valid(by) and by.side != Actor.MONSTER and not by.d.get("beast", false) else -1
 			if by and is_instance_valid(by) and not by.captain.is_empty(): Captains.beat_player(world, by.captain, h.h.name)
 			_player_dies()
 		return
@@ -1409,7 +1661,7 @@ func _die(t: Actor, by: Actor) -> void:
 			if h.flag("f_kill_stealth"): player.veil = maxf(player.veil, 3.0)
 		else: h.gain("command", 8.0, world)
 		if not t.d.get("beast", false): G.earn(randf_range(3, 9) * (6.0 if t.boss else 1.0) * worth)
-		if t.side == 1 - G.nation() and t.side >= 0:
+		if t.side >= 0 and t.side != Actor.MONSTER and world.at_war(t.side, G.nation()):
 			G.progress("slay")
 			h.h.influence += 0.3 * worth
 		if not t.d.get("beast", false) and randf() < (0.05 * worth if not t.boss else 0.6):
@@ -1420,6 +1672,10 @@ func _die(t: Actor, by: Actor) -> void:
 			h.h.potions["health" if randf() < 0.6 else "mana"] += 1
 			G.say("Found a potion", Color.PLUM)
 	if t.poi >= 0: _poi_check(t.poi)
+	if t.hunt >= 0: G.wolf_down(t.hunt)
+	if t.rival >= 0: G.duel_won(t.rival)
+	if t.brain and t.brain.on_end.is_valid(): t.brain.on_end.call()
+	destinies.rank_falls(t)
 	if dungeon: dungeon.on_death(t)
 
 func _player_dies() -> void:
@@ -1435,6 +1691,7 @@ func _respawn() -> void:
 	var h := player.hero
 	if live: live.release(true)
 	if dungeon: leave_dungeon()
+	destinies.player_fell()
 	var lost := int(h.h.gold * world.diff().death)
 	h.h.gold -= lost
 	h.hp = h.st("max_hp") * 0.6
@@ -1446,6 +1703,7 @@ func _respawn() -> void:
 	G.pass_time(10.0) # first let the night pass, then see which towns are still ours
 	var home := world.nearest_sett(flat(player.position), func(t): return t.owner == G.nation() and t.battle < 0)
 	if home.is_empty(): home = world.nearest_sett(flat(player.position))
+	if G.woke_elsewhere(lost): return
 	place_player(home.pos + Vector2(0, 7))
 	G.say("You wake in %s, %d gold lighter. The war did not wait." % [home.name, lost], Color.KHAKI)
 
@@ -1462,11 +1720,8 @@ func shoot(att: Actor, from: Vector3, v: Vector3, amount: float, o: Dictionary, 
 	var n := MeshInstance3D.new()
 	var col: Color = DB.COLORS.get(o.skill, Color.WHITE)
 	if kind == "arrow":
-		var b := BoxMesh.new()
-		b.size = Vector3(0.05, 0.05, 0.9)
-		n.mesh = b
 		var st: String = o.get("status", "")
-		n.material_override = glow({"burn": DB.COLORS.fire, "chill": DB.COLORS.frost, "shock": DB.COLORS.storm, "poison": Color.LIME_GREEN}.get(st, Color(0.8, 0.7, 0.5)))
+		n.mesh = Models.arrow({"burn": DB.COLORS.fire, "chill": DB.COLORS.frost, "shock": DB.COLORS.storm, "poison": Color.LIME_GREEN}.get(st, Models.LINEN))
 	else:
 		var s := SphereMesh.new()
 		s.radius = 0.4 if kind == "big" else 0.17
@@ -1478,6 +1733,7 @@ func shoot(att: Actor, from: Vector3, v: Vector3, amount: float, o: Dictionary, 
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
 	n.position = from
+	if v.length_squared() > 1.0 and absf(v.normalized().y) < 0.98: n.look_at(from + v)
 	o["shot"] = true
 	_shots.append({"node": n, "v": v, "att": att, "side": att.side, "amount": amount, "o": o, "t": 2.2, "hit": [], "g": 5.0 if kind == "arrow" else 0.0, "trail": 0.0, "col": col})
 
@@ -1490,7 +1746,7 @@ func _tick_shots(dt: float) -> void:
 		var gone: bool = s.t <= 0.0
 		if not is_instance_valid(s.att): gone = true
 		else:
-			for e in actors:
+			for e: Actor in around(a, b, 3.0): # wide enough for the broadest body and a step taken since the roll
 				if e.dead or e in s.hit or not hostile(s.att, e): continue
 				var c: Vector3 = Geometry3D.get_closest_point_to_segment(e.chest(), a, b)
 				var dd := c - e.chest()
@@ -1503,6 +1759,8 @@ func _tick_shots(dt: float) -> void:
 						hit(s.att, e, s.amount, s.o.skill, s.o)
 						if not s.o.has("pierce"): gone = true
 					break
+			if not gone and s.v.y > -20.0: # up on the walls hang the lanterns
+				for sid in towns: if towns[sid].ramparts and towns[sid].ramparts.struck(a, b, s.att): gone = true
 			if not gone and (b.y < ground(b.x, b.z) or solid(b) or solid(a.lerp(b, 0.5))):
 				if s.o.has("blast"): _blast(s, a)
 				gone = true
@@ -1517,6 +1775,7 @@ func _blast(s: Dictionary, p: Vector3) -> void:
 	fx_ring(p, s.o.blast, s.col)
 	fx_ball(p, s.o.blast * 0.5, s.col)
 	sound("boom", p)
+	s.o["area"] = true
 	for e in near(p, s.o.blast + 0.8):
 		if hostile(s.att, e): hit(s.att, e, s.amount, s.o.skill, s.o)
 
@@ -1539,9 +1798,10 @@ func chain(att: Actor, from: Vector3, amount: float, n: int, reach: float, statu
 		fx_beam(p, best.chest(), DB.COLORS.storm)
 		p = best.chest()
 		done.append(best)
-		hit(att, best, amount * pow(0.85, i), "storm", {"status": status, "ability": true})
+		hit(att, best, amount * pow(0.85, i), "storm", {"status": status, "ability": true, "area": true})
 
 func rain(att: Actor, p: Vector3, r: float, amount: float, ticks: int, dur: float, o: Dictionary) -> void:
+	o["area"] = true
 	p.y = ground(p.x, p.z)
 	var n := MeshInstance3D.new()
 	var c := CylinderMesh.new()
@@ -1647,10 +1907,15 @@ func number(t: Actor, v: float, crit: bool, col: Color) -> void:
 func sound(k: String, p: Vector3) -> void: Sfx.play(k, p.distance_to(player.position))
 
 func _make_waterways() -> void:
-	var water := MB.new()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://src/gfx/river.gdshader")
 	for river in land.rivers:
-		var points: PackedVector2Array = river.points
+		var mesh := MB.new() # each stream about its own middle, so it stays sharp wherever it runs
+		var water := mesh.surface(material)
+		var points := PackedVector2Array()
+		for q in river.points: points.append(q - river.anchor)
 		var levels: PackedFloat32Array = river.levels
+		var distance := 0.0
 		for i in points.size() - 1:
 			var a := points[i]
 			var b := points[i + 1]
@@ -1664,51 +1929,37 @@ func _make_waterways() -> void:
 			var b_left := Vector3(b.x + right.x, levels[i + 1], b.y + right.y)
 			var b_right := Vector3(b.x - right.x, levels[i + 1], b.y - right.y)
 			var drop := levels[i] - levels[i + 1]
-			var tint := Color(0.12, 0.43, 0.51)
+			var length_m := a.distance_to(b)
+			var tint := Color(0.14, 0.32, 0.38)
 			if drop >= 3.7:
 				var lip_l := a_left.lerp(b_left, 0.49) + Vector3.UP * minf(drop * 0.36, 3.0)
 				var lip_r := a_right.lerp(b_right, 0.49) + Vector3.UP * minf(drop * 0.36, 3.0)
 				var foot_l := a_left.lerp(b_left, 0.65)
 				var foot_r := a_right.lerp(b_right, 0.65)
-				_water_quad(water, a_left, a_right, lip_l, lip_r, tint)
-				_water_quad(water, lip_l, lip_r, foot_l, foot_r, Color(0.63, 0.83, 0.89))
-				_water_quad(water, foot_l, foot_r, b_left, b_right, tint.lightened(0.13))
+				_water_quad(water, a_left, a_right, lip_l, lip_r, tint, distance, distance + length_m * 0.49)
+				_water_quad(water, lip_l, lip_r, foot_l, foot_r, Color("#a1c5c9"), distance + length_m * 0.49, distance + length_m * 0.65)
+				_water_quad(water, foot_l, foot_r, b_left, b_right, tint.lightened(0.13), distance + length_m * 0.65, distance + length_m)
 			else:
-				_water_quad(water, a_left, a_right, b_left, b_right, tint)
-	var flow := water.node()
-	var shader_ := Shader.new()
-	shader_.code = """
-shader_type spatial;
-render_mode cull_disabled;
-varying vec3 location;
-void vertex() {
-	location = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-}
-void fragment() {
-	float ripples = sin(location.x * 0.54 + location.z * 0.61 + location.y * 1.2 + TIME * 3.1);
-	float foam = smoothstep(0.68, 0.99, ripples) * (0.4 + 0.6 * sin(location.x * 0.13 - location.z * 0.27) * sin(location.x * 0.13 - location.z * 0.27));
-	ALBEDO = pow(COLOR.rgb, vec3(2.2)) * (0.93 + ripples * 0.08) + foam * vec3(0.09, 0.13, 0.15);
-	ROUGHNESS = 0.34;
-	SPECULAR = 0.48;
-}
-"""
-	var material := ShaderMaterial.new()
-	material.shader = shader_
-	flow.material_override = material
-	flow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	outdoors.add_child(flow)
+				_water_quad(water, a_left, a_right, b_left, b_right, tint, distance, distance + length_m)
+			distance += length_m
+		var flow := mesh.node()
+		flow.position = scene(river.anchor)
+		flow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		outdoors.add_child(flow)
+		wayside.flows.append({"node": flow, "river": wayside.flows.size()})
 	for bridge in land.bridges: _bridge_model(bridge)
 
-func _water_quad(builder: MB, a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color) -> void:
+func _water_quad(builder: MB, a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color, start: float, end: float) -> void:
 	var below := (a + b + c + d) * 0.25 - Vector3.UP * 12.0
-	builder.tri(a, b, c, below, tint)
-	builder.tri(b, d, c, below, tint)
+	builder.tri(a, b, c, below, tint, PackedVector2Array([Vector2(0, start), Vector2(1, start), Vector2(0, end)]))
+	builder.tri(b, d, c, below, tint, PackedVector2Array([Vector2(1, start), Vector2(1, end), Vector2(0, end)]))
 
 func _bridge_model(q: Dictionary) -> void:
 	var model := MB.new()
 	var timber := model.surface(RegionalArt.material(RegionalArt.Surface.TIMBER), 2.15)
 	var masonry := model.surface(RegionalArt.material(RegionalArt.Surface.STONE))
-	var p := Vector3(q.pos.x, q.height, q.pos.y)
+	var foot := scene(q.pos)
+	var p := Vector3(0, q.height, 0)
 	var direction := Vector3(q.dir.x, 0.0, q.dir.y)
 	var yaw := atan2(-direction.z, direction.x)
 	var rot := Vector3(0, yaw, atan(q.grade))
@@ -1725,13 +1976,32 @@ func _bridge_model(q: Dictionary) -> void:
 				timber.box(mid + cross * 4.15 * side + Vector3.UP * 0.50, Vector3(0.24, 1.35, 0.29), Models.WOOD, rot)
 	for side in [-1, 1]:
 		timber.box(p + cross * 4.15 * side + Vector3.UP, Vector3(q.half * 2.0, 0.22, 0.20), Models.WOOD, rot)
-		var rail: Vector3 = p + cross * 4.17 * side
-		var angle := atan2(direction.z, direction.x)
-		add_obstacle([rail.x, rail.z, q.half, 0.19, cos(angle), sin(angle), 1.15, -101])
+		timber.box(p + cross * 3.85 * side - Vector3.UP * 0.52, Vector3(q.half * 2.0, 0.46, 0.29), Models.WOOD.darkened(0.16), rot)
 	for i in [-0.76, -0.25, 0.25, 0.76]:
 		var base: Vector3 = p + (direction + Vector3.UP * q.grade) * (i * q.half)
-		masonry.box(base - Vector3.UP * 3.4, Vector3(2.7, 6.3, 7.0), stone.lightened(0.13), rot)
-	outdoors.add_child(model.node())
+		masonry.box(base - Vector3.UP * 3.4, Vector3(2.7, 6.3, 7.0), stone.lightened(0.13), Vector3(0, yaw, 0))
+		masonry.box(base - Vector3.UP * 0.48, Vector3(3.0, 0.52, 7.6), stone.lightened(0.27), rot)
+		for side in [-1, 1]:
+			masonry.box(base + cross * side * 3.56 - Vector3.UP * 3.65, Vector3(1.90, 5.4, 1.90),
+				stone.lightened(0.10), Vector3(0, yaw + PI / 4.0, 0))
+	for side in [-1, 1]:
+		var end: Vector3 = p + (direction + Vector3.UP * q.grade) * (q.half - 0.7) * side
+		masonry.box(end - Vector3.UP * 0.47, Vector3(1.4, 0.9, 9.0), stone.lightened(0.18), rot)
+	var whole := model.node()
+	whole.position = foot
+	outdoors.add_child(whole)
+	for o in bridge_rails(q, -500000 - wayside.bridges.size()): add_obstacle(o)
+	wayside.bridges.append(whole)
+
+func bridge_rails(q: Dictionary, id: int) -> Array:
+	var foot := scene(q.pos)
+	var direction := Vector3(q.dir.x, 0.0, q.dir.y)
+	var angle := atan2(direction.z, direction.x)
+	var out := []
+	for side in [-1, 1]:
+		var rail: Vector3 = foot + direction.cross(Vector3.UP) * 4.17 * side
+		out.append([rail.x, rail.z, q.half, 0.19, cos(angle), sin(angle), 1.15, id])
+	return out
 
 func _watch_model(p: Dictionary) -> Node3D:
 	var node := Node3D.new()
@@ -1746,11 +2016,33 @@ func _watch_model(p: Dictionary) -> Node3D:
 			model.box(Vector3(around.x, 6.1, around.y), Vector3(0.95, 0.7, 0.95), stone)
 	elif p.kind == "bridge":
 		var style := RegionalArt.style_at(land, p.pos)
+		var size := Vector3(4.8, 3.65, 3.8)
+		var facing := Vector2.ZERO
+		for bridge in land.bridges:
+			if bridge.edge == Vector2i(p.a, p.b) or bridge.edge == Vector2i(p.b, p.a):
+				facing = p.pos.direction_to(bridge.pos)
+				break
+		node.rotation.y = atan2(facing.x, facing.y) if not facing.is_zero_approx() else 0.0
 		var brick := model.surface(RegionalArt.material(RegionalArt.Surface.STONE))
-		brick.box(Vector3(0, 0.38, 0), Vector3(4.75, 0.90, 3.75), Color("#a49c87"))
-		model.surface(RegionalArt.material(RegionalArt.WALL_SURFACES[style])).box(Vector3(0, 1.43, 0), Vector3(4.7, 1.42, 3.7), RegionalArt.WALLS[style])
-		model.surface(RegionalArt.material(RegionalArt.ROOF_SURFACES[style]), 2.4).roof(Vector3(0, 2.10, 0), Vector3(5.6, 1.75, 4.6), RegionalArt.ROOFS[style])
-		model.surface(RegionalArt.material(RegionalArt.Surface.TIMBER)).box(Vector3(0, 1.03, 1.87), Vector3(0.95, 1.97, 0.13), planks)
+		brick.box(Vector3(0, -0.39, 0), Vector3(5.10, 1.87, 4.13), Color("#a49c87"))
+		brick.box(Vector3(0, 0.43, 0), Vector3(5.20, 0.23, 4.22), Color("#b0a38d"))
+		var walls := model.surface(RegionalArt.material(RegionalArt.WALL_SURFACES[style]))
+		walls.box(Vector3.UP * (size.y * 0.5), size, RegionalArt.WALLS[style])
+		Building.frontage(model, Vector3.ZERO, size, 0.0, style, RegionalArt.WALLS[style])
+		Building.roof(model, Vector3.UP * size.y, size, 0.0, style, RegionalArt.ROOFS[style], RegionalArt.WALLS[style])
+		for side in [-1, 1]:
+			var x: float = side * 1.48
+			model.box(Vector3(x, 2.45, 1.94), Vector3(0.60, 0.91, 0.12), planks)
+			model.box(Vector3(x, 2.49, 2.02), Vector3(0.31, 0.60, 0.06), Color("#2f3030"))
+			brick.box(Vector3(x, 2.01, 2.02), Vector3(0.71, 0.12, 0.27), Color("#a49c87"))
+		brick.box(Vector3(-1.69, 4.26, -0.77), Vector3(0.56, 2.25, 0.62), Color("#888478"))
+		Building.lantern(model, Vector3(0.86, 1.96, 2.10), 0.0)
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(0.86, 1.95, 2.36)
+		lamp.light_color = Color("#ffc086")
+		lamp.omni_range = 6.5
+		lamp.light_energy = 0.72
+		node.add_child(lamp)
 	else:
 		for i in 3:
 			var x := (i - 1) * 3.3
@@ -1759,7 +2051,9 @@ func _watch_model(p: Dictionary) -> Node3D:
 	model.cyl(Vector3(2.95, 0, 1.8), 0.10, 0.075, 7.4, Models.WOOD, 5)
 	var flag := MB.new()
 	var tint: Color = world.nation(p.owner).color if p.owner >= 0 else Color(0.64, 0.58, 0.42)
-	flag.box(Vector3(3.65, 6.6, 1.8), Vector3(1.48, 1.1, 0.1), tint)
+	flag.box(Vector3(3.65, 6.67, 1.8), Vector3(1.48, 1.36, 0.10), tint)
+	flag.box(Vector3(3.65, 7.32, 1.8), Vector3(1.56, 0.10, 0.13), Models.WOOD)
+	flag.box(Vector3(3.65, 6.28, 1.8), Vector3(1.48, 0.17, 0.12), tint.lightened(0.52))
 	node.add_child(model.node())
 	node.add_child(flag.node())
 	_supply_label(node, world.logistics.post_name(p), 8.7, Color.WHEAT)
@@ -1815,10 +2109,13 @@ func _update_supply_scenery(p: Vector2) -> void:
 		var node := _watch_model(post)
 		outdoors.add_child(node)
 		node.position = at(post.pos)
+		if post.kind == "bridge":
+			var water := land.river_at(post.pos)
+			if not water.is_empty(): node.position.y = maxf(node.position.y, water.level + 0.18)
 		_post_nodes[post.id] = {"node": node, "owner": post.owner}
 	for id in _wagons.keys():
 		var c := world.logistics.convoy(id)
-		if not c.is_empty() and c.pos.distance_squared_to(p) < 300.0 ** 2: continue
+		if not c.is_empty() and c.pos.distance_squared_to(p) < 300.0 ** 2 and _wagons[id].get_meta("nation") == c.nation: continue # new masters, new banner
 		_wagons[id].queue_free()
 		_wagons.erase(id)
 	for c in world.s.caravans:
@@ -1826,6 +2123,7 @@ func _update_supply_scenery(p: Vector2) -> void:
 		var wagon := _wagon(c)
 		outdoors.add_child(wagon)
 		wagon.position = at(c.pos)
+		wagon.set_meta("nation", c.nation)
 		_wagons[c.id] = wagon
 
 func _move_wagons(dt: float) -> void:

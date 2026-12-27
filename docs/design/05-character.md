@@ -33,7 +33,7 @@ Skills already improve through use, and tiers offer a choice of two perks. That 
 
 ## Origins
 
-**[extends]** The eight backgrounds become the *training* half of an origin. The other half is a **tie**: a debt, a sibling in the enemy army, a stolen name, a pardoned crime, a lost child, a ruined hamlet on a map that no longer shows it. Ties are placed in the world as real people and events. Some touch a destiny.
+**[extends]** Choose training from the eight backgrounds and give the character a **tie** such as a debt, a sibling in the enemy army, a stolen name, a pardoned crime, a lost child or a ruined hamlet on a map that no longer shows it. Ties are placed in the world as real people and events. Some touch a destiny. The [campaign opening](16-council-seats-and-campaign-origins.md#the-openings) supplies your political position and first crisis. A trained smith might already be a Bannerwarden in one world and win an emergency appointment at a siege in another.
 
 ## Spellmaking: spells are sentences
 
@@ -87,3 +87,35 @@ Captors have uses for you: ransom, an exchange, a cell, a job offer. An optional
 You cannot own land, so your home is something else: a wagon camp, a ship, a ruined waystation the law has forgotten, a room kept for you above a tavern. It grows with people rather than walls, and it holds trophies, a kitchen, a garden and arguments.
 
 Friendship, courtship and marriage are open to any companion or townsperson with a name. Partners have work, opinions, and a right to be angry about the last siege.
+
+## Teach the world your build
+
+**[new]** A character at the height of a craft can change how other people play it. The first time, do the difficult thing yourself. The second time, teach somebody who might be better at it. The third time, meet it on the other side of a battlefield.
+
+### A school without land
+
+Open a school wherever someone will have you. It can travel with a wagon, rent a bathhouse in winter or meet aboard a prison hulk. Choose a lesson from a deed the company witnessed, demonstrate it and let the pupil attempt it in a real practice ground. Their own tradition, experience and objections shape what they learn.
+
+- **The lesson.** You saved a routed squad by turning shields over the wounded and walking backwards. Teach the movement to a veteran and the conditions for calling it to a sergeant. A company with both can perform it away from you.
+- **The dispute.** One pupil wants to teach the formation to town watches. Another will pay the school's entire winter bill for exclusive service. A third has already gone home with the idea.
+- **The descendants.** A watch adapts it to evacuate people through fire. A hostile school turns the same movement into an approach against archers. Recognise your old footwork, call the change early and watch your former pupil anticipate you.
+- **The inheritance.** Scholars can recover the movement from a manual. To recover the judgment behind it, find someone who was there. A book with a missing page can keep a dangerous version alive for a century.
+
+A school can preserve craft and technique across conquest. To perform the magical part a pupil still needs access to its hearth word. The best pupils can organise a [Great Work](14-great-works.md), found a rival order or take the school abroad.
+
+### Four lives with a claim on the same throne
+
+Play each from the same origin tie. Your sibling is serving the enemy claimant. Neither sibling has to die to finish any of them.
+
+| Life | What mastery feels like in the hand | What it can decide |
+|---|---|---|
+| Surgeon | Recognise the gait of someone hiding an old injury. Brace it under a shield while the line gives ground | Prove the supposed heir was never wounded at the battle everyone remembers, or help them survive the ride to their coronation |
+| Forger | Learn the pressure of a seal, the fold of a court letter and the day the ink changed | Get your sibling released by a convincing order, then confront a real order contradicting it in your own handwriting |
+| Horse breeder | Feel when a mount is about to shy and hand a nervous rider the reins of a horse that knows the pass | Send a single messenger over the winter ridge in time to call an election before the army returns |
+| Duelist | Recognise a family salute halfway through a killing stroke and turn the blade | Demand a witness's hearing under the terms of a duel, then put your sibling on the stand |
+
+### A spell can cost a particular memory
+
+Offer the actual price before the player agrees. To veil a fleet, surrender the memory of the first person to give you hearthright. Their handwriting loses its familiar mark in your journal. A companion still remembers the evening. The other person still expects you to come home.
+
+You can investigate your own past, trust a stranger who knows too much or build a second friendship. Record what happened faithfully in the chronicle. Let the player choose how much of the character's forgetting reaches their interface. An expensive spell should leave years of interesting play behind it.

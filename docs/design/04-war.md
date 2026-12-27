@@ -144,3 +144,35 @@ Your influence on the war grows through trust, never through ownership:
 5. command the hosts of several realms under the Common Banner
 
 Commanders interpret orders through their own character. The war table is where grand strategy and role-playing meet: the pieces are people you have eaten with.
+
+## Plan a season, fight a minute
+
+**[new]** Put the spring campaign on the table while the passes are still shut. A captain draws a line to the enemy capital. The quartermaster moves the end of the line back to the last working mill.
+
+**Start with a purpose.** Each council names what it needs by a date, what it can afford to lose and what would make it stop. A Marshal can aim to take a harbour, keep a wedding party alive, bring two frontier hosts home before harvest or make an enemy spend its winter reserve. A retreat can achieve every one of those aims. Show the purpose to the player when they have earned the briefing.
+
+**Give orders with conditions.** Point at a place, choose a force and say what success looks like, when to abandon it and where to meet afterwards. Borrow the captain's own suggestions if you prefer. Orders take the form of letters a rider could carry.
+
+> Hold the mill until the bells of the upper town answer. If the water reaches the white stone, leave the guns, take the teams and come home by the orchard. Save the horses even if it costs us the mill.
+
+The recipient can point out a flaw before leaving. Once out of contact, a captain uses the last orders received, local knowledge and personal loyalties. You can race an order down, change the signal, stand by the stone yourself or find out three days later what "save the horses" cost.
+
+### Three battles happening at once
+
+| Place | The stakes | What you can do in a minute |
+|---|---|---|
+| The wall | A tower's fall gives archers a view of the river gate | Roll a wet sail over the parapet to hide the winch while a carpenter frees it |
+| The water | Boats can lift one company or the town's winter grain before the tide turns | Cut the towrope, choose the load, pilot a barge under fire or call the second crew from shore |
+| The ridge | A reserve waits for the signal that the gate is open | Climb through the fighting, check which flag is actually flying and decide whether to sound the advance |
+
+These fights occupy one stretch of ground and one clock. From the tower you can watch your boats go by. From a boat you can shoot the person giving the signal. Leave all three and commanders act on what they can see. An army that cannot see the gate may still hear the cheering.
+
+### Campaigns that lose their shape
+
+**Field battles begin before both sides agree there is one.** A patrol finds a baggage train. The first company turns off the road to help and blocks the return of the scouts. A second host hears horns through woods and has to choose a side of the river. The column's actual marching order decides who is still miles away when the fighting ends. Hide your army's strength by keeping the head of the column in place while the tail doubles back.
+
+**Fight a retreat.** Choose a rear guard, space the wagons, leave a field hospital under parole and tell the stragglers where to gather. Terrain matters twice. A ravine that protected a flank becomes a trap on the way home. Enemies can offer terms across the ravine. A successful pursuit earns prisoners and remounts at the risk of arriving scattered in somebody else's battle.
+
+**Fight at sea.** Blockades need fresh water, sheltered anchorages and pilots. Fire ships drift with the wind. Grappled hulls make a temporary battlefield you can cross on foot. A captured flagship might carry a payroll, a peace delegation and charts showing a second fleet already past you. In a storm a commander can beach the entire fleet and spend winter as an army.
+
+**Let the losing side keep a plan.** A government in exile can license privateers, support hidden stores, move teachers through occupied towns and persuade garrisons to refuse a particular order. Taking its last fortress gives you responsibility for the prison, the wages and the coast those people used to patrol.

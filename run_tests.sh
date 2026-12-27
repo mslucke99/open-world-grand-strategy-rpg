@@ -5,9 +5,13 @@ GODOT="${GODOT:-$HOME/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_wi
 export GODOT OUT=$(mktemp -d)
 "$GODOT" --headless --path . --import 2>&1 | grep -A3 "SCRIPT ERROR\|Parse Error"
 if [ $# -eq 0 ]; then
-  set -- loop compile fit rumor campaign logistics patrols:0/9
+  set -- loop compile fit rumor campaign logistics realms siege cost odds:0/3 odds:1/3 odds:2/3 patrols:0/9
   for i in 0 1 2 3 4 5 6 7 8 9 10 11; do set -- "$@" sim:$i/12; done
-  for i in 0 1 2 3 4 5 6 7; do set -- "$@" sway:$i/8 hero:$i/8; done
+  for i in 0 1 2 3 4 5 6 7; do set -- "$@" sway:$i/8; done
+  for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do set -- "$@" hero:$i/16; done
+  for i in 0 1 2 3 4 5; do set -- "$@" sound:$i/6; done
+  set -- "$@" crown country people crowns:0/2 crowns:1/2 courts:0/8 courts:1/8 courts:2/8 courts:3/8 courts:4/8 courts:5/8 courts:6/8 courts:7/8 deeper shore:0/2 shore:1/2 ages:0/2 ages:1/2 fair:0/4 fair:1/4 fair:2/4 fair:3/4
+  for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do set -- "$@" fates:$i/18; done
 fi
-printf '%s\n' "$@" | xargs -P 12 -I{} sh -c 'timeout 90 "$GODOT" --headless --path . -- --test={} > "$OUT/$(echo {} | tr ":/" "__")" 2>&1 || echo "FAILED OR TIMED OUT" >> "$OUT/$(echo {} | tr ":/" "__")"'
+printf '%s\n' "$@" | xargs -P 12 -I{} sh -c 'timeout -k 5 150 "$GODOT" --headless --path . -- --test={} > "$OUT/$(echo {} | tr ":/" "__")" 2>&1 || echo "FAILED OR TIMED OUT" >> "$OUT/$(echo {} | tr ":/" "__")"'
 for f in "$OUT"/*; do echo "== $(basename $f)"; grep -v "^Godot Engine\|^$" "$f"; done

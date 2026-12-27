@@ -7,7 +7,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
-	get_tree().create_timer(1e6 if mode in ["battle", "raid", "oldfight", "tactics"] else 75.0, true, false, true).timeout.connect(func(): # those two watch the wall clock themselves
+		if a == "--say": G.toast.connect(func(said, _c = null, _d = null): print("  \"%s\"" % said))
+	get_tree().create_timer(1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 75.0, true, false, true).timeout.connect(func(): # those two watch the wall clock themselves
 		print("PLAYTEST TIMEOUT")
 		get_tree().quit(1))
 	await call(mode)
@@ -16,6 +17,7 @@ func _ready() -> void:
 
 func wait(t: float) -> void: await get_tree().create_timer(t, true).timeout
 func shot(nm: String) -> void:
+	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, nm])
 func key(k: int) -> void: # through the real input path
@@ -29,7 +31,7 @@ func key(k: int) -> void: # through the real input path
 
 func regional_route() -> void:
 	G.SAVE = "res://.godot/playtest_regional_route.dat"
-	G.new_game(G.ROUTE_SEED, G.ROUTE_NATION, 1, "ranger", "Rowan", true)
+	G.new_game(G.ROUTE_SEED, G.route_nation(), 1, "ranger", "Rowan", true)
 	var f := G.field
 	var w := G.world
 	var route: Dictionary = w.s.regional_route
@@ -49,6 +51,8 @@ func regional_route() -> void:
 	assert(day > 0.0 or w.logistics.weather() == 0)
 	for n in w.s.nations: n.think = INF
 	for a in w.s.armies: w._idle(a, 500.0)
+	for a in w.s.armies: # this is about the road: nobody is camped across it today
+		if w.at_war(a.nation, G.nation()): a.pos = w.s.setts[w.nation(a.nation).capital].pos
 	await wait(0.6)
 	var town: Town = f.towns[market.id]
 	assert(town.style == RegionalArt.Style.LOWLAND)
@@ -103,8 +107,19 @@ func regional_route() -> void:
 	p.yaw -= 0.46
 	p.pitch = -0.06
 	await wait(0.5)
-	if out != "": await shot("regional-village")
-	assert(G.save_game() and G.load_game())
+	if out != "":
+		var approach: Vector2 = village.pos.lerp(route.crossing, 0.21)
+		f.place_player(approach)
+		var uphill := approach.direction_to(village.pos)
+		p.yaw = atan2(-uphill.x, -uphill.y)
+		p.pitch = -0.05
+		await wait(0.35)
+		await shot("regional-village")
+		p.yaw += PI
+		await wait(0.25)
+		await shot("regional-valley")
+		f.place_player(village.pos)
+	assert(G.save_game(true) and G.load_game())
 	await wait(0.5)
 	assert(G.world.s.regional_route.stage == 2 and G.field.towns[village.id].style == RegionalArt.Style.HIGHLAND)
 	for i in range(1, 40):
@@ -112,21 +127,112 @@ func regional_route() -> void:
 		if G.world.logistics.weather() in [1, 3]: break
 	await wait(0.4)
 	assert(float(G.field._terrain_mat.get_shader_parameter("wet_ground")) > 0.5)
+	if out != "":
+		var dusk: float = floorf(G.world.s.hour / 24.0) * 24.0 + 17.55
+		for i in 30:
+			G.world.s.hour = dusk + 24.0 * i
+			if G.world.logistics.weather() in [1, 3]: break
+		f = G.field
+		p = f.player
+		var from_watch: Vector2 = post.pos.direction_to(route.crossing)
+		var watch_view: Vector2 = post.pos + from_watch * 9.0 + from_watch.orthogonal() * 11.0
+		f.place_player(watch_view)
+		var toward_watch := watch_view.direction_to(post.pos.lerp(route.crossing, 0.17))
+		p.yaw = atan2(-toward_watch.x, -toward_watch.y)
+		p.pitch = -0.08
+		await wait(1.0)
+		await shot("regional-watch-rain")
 	print("regional route ok: market shop, town gate, bridge watch, mounted crossing, highland arrival, rain, save and load")
 
 func _follow_regional_road(f: Node3D, target: Vector2, reach: float) -> bool:
 	var p: Player = f.player
 	p.script_input = {"forward": true}
 	var started := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - started < 10000:
+	while Time.get_ticks_msec() - started < 24000:
 		var heading: Vector2 = target - f.flat(p.position)
 		if heading.length() < reach: break
 		p.yaw = atan2(-heading.x, -heading.y)
 		await get_tree().process_frame
 	p.script_input.clear()
 	var distance: float = f.flat(p.position).distance_to(target)
-	if distance >= reach: print("Route obstruction at ", f.flat(p.position), " moving toward ", target)
+	if distance >= reach:
+		var q: Vector2 = f.flat(p.position)
+		print("Route obstruction at ", q, " moving toward ", target, " mounted ", p.mounted, " fighting ", f.live != null, " panel ", G.ui.panel.visible, " after ", Time.get_ticks_msec() - started)
+		for o in f._obst.get(Vector2i(floori(q.x / 16.0), floori(q.y / 16.0)), []): if q.distance_to(Vector2(o[0], o[1])) < 8.0: print("  beside ", o)
+		for a in f.actors: if a != p and a.position.distance_to(p.position) < 4.0: print("  by ", a.name, a.side, a.d.get("name", ""))
 	return distance < reach
+
+## Exercise the visual kit in an ordinary world using geography, never the menu route.
+func visual_world() -> void:
+	var kingdom := case == "kingdom"
+	G.SAVE = "res://.godot/playtest_visual_%s.dat" % ("kingdom" if kingdom else "march")
+	G.new_game(313 if kingdom else 77, 0, 1, "ranger", "Rowan", false, int(kingdom))
+	var w := G.world
+	var f := G.field
+	assert(not w.s.has("regional_route"))
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 500.0)
+	for style in [RegionalArt.Style.LOWLAND, RegionalArt.Style.HIGHLAND]:
+		var places: Array = w.s.setts.filter(func(t):
+			return t.type == (1 if style == RegionalArt.Style.LOWLAND else 0) and RegionalArt.style_at(w.land, t.pos) == style)
+		assert(not places.is_empty())
+		var t: Dictionary = places[0]
+		f.place_player(t.pos)
+		await wait(0.6)
+		var town: Town = f.towns[t.id]
+		assert(town.style == style)
+		var wall := RegionalArt.material(RegionalArt.WALL_SURFACES[style])
+		var roof := RegionalArt.material(RegionalArt.ROOF_SURFACES[style])
+		assert(wall.normal_enabled and roof.normal_enabled)
+		assert(_has_art_material(town, wall) and _has_art_material(town, roof))
+		assert(not town.services.is_empty() and not town.rooms.is_empty())
+		if out != "":
+			var focus: Vector2 = f.flat(town.services[1].pos)
+			var heading: Vector2 = t.pos.direction_to(focus)
+			f.player.yaw = atan2(-heading.x, -heading.y)
+			await wait(0.25)
+			await shot("generated-%s-%s" % ["kingdom" if kingdom else "march", "market" if style == 0 else "village"])
+	var bridge: Dictionary = w.land.bridges[0]
+	var edge: Vector2i = bridge.edge
+	var post: Dictionary = w.s.posts.filter(func(p):
+		return p.kind == "bridge" and p.a == edge.x and p.b == edge.y)[0]
+	var center: Vector2 = bridge.pos
+	var dir: Vector2 = bridge.dir
+	f.place_player(center - dir * (bridge.half + 5.0))
+	f.player.set_mounted(true)
+	await wait(0.4)
+	var old_watch: Node3D = f._post_nodes[post.id].node
+	assert(_has_art_material(old_watch, RegionalArt.material(RegionalArt.Surface.STONE)))
+	post.owner = 0 if post.owner != 0 else 1
+	f._update_supply_scenery(f.flat(f.player.position))
+	assert(f._post_nodes[post.id].owner == post.owner)
+	assert(f._post_nodes[post.id].node != old_watch and old_watch.is_queued_for_deletion())
+	assert(await _follow_regional_road(f, center, 1.25))
+	assert(not f.in_water(f.player.position))
+	assert(await _follow_regional_road(f, center + dir * (bridge.half + 5.0), 1.6))
+	var dry := RegionalArt.material(RegionalArt.Surface.SLATE)
+	RegionalArt.set_wetness(0.0)
+	var dry_roughness := dry.roughness
+	for i in 60:
+		w.s.hour = i * 24.0 + 17.5
+		if w.logistics.weather() in [1, 3]: break
+	f._terrain_weather = -1
+	f._update_sky()
+	assert(f._weather_rain.emitting and dry.roughness < dry_roughness)
+	assert(f.sky.get_shader_parameter("cloud_cover") >= 0.62)
+	if out != "":
+		f.player.yaw = atan2(dir.x, dir.y)
+		await wait(0.65)
+		await shot("generated-%s-wet-crossing" % ("kingdom" if kingdom else "march"))
+	print("visual world ok: seed %d, lowland and highland kits, watch ownership, mounted crossing and wet materials" % w.s.seed)
+
+func _has_art_material(root: Node, wanted: Material) -> bool:
+	for child in root.get_children():
+		if child is MeshInstance3D and child.mesh:
+			for i in child.mesh.get_surface_count():
+				if child.mesh.surface_get_material(i) == wanted: return true
+		if _has_art_material(child, wanted): return true
+	return false
 
 func journey() -> void:
 	G.SAVE = "res://.godot/playtest_journey.dat"
@@ -258,7 +364,7 @@ func siege() -> void:
 	if out != "": await shot("siege-gate")
 	live.release(false)
 	f.place_player(home.pos)
-	assert(G.save_game() and G.load_game())
+	assert(G.save_game(true) and G.load_game())
 	assert(G.world.battle(b.id).phase == 1)
 	G.field.place_player(host.pos)
 	await wait(0.5)
@@ -369,7 +475,7 @@ func bow() -> void:
 func explore() -> void:
 	G.new_game(77, 1, 2, "reaver", "Tester")
 	await wait(1.0)
-	var q: Dictionary = G.world.s.pois.filter(func(x): return x.kind == "barrow")[0]
+	var q: Dictionary = G.world.s.pois.filter(func(x): return x.kind == "barrow" and x.cleared < 0.0)[0]
 	G.field.place_player(q.pos + Vector2(0, 16))
 	await wait(1.2)
 	await shot("poi")
@@ -457,7 +563,7 @@ func input() -> void: # nothing here calls the player directly: only real input 
 	print("shop opened ", G.ui.panel.visible, " kind ", G.ui._kind, " paused ", get_tree().paused)
 	await key(KEY_ESCAPE)
 	print("closed ", not G.ui.panel.visible)
-	var here := G.world.nearest_sett(Vector2(p.position.x, p.position.z))
+	var here := G.world.nearest_sett(G.field.flat(p.position))
 	G.field.place_player(here.pos + Vector2(World.radius(here) + 150.0, 0))
 	var w: Actor = G.field.spawn("bandit", Actor.MONSTER, p.position + Vector3(0, 0, -2.2))
 	p.yaw = 0.0
@@ -592,7 +698,7 @@ func wake() -> void: # die many times while the front moves; quit mid-battle and
 		G.hero.hp = 0.0
 		G.field._player_dies()
 		G.field._respawn()
-		var at := G.world.nearest_sett(Vector2(G.field.player.position.x, G.field.player.position.z))
+		var at := G.world.nearest_sett(G.field.flat(G.field.player.position))
 		if at.owner != 1: foreign += 1
 	print("woke in enemy towns: %d of 25" % foreign)
 	G.hero.h.gold = 777
@@ -720,6 +826,7 @@ func besiege(t: Dictionary, me: int) -> void:
 		a.men = 600.0
 		a.supply = 80.0
 	t.garrison = World.CAP[t.type] * 0.9
+	works(t, "ready" if not "bare" in case else "bare")
 	G.world.start_assault(hosts[0])
 	var b: Dictionary = G.world.battle(t.battle)
 	G.field.place_player(t.pos + b.from * (World.radius(t) + 40.0))
@@ -752,7 +859,218 @@ func besiege(t: Dictionary, me: int) -> void:
 			burst = maxi(burst, L.my_kills - k0)
 			k0 = L.my_kills
 		if n % 600 == 0: print("  %ds: %d v %d men, %s %d%%, on field %d/%d, kills %d" % [L.age, L.men(0), L.men(1), G.world.objective(b), b.get("pressure", 0) * 100, L.units[0].size(), L.units[1].size(), L.my_kills])
-	print("%s: %s after %ds. men %d v %d -> %d v %d, stages %s, my kills %d (best 1.5s: %d), fell %d times, most bodies %d, captives %d, %d ms" % [case, ("attackers won" if t.owner == b.atk else "defenders held") if L.ended else "UNFINISHED", L.age, men0[0], men0[1], L.men(0), L.men(1), stages, L.my_kills, burst, deaths, most, G.world.s.get("captives", []).size(), Time.get_ticks_msec() - wall])
+	print("%s: %s after %ds. men %d v %d -> %d v %d, stages %s, my kills %d (best 1.5s: %d), fell %d times, most bodies %d, captives %d, ran %s taken %s moods %s, %d ms" % [case, ("attackers won" if t.owner == b.atk else "defenders held") if L.ended else "UNFINISHED", L.age, men0[0], men0[1], L.men(0), L.men(1), stages, L.my_kills, burst, deaths, most, G.world.s.get("captives", []).size(), L.ran, L.taken, L.felt.map(func(x): return roundi(100.0 * x / maxf(L.felt.reduce(func(p, q): return p + q), 1.0))), Time.get_ticks_msec() - wall])
+
+## A siege as it stands on the morning of the assault: "bare", "ready" (ladders, ram, ring) or "breach" (all of that and a hole in the wall).
+func works(t: Dictionary, how: String) -> void:
+	t.erase("siege")
+	t.erase("fort")
+	var g := Siege.open(G.world, t)
+	if how == "bare": return
+	g.ring = 1.0
+	for k in ["ladders", "ram"]: g.works[k] = 1.0
+	if t.type > 0 and how == "breach":
+		g.works["engines"] = 1.0
+		g.works["tower"] = 1.0
+		t.fort.walls[g.front] = 0.0
+
+## A forlorn hope from the call to the names. hope-JOB.TYPE.SIDE
+func hope() -> void:
+	var c := case.split(".")
+	var type := int(c[1])
+	var me := int(c[2])
+	G.new_game(20 + type, 0, 1, "captain", "Tester")
+	prepare("captain", 16, 6)
+	for m in G.hero.h.retinue: Company.sign_on(G.world, m)
+	var t: Dictionary = G.world.s.setts.filter(func(x): return x.owner == (0 if me == 1 else 1) and x.type == type and x.battle < 0)[0]
+	for a in G.world.s.armies.filter(func(x): return x.nation == 1 - t.owner and not x.has("patrol")).slice(0, 1):
+		a.target = t.id
+		a.state = "siege"
+		a.order = "attack"
+		a.pos = t.pos + World.camp_offset(t)
+		a.men = 800.0
+		a.supply = 80.0
+		t.garrison = World.CAP[type] * 0.8
+		t.food = 60.0
+		works(t, "ready")
+		G.world.start_assault(a)
+	var b: Dictionary = G.world.battle(t.battle)
+	G.field.place_player(t.pos + b.from * (World.radius(t) + (30.0 if me == 0 else -14.0)))
+	await wait(0.2)
+	G.field.join_siege(b.id)
+	var L: LiveBattle = G.field.live
+	var p: Player = G.field.player
+	for i in 40:
+		bot(i)
+		await wait(0.1)
+	if c[0] == "winch":
+		b["phase"] = 1
+		L._set_front()
+		await wait(0.6)
+	if c[0] == "captain":
+		L._captain_t = [0.0, 0.0]
+		await wait(1.0)
+	L.fell = [9, 9]
+	L.worst = [L.objective_pos, L.objective_pos]
+	G.ui.open_hope()
+	await wait(0.3)
+	await shot("hope-call-" + c[0])
+	G.ui.close()
+	print("jobs open: ", Hope.open_to(L, me))
+	var who := Hope.volunteers(L, me)
+	assert(not who.is_empty() and c[0] in Hope.open_to(L, me))
+	var men0: float = L.men(1 - me)
+	L.hope = Hope.new()
+	L.hope.start(L, me, c[0], who, true)
+	p.give_order("go")
+	var n := 0
+	while L.hope.over == "" and not L.ended and n < 900:
+		if L.hope.job != "captain" and p.position.distance_to(L.hope.pos) > 5.0 and n % 5 == 0: # walk there with them, by the way in
+			var way: Vector3 = G.field.waypoint(p.position, L.hope.pos, p.side)
+			if p._over.is_empty(): p.position = p.position.move_toward(way, 2.0)
+			var rung: Dictionary = G.field.ladder_for(p, L.hope.pos)
+			if not rung.is_empty(): p.scale_wall(rung.top, rung.inside)
+			elif p._over.is_empty(): p.position.y = G.field.ground(p.position.x, p.position.z)
+		if L.hope.job == "captain" or p.position.distance_to(L.hope.pos) < 9.0: bot(n)
+		else: p.script_input = {"none": true}
+		if G.hero.hp < 200.0: G.hero.hp = G.hero.st("max_hp")
+		p.give_order("with")
+		n += 1
+		await wait(0.1)
+		if n == 30: await shot("hope-out-" + c[0])
+		if n % 100 == 0: print("  %ds: %d alive, me %.0fm away, held %.1f" % [n / 10, L.hope.alive().size(), p.position.distance_to(L.hope.pos), L.hope.held])
+	print("hope %s: %s after %.0fs, %d of %d alive, gate %.1f food %.0f works %s lanterns %s pressure %.2f phase %d enemy men %.0f -> %.0f" % [case, L.hope.over, n * 0.1, L.hope.alive().size(), L.hope.asked, t.fort.gates[t.siege.front] if type > 0 and t.has("siege") else -1.0,
+		t.food, t.get("siege", {}).get("works", {}), t.fort.lanterns, b.get("pressure", 0.0), b.get("phase", 0), men0, L.men(1 - me)])
+	assert(L.hope.over != "")
+	var h0 := L.hope
+	if not L.ended: L._finish(me == 0)
+	print("callers %d, record %s, grades %s" % [G.hero.h.get("callers", []).size(), G.hero.h.hopes, G.hero.h.retinue.map(func(m): return Company.title(m))])
+	assert(h0.alive().is_empty() or not G.hero.h.callers.is_empty())
+	await wait(0.6)
+	await shot("hope-home-" + c[0])
+	G.ui.close()
+	G.ui.open_company()
+	await wait(0.3)
+	await shot("hope-company-" + c[0])
+	G.ui.close()
+
+## What one person can do about a siege from outside and from inside. siegework-SIDE
+func siegework() -> void:
+	var me := int(case)
+	G.new_game(77, 0, 1, "nightblade", "Tester")
+	prepare("nightblade", 14, 5)
+	var w := G.world
+	G.hero.h.gold = 5000
+	G.hero.h.influence = 500.0
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == me and x.type == 1 and x.battle < 0)[0] if me == 1 else w.s.setts.filter(func(x): return x.owner == 0 and x.type == 1 and x.battle < 0)[0]
+	var foe := 0 if me == 1 else 1
+	for n in w.s.nations: n.think = INF
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == foe and not x.has("patrol"))[0]
+	for o in w.s.armies: if o != a: w._idle(o, 900.0)
+	a.target = t.id
+	a.state = "siege"
+	a.order = "attack"
+	a.loc = t.id
+	a.pos = t.pos + World.camp_offset(t)
+	a.men = 500.0
+	a.until = w.s.hour + 500.0
+	Siege.open(w, t)
+	w.advance(8.0)
+	G.field.place_player(t.pos + (World.camp_offset(t).normalized() * (World.radius(t) + 60.0) if me == 1 else Vector2(2, 9)))
+	await wait(1.0)
+	G.field.in_danger = false
+	var done := {}
+	for turn in 14:
+		if not t.has("siege"): break
+		var jobs := SiegeJobs.list(t).filter(func(j): return not done.has(j.id) and SiegeJobs.block(t, j) == "")
+		if jobs.is_empty(): break
+		var j: Dictionary = jobs[0]
+		if turn == 2:
+			G.ui.open_siege(t)
+			await wait(0.3)
+			await shot("siegework-%d" % me)
+			G.ui.close()
+		done[j.id] = SiegeJobs.act(t, j)
+		G.field.in_danger = false
+	print("side %d jobs %s" % [me, done])
+	if t.has("siege"): for l in SiegeJobs.report(t): print("   ", l)
+	assert(done.size() >= 5)
+	print("siegework ok")
+
+## The moving parts of a siege: gate, breach, ladders, wards. walls-TYPE
+func walls() -> void:
+	var type := int(case) if case.is_valid_int() else 1
+	G.new_game(20 + type, 0, 1, "pyromancer", "Tester")
+	prepare("pyromancer", 20, 6)
+	G.world.s.hour = 9.0
+	var w := G.world
+	var f: Node3D = G.field
+	var p: Player = f.player
+	for n in w.s.nations: n.think = INF
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == 1 and x.type == type and x.battle < 0 and w.defenders(x.id, 1).is_empty())[0]
+	var host: Dictionary = w.s.armies[0]
+	for o in w.s.armies: if o != host: w._idle(o, 900.0)
+	host.target = t.id
+	host.state = "siege"
+	host.order = "attack"
+	host.loc = t.id
+	host.pos = t.pos + World.camp_offset(t)
+	host.men = 700.0
+	host.until = w.s.hour + 400.0
+	works(t, "breach")
+	var out_: Vector2 = Siege.quarter_dir(t, t.siege.front)
+	f.place_player(t.pos + out_ * (World.radius(t) + 34.0))
+	p.yaw = atan2(out_.x, out_.y)
+	await wait(2.5)
+	await shot("walls-%d-outside" % type)
+	var town: Town = f.towns[t.id]
+	var r := town.ramparts
+	var front: int = t.siege.front
+	assert(r.doors[front].shut and r.spans[front].down and not r.spans[(front + 1) % 4].down and r.gear.size() == 4)
+	# The gate stops people, the breach does not.
+	var gate: Vector3 = town._org + r.doors[front].pos
+	var hole: Vector3 = town._org + r.spans[front].pos
+	assert(f.solid(gate + Vector3(0, 1, 0)) and not f.solid(hole + Vector3(0, 1, 0)))
+	var inside: Vector3 = f.waypoint(gate + r.doors[front].dir * 12.0, town._org, 0)
+	print("the way in from the gate is by the %s" % ("breach" if inside.distance_to(hole) < 2.0 else "ladder" if r.ladders.any(func(l): return inside.distance_to(town._org + l.foot) < 2.0) else "gate"))
+	assert(inside.distance_to(gate) > 2.0)
+	# Wards: the same spell inside a lit quarter, and after its lantern is shot out.
+	var q := (front + 2) % 4
+	var mark: Vector3 = town._org + r.spans[q].dir * (town.wall_r - 7.0)
+	var foe: Actor = f.spawn("militia", 1, f.at(f.flat(mark)))
+	foe.max_hp = 9999.0
+	foe.hp = 9999.0
+	foe.calm = false
+	var warded: float = f.hit(p, foe, 100.0, "fire", {"area": true, "true": true, "dot": true})
+	var plain: float = f.hit(p, foe, 100.0, "fire", {"true": true, "dot": true})
+	var lamp: Vector3 = town._org + r.lamps[q].pos
+	for i in 2: f.shoot(p, lamp + r.spans[q].dir * 9.0, -r.spans[q].dir * 40.0, 10.0, {"skill": "archery"}, "arrow")
+	await wait(0.6)
+	var dark: float = f.hit(p, foe, 100.0, "fire", {"area": true, "true": true, "dot": true})
+	print("area spell under the ward %.0f, a bolt %.0f, once the lantern is out %.0f; lantern %.2f" % [warded, plain, dark, t.fort.lanterns[q]])
+	assert(warded < plain * 0.35 and dark > plain * 0.9 and t.fort.lanterns[q] < 0.1)
+	f.remove(foe)
+	# Over the wall by ladder.
+	var l: Dictionary = r.ladders[0]
+	p.scale_wall(town._org + l.top, town._org + l.inside)
+	await wait(1.1)
+	await shot("walls-%d-ladder" % type)
+	await wait(2.2)
+	assert(p.position.distance_to(town._org) < town.wall_r)
+	print("over the wall: %.1f m inside it" % (town.wall_r - p.position.distance_to(town._org)))
+	# The damage outlives the siege and a save.
+	host.until = w.s.hour
+	w._retreat(host)
+	host.target = -1
+	w.advance(2.0)
+	assert(not t.has("siege"))
+	f.place_player(t.pos + out_ * (World.radius(t) + 34.0))
+	assert(G.save_game(true) and G.load_game())
+	await wait(2.0)
+	r = G.field.towns[t.id].ramparts
+	assert(r.spans[front].down and not r.doors[front].shut and r.gear.is_empty())
+	await shot("walls-%d-after" % type)
+	print("walls ok")
 
 ## A save from before the island grew must still open and play. Case: path to the file.
 func oldsave() -> void:
@@ -903,6 +1221,7 @@ func raid() -> void:
 		prepare(bg, int(c[2]), int(c[1]))
 		var t: Dictionary = G.world.s.setts.filter(func(x): return x.owner == 1 and x.type == int(c[0]) and G.world.defenders(x.id, 1).is_empty())[0]
 		t.garrison = float(c[3])
+		if t.type == 1: Siege.fort(G.world, t)["opened"] = G.world.s.hour + 48.0 # somebody left a gate for us
 		G.field.place_player(t.pos + Vector2(0, World.radius(t) * 0.4))
 		await wait(0.5)
 		var ok := G.raid(t.id)
@@ -1077,7 +1396,7 @@ func ride() -> void:
 	var w: World = G.world
 	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == 0)[0]
 	var e: Dictionary = w.s.armies.filter(func(x): return x.nation == 1)[0]
-	e.pos = Vector2(p.position.x + 60.0, p.position.z)
+	e.pos = f.flat(p.position) + Vector2(60, 0)
 	a.pos = e.pos
 	a.men = 300.0
 	e.men = 300.0
@@ -1148,7 +1467,7 @@ func look() -> void:
 	await shot("cavalry")
 	for u in f.actors: u.rotation.y = PI * 0.7
 	for k in 2:
-		p.position = f.at(Vector2(p.position.x, p.position.z)) + Vector3(-5.0 if k == 0 else 11.0, 0, -4.5 if k == 0 else 0.0)
+		p.position = f.at(G.field.flat(p.position)) + Vector3(-5.0 if k == 0 else 11.0, 0, -4.5 if k == 0 else 0.0)
 		p.yaw = -0.35 if k == 0 else 0.0
 		await wait(0.4)
 		await shot("cavalry_%d" % k)
@@ -1201,7 +1520,7 @@ func cav() -> void:
 	for u in line: if is_instance_valid(u): f.remove(u)
 	var a: Dictionary = G.world.s.armies.filter(func(x): return x.nation == 0)[0]
 	var e: Dictionary = G.world.s.armies.filter(func(x): return x.nation == 1)[0]
-	e.pos = Vector2(f.player.position.x, f.player.position.z - 80.0)
+	e.pos = f.flat(f.player.position) - Vector2(0, 80)
 	a.pos = e.pos
 	a.men = 700.0
 	e.men = 700.0
@@ -1228,6 +1547,7 @@ func assault() -> void:
 	prepare("ranger", 12, 12)
 	var t: Dictionary = G.world.s.setts.filter(func(x): return x.owner == 1 and x.type == 1 and G.world.defenders(x.id, 1).is_empty())[0]
 	t.garrison = 200.0
+	Siege.fort(G.world, t)["opened"] = G.world.s.hour + 48.0
 	G.field.place_player(t.pos + Vector2(3, 8))
 	await wait(1.2)
 	await key(KEY_R)
@@ -1304,7 +1624,7 @@ func supply_road() -> void:
 		if w.logistics.weather() == 0: break
 		w.s.hour += 24.0
 	await wait(1.1)
-	assert(f.ground(bridge.pos.x, bridge.pos.y) == bridge.height and not f.in_water(f.at(bridge.pos)))
+	assert(is_equal_approx(f.at(bridge.pos).y, bridge.height) and not f.in_water(f.at(bridge.pos)))
 	if out != "": await shot("bridge-watch")
 	var falls := Vector2.INF
 	var downstream := Vector2.ZERO
@@ -1379,7 +1699,7 @@ func arrive() -> void:
 			await get_tree().process_frame
 		await shot("arrive_%d_now" % i)
 		await wait(1.2)
-		print("  after 1.2 s: chunks %d, waiting %d, height above ground %.1f" % [f._chunks.size(), f._todo.size(), f.player.position.y - G.world.land.ground(f.player.position.x, f.player.position.z)])
+		print("  after 1.2 s: chunks %d, waiting %d, height above ground %.1f" % [f._chunks.size(), f._todo.size(), f.player.position.y - f.ground(f.player.position.x, f.player.position.z)])
 		await shot("arrive_%d_later" % i)
 
 ## What each class finds on its ability bar when the game begins, in a few worlds.
@@ -1473,7 +1793,7 @@ func wits() -> void:
 	f.rain(caster, f.at(at_ + Vector2(0, 20)), 6.0, 1.0, 20, 6.0, {"skill": "fire"})
 	f.remove(caster) # nobody to march at, so only dodging moves them
 	await wait(2.5)
-	var out_: int = men.filter(func(u): return Vector2(u.position.x, u.position.z).distance_to(at_ + Vector2(0, 20)) > 6.0).size()
+	var out_: int = men.filter(func(u): return f.flat(u.position).distance_to(at_ + Vector2(0, 20)) > 6.0).size()
 	print("WITS rain: %d of 8 stepped out, %d quick enough to" % [out_, men.filter(func(u): return u._alert).size()])
 	clear.call()
 	# followers go for what their captain strikes
@@ -1545,3 +1865,1259 @@ func quests() -> void:
 	G.progress(c.type, c.sid)
 	G.hero.h.contracts.pop_back()
 	print("pins %d -> %d after one done and one dropped" % [n, G.quest_spots().size()])
+
+## crowd-TYPE.CAP  frame rate in a siege watched from the middle of it. CAP is bodies per side (0: as the game sets it).
+## Prints how the time splits between our scripts, the renderer's work on the processor, and the graphics chip.
+func crowd() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var c := case.split(".")
+	var ty := int(c[0])
+	if int(c[1]) > 0: LiveBattle.SIEGE_CAP = [int(c[1]), int(c[1]), int(c[1])]
+	G.new_game(31, 0, 1, "knight", "Tester")
+	prepare("knight", 12, 0)
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var t: Dictionary = G.world.s.setts.filter(func(x): return x.owner != 0 and x.type == ty and x.battle < 0)[0]
+	var hosts: Array = G.world.s.armies.filter(func(x): return x.nation == 0 and not x.has("patrol") and x.state != "fight").slice(0, 2)
+	for a in hosts:
+		a.target = t.id
+		a.state = "siege"
+		a.order = "attack"
+		a.pos = t.pos + World.camp_offset(t)
+		a.men = 700.0
+		a.supply = 90.0
+	t.garrison = World.CAP[t.type] * 1.5
+	G.world.start_assault(hosts[0])
+	var b: Dictionary = G.world.battle(t.battle)
+	var p: Player = G.field.player
+	G.field.place_player(t.pos + b.from * (World.radius(t) + 40.0))
+	p.yaw = atan2(b.from.x, b.from.y)
+	await wait(2.0)
+	await _frames("quiet, before the battle", vp)
+	G.field.join_siege(b.id)
+	for k in 200: # the crowd arrives a squad at a time
+		if G.field.live == null or G.field.live.units[0].size() + G.field.live.units[1].size() >= 2 * LiveBattle.SIEGE_CAP[ty] - 4: break
+		p.veil = 60.0
+		await wait(0.1)
+	for round in 3:
+		p.veil = 60.0
+		G.hero.hp = G.hero.st("max_hp")
+		await _frames("battle, look %d" % round, vp)
+		if round == 0: await shot("crowd_%s" % case)
+		p.yaw += 0.7
+
+func _frames(label: String, vp: RID) -> void:
+	var ms := []
+	var cpu := 0.0
+	var gpu := 0.0
+	var t0 := Time.get_ticks_usec()
+	var last := t0
+	while last - t0 < 5000000:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		ms.append((now - last) / 1000.0)
+		last = now
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+	ms.sort()
+	var n := ms.size()
+	print("%s: %.0f fps, slowest 1%% of frames %.0f fps | per frame: drawing setup %.1f ms, graphics chip %.1f ms | %d characters, %d draw calls, %d nodes" % [label, n / 5.0, 1000.0 / ms[int(n * 0.99)], cpu / n, gpu / n,
+		G.field.actors.size(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+
+## Three realms in one place, in the real game. Screenshots of the war map, a town fought over by three, and a load changing hands.
+func threeway() -> void:
+	G.new_game(77, 0, 1, "knight", "Tester")
+	prepare("knight", 14, 6)
+	var w := G.world
+	var f = G.field
+	var p: Player = f.player
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == 1 and x.type == 1 and x.battle < 0)[0]
+	var ours: Dictionary = w.s.armies.filter(func(a): return a.nation == 0 and not a.has("patrol") and a.state != "fight")[0]
+	var third: Dictionary = w.s.armies.filter(func(a): return a.nation == 2 and not a.has("patrol") and a.state != "fight")[0]
+	for a in [ours, third]:
+		a.men = 600.0
+		a.supply = 90.0
+		a.order = "attack"
+		a.target = t.id
+		a.loc = t.id
+		a.path = []
+		a.pos = t.pos + World.camp_offset(t)
+	ours.state = "siege"
+	third.state = "march"
+	third.pos = t.pos + Vector2(900, 0)
+	t.garrison = 330.0
+	var b := w.start_assault(ours)
+	f.place_player(t.pos + b.from * (World.radius(t) + 40.0))
+	p.yaw = atan2(b.from.x, b.from.y)
+	await wait(1.0)
+	f.join_siege(b.id)
+	var L: LiveBattle = f.live
+	await wait(6.0)
+	print("two sides: my side %d, on the field %s" % [L.my_side, L.units.map(func(u): return u.size())])
+	assert(L.b.id == b.id)
+	third.path = []
+	if third.state != "fight": w._arrive(third) # while the fight is on
+	var hits := {}
+	for i in 220:
+		p.veil = 60.0
+		G.hero.hp = G.hero.st("max_hp")
+		p.script_input = {"none": true}
+		await wait(0.1)
+		if i == 60: await shot("three_a")
+		if i == 140: await shot("three_b")
+		for u in f.actors:
+			if not u.dead and u.in_battle and is_instance_valid(u.target) and u.target != null: hits["%d on %d" % [u.side, u.target.side]] = hits.get("%d on %d" % [u.side, u.target.side], 0) + 1
+	print("three sides: on the field %s, men %s, %s, who aims at whom %s" % [L.units.map(func(u): return u.size()), range(L.units.size()).map(func(s): return int(L.men(s))), L.front_status, hits])
+	L.b.others[0].men = L.b.others[0].men0 * 0.3 # and now the third has had enough
+	await wait(0.5)
+	print("third army gone %s, state %s, men %d, battle still on %s" % [L.gone(2), third.state, third.men, f.live != null])
+	L.release(false)
+	# A battle that is none of ours: Drakhan holding a town against Sarn.
+	var u2: Dictionary = w.s.setts.filter(func(x): return x.owner == 1 and x.type == 1 and x.battle < 0)[0]
+	third.men = 500.0
+	third.order = "attack"
+	third.target = u2.id
+	third.state = "siege"
+	third.pos = u2.pos + World.camp_offset(u2)
+	var b2 := w.start_assault(third)
+	f.place_player(u2.pos + b2.from * (World.radius(u2) + 40.0))
+	await wait(1.0)
+	G.ui.open_map()
+	await wait(0.4)
+	await shot("war_map")
+	G.ui.close()
+	f.join_siege(b2.id)
+	await wait(3.0)
+	print("their battle: my side %d, status %s, foes near me %d" % [f.live.my_side, f.live.front_status, f.actors.filter(func(a): return f.hostile(a, p)).size()])
+	b2.def_men = 1.0
+	await wait(1.0)
+	print("it ended: live %s, %s now held by %d, influence %.0f" % [f.live != null, u2.name, u2.owner, G.hero.h.influence])
+	Realms.sign_truce(w, 0, 2, 9.0, "for the test")
+	print("under truce, soldiers of 2 still hostile: %d; raid says: %s" % [f.actors.filter(func(a): return a.side == 2 and f.hostile(a, p)).size(), G.raid_block(w.s.setts.filter(func(x): return x.owner == 2)[0].id)])
+	G.ui.open_realm()
+	await wait(0.3)
+	await shot("realm")
+	G.ui.close()
+	# Rob a Drakhan train by the roadside and watch the banner change.
+	var e: Array = w.s.edges.filter(func(q): return w.s.setts[q[0]].owner == 1 and w.s.setts[q[1]].owner == 1 and w.s.setts[q[0]].battle < 0 and not w.logistics._haul(q[0], q[1], 0.0, 0).is_empty())[0]
+	w.s.setts[e[0]].food = 120.0
+	var c := w.logistics._send(w.s.setts[e[0]], e[1], "relief", e)
+	w.advance(2.0)
+	f.live = null
+	for a in f.actors.duplicate(): if a != p and a.side != 0: f.remove(a)
+	f.place_player(c.pos + Vector2(9, 9))
+	await wait(1.2)
+	p.yaw = atan2(9.0, 9.0)
+	await shot("wagon_before")
+	G.ambush_convoy(c.id)
+	await wait(1.2)
+	print("after the ambush: nation %d, kind %s, food %.0f, bound for %s, banner %s, grain %d" % [c.nation, c.kind, c.food, w.s.setts[c.dest].name, f._wagons[c.id].get_meta("nation") if f._wagons.has(c.id) else "none", G.hero.h.get("grain", 0)])
+	G.ui.open_convoy(c.id)
+	await wait(0.3)
+	await shot("wagon_after")
+	G.ui.close()
+
+## Moving the scene's origin must be invisible: every actor, house, service and tower stays where it was on the map.
+func recentre() -> void:
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "ranger", "Tester", false, 2)
+	prepare("ranger", 12, 6)
+	G.world.s.hour = 9.0
+	var f: Node3D = G.field
+	var p: Player = f.player
+	await wait(3.0)
+	var far_: Array = G.world.s.setts.filter(func(t): return t.owner == 0)
+	far_.sort_custom(func(a, b): return a.pos.length() > b.pos.length())
+	var snap := func() -> Dictionary:
+		var d := {}
+		for a in f.actors: d[a.get_instance_id()] = [f.flat(a.position), f.flat(a.post) if a.post != Vector3.INF else Vector2.ZERO, a.position.y]
+		for sid in f.towns:
+			var t: Town = f.towns[sid]
+			for i in t.services.size(): d["%d s%d" % [sid, i]] = [f.flat(t.services[i].pos), f.flat(t.position), t.position.y]
+			for i in t.homes.size(): d["%d h%d" % [sid, i]] = [f.flat(t.homes[i]), f.flat(t._org), t._org.y]
+			for i in t.gates.size(): d["%d g%d" % [sid, i]] = [f.flat(t.gates[i]), Vector2.ZERO, 0.0]
+			for i in t._folk.size(): d["%d f%d" % [sid, i]] = [f.flat(t._folk[i].work), f.flat(t._folk[i].home), t._folk[i].eve.y]
+		for w in f.works: d["w" + str(w.id)] = [f.flat(w.pos), f.flat(w.get("base", w.pos)), f.flat(w.get("top", w.pos)).x]
+		for k in f._herbs:
+			for h in f._herbs[k]: d["p" + str(h.id)] = [f.flat(h.pos), f.flat(h.node.position) if h.node else Vector2.ZERO, 0.0]
+		d["cam"] = [f.flat(p.cam.position), f.flat(p.steed.position), p.cam.position.y]
+		d["solid"] = [f.flat(f.resolve(p.position + Vector3(3, 0, 0), 0.5)), Vector2(f.ground(p.position.x + 9.0, p.position.z), f.terrain_speed(p.position)), 0.0]
+		return d
+	for k in 3:
+		f.place_player(far_[k].pos + Vector2(0, 7))
+		await wait(4.0)
+		if out != "": await shot("recentre-%d-before" % k)
+		var before: Dictionary = snap.call()
+		var from: Vector2 = f.origin
+		f._recentre(f.flat(p.position) + Vector2(1500 * (k + 1), -900))
+		var after: Dictionary = snap.call()
+		var worst := 0.0
+		var what := ""
+		for id in before:
+			var off := maxf(before[id][0].distance_to(after[id][0]), maxf(before[id][1].distance_to(after[id][1]), absf(before[id][2] - after[id][2])))
+			if off > worst:
+				worst = off
+				what = str(id)
+		print("%s: origin %s to %s, %d things checked, furthest moved %.4f m (%s)" % [far_[k].name, from, f.origin, before.size(), worst, what])
+		assert(before.size() == after.size() and worst < 0.02)
+		await get_tree().process_frame
+		if out != "": await shot("recentre-%d-after" % k)
+		await wait(3.0)
+
+## The full country: arriving, riding along a road, the map, and how smoothly it goes.
+func kingdom() -> void:
+	var t0 := Time.get_ticks_msec()
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "ranger", "Tester", false, 2)
+	print("made in %d ms: %d places, %d realms" % [Time.get_ticks_msec() - t0, G.world.s.setts.size(), G.world.s.nations.size()])
+	prepare("ranger", 12, 6)
+	var w := G.world
+	var f: Node3D = G.field
+	var p: Player = f.player
+	w.s.hour = 9.0
+	await wait(3.0)
+	print("a day passes in %.0f minutes" % (24.0 / w.hours_per_second() / 60.0))
+	await shot("kingdom-start")
+	t0 = Time.get_ticks_msec()
+	await key(KEY_M)
+	print("map opened in %d ms" % (Time.get_ticks_msec() - t0))
+	await wait(0.3)
+	await shot("kingdom-map")
+	G.ui.close()
+	t0 = Time.get_ticks_usec()
+	var saved := G.save_game()
+	print("save held the game for %.1f ms, then ended %s" % [(Time.get_ticks_usec() - t0) / 1000.0, saved and G.finish_saving()])
+	var mine: Array = w.s.setts.filter(func(t): return t.owner == 0)
+	mine.sort_custom(func(a, b): return a.pos.length() > b.pos.length())
+	t0 = Time.get_ticks_msec()
+	f.place_player(mine[0].pos + Vector2(World.radius(mine[0]) + 30.0, 0))
+	print("arrived %.1f km from the middle in %d ms" % [mine[0].pos.length() / 1000.0, Time.get_ticks_msec() - t0])
+	await wait(3.0)
+	p.set_mounted(true)
+	var frames := []
+	var last := Time.get_ticks_usec()
+	var t := 0.0
+	var start: Vector2 = f.flat(p.position)
+	Engine.time_scale = 3.0 # three times as fast as a horse: harder on the machine than playing is
+	while t < 22.0:
+		G.hero.sp = 200.0
+		G.hero.hp = G.hero.st("max_hp")
+		var d: Vector2 = -f.flat(p.position)
+		p.yaw = atan2(-d.x, -d.y)
+		p.script_input = {"forward": true, "sprint": true}
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		frames.append((now - last) / 1000.0)
+		t += (now - last) / 1e6
+		last = now
+	Engine.time_scale = 1.0
+	p.script_input = {}
+	frames.sort()
+	print("rode %.0f m, origin now %s; median %.1f ms, 99th %.1f, worst %.1f; %.0f MB in use" % [start.distance_to(f.flat(p.position)), f.origin, frames[frames.size() / 2], frames[-1 - frames.size() / 100], frames[-1], OS.get_static_memory_usage() / 1e6])
+	await wait(0.5)
+	await shot("kingdom-ride")
+	assert(G.save_game(true) and G.load_game())
+	print("loaded at %s" % G.field.flat(G.field.player.position))
+	await wait(2.0)
+	await shot("kingdom-loaded")
+
+
+## Exercise the shared actor wardrobe through gear swaps, settlement spawns and mounted poses.
+func character_art() -> void:
+	var generated := case == "generated"
+	G.new_game(77 if generated else G.ROUTE_SEED, 0 if generated else G.route_nation(), 1, "ranger", "Rowan", not generated)
+	var f := G.field
+	var p: Player = f.player
+	var w := G.world
+	for day in 30:
+		w.s.hour = 11.0 + day * 24.0
+		if w.logistics.weather() == 0: break
+	var gear: Dictionary = p.hero.h.gear
+	var body: MeshInstance3D = p.model.get_node("body")
+	var hand := p.weapon_node.get_parent()
+	var travel := body.mesh
+	gear.armor = DB.make_item(G.rng, "bulwark", 4, "plate", 0)
+	gear.weapon = DB.make_item(G.rng, "blade", 2, "sword", 0)
+	gear.offhand = DB.make_item(G.rng, "bulwark", 2, "shield", 0)
+	p.show_gear()
+	var shield := p.off_node.mesh
+	assert(body.mesh != travel and p.weapon_node.get_parent() == hand and shield != null)
+	assert(p.weapon_node.mesh == Models.equipment("sword", DB.COLORS.blade, 1))
+	p.on_action("swap")
+	assert(p.using_bow and p.off_node.mesh == null)
+	p.on_action("swap")
+	assert(not p.using_bow and p.off_node.mesh == shield)
+	gear.weapon = DB.make_item(G.rng, "great", 0, "axe", 0)
+	p.show_gear()
+	assert(p.off_node.mesh == null)
+	gear.weapon = DB.make_item(G.rng, "fire", 0, "staff_fire", 0)
+	gear.offhand = DB.make_item(G.rng, "fire", 0, "tome", 0)
+	gear.armor = DB.make_item(G.rng, "fire", 0, "robe", 0)
+	var plate := body.mesh
+	p.show_gear()
+	assert(body.mesh != plate and p.off_node.mesh != shield and p.off_node.mesh != null)
+	for base in ["sword", "dagger", "axe", "spear", "lance", "bow", "staff", "club", "shield", "tome"]:
+		assert(Models.equipment(base, Color.WHEAT).get_surface_count() > 0)
+	assert(Models.arrow(Models.LINEN).get_surface_count() > 0)
+	gear.armor = DB.make_item(G.rng, "archery", 0, "light", 0)
+	gear.weapon = DB.make_item(G.rng, "blade", 0, "sword", 0)
+	gear.offhand = DB.make_item(G.rng, "bulwark", 2, "shield", 0)
+	p.hero.refresh(w)
+	p.show_gear()
+	var market := {}
+	var village := {}
+	if generated:
+		for t in w.s.setts:
+			var style := RegionalArt.style_at(w.land, t.pos)
+			if market.is_empty() and t.type == 1 and style == RegionalArt.Style.LOWLAND: market = t
+			if village.is_empty() and t.type == 0 and style == RegionalArt.Style.HIGHLAND: village = t
+	else:
+		market = w.s.setts[w.s.regional_route.market]
+		village = w.s.setts[w.s.regional_route.village]
+	assert(not market.is_empty() and not village.is_empty())
+	await wait(0.8)
+	for settlement in [market, village]:
+		f.place_player(settlement.pos + Vector2(0, 8))
+		await wait(0.9)
+		var town: Town = f.towns[settlement.id]
+		assert(town.people and town._folk.any(func(folk): return folk.role == "merchant" and is_instance_valid(folk.actor)))
+	var village_pos: Vector2 = village.pos
+	var toward: Vector2 = market.pos if generated else w.s.regional_route.crossing
+	f.place_player(village_pos.move_toward(toward, World.radius(village) + 16.0))
+	await wait(0.5)
+	var cavalry: Actor = f.spawn("c_bulwark", G.nation(), p.position + Vector3(4, 0, 0))
+	cavalry.calm = true
+	cavalry.rotation.y = 0.4
+	cavalry.animate(0.0)
+	assert(cavalry.mounted and cavalry.horse.has_node("hind_l"))
+	p.set_mounted(true)
+	p.moving = 8.0
+	p.animate(0.14)
+	assert(p.steed.get_parent() == p and is_equal_approx(p.model.position.y - p.steed.position.y, Actor.SEAT))
+	var fore: Node3D = p.steed.get_node("leg_l")
+	var hind: Node3D = p.steed.get_node("hind_l")
+	assert(absf(fore.rotation.x - hind.rotation.x) > 0.05)
+	p.set_mounted(false)
+	assert(p.steed.get_parent() == f.outdoors and p.model.position == Vector3.ZERO)
+	if out != "" and DisplayServer.get_name() != "headless":
+		f.set_process(false)
+		G.ui.hud.hide()
+		p.rotation.y = -0.2
+		p.moving = 0.0
+		p.animate(0.01)
+		var mount: Node3D = p.steed
+		mount.position = p.position + Vector3(-1.50, 0, -0.29)
+		mount.position.y = f.ground(mount.position.x, mount.position.z)
+		mount.rotation.y = 0.85
+		Models.pose_horse(mount, 0.0, 0.0)
+		var focus := p.position + Vector3(-0.77, 1.19, 0)
+		p.cam.position = focus + Vector3(1.2, 0.73, -4.25)
+		p.cam.look_at(focus)
+		await shot("rowan-and-steed")
+		focus = cavalry.position + Vector3.UP * 1.36
+		p.cam.position = focus + Vector3(-4.1, 0.9, -3.7)
+		p.cam.look_at(focus)
+		await shot("armoured-cavalry")
+	print("character art ok: seed %d, gear swaps, troops, both settlements, saddle and gait" % w.s.seed)
+
+## Stage 3 in the world: a hamlet, a bridge the river took, the trail round it, the ford, and a marvel.
+func countryside() -> void:
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "ranger", "Test")
+	var f := G.field
+	var w := G.world
+	w.s.hour = 34.0 # morning
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 9000.0)
+	var h: Dictionary = w.s.hamlets.filter(func(x): return x.kind != "camp")[0]
+	h.trouble = "fever"
+	f.place_player(h.pos + Vector2(0, 32))
+	await wait(1.5)
+	f.player.yaw = 0.0
+	await shot("hamlet")
+	assert(f.wayside.hamlets.has(h.id) and h.met and not f.wayside.hamlets[h.id].people.is_empty())
+	f.place_player(h.pos + Vector2(0, 6))
+	await wait(0.5)
+	assert(f.interact_spot().get("label", "").begins_with("Speak with"))
+	G.hero.h.herbs = 6
+	G.ui.open_hamlet(h)
+	await wait(0.2)
+	await shot("hamlet-panel")
+	G.ui.close()
+	G.help_hamlet(h)
+	Hamlets.like(w, h, 50.0)
+	G.hero.refresh(w)
+	assert(h.trouble == "" and Hamlets.home(h))
+	for k in Hamlets.KINDS: # every kind keeps its word
+		if k == "hermit": continue
+		h.kind = k
+		for s in ["path", "flaw", "cache"]:
+			h.secret = s
+			h.told = false
+			G.hear_hamlet(h)
+		h.used = -99.0
+		G.use_hamlet(h)
+	h.trouble = "wolves"
+	w.s.hour = 48.0
+	G.help_hamlet(h)
+	for a in f.actors.filter(func(x): return x.hunt == h.id): f.hit(f.player, a, 99999.0, "blade")
+	assert(h.trouble == "")
+	w.s.hour = 58.0
+	var b := {}
+	for x in w.land.bridges: if w.s.setts[x.edge.x].owner == G.nation() and Country.river_of(w, x.pos) >= 0 and b.is_empty(): b = x
+	f.place_player(b.pos - b.dir * (b.half + 8.0))
+	await wait(0.6)
+	assert(f.ground(b.pos.x - f.origin.x, b.pos.y - f.origin.y) > f.land.river_at(b.pos).level)
+	var river := Country.river_of(w, b.pos)
+	Country.cut(w, b, "flood")
+	w.s.water[river] = 0.9
+	Country.tick(w)
+	var q := Country.way(w, b.edge)
+	q.worn = 0.8
+	await wait(1.0)
+	f.player.yaw = atan2(-b.dir.x, -b.dir.y)
+	await shot("bridge-gone")
+	assert(f.interact_spot().get("label", "").begins_with("Work on the bridge"), f.interact_spot().get("label", "nothing"))
+	assert(f.in_water(f.at(b.pos)))
+	f.place_player(b.pos) # in the flood, it carries you off
+	var was: Vector2 = f.flat(f.player.position)
+	await wait(1.5)
+	print("the river carried you %.1f m in 1.5 s" % f.flat(f.player.position).distance_to(was))
+	assert(f.flat(f.player.position).distance_to(was) > 2.0)
+	w.s.water[river] = 0.2
+	f.place_player(b.pos - b.dir * (b.half + 8.0))
+	for i in 9: if b.gone: G.mend_bridge(b)
+	await wait(0.6)
+	assert(not b.gone and f.wayside.bridges[w.land.bridges.find(b)].visible)
+	G.break_bridge(b)
+	q.worn = 0.8
+	var along := Country.bend(w.s.setts[b.edge.x].pos, q.ford, w.s.setts[b.edge.y].pos, 0.3)
+	f.place_player(along)
+	await wait(1.2)
+	print("trail rank underfoot: ", f.wayside.on_trail(along))
+	assert(f.wayside.on_trail(along) == 3)
+	var on: Vector2 = Country.bend(w.s.setts[b.edge.x].pos, q.ford, w.s.setts[b.edge.y].pos, 0.33) - along
+	f.player.yaw = atan2(-on.x, -on.y)
+	await wait(0.2)
+	await shot("trail")
+	var m: Dictionary = w.s.pois.filter(func(x): return x.kind == "marvel")[0]
+	f.place_player(m.pos + Vector2(0, 90))
+	f.player.yaw = 0.0
+	await wait(1.5)
+	await shot("marvel")
+	f._pray(m)
+	G.ui.open_map() if G.ui.has_method("open_map") else await key(KEY_M)
+	await wait(0.4)
+	await shot("country-map")
+	G.ui.close()
+	for x in w.s.pois: if x.kind != "marvel" and x.kind != "shrine": Country.cleared(w, x, G.nation())
+	Country.watch(w)
+	w.s.hour = Country.YEAR * 24.0 * 0.85 + 12.0 # deep winter: the river bears
+	assert(Country.frozen(w) and not f.in_water(f.at(b.pos)))
+	print("countryside ok")
+
+## Stage 4 as played: talk, look for the carter, bring them home; help, steal, be stopped, stand trial, sit in a cell.
+func townlife() -> void:
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "nightblade", "Test")
+	var f := G.field
+	var w := G.world
+	w.s.hour = 34.0
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 9000.0)
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.type == 1)[0]
+	f.place_player(t.pos + Vector2(6, 6))
+	await wait(2.0)
+	var named: Array = []
+	for i in 12:
+		named = f.actors.filter(func(a): return a.pid >= 0)
+		if named.size() >= 3: break
+		await wait(1.0)
+	print("%d named people about in %s" % [named.size(), t.name])
+	assert(named.size() >= 3)
+	f.player.position = named[0].position + Vector3(0.8, 0, 0)
+	await wait(0.1)
+	print(f.interact_spot().get("label", "nothing"))
+	G.ui.open_town(t.id, "tavern")
+	await wait(0.2)
+	await shot("tavern-people")
+	G.ui.close()
+	# the carter, start to finish, in each of the three ways it can go
+	var q := Folk.town(w, t.id)
+	for truth in ["hurt", "taken", "dead"]:
+		var p: Dictionary = q.people.filter(func(x): return x.trade == "carter" and x.state == "here")[0]
+		p.state = "away"
+		Folk.lost(w, {"driver": p.id, "pos": t.pos + Vector2(500, 90), "food": 30.0}, (G.nation() + 1) % 3, "riders")
+		p.truth = truth
+		if truth == "taken": p.at = w.nearest_sett(t.pos, func(x): return x.owner != G.nation()).id
+		p.since -= 60.0
+		Folk.dawn(w)
+		var kin := Folk.family(w, p)
+		if kin.is_empty(): kin = [q.people.filter(func(x): return x.state == "here" and x.id != p.id)[0]]
+		kin[0].want = {"kind": "find", "who": p.id, "h": w.s.hour}
+		G.ui.open_person(kin[0])
+		await wait(0.1)
+		if truth == "hurt": await shot("person")
+		G.ui.close()
+		G.take_search(kin[0], p)
+		assert(G.search_spot(G.hero.h.contracts.back()).get("rough", false))
+		var h: Dictionary = w.s.hamlets[p.hamlet]
+		f.place_player(h.pos + Vector2(0, 5))
+		await wait(0.6)
+		assert(G.hamlet_deeds(h).any(func(d): return d.text.begins_with("\"Did anything")))
+		G.hear_witness(h)
+		var where := G.search_spot(G.hero.h.contracts.back())
+		print("%s: now look at %s" % [truth, where.name])
+		G.hero.h.gold = 500
+		match truth:
+			"hurt": G.free_person(p, "cart")
+			"taken":
+				assert(Folk.visitors(w, p.at).has(p))
+				G.free_person(p, "gold")
+			"dead":
+				f.place_player(p.pos)
+				await wait(0.5)
+				assert(f.wayside.spots().any(func(s): return s.label.begins_with("Bury")))
+				G.bury_carter(p)
+				G.tell_family(kin[0], p)
+		assert(p.state == ("dead" if truth == "dead" else "here") and not G.hero.h.contracts.any(func(c): return c.type == "find"))
+		p["back"] = 0.0
+	# every want can be met
+	for k in ["debt", "grain", "fever", "son", "feud", "letter", "thief"]:
+		var p: Dictionary = q.people.filter(func(x): return x.state == "here" and x.age > 20 and x.sid == t.id)[1]
+		p.want = {"kind": k, "h": w.s.hour, "sid": w.links[t.id][0], "who": q.people.filter(func(x): return x.state == "here" and x.id != p.id)[2].id}
+		G.hero.h.gold = 500
+		G.hero.h.herbs = 9
+		G.hero.h["grain"] = 40
+		G.hero.h.influence = 50
+		if k == "thief": q.people.filter(func(x): return x.state == "here")[0].saw.push_front({"h": 0.0, "text": "I saw them.", "who": p.want.who, "heard": true})
+		assert(Folk.plea(w, p) != "")
+		G.ui.open_person(p)
+		G.ui.close()
+		match k:
+			"feud": G.settle_feud(p, Folk.person(w, p.rival), true)
+			"letter": G.take_letter(p)
+			"thief": G.name_thief(p, Folk.person(w, p.want.who), false)
+			_: G.help_person(p)
+		assert(p.want.is_empty() and Folk.greeting(w, p) != "")
+	for d in G.town_jobs(t): d.do.call()
+	G.ui.close()
+	G.do_job(t, "round")
+	G.do_job(t, "queue")
+	t.refugees = 30.0
+	G.do_job(t, "refugees")
+	Siege.fort(w, t).walls[0] = 0.5
+	G.do_job(t, "mortar")
+	G.ui.close()
+	# crime
+	f.place_player(t.pos + Vector2(4, 4))
+	w.s.hour = 24.0 * 40 + 12.0
+	await wait(1.5)
+	var civ: Array = f.actors.filter(func(a): return a.pid >= 0)
+	if not civ.is_empty(): f.player.position = civ[0].position + Vector3(1, 0, 0)
+	for i in 12: G.crime(t.id, "burglary", 60.0, f.player.position)
+	var open_ := Law.wanted(w, t.id)
+	print("12 burglaries at noon in the square: %d seen; grade %d, fine %d" % [w.s.cases.filter(func(c): return c.state == "open").size(), Law.grade(w.s.cases), Law.fine(w.s.cases)])
+	w.s.hour += 3.0
+	open_ = Law.wanted(w, t.id)
+	assert(not open_.is_empty())
+	var far_: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation()).reduce(func(a, b): return a if a.pos.distance_to(t.pos) > b.pos.distance_to(t.pos) else b)
+	print("heard of in %s: %d, in far %s: %d" % [t.name, open_.size(), far_.name, Law.wanted(w, far_.id).size()])
+	assert(Law.wanted(w, far_.id).size() < open_.size())
+	G.ui.open_law(t, open_)
+	await wait(0.1)
+	await shot("law")
+	G.ui.close()
+	print("odds at trial %.2f" % G.trial_odds(t, open_))
+	G.jail(t, open_, 3.0)
+	await wait(0.1)
+	await shot("cell")
+	assert(G.ui.panel.visible)
+	G.ui.close()
+	G.leave_cell("serve")
+	assert(Law.wanted(w, t.id).is_empty() and not G.hero.h.has("cell"))
+	for how in ["labour", "pay", "run", "trial"]:
+		G.hero.h.gold = 5000
+		var c := Law.commit(w, t.id, "theft", 20.0, 0, true, 0)
+		G.law_answer(t, [c], how)
+		if G.hero.h.has("cell"):
+			G.ui.close()
+			G.leave_cell("serve")
+	G.sack(t, "hold")
+	G.sack(t, "sack")
+	print(G.standing_words())
+	G.ui.open_journal()
+	await wait(0.2)
+	await shot("journal")
+	G.ui.close()
+	print("townlife ok")
+
+## Take a town, hold it three nights, sign it away, and come back when they break it. Then a table, a duel, a crown and a congress.
+func custody() -> void:
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "knight", "Test")
+	var f := G.field
+	var w := G.world
+	w.s.hour = 34.0
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 9000.0)
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner != G.nation() and x.type == 1)[0]
+	var from: int = t.owner
+	w.set_owner(t.id, G.nation())
+	f.place_player(t.pos + Vector2(8, 8))
+	await wait(1.0)
+	G.take_keys(t, from)
+	await wait(0.2)
+	assert(G.ui.panel.visible)
+	await shot("night-1")
+	G.ui.close()
+	G.keys("watch", true)
+	for night in [2, 3]:
+		G.pass_time(16.0 if night == 2 else 24.0)
+		if not G.ui.panel.visible: G.custody_night()
+		await wait(0.2)
+		assert(G.ui.panel.visible)
+		await shot("night-%d" % night)
+		Custody.current(w).night = 2
+		G.ui.close()
+	G.hand_over("sponsor", ["levy", "amnesty"])
+	Custody.breach(w, w.s.clauses[0])
+	G.ui.open_town(t.id, "hall")
+	await wait(0.2)
+	await shot("broken-clause")
+	G.ui.close()
+	for i in 12: if w.s.clauses[0].state == "broken": G.enforce(w.s.clauses[0], Custody.remedies(w, w.s.clauses[0], G.hero.h, 20)[0])
+	assert(w.s.clauses[0].state == "kept")
+	var city: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.type == 2)[0]
+	f.place_player(city.pos + Vector2(8, 8))
+	await wait(1.0)
+	G.hero.h.influence = 200
+	G.ui.open_town(city.id, "hall")
+	await wait(0.2)
+	await shot("council")
+	G.ui.close()
+	G.ui.open_table((G.nation() + 1) % 3)
+	await wait(0.2)
+	await shot("table")
+	G.ui.close()
+	G.peace_talk((G.nation() + 1) % 3, ["tired", "word"])
+	# another Freehand, over a drink and then outside
+	var q: Dictionary = w.s.rivals[0]
+	q.at = city.id
+	q.pos = city.pos
+	q.until = 0.0
+	q.state = "free"
+	G.ui.open_town(city.id, "tavern")
+	await wait(0.2)
+	await shot("freehand")
+	G.ui.close()
+	G.duel(q)
+	await wait(0.4)
+	var foe: Actor = f.actors.filter(func(a): return a.rival == q.id)[0]
+	f.hit(f.player, foe, 99999.0, "blade", {"true": true})
+	await wait(0.5)
+	assert(G.ui.panel.visible)
+	G.ui.close()
+	G.duel_end(q, true)
+	assert(q.state == "away")
+	# keep one for yourself
+	var mine: Dictionary = w.s.setts.filter(func(x): return x.owner == from and x.type == 1)[0]
+	w.set_owner(mine.id, G.nation())
+	Custody.open(w, mine, G.nation(), from)
+	var old := G.nation()
+	G.keep_crown()
+	await wait(0.3)
+	assert(G.nation() != old and mine.owner == G.nation() and w.nation(G.nation()).has("own"))
+	print("own realm: %s, warrant %.0f, at war with %d" % [w.nation(G.nation()).name, w.s.warrant, Realms.living(w).filter(func(n): return w.at_war(n.id, G.nation())).size()])
+	G.ui.open_map()
+	await wait(0.4)
+	await shot("own-map")
+	G.ui.close()
+	for x in w.s.setts: if x.owner == from and x.type > 0: w.set_owner(x.id, G.nation())
+	w.s["congress"] = {"h": w.s.hour, "sid": city.id}
+	G.ui.open_congress()
+	await wait(0.2)
+	await shot("congress")
+	G.ui.close()
+	w.s.congress["tries"] = -50
+	for i in 40: if not w.s.has("peace"): G.congress_push(Congress.possible(w, G.hero.h).filter(func(o): return o.kind == "crown")[0], ["grain", "return"])
+	assert(w.s.has("peace"))
+	await wait(0.3)
+	G.ui.show_end()
+	await wait(0.2)
+	await shot("peace")
+	print("custody ok")
+
+## The deeper hero, by hand: every page, every verb and shape in a real crowd, a fall, and a pupil on the other side of a battlefield.
+func deeper() -> void:
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "knight", "Test")
+	var f := G.field
+	var w := G.world
+	var h: Dictionary = G.hero.h
+	w.s.hour = 34.0
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 9000.0)
+	h.gold = 5000
+	h.herbs = 30
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.type == 1)[0]
+	f.place_player(t.pos + Vector2(6, 6))
+	await wait(1.0)
+	G.discover("wall", t.pos, t.name)
+	for k in ["bridge", "forge", "marvel", "table", "burgle"]: for i in 6: G.did(k, str(i))
+	for i in 3: h.get_or_add("scars", []).append({"kind": Crafts.SCARS.keys()[i], "h": 0.0})
+	Crafts.show(h, "warsong")
+	h["words"] = Sentences.SHAPES.keys() + Sentences.BINDS.keys()
+	for k in Brotherhoods.LIST: G.join_order(k)
+	for i in 5: G.did("bury", str(i))
+	G.ui.open_crafts()
+	await wait(0.2)
+	await shot("crafts")
+	G.ui.open_words()
+	await wait(0.2)
+	await shot("words")
+	var p: Dictionary = Folk.town(w, t.id).people.filter(func(x): return x.age > 15 and x.state == "here")[0]
+	p.regard = 50.0
+	G.ui.open_person(p)
+	await wait(0.2)
+	await shot("teach")
+	G.ui.close()
+	G.teach(p, h.lessons[0])
+	G.ui.open_school()
+	await wait(0.2)
+	await shot("lessons")
+	G.ui.open_orders()
+	await wait(0.2)
+	await shot("orders")
+	G.ui.close()
+	var house: Dictionary = w.s.setts[Brotherhoods.houses(w, "threads")[0]]
+	G.ui.open_town(house.id, "tavern")
+	await wait(0.2)
+	G.ui.close()
+	G.ui.open_town(t.id, "hall")
+	await wait(0.2)
+	await shot("hall-forge")
+	G.ui.close()
+	G.forge(t)
+	G.temper(G.hero.weapon())
+	G.brew("health")
+	G.physic(t)
+	G.treat_scar(0, true)
+	# every verb in every shape, in front of real people
+	f.place_player(t.pos + Vector2(World.radius(t) + 90.0, 40.0))
+	await wait(1.0)
+	for k in DB.SKILLS: h.skills[k].lvl = 30
+	h.gear.weapon["word"] = "burn"
+	var done := 0
+	for verb in Sentences.VERBS:
+		h.gear.weapon.word = verb
+		for shape in Sentences.SHAPES:
+			G.hero.refresh(w)
+			G.hero.hp = 9000.0
+			G.hero.mp = 900.0
+			for a in f.actors.duplicate(): if a.side == Actor.MONSTER: f.remove(a)
+			var foes := []
+			for i in 5: foes.append(f.spawn("bandit", Actor.MONSTER, f.at(f.flat(f.player.position) + Vector2(-sin(f.player.yaw), -cos(f.player.yaw)) * 5.0 + Vector2(i - 2, 0) * 1.4)))
+			f.sentences.speak({"verb": verb, "shape": shape, "bind": "now", "price": "mana"})
+			await wait(0.15)
+			done += 1
+			if verb == "burn" and shape == "breath": await shot("breath")
+	print("%d sentences spoken" % done)
+	h.gear.weapon.word = "burn"
+	for b in ["struck", "still", "spoken", "dawn"]:
+		for pr in ["health", "sound", "warmth"]:
+			f.sentences.mute = 0.0
+			f.sentences.held = {}
+			f.sentences.speak({"verb": "burn", "shape": "ring", "bind": b, "price": pr})
+			await wait(0.1)
+	f.sentences.mute = 0.0
+	f.sentences.held = {}
+	f.sentences.speak({"verb": "burn", "shape": "storm", "bind": "now", "price": "memory"})
+	await wait(0.2)
+	assert(G.ui.panel.visible)
+	await shot("price")
+	G.ui.close()
+	h["sentences"] = [{"verb": "burn", "shape": "storm", "bind": "now", "price": "mana"}]
+	await wait(0.3)
+	await shot("sentence-hud")
+	# ice across a river
+	var river: Dictionary = w.land.bridges[0]
+	var side: Vector2 = river.pos + Vector2.from_angle(1.0) * 1.0
+	h.gear.weapon.word = "chill"
+	f.place_player(river.pos + Vector2(river.get("dir", Vector2.RIGHT)).orthogonal() * 30.0)
+	await wait(0.8)
+	# falling
+	for a in f.actors.duplicate(): if a.side == Actor.MONSTER: f.remove(a)
+	for i in 4:
+		f.player.dead = true
+		h["taken_by"] = 1
+		f._respawn()
+		await wait(0.2)
+		if h.has("cell"):
+			G.ui.close()
+			G.leave_cell("serve")
+	print("scars %s, cell %s" % [h.scars.map(func(s): return s.kind), h.has("cell")])
+	# the pupil, on the other side
+	var q: Dictionary = School.pupils(w)[0]
+	var foe: Dictionary = w.s.armies.filter(func(a): return w.at_war(a.nation, G.nation()) and not a.get("patrol", false))[0]
+	var c := Captains.make(w, foe.nation, 3)
+	c.name = q.name
+	c["pupil"] = q.id
+	Captains.give(w, foe, c)
+	q.state = "host"
+	q.army = foe.id
+	var ours: Dictionary = w.s.armies.filter(func(a): return a.nation == G.nation() and not a.get("patrol", false))[0]
+	ours.pos = foe.pos + Vector2(30, 0)
+	print("pupil leads: ", School.of_host(w, foe).name)
+	print("deeper ok")
+
+# ---------------------------------------------------------------- stage 7: destinies and bosses
+func _boss_foe(kind: String) -> Actor:
+	var f := G.field
+	var troop: String = {"toll": "troll", "captain": "t_great", "orsane": "skeleton", "magister": "t_shadow", "double": "t_blade", "tide": "t_storm"}[kind]
+	var k: float = {"toll": 0.9, "captain": 1.3, "orsane": 2.1, "magister": 1.25, "double": 1.15, "tide": 1.4}[kind]
+	var a: Actor = f.spawn(troop, Actor.MONSTER, f.player.position + Vector3(0, 0, -10), f.foe_power() * k)
+	if kind == "captain": a.make_boss()
+	Boss.raise(a, kind)
+	return a
+
+## A fighter with ordinary reactions against one boss. boss-KIND.CLASS.LEVEL.DIFF.SEED
+func boss() -> void:
+	var c := case.split(".")
+	seed(int(c[4]) * 97 + 5)
+	G.new_game(31, 0, int(c[3]), c[1], "Tester")
+	var spot := _empty_ground()
+	prepare(c[1], int(c[2]), 0)
+	for n in G.world.s.nations: n.think = INF
+	G.field.place_player(spot)
+	await wait(0.3)
+	var p: Player = G.field.player
+	p.set_mounted(false)
+	var a := _boss_foe(c[0])
+	var b: Boss = a.brain
+	var secs := 0.0
+	var n := 0
+	var seen := {}
+	var sure := true
+	while secs < 380.0 and not a.dead and not p.dead:
+		bot(n)
+		n += 1
+		if not b.doing.is_empty() and seen != b.doing: # they see it, and mostly get out of the way
+			seen = b.doing
+			sure = randf() < 0.72
+		if not b.doing.is_empty() and sure and b.doing.t < 0.34:
+			var m: Dictionary = Boss.MOVES[b.doing.k]
+			var rel: Vector3 = p.position - a.position
+			var side := rel.normalized().cross(Vector3.UP) * (1.0 if n % 2 else -1.0)
+			var away: Vector3 = side if m.shape in ["line", "cone"] else rel.normalized()
+			p.yaw = atan2(-away.x, -away.z)
+			p.script_input = {"forward": true}
+			p.on_action("dodge")
+		await wait(0.1)
+		secs += 0.1
+	print("BOSS %s %s %s secs %d phase %d/%d hp %d%% boss %d%% landed %d/%d" % [c[0], c[1], "WON" if a.dead else "lost" if p.dead else "timeout", secs, b.phase + 1, b.phases, 100.0 * G.hero.hp / G.hero.st("max_hp"), 100.0 * maxf(a.hp, 0.0) / a.max_hp, b.stats.landed, b.stats.moves])
+
+func fate() -> void:
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "knight", "Test")
+	var f := G.field
+	var w := G.world
+	var h: Dictionary = G.hero.h
+	var p: Player = f.player
+	for n in w.s.nations: n.think = INF
+	h.gold = 2000
+	h.herbs = 20
+	w.s.fates = []
+	for id in ["magister", "double", "oath", "fever"]: w.s.fates.append({"id": id, "stage": "buried", "h": 0.0, "omens": 0.0, "clues": [], "rival": 0, "ending": "", "acts": 0})
+	h.retinue.append({"type": G.COMPANY[0], "name": "Pal Marsh", "hp": 1.0})
+	G.pass_time(30.0)
+	var m := Fate.by_id(w, "magister")
+	assert(m.stage == "omens" and m.clues.size() == 12)
+	var c: Dictionary = m.clues.filter(func(x): return x.has("pid"))[0]
+	var who := Folk.person(w, c.pid)
+	var t: Dictionary = w.s.setts[who.sid]
+	f.place_player(t.pos + Vector2(6, 6))
+	await wait(0.6)
+	print("taverns: ", G.leads(t.id).map(func(q): return q.text))
+	G.ui.open_person(who)
+	await wait(0.2)
+	await shot("thread")
+	G.person_deeds(who)[0]["do"].call()
+	assert(c.found and not G.person_deeds(who).any(func(d): return "on their mind" in d.text))
+	for x in m.clues.slice(0, 9): Fate.find(w, m, x)
+	assert(m.stage == "named")
+	Fate._rise(w, m)
+	for q in m.suspects: q.seen = true
+	print("left: %d, facts %s" % [Fate.left(m).size(), Fate.facts(m)])
+	G.ui.open_fate(m)
+	await wait(0.2)
+	await shot("board")
+	var wrong: Dictionary = m.suspects.filter(func(q): return q != m.suspects[m.culprit])[0]
+	Destinies.accuse(m, wrong)
+	assert(wrong.accused and not m.known)
+	Destinies.accuse(m, m.suspects[m.culprit])
+	assert(m.known)
+	G.ui.open_fate(m)
+	await wait(0.2)
+	await shot("faces")
+	G.ui.close()
+	f.place_player(_empty_ground())
+	p.set_mounted(false)
+	await wait(0.4)
+	f.destinies.fight_magister(m) # too early: nothing hurts them
+	var foe: Actor = f.destinies.foe
+	var full := foe.hp
+	f.hit(p, foe, 500.0, "blade", {})
+	assert(foe.hp == full)
+	p.calm = false
+	await wait(4.0)
+	await shot("magister")
+	f.destinies._next_take = 0.0
+	await wait(1.0)
+	print("missing: ", f.destinies.missing)
+	f.destinies.missing = [{"name": "your strongest art", "pos": f.flat(p.position)}]
+	await wait(0.2)
+	print(f.interact_spot().get("label", "nothing"))
+	assert(f.destinies.spots().size() > 0)
+	f.destinies._name(f.destinies.missing[0])
+	f.destinies._leave_field()
+	for s in m.steps: s.done = true
+	f.destinies.fight_magister(m)
+	foe = f.destinies.foe
+	G.hero.hp = G.hero.st("max_hp")
+	for i in 60: # one enormous blow after another still meets every phase
+		if foe.dead: break
+		f.hit(p, foe, foe.max_hp * 5.0, "blade", {"ability": true})
+		if i == 0: assert(not foe.dead and foe.brain.phase == 1)
+	assert(foe.dead and m.stage == "resolved" and m.ending == "beaten")
+	G.ui.close()
+	var d := Fate.by_id(w, "double")
+	for x in d.clues.slice(0, 8): Fate.find(w, d, x)
+	Fate._rise(w, d)
+	Fate._double(w, d)
+	print("they go next to ", w.s.setts[Fate.next_stop(w, d)].name)
+	f.destinies.fight_double(d)
+	await wait(2.5)
+	await shot("double")
+	foe = f.destinies.foe
+	for i in 60: if not foe.dead: f.hit(p, foe, foe.max_hp, "blade", {})
+	await wait(0.4)
+	await shot("double-end")
+	Destinies.new(f).double_end(d)[1]["do"].call()
+	assert(d.ending == "freed")
+	var o := Fate.by_id(w, "oath")
+	G._oath()
+	assert(o.who == "Pal Marsh")
+	Fate._rise(w, o)
+	Destinies.deeds(o)[0]["do"].call()
+	assert(o.ending == "trusted" and h.retinue[0].sworn)
+	var v := Fate.by_id(w, "fever")
+	Fate._rise(w, v)
+	var ill: Dictionary = w.s.setts.filter(func(x): return x.has("sick"))[0]
+	f.place_player(ill.pos + Vector2(6, 6))
+	await wait(0.4)
+	var was: float = ill.sick
+	Destinies.deeds(v)[0]["do"].call()
+	print("fever %.2f to %.2f" % [was, ill.get("sick", 0.0)])
+	# the bridge king
+	var q := Destinies.bridge(w)
+	var b: Dictionary = w.land.bridges[q.i]
+	f.place_player(b.pos + b.dir * (b.half + 13.0))
+	p.set_mounted(false)
+	await wait(1.5)
+	var tl: Actor = f.destinies.toll
+	assert(tl != null and tl.calm)
+	p.position = tl.position + Vector3(4, 0, 4)
+	p.yaw = atan2(4.0, 4.0)
+	await wait(0.6)
+	print(f.interact_spot().get("label", "nothing"))
+	await shot("toll")
+	G.ui.open_deeds("Old Toll", f.destinies.toll_text, f.destinies.toll_deeds)
+	await wait(0.2)
+	await shot("toll-talk")
+	for i in 3: f.destinies.toll_deeds()[0]["do"].call()
+	for x in f.destinies.toll_deeds(): if "Hire him" in x.text: x["do"].call()
+	assert(w.s.held_ways.size() == 1)
+	var e: Vector2i = w.s.held_ways.keys()[0]
+	assert(Country.held(w, e.x, e.y, 1) and not Country.held(w, e.x, e.y, 0))
+	q.known = true
+	G.hero.hp = G.hero.st("max_hp")
+	f.destinies.fight_toll()
+	p.script_input = {"none": true}
+	var got := false
+	for i in 80:
+		if not tl.brain.doing.is_empty() and not got:
+			got = true
+			await wait(0.25)
+			await shot("toll-tell")
+		G.hero.hp = G.hero.st("max_hp")
+		await wait(0.05)
+	print("moves %s" % [tl.brain.stats])
+	for i in 60: if not tl.dead: f.hit(p, tl, tl.max_hp, "blade", {})
+	assert(tl.dead and w.s.toll.state == "dead")
+	print("fate ok")
+
+# ---------------------------------------------------------------- stage 8: the sea
+func sea() -> void:
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "knight", "Test")
+	var w := G.world
+	var h: Dictionary = G.hero.h
+	h.gold = 3000
+	h.influence = 100.0
+	var list := Shore.harbours(w).filter(func(q): return w.s.setts[q.sid].owner == 0 and w.s.setts[q.sid].battle < 0)
+	if list.is_empty(): list = Shore.harbours(w)
+	var t: Dictionary = w.s.setts[list[0].sid]
+	G.field.place_player(t.pos + Vector2(0, 7))
+	await wait(0.4)
+	G.ui.open_town(t.id, "tavern")
+	await wait(0.3)
+	await shot("quay")
+	var to: Dictionary = w.s.setts[Shore.harbours(w).filter(func(q): return q.sid != t.id)[0].sid]
+	var before: float = w.s.hour
+	G.sail(t, to)
+	await wait(0.4)
+	print("sailed %s to %s in %.0f h" % [t.name, to.name, w.s.hour - before])
+	Crafts.rec(h, "seamanship").rank = 5
+	h.retinue.append(Company.sign_on(w, {"type": G.COMPANY[0], "name": "Pal", "hp": 1.0}, w.s.setts.size() - 1))
+	h.retinue[0]["wish"] = Company._wish(w, h.retinue[0])
+	h["lessons"] = [{"id": 1, "kind": "wall", "name": "A thing learnt at home", "theme": "blade", "source": w.s.setts.size() - 1, "far": false, "h": 0.0, "where": "", "dry": false}]
+	h["old_pledge"] = {"nation": 1, "until": w.s.hour + 9999.0}
+	G.buy_embers()
+	G.accept(G.offers(to.id)[0])
+	assert(h.contracts.size() == 1)
+	var boon: float = G.hero.stats.get("max_hp", 0.0)
+	var workshop: Dictionary = w.s.setts.filter(func(x): return x.owner == 0 and int(x.site) == 1 and x.battle < 0)[0]
+	G.send_crate(workshop)
+	t0_ = Time.get_ticks_msec()
+	G.cross_sea(to)
+	print("crossed in %d ms" % (Time.get_ticks_msec() - t0_))
+	await wait(1.5)
+	assert(Shore.here(G.world) and G.world.far_world == w and h.contracts.is_empty() and G.hero.h.retinue.size() == 1)
+	assert(School.hearth(G.world, h.lessons[0]) == w.s.setts.back().name and not h.has("old_pledge") and Shore.sett(G.world, h.retinue[0].home, h.retinue[0].far).name == w.s.setts.back().name)
+	print("%s; max hp %.0f at home, %.0f here" % [G.nation_name(), boon, G.hero.stats.max_hp])
+	await shot("kethra")
+	G.ui.open_map()
+	await wait(0.4)
+	await shot("kethra-map")
+	var q: Dictionary = Shore.harbours(G.world)[0]
+	var at_: Dictionary = G.world.s.setts[q.sid]
+	G.ui.open_town(at_.id, "tavern")
+	await wait(0.3)
+	await shot("kethra-quay")
+	G.ui.close()
+	G.learn_art(Shore.crew(G.world, at_.id))
+	G.ui.open_journal()
+	await wait(0.3)
+	await shot("crates")
+	G.ui.close()
+	assert(G.save_game(true))
+	assert(G.load_game() and Shore.here(G.world) and not Shore.here(G.world.far_world))
+	await wait(0.5)
+	G.cross_sea(G.world.s.setts[Shore.harbours(G.world)[0].sid])
+	await wait(1.0)
+	assert(not Shore.here(G.world) and G.world.s.seed == w.s.seed and G.hero.h.contracts.size() == 1)
+	var mine: Dictionary = G.world.s.setts.filter(func(x): return x.owner == 0)[0]
+	G.teach_art(mine, G.hero.h.arts[0])
+	assert(mine.art == G.hero.h.arts[0])
+	await shot("home-again")
+	print("sea ok")
+var t0_ := 0
+
+# ---------------------------------------------------------------- stage 9: the Second Age
+func age() -> void:
+	G.new_game(int(case) if case.is_valid_int() else 77, 0, 1, "knight", "Wren Halloway")
+	var w := G.world
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == 0 and x.type == 1)[0]
+	for p in Folk.town(w, t.id).people.slice(0, 3): Folk.remember(w, p, "You stood in the gate and would not move.", 60.0)
+	G.hero.h.retinue.append({"type": "archer", "name": "Pell Marrow", "hp": 1.0})
+	Congress.settle(w, {"kind": "balance"}, [])
+	await wait(0.6)
+	G.ui.show_end()
+	await wait(0.3)
+	await shot("end")
+	G.ui.open_age()
+	await wait(0.3)
+	await shot("choose")
+	G.ui.close()
+	G.begin_age(w, G.hero.h, 0, 1, "ranger", "Ansel")
+	await wait(1.5)
+	assert(Age.second(G.world) and G.hero.h.name == "Ansel")
+	var sid: int = G.world.s.statue.sid
+	G.ui.open_town(sid, "tavern")
+	await wait(0.3)
+	await shot("statue")
+	G.ui.close()
+	var kin := Age.grandchild(G.world, sid)
+	assert(not kin.is_empty())
+	G.hire_kin(kin)
+	assert(G.hero.h.retinue.size() == 1 and Age.grandchild(G.world, sid).is_empty())
+	G.set_statue_right()
+	G.ui.open_journal()
+	await wait(0.3)
+	await shot("annals")
+	G.ui.open_person(Folk.town(G.world, sid).people.filter(func(p): return not Folk.house(G.world, p).get("grew", []).is_empty())[0])
+	await wait(0.3)
+	await shot("person")
+	G.ui.close()
+	var q: Dictionary = G.world.s.pois.filter(func(p): return p.has("tomb"))[0]
+	var bag: int = G.hero.h.bag.size()
+	G.field.clear_poi(q)
+	assert(G.hero.h.bag.size() == bag + 2 and not q.has("tomb"))
+	assert(G.save_game(true) and G.load_game() and Age.second(G.world))
+	print("age ok")
+
+# ---------------------------------------------------------------- stage 10: the opening
+func opening() -> void: # the fair, the first battle and the morning after, played
+	G.new_game(int(case) if case.is_valid_int() else 77, 0, 1, "knight", "Wren", false, 0, true)
+	var w := G.world
+	var q: Dictionary = w.s.fair
+	var f: Node3D = G.field
+	var fg: Fairground = f.fairground
+	for i in 40:
+		if fg.node == null: await wait(0.2)
+	assert(fg.node != null and fg.folk.size() > 6)
+	var go := func(p: Vector2) -> void: f.place_player(p)
+	go.call(fg.here(34, -3))
+	f.player.yaw = atan2(fg.out.x, fg.out.y)
+	await wait(0.8)
+	await shot("fair")
+	var use := func(label: String) -> bool:
+		for s in G.field.fairground.spots() + G.field.fairground.gate_spots(): if s.label.begins_with(label):
+			s.do.call()
+			return true
+		print("nobody offers: ", label)
+		return false
+	go.call(fg.here(7, 3))
+	await wait(0.5)
+	await shot("wagon")
+	for i in 3: if Fair.wagon(w) < 1.0: use.call("Lift")
+	assert(Fair.wagon(w) >= 1.0)
+	use.call("Pick up")
+	await wait(0.3)
+	await shot("purse")
+	G.ui.close()
+	fg.purse(false)
+	use.call("Kneel")
+	use.call("Give")
+	use.call("Take the bridle")
+	var own: Variant = G.hero.h.gear.get("weapon")
+	use.call("Try")
+	use.call("Try")
+	assert(G.hero.h.gear.weapon != own)
+	go.call(fg.here(15, 8.4))
+	await wait(0.4)
+	aim(fg.straws[1].chest())
+	await press("attack", true)
+	await wait(1.2)
+	await press("attack", false)
+	print("took to ", fg.taste, " suggests ", G.origin_hint())
+	use.call("Look at the banner")
+	G.ui.open_fair()
+	await wait(0.3)
+	await shot("form")
+	G.ui.close()
+	G.choose_origin("warpriest")
+	assert(G.hero.h.bg == "warpriest" and not G.hero.h.has("lent"))
+	assert(G.save_game(true) and G.load_game() and G.world.s.fair.stage == "fair" and "wagon" in G.world.s.fair.acts)
+	w = G.world
+	q = w.s.fair
+	f = G.field
+	fg = f.fairground
+	await wait(0.8)
+	G.pass_time(q.bell - w.s.hour + 0.05)
+	while q.stage == "fair": w.advance(0.2)
+	f.place_player(fg.gate - fg.out * 3.0)
+	for i in 40:
+		if f.live == null: await wait(0.2)
+	print("bell: %s, live %s, %d outside, stage %s, battles %s, dead %s, at %s" % [q.cause, f.live != null, q.outside.size(), q.stage, w.s.battles.map(func(b): return [b.sid, b.start, b.live, b.pos.distance_to(f.flat(f.player.position))]), f.player.dead, w.s.hour])
+	assert(f.live != null)
+	await shot("bell")
+	var was: int = q.outside.size()
+	if was > 0: assert(use.call("Get people"))
+	assert(q.outside.size() < was or was == 0)
+	G.hero.h.invulnerable = true
+	for i in 12:
+		await wait(1.0)
+		G.hero.hp = G.hero.st("max_hp")
+		if f.live == null: break
+	await shot("battle")
+	print("shown so far: ", fg.taught.keys())
+	if f.live: # let the rest of it be decided
+		f.place_player(G._beyond(w.s.setts[q.sid]))
+		for i in 200:
+			if q.stage != "battle": break
+			w.advance(0.5)
+			await wait(0.02)
+	for i in 30:
+		if q.stage == "telling": break
+		await wait(0.2)
+	assert(q.stage == "telling")
+	await wait(0.3)
+	await shot("morning")
+	print(Fair.account(w))
+	G.ui.close()
+	G.first_pledge(Fair.offers(w)[1])
+	assert(G.nation() == Fair.offers(w)[1] and q.stage == "done")
+	await wait(1.0)
+	await shot("pledged")
+	G.new_game(4242, 1, 1, "ranger", "Idle", false, 0, true) # and somebody who would rather not
+	await wait(0.6)
+	G.skip_fair()
+	await wait(0.6)
+	await shot("skipped")
+	G.ui.close()
+	G.first_pledge(Fair.offers(G.world)[0])
+	assert(G.world.s.fair.acts.is_empty() and G.world.s.fair.stage == "done")
+	print("opening ok")
+
+# ---------------------------------------------------------------- the Far Sails, by hand
+func _sails(days_: float) -> Dictionary: # a world where the fleet is on its way, with everything about it known
+	G.new_game(4242, 0, 1, "knight", "Tester")
+	var w := G.world
+	var h: Dictionary = G.hero.h
+	h.influence = 200.0
+	h.gold = 2000
+	w.s.fates = w.s.fates.filter(func(f): return f.id != "farsails")
+	var q := {"id": "farsails", "stage": "named", "h": 0.0, "omens": 0.0, "clues": [], "rival": 0, "ending": "", "acts": 0}
+	w.s.fates.push_front(q)
+	Fate._sow(w, q)
+	for c in q.clues: c.found = true
+	Fate._rise(w, q)
+	q.until = w.s.hour + days_ * 24.0
+	return q
+func _deed(q: Dictionary, words: String) -> String: # do it, or say why not
+	for d in Destinies.deeds(q): if d.text.begins_with(words):
+		if d.get("block", "") == "": d.do.call()
+		return d.get("block", "")
+	return "nobody offers it"
+func tide() -> void:
+	var q := _sails(20.0) # they are met on the sand
+	var t: Dictionary = G.world.s.setts[q.landing]
+	print("the fleet makes for %s, defended by %d" % [t.name, Fate.stand_at(G.world, t)])
+	assert(_deed(q, "Ask the crowns") == "")
+	assert(Realms.living(G.world).all(func(a): return not G.world.at_war(a.id, 0)))
+	assert(_deed(q, "Send our nearest") == "")
+	G.ui.open_fate(q)
+	await wait(0.3)
+	await shot("sails")
+	G.ui.close()
+	assert(_deed(q, "Offer them") == "" and q.stage == "resolved" and q.has("nation"))
+	print("before they land: ", q.ending)
+	q = _sails(0.1) # they land, and somebody sings
+	G.world.advance(30.0)
+	print("after landing: %s, %s" % [q.stage, q.ending])
+	if q.stage == "crisis":
+		assert("in" in _deed(q, "Sing the line")) # not from here
+		G.field.place_player(G.world.s.setts[q.landing].pos + Vector2(0, 7))
+		await wait(0.4)
+		await shot("landed")
+		assert(_deed(q, "Challenge") == "")
+		await wait(1.0)
+		assert(G.field.destinies.foe != null and G.field.destinies.foe.brain.kind == "tide")
+		await shot("tidemother")
+		G.field.destinies._leave_field()
+		assert(_deed(q, "Sing the line") == "" and q.ending == "invited")
+	q = _sails(20.0) # and somebody goes to ask them why
+	G.world.s["fog_open"] = "a chart"
+	G.cross_sea(G.world.s.setts[Shore.harbours(G.world)[0].sid])
+	await wait(1.0)
+	assert(Shore.here(G.world) and Fate.active(Fate.all(G.world)[0]))
+	q = Fate.all(G.world)[0]
+	G.field.place_player(G.world.s.setts[Shore.harbours(G.world)[0].sid].pos + Vector2(0, 7))
+	var why := _deed(q, "Speak to the people")
+	print("on the far shore: %s %s" % [why, q.ending])
+	assert(why == "" and q.ending == "followed home")
+	print("tide ok")

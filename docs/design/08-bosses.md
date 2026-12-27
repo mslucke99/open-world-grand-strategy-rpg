@@ -78,3 +78,29 @@ For *The Long Quiet* there is no body to hit. You carry a flame across a great c
 ## Smaller terrors
 
 Each region also has two or three **named beasts and champions**, found by rumour, with one clever idea each and the same rules. They are where players practise.
+
+## What a boss leaves on the map
+
+**[new]** Play the decisive minutes inside a much longer operation. The player can arrive with an advantage, lose the fight and still save what they came for. Set the stakes in the world before the first tell. Keep a route back into the story after defeat.
+
+| Encounter | One thing worth doing before it | Something that can survive losing |
+|---|---|---|
+| Old Toll | Find the original bridge contract and the name of the last person who paid for repairs | The giant takes your purse and keeps the bargain you proved, letting the ambulance train through |
+| Captain of the Breach | Ask released prisoners which calls the captain's soldiers obey | Your standard-bearer calls an orderly withdrawal while the victor is still saluting |
+| Huntsman | Arrange a relay of fresh mounts and riders carrying your scent | A rider takes the pursuit across the border and the hunting ground moves with them |
+| Regent | Learn the dance, then arrange the guests so every door has a witness | Even a masked court has to hear twelve matching depositions |
+| Nation of One | Walk the proposed border with shepherds. Mark lambing grounds in chalk | Your conqueror recognises the chalk line and demands tribute from the tax collector instead |
+| Tidemother | Learn the fleet's order of rescue and move the hospital ships | You wake a prisoner aboard a ship full of people who owe you their lives |
+| Orsane | Give your former drummer's family the rhythm of the recall | One dead regiment turns aside each dawn to march the long road home |
+| Sovereign | Teach one town to govern itself for the week the rival is away | The rival wins the duel and comes home to their first election |
+| Tenant | Cut stairways into the flank and cache supplies for the climb down | The next expedition can start halfway up, in the hamlet that has grown around your camp |
+| Magister | Ask three strangers to keep an account of the same room in different forms | A child's model preserves the staircase everyone forgot. Rebuild it to reach the missing floor |
+| Quiet | Leave a chain of occupied shelters and teach each household the next family's names | The last light goes out. People still know whom to fetch in the dark |
+
+### Play the other job
+
+A companion, rival Freehand or allied commander can take the most visible role. During the Tidemother's duel, take the wheel of a crippled rescue ship. During the fight with Orsane, move through the old ranks naming the dead. During the confrontation with the Sovereign, stand on a roof outside the palace and keep a crowd alive through the changing wards. The other fighter can win, yield, die or make terms. You can switch jobs by reaching them and arranging a handover.
+
+**A fair loss has a cause you can find.** After the battle, walk the deck with the survivor who saw the grapple give way. Ask the crew to practise the manoeuvre with ropes at the quay. Learn the timing without a return trip through the entire campaign. If a rival has settled matters meanwhile, the same skill will still save a ship.
+
+**A victory can remove the best weapon you had.** Kill Old Toll and his bridge becomes an ordinary road. Come back pursued in winter and see how far the cavalry can follow you now.

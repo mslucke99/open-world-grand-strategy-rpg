@@ -2,32 +2,54 @@
 
 This is the end goal, not a schedule. The current game is the rough draft: two nations, one island, a war that runs itself, and a hero whose build is fed by the land their side holds. This plan keeps that hook and builds a full game around it.
 
-If you read only one file, read this one. The others hold the detail.
+**One game, many histories.** Every design below belongs to the ordinary campaign. **Market to Highland** is a main-menu shortcut into a known stretch of that game. We can ride the same road after each change and compare outcomes. A new world should offer the same possibilities wherever its geography, people and politics allow. Nobody has to choose that start to get a feature.
 
 | File | What it covers |
 |---|---|
-| [01 World](01-world.md) | scale, how a world is generated, trails, hamlets, seasons, the second continent |
-| [02 Lore and government](02-lore-and-government.md) | why boons exist, why you are independent, who runs a realm |
-| [03 Factions](03-factions.md) | ten realms, diplomacy, ceasefires, rebellions, how wars end |
-| [04 War](04-war.md) | sieges that favour the defender, morale, rallying troops, retinue ranks |
-| [05 Character](05-character.md) | skills, perks, spellmaking, crafts, orders, scars |
-| [06 Living world](06-living-world.md) | townsfolk, news, city work, crime and guards |
-| [07 Destinies](07-destinies.md) | **spoilers.** The 22 hidden threats and how a world picks its own |
-| [08 Bosses](08-bosses.md) | **spoilers.** Rules for hard, fair fights, and eleven of them |
-| [09 Presentation](09-presentation.md) | graphics, sound, interface |
-| [10 Inspirations](10-inspirations.md) | every borrowed idea, where it came from, and our twist |
-| [11 Foundations](11-foundations.md) | what the code must learn to do, build order, open decisions |
-| [12 Opening](12-opening.md) | the introduction and tutorial battle, planned now and built last |
+| [01 World](01-world.md) | living rivers, the Underways, migrating ports and the six arts of Kethra |
+| [02 Lore and government](02-lore-and-government.md) | boons, Freehands, the three nights after a conquest and laws you can change |
+| [03 Factions](03-factions.md) | ten political ambitions, rival campaigns, writing a peace and playing the years between ages |
+| [04 War](04-war.md) | sieges, company careers, conditional orders, retreats and battles across land and water |
+| [05 Character](05-character.md) | spellmaking, scars, schools and pupils who can surpass you |
+| [06 Living world](06-living-world.md) | households, news, crime, contested cargo, war finance and cities in exile |
+| [07 Destinies](07-destinies.md) | **spoilers.** How the 22 hidden stories intersect and how to test the Deep Truth |
+| [08 Bosses](08-bosses.md) | **spoilers.** Eleven encounters, other jobs during the fight and what you can save in defeat |
+| [09 Presentation](09-presentation.md) | walk through a scout's account, hear signals across a valley and read history in the buildings |
+| [10 Inspirations](10-inspirations.md) | influences and the scenes made possible by combining them |
+| [11 Foundations](11-foundations.md) | shared campaign rules, build order, tests and open decisions |
+| [12 The Last Fair](12-opening.md) | a town-defence tutorial and a fair you can revisit across generations |
+| [13 The River War](13-the-river-war.md) | a worked example of the full campaign on familiar ground, from a flour shortage to a disputed border sixty years later |
+| [14 Great Works](14-great-works.md) | how a personal deed becomes something a whole country can do, and eventually a way to govern across an ocean |
+| [15 Visual uplift](15-visual-uplift.md) | art direction, regional building kits, readable weather and war, and the first playable visual benchmark |
+| [16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) | Bannerwardens, changing charters, eight playable openings and their links to hidden Destinies |
 
 Systems are tagged **[exists]**, **[extends]** (grows something already in the game) or **[new]**. Every number is a starting value to be tested, not a promise.
 
 ## The pitch
 
-> A continent of rival crowns. The land each one holds gives its people magic. You are one of the few who can hold that magic whole, so the law forbids you to own a single field. Every crown needs you, and none of them trusts you. Under the war, something else is moving, and in every world it is something different.
+> A continent of rival councils. The land beneath each banner gives its people magic. You can hold that magic whole, so the law forbids you to rule a hearth in your own name. As a Bannerwarden you can vote to send a convoy, then ride with it and find out whose gate is still open. Under the war, something else is moving, and in every world it is something different.
 
 You ride, fight, steal, trade, investigate and lead a company through a war that does not wait for you. What your side conquers changes what your character can do. What you discover changes what the war is about.
 
-## Six pillars
+Then the exchange runs the other way. **A country can learn your build.** Teach a handful of ferrymen how you crossed a frozen ford. Help them open a winter road over the sea. Watch their apprentices carry the method through exile. Twenty years after your death an army marches home over the water, singing your name, to tear down the government you founded.
+
+## What changes hands
+
+**[new]** Keep five questions close whenever a feature grows. The answers can belong to five different people.
+
+| Question | Where you find the answer | What you can change |
+|---|---|---|
+| Whose banner flies? | A gate, a hearth and the [people sworn to it](02-lore-and-government.md) | The boons at your fingertips and the balance of power in a whole province |
+| Who can actually get through? | [Roads, water, passes and the country underneath](01-world.md) | Where an army can eat, a family can escape or a witness can arrive |
+| Who knows how? | [Teachers, companies and apprentices](05-character.md) | Which inventions survive a conquest and who can turn them against you |
+| Who owes whom? | [Household accounts](06-living-world.md), wages, [treaties and judgments](03-factions.md) | Which promises can raise an army and which can bring it home |
+| Whose story is believed? | A field burial, a scar, a [letter with a date](09-presentation.md) | Who gets the credit, what the next council orders and what your heir inherits |
+
+**The test for ambition.** Give the player something worth doing in ten seconds, something worth arguing over all winter and something worth coming back to see in sixty years. Try it with the player on the losing side. A destroyed home can spread an art, a lost battle can found a republic and a successful peace can ruin the company that won it.
+
+Read [The River War](13-the-river-war.md) to follow one choice through these systems. Read [Great Works](14-great-works.md) to see how another world could change just as profoundly without a disputed river anywhere in it.
+
+## Seven pillars
 
 1. **The land is your build.** Any new system must touch what land gives you, or what you do to win and keep it.
 2. **The war moves without you, but it bends when you push.** Off-screen battles are real. So is the gate you opened.
@@ -35,6 +57,7 @@ You ride, fight, steal, trade, investigate and lead a company through a war that
 4. **People remember.** Soldiers, guards, captains and villagers carry what you did, and tell others at the speed of a horse.
 5. **Walls work.** Defenders win by default. Taking a city is a plan, not a damage race.
 6. **No two worlds hide the same secret.** One playthrough shows about a quarter of the hidden stories.
+7. **People can carry your work further than you can.** Your finest spell might become a trade, your camp a city, your surrender a law. The people who inherit these things have plans of their own.
 
 ## The five decisions everything rests on
 
@@ -76,13 +99,13 @@ A year is four seasons of 24 days, about 24 hours of normal play. A full campaig
 - **War has a season.** Hosts campaign from spring to autumn. In winter the passes close, armies go into quarters, and the game belongs to dungeons, politics, training and secrets. You always know when the quiet will end.
 - **Every threat has a date you can read.** "Greyford will fall in about three days." You choose what to miss with your eyes open.
 - **More fires than hands.** At any time the game keeps two to four timed chances in reach, and you can usually answer one or two. Missing one costs a village. Missing a whole season costs a county.
-- **Your side slowly loses without you.** On Adventurer, an idle player's realm should lose about a tenth of its land each year, and about a quarter on Warlord. On Story it holds even.
+- **Your side is under pressure.** Across many unattended wars, aim for an average loss of about a tenth of its land each year on Adventurer and a quarter on Warlord. On Story it holds even. Tune starting pressures and rival ambitions. Let each individual war follow the choices its people make, including a victory while you are away.
 
 Exploring is never punished as idleness, because it pays into the war (pillar 3).
 
-### 2. Why you are independent
+### 2. Whose authority you carry
 
-Most people can hold only about a third of a boon. This is already in the game: soldiers get 35% and you get all of it. The lore now explains it. A few people are born **Whole**. The last Whole ruler nearly ended the world, so the **Statute of Empty Hands** says no Whole may own land or wear a crown. In exchange they may do what nobody else can: cross borders, keep a private company, petition any council, and storm a town, provided they hand it over. A Whole under this warrant is called a **Freehand**. That is you.
+Most people hold about a third of a boon. A few are born **Whole** and can use its full power. The **Statute of Empty Hands** bars them from owning land or wearing a crown. A registered Whole is a **Freehand**, with rights of travel, petition and temporary custody of a captured town. The **Borrowed Seal** gives a Freehand a revocable council vote, a portfolio and the duties of a **Bannerwarden** while the realm retains the hearths. The [opening](16-council-seats-and-campaign-origins.md#the-openings) can begin with your appointment, your suspension or the crisis that makes a seat vacant.
 
 You pledge to one realm at a time and draw on its land. You can change pledge, lose your warrant, or break the Statute and take a crown. Boons in each case are set out in [02](02-lore-and-government.md#where-your-boons-come-from).
 
@@ -97,7 +120,7 @@ Today a lone hero at the minimum level wins almost every solo siege they try. Th
 ### 5. What stays the same between worlds
 
 - **Fixed:** the ten traditions, the empire and its fall, the Statute, Valmere and Drakhan, the character of each realm, and the rules of magic.
-- **Different every time:** geography, which other realms exist, the last hundred years of history, every person, which destinies are present, and the **Deep Truth**: what hearthstones really are. There are four possible answers and only one is true in your world, so knowing the lore from last time makes you a better investigator without solving the case.
+- **Varies by world:** geography, which other realms exist, the last hundred years of history, people, governing charters, hidden Destinies, and the **Deep Truth** about hearthstones. There are four possible answers and one is true in your world. Campaign openings can be selected or assigned.
 
 ## One playthrough, as it might go
 
@@ -127,7 +150,7 @@ Another world with the same start would have had none of that after autumn.
 | Complex sieges where the defender has the advantage | [04, sieges](04-war.md#sieges) |
 | Soldier morale | [04, morale](04-war.md#morale) |
 | Lore, and a government that explains your independence | [02](02-lore-and-government.md) |
-| Better graphics | [09](09-presentation.md) |
+| Better graphics | [09, presentation](09-presentation.md) and [15, visual uplift](15-visual-uplift.md) |
 | Larger world, on an uncommon scale | Decision 1 above, [01](01-world.md) |
 | Slow enough to explore, fast enough that you can't only explore | Decision 1 above |
 | Better trails | [01, trails](01-world.md#trails) |

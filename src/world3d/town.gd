@@ -1,4 +1,5 @@
 class_name Town extends Node3D
+const Building := preload("res://src/gfx/regional_building.gd")
 var f: Node3D
 var t: Dictionary
 var gates: Array[Vector3] = []
@@ -15,6 +16,8 @@ var _guards: Array = []
 var _b: MB
 var _org: Vector3
 var style: RegionalArt.Style
+var _street_lights: Array[OmniLight3D] = []
+var ramparts: Ramparts        # gates that shut, walls that fall, ward-lanterns. Null in villages
 
 func build(field: Node3D, sett: Dictionary) -> void:
 	f = field
@@ -33,9 +36,9 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	var wallc: Color = RegionalArt.WALLS[style]
 	var roofc: Color = RegionalArt.ROOFS[style]
 	# Plaza with the banner of whoever holds the place.
-	var paving := RegionalArt.Surface.STONE if size > 0 else RegionalArt.Surface.GRAVEL
+	var paving := RegionalArt.Surface.PAVER if size > 0 else RegionalArt.Surface.GRAVEL
 	var plaza := _b.surface(RegionalArt.material(paving), 2.0)
-	plaza.cyl(Vector3(0, 0.02, 0), 10.0 + size * 2.0, 10.0 + size * 2.0, 0.06, Color(0.61, 0.56, 0.48), 14)
+	plaza.cyl(Vector3(0, 0.02, 0), 10.0 + size * 2.0, 10.0 + size * 2.0, 0.06, Color(0.56, 0.52, 0.46), 14)
 	_b.cyl(Vector3.ZERO, 0.12, 0.1, 9.0, Models.WOOD, 6)
 	_b.box(Vector3(1.3, 7.6, 0), Vector3(2.4, 2.4, 0.08), col).box(Vector3(1.3, 7.6, 0), Vector3(1.0, 1.0, 0.12), th)
 	f.add_obstacle([_org.x, _org.z, 0.4])
@@ -71,7 +74,10 @@ func build(field: Node3D, sett: Dictionary) -> void:
 			"merchant":
 				_sign(p, rot, 2.5, "merchant", store, Color(0.95, 0.8, 0.35))
 				_house(p, Vector3(6, 3.6, 5), rot, wallc, roofc)
-				_b.box(p - dir * 4.2 + Vector3(0, 2.3, 0), Vector3(4, 0.1, 2), Color(0.8, 0.3, 0.25), Vector3(0.2, rot, 0))
+				if style == RegionalArt.Style.HIGHLAND:
+					_roof(_b, p - dir * 2.9 + Vector3.UP * 2.48, Vector3(2.05, 0, 1.42), rot, roofc)
+				else:
+					_b.box(p - dir * 3.1 + Vector3.UP * 2.45, Vector3(3.8, 0.10, 1.65), Color("#a95a45"), Vector3(0.14, rot, 0))
 			"trainer":
 				_house(p, Vector3(6, 4, 5.5), rot, wallc.darkened(0.1), roofc.lerp(DB.COLORS[t.trainer.skill], 0.14))
 				_sign(p, rot, 2.75, "trainer", "School of %s" % DB.SKILL_NAMES[t.trainer.skill], DB.COLORS[t.trainer.skill])
@@ -84,17 +90,17 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		_keep(Vector3(keep.x, 0, keep.y), -(PI / 4 + t.id) - PI / 2, wallc.darkened(0.12), col)
 	# Homes in rough rings between plaza and wall.
 	var placed: Array[Vector2] = []
-	var route: Dictionary = G.world.s.get("regional_route", {})
-	var entrance := Vector2.ZERO
-	if route.get("village", -1) == t.id:
-		entrance = t.pos.direction_to(route.crossing)
+	var bridge_approaches: Array[Vector2] = []
+	for bridge in f.land.bridges:
+		if bridge.edge.x == t.id or bridge.edge.y == t.id:
+			bridge_approaches.append(t.pos.direction_to(bridge.pos))
 	var many: int = [14, 38, 96][size] if t.has("r") else [9, 20, 44][size]
 	for k in many * 6:
 		if placed.size() >= many: break
 		var a := r.randf() * TAU
 		var q := Vector2.from_angle(a) * r.randf_range(ring + 9.0, rad - 7.0)
 		if placed.any(func(o): return o.distance_to(q) < 8.0) or held.any(func(o): return o.distance_to(q) < 6.5) or q.distance_to(keep) < 17.0: continue
-		if q.dot(entrance) > 0.0 and absf(q.cross(entrance)) < 13.0: continue
+		if bridge_approaches.any(func(dir): return q.dot(dir) > 0.0 and absf(q.cross(dir)) < 13.0): continue
 		var gate_line := false
 		for g in 4: # keep the streets to the gates open
 			var gd := Vector2.from_angle(g * PI / 2 + t.id)
@@ -104,17 +110,23 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		_house(Vector3(q.x, 0, q.y), Vector3(r.randf_range(4, 5.6), r.randf_range(2.7, 3.6) + (2.2 if size == 2 and r.randf() < 0.45 else 0.0), r.randf_range(4, 6)), -a + PI / 2 + r.randf_range(-0.2, 0.2), wallc.darkened(r.randf() * 0.18), roofc.darkened(r.randf() * 0.2))
 	if size > 0: _walls(size, rad, col)
 	_outskirts(size, rad, r)
+	for i in 1 + size:
+		var point := Vector3(cos(i * 2.1 + 1.3) * 13, 0, sin(i * 2.1 + 1.3) * 13)
+		_b.cyl(point, 0.072, 0.065, 2.8, Models.WOOD, 6)
+		Building.lantern(_b, point + Vector3.UP * 2.7, 0.0)
+		f.add_obstacle([_org.x + point.x, _org.z + point.z, 0.14, t.id])
 	var mi := _b.node()
 	add_child(mi)
 	for i in 1 + size:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1, 0.75, 0.45)
-		l.omni_range = 24
-		l.light_energy = 0.9
-		l.position = Vector3(cos(i * 2.1) * 9, 4.5, sin(i * 2.1) * 9)
+		l.omni_range = 13
+		l.light_energy = 0.0
+		l.position = Vector3(cos(i * 2.1 + 1.3) * 13, 2.62, sin(i * 2.1 + 1.3) * 13)
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 120
 		add_child(l)
+		_street_lights.append(l)
 	var name_l := Label3D.new()
 	name_l.text = t.name
 	name_l.font_size = 96
@@ -127,6 +139,10 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	name_l.visibility_range_end = 700
 	add_child(name_l)
 	_b = null
+
+func set_lantern_light(strength: float) -> void:
+	for light in _street_lights:
+		light.light_energy = strength
 
 func _plaza_details(ring: float, size: int) -> void:
 	var angle: float = t.id + TAU * 0.5 / 5.0
@@ -154,10 +170,25 @@ func _plaza_details(ring: float, size: int) -> void:
 			_b.ball(stall + across * 0.60 * side + Vector3.UP, 0.41, Color(0.73, 0.58, 0.30), 0.43)
 		if style == RegionalArt.Style.HIGHLAND:
 			_roof(_b, stall + Vector3.UP * 2.34, Vector3(2.64, 0, 1.70), yaw, RegionalArt.ROOFS[style])
+			var stonework := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
+			stonework.box(stall + vector * 0.75 + Vector3.UP * 0.52, Vector3(2.58, 1.18, 0.22),
+				Color("#827d70"), rotation_)
 		else:
+			var canopy := rotation_ + Vector3(-0.16, 0, 0)
 			for stripe in 5:
 				var canvas := stall + across * (stripe - 2) * 0.58 + Vector3.UP * 2.42
-				_b.box(canvas, Vector3(0.59, 0.1, 2.15), Color.WHEAT if stripe % 2 == 0 else Color("#9f5945"), rotation_)
+				var cloth := Color("#d1b383") if stripe % 2 == 0 else Color("#98564b")
+				_b.box(canvas, Vector3(0.59, 0.08, 2.15), cloth, canopy)
+				_b.box(canvas - vector * 1.04 - Vector3.UP * 0.21, Vector3(0.59, 0.23, 0.065), cloth.darkened(0.09), rotation_)
+		if i == 0 and size > 0:
+			var bronze := Color("#9b7445")
+			var scale_pos := stall + across * 0.64 + Vector3.UP * 0.99
+			_b.cyl(scale_pos, 0.15, 0.13, 0.064, bronze, 8)
+			_b.cyl(scale_pos, 0.044, 0.030, 0.58, bronze, 6)
+			_b.box(scale_pos + Vector3.UP * 0.52, Vector3(0.64, 0.045, 0.06), bronze, rotation_)
+			for side in [-1, 1]:
+				_b.cyl(scale_pos + across * side * 0.29 + Vector3.UP * 0.21, 0.014, 0.014, 0.31, bronze, 4)
+				_b.cyl(scale_pos + across * side * 0.29 + Vector3.UP * 0.19, 0.11, 0.15, 0.052, bronze, 8)
 		_b.cyl(stall + vector * 1.35 + across * 0.84, 0.48, 0.43, 0.86, Models.WOOD, 8)
 		_b.box(stall + vector * 1.25 - across * 0.54 + Vector3.UP * 0.34, Vector3(0.76, 0.68, 0.74), Models.WOOD.lightened(0.14), rotation_)
 		_obs(stall, 1.35, 0.78, yaw, 1.1)
@@ -169,11 +200,7 @@ func _wall() -> MB:
 	return _b.surface(RegionalArt.material(RegionalArt.WALL_SURFACES[style]))
 
 func _roof(builder: MB, p: Vector3, size: Vector3, rot: float, tint: Color, wall := Color.TRANSPARENT) -> void:
-	var peaked := style == RegionalArt.Style.HIGHLAND
-	var eaves := 0.52 if peaked else 1.18
-	var shape := Vector3(size.x + eaves, size.x * (0.67 if peaked else 0.32), size.z + eaves)
-	var gable := builder.surface(RegionalArt.material(RegionalArt.WALL_SURFACES[style])) if wall.a > 0.0 else null
-	builder.surface(RegionalArt.material(RegionalArt.ROOF_SURFACES[style]), 2.4).roof(p, shape, tint, rot, gable, wall)
+	Building.roof(builder, p, size, rot, style, tint, wall)
 
 func _trim(p: Vector3, s: Vector3, rot: float) -> void:
 	var bs := Basis(Vector3.UP, rot)
@@ -200,13 +227,19 @@ func _house(p: Vector3, s: Vector3, rot: float, wall: Color, roofc: Color) -> vo
 	if style == RegionalArt.Style.HIGHLAND:
 		var chimney := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
 		chimney.box(p + bs * Vector3(s.x * 0.28, s.y + s.x * 0.30, -s.z * 0.26), Vector3(0.68, s.x * 0.31, 0.68), wall.darkened(0.2), turn)
-	_b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER)).box(p + bs * Vector3(0, 1.05, s.z / 2 + 0.04), Vector3(1.1, 2.1, 0.12), Models.WOOD, turn)
+		chimney.box(p + bs * Vector3(s.x * 0.28, s.y + s.x * 0.455, -s.z * 0.26), Vector3(0.87, 0.16, 0.87), wall.darkened(0.29), turn)
+	Building.frontage(_b, p, s, rot, style, wall)
 	for sx in [-1, 1]:
 		var width := 0.43 if style == RegionalArt.Style.HIGHLAND else 0.82
 		var window := Vector3(sx * s.x * 0.27, s.y * 0.62, s.z / 2 + 0.04)
 		_b.box(p + bs * window, Vector3(width + 0.15, 0.94, 0.12), RegionalArt.TRIM[style], turn)
 		_b.box(p + bs * (window + Vector3(0, 0, 0.07)), Vector3(width, 0.76, 0.02), Color("#585044"), turn)
 		_b.box(p + bs * (window + Vector3(0, -0.43, 0.05)), Vector3(width + 0.24, 0.09, 0.22), RegionalArt.TRIM[style], turn)
+		var shutter := _b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER))
+		var shutters := [-1, 1] if style == RegionalArt.Style.LOWLAND else [sx]
+		for side in shutters:
+			shutter.box(p + bs * (window + Vector3(side * (width * 0.54 + 0.12), 0, 0.09)),
+				Vector3(width * 0.35, 0.83, 0.09), roofc.lightened(0.20), turn)
 	_obs(p, s.x / 2 + 0.15, s.z / 2 + 0.15, rot, s.y + s.x * 0.3)
 	homes.append(_org + p + bs * Vector3(0, 0, s.z / 2 + 1.0))
 
@@ -262,9 +295,22 @@ func _outskirts(size: int, rad: float, r: RandomNumberGenerator) -> void:
 				var q := c + dir * ((row - 3) * 1.55) + across * ((k - 2) * 3.2)
 				var at_: Vector3 = y.call(q)
 				_b.box(at_ + Vector3(0, 0.04, 0), Vector3(3.25, 0.22, 1.5), Color(0.33, 0.23, 0.15).lightened(0.05 * (row % 2)), Vector3(0, rot, 0))
-				for e in 3: _b.box(at_ + Vector3(across.x, 0, across.y) * (e - 1) * 1.05 + Vector3(0, 0.38, 0), Vector3(0.75, 0.55 + 0.12 * ((row + k + e) % 3), 0.3), crop.darkened(0.07 * ((k + e) % 3)), Vector3(0, rot, 0))
+				for e in 3:
+					var root := at_ + Vector3(across.x, 0, across.y) * ((e - 1) * 1.05) + Vector3.UP * 0.15
+					_crop_leaves(root, crop, rot + row * 0.7 + e * 1.5)
 				if row in [1, 3, 5] and k in [0, 2, 4]: spots.append(_org + at_ + Vector3(dir.x, 0, dir.y) * 0.78)
 		fields.append({"c": _org + y.call(c), "spots": spots})
+
+func _crop_leaves(root: Vector3, color: Color, turn: float) -> void:
+	for i in 5:
+		var angle := turn + i * TAU / 5.0
+		var outward := Vector3(cos(angle), 0, sin(angle))
+		var side := outward.cross(Vector3.UP) * (0.08 + (i % 2) * 0.026)
+		var fold := root + outward * 0.23 + Vector3.UP * (0.39 + (i % 3) * 0.065)
+		var tip := root + outward * (0.35 + (i % 2) * 0.08) + Vector3.UP * (0.55 - (i % 3) * 0.10)
+		var shade := color.darkened(i * 0.044)
+		_b.tri(root, fold - side, tip, fold - Vector3.UP, shade)
+		_b.tri(tip, fold + side, root, fold - Vector3.UP, shade.lightened(0.12))
 
 func paved(p: Vector2) -> bool: # nothing wild grows on worked land
 	for q in fields + ponds: if Vector2(q.c.x, q.c.z).distance_squared_to(p) < 100.0: return true
@@ -357,12 +403,16 @@ func _room(srv: Dictionary, p: Vector3, s: Vector3, rot: float, wall: Color, roo
 	for sx in [-1, 1]:
 		put.call(Vector3(sx * hx, h / 2 - 0.3, 0), Vector3(0.5, h + 0.6, s.z), wall, true, true)
 		put.call(Vector3(sx * (door + seg / 2), h / 2 - 0.3, hz), Vector3(seg, h + 0.6, 0.5), wall, true, true)
-		put.call(Vector3(sx * (door + 0.08), 1.2, hz + 0.05), Vector3(0.18, 2.5, 0.62), Models.WOOD, false)
-		put.call(Vector3(sx * hx * 0.66, 1.75, hz + 0.24), Vector3(0.9, 0.9, 0.08), Color(0.95, 0.8, 0.45), false)
+		var window := Vector3(sx * hx * 0.66, 1.85, hz + 0.24)
+		put.call(window, Vector3(1.13, 0.93, 0.11), Models.WOOD, false)
+		put.call(window + Vector3(0, 0, 0.06), Vector3(0.86, 0.70, 0.05), Color("#796a50"), false)
+		put.call(window + Vector3(0, 0, 0.10), Vector3(0.073, 0.80, 0.05), Models.WOOD, false)
+		put.call(window + Vector3(0, -0.44, 0.09), Vector3(1.26, 0.11, 0.29), RegionalArt.TRIM[style], false)
 		for sz in [-1, 1]: put.call(Vector3(sx * hx, h / 2, sz * hz), Vector3(0.6, h, 0.6), Models.WOOD, false)
 	walls.box(p + bs * Vector3(0, (h + 2.4) / 2, hz), Vector3(door * 2, h - 2.4, 0.5), wall, turn)
+	Building.frontage(_b, p, s + Vector3(0.45, 0, 0.5), rot, style, wall, door, false)
 	_trim(p, s + Vector3(0.55, 0, 0.55), rot)
-	_b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER)).box(p + Vector3(0, 0.03, 0), Vector3(s.x, 0.1, s.z), Color(0.48, 0.34, 0.23), turn)
+	_b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER, false)).box(p + Vector3(0, 0.03, 0), Vector3(s.x, 0.1, s.z), Color(0.59, 0.46, 0.32), turn)
 	put.call(Vector3(0, 0.55, -hz * 0.35), Vector3(s.x * 0.55, 1.1, 0.6), Color(0.45, 0.3, 0.17))
 	_b.box(p + bs * Vector3(0, 1.13, -hz * 0.35), Vector3(s.x * 0.58, 0.08, 0.75), Color(0.58, 0.4, 0.24), turn)
 	var goods := [Color(0.7, 0.25, 0.2), Color(0.25, 0.45, 0.65), Color(0.8, 0.7, 0.35), Color(0.35, 0.55, 0.3), Models.STEEL]
@@ -391,7 +441,11 @@ func _room(srv: Dictionary, p: Vector3, s: Vector3, rot: float, wall: Color, roo
 	var roof := top.node()
 	add_child(roof)
 	var lamp := OmniLight3D.new()
-	lamp.position = p + bs * Vector3(0, 2.7, hz * 0.15)
+	var lamp_pos := p + bs * Vector3(0, 2.75, hz * 0.15)
+	Building.lantern(_b, lamp_pos, rot)
+	_b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER, false)).box(
+		lamp_pos + Vector3.UP * 0.49, Vector3(0.10, 0.79, 0.10), Models.WOOD, turn)
+	lamp.position = lamp_pos - Vector3.UP * 0.17
 	lamp.light_color = Color(1, 0.78, 0.5)
 	lamp.omni_range = 9
 	lamp.light_energy = 1.6
@@ -442,6 +496,13 @@ func _walls(size: int, rad: float, col: Color) -> void:
 	if stony: c = Color("#929181")
 	var facing := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE if stony else RegionalArt.Surface.TIMBER))
 	var seg := TAU * rad / n
+	var piece := func(b: MB, i: int) -> void: # one length of wall; Ramparts draws those that can be broken
+		var a = i * TAU / n + t.id
+		var p := Vector3(cos(a), 0, sin(a)) * rad
+		var rot = -a + PI / 2
+		b.surface(RegionalArt.material(RegionalArt.Surface.STONE if stony else RegionalArt.Surface.TIMBER)).box(p + Vector3(0, h / 2 - 0.5, 0), Vector3(seg + 0.4, h + 1.0, 1.1 if size == 2 else 0.5), c.darkened(0.05 * (i % 2)), Vector3(0, rot, 0))
+		if size == 2:
+			for q in 3: b.box(p + Basis(Vector3.UP, rot) * Vector3((q - 1) * seg / 3, h + 0.35, 0), Vector3(seg / 6, 0.7, 1.1), c, Vector3(0, rot, 0))
 	for i in n:
 		var a = i * TAU / n + t.id
 		var p := Vector3(cos(a), 0, sin(a)) * rad
@@ -455,10 +516,12 @@ func _walls(size: int, rad: float, col: Color) -> void:
 				f.add_obstacle([_org.x + q.x, _org.z + q.z, 1.2, 1.2, 1.0, 0.0, h, t.id])
 			facing.box(p + Vector3(0, h + 0.7, 0), Vector3(seg, 1.2, 1.4), c, Vector3(0, rot, 0))
 			continue
-		facing.box(p + Vector3(0, h / 2 - 0.5, 0), Vector3(seg + 0.4, h + 1.0, 1.1 if size == 2 else 0.5), c.darkened(0.05 * (i % 2)), Vector3(0, rot, 0))
-		if size == 2:
-			for q in 3: _b.box(p + Basis(Vector3.UP, rot) * Vector3((q - 1) * seg / 3, h + 0.35, 0), Vector3(seg / 6, 0.7, 1.1), c, Vector3(0, rot, 0))
+		if Ramparts.breakable(i, n): continue
+		piece.call(_b, i)
 		_obs(p, seg / 2 + 0.2, 0.6, rot, h)
+	ramparts = Ramparts.new()
+	add_child(ramparts)
+	ramparts.build(self, n, h, seg, piece)
 
 # ---------------------------------------------------------------- the people
 const HOURS := {"merchant": [8, 19], "trainer": [7, 18], "hall": [7, 18]}
@@ -514,6 +577,19 @@ func _populate() -> void:
 	for i in mini(seats.size(), evening.size()): evening[i].eve = seats[i]
 	_daily_round(true)
 
+## Which of the named people of the place this is. Those of the right trade first, then whoever is free; crowds stay a crowd.
+func _name(p: Dictionary) -> int:
+	if p.has("pid"): return p.pid
+	p["pid"] = -1
+	var taken := _folk.map(func(q): return q.get("pid", -1))
+	var trade: String = {"tavern": "brewer", "fisher": "fisher"}.get(p.role, "")
+	if p.role in HOURS or p.role in ["farmer"]: return -1
+	for q in Folk.about(G.world, t.id):
+		if q.id in taken or Fair.on(G.world) and q.id in Fair.rec(G.world).values() or q.age < 15 or trade != "" and q.trade != trade or trade == "" and q.trade in ["brewer", "fisher"]: continue
+		p["pid"] = q.id
+		break
+	return p.pid
+
 func _square(r: RandomNumberGenerator) -> Vector3: return _org + Vector3(r.randf_range(-1, 1), 0, r.randf_range(-1, 1)) * (11.0 + t.type * 4.0)
 
 ## Where someone ought to be now, or their own doorstep if they should be indoors.
@@ -550,8 +626,9 @@ func _daily_round(arriving: bool) -> void:
 			p.late = 0.0
 			if a == null:
 				a = f.spawn("militia", -1, to if arriving else p.home)
-				_dress(a, p.col)
+				_dress(a, p.col, p.role, posmod(_folk.find(p) + t.id, Models.SKINS.size()))
 				a.slot = 1
+				a.pid = _name(p)
 				p.actor = a
 				_hand_tool(a, p.role)
 		a.stride = hurry
@@ -565,6 +642,7 @@ func _daily_round(arriving: bool) -> void:
 		elif p.role == "town" and randf() < 0.07:
 			p.work = _org + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (11.0 + t.type * 4.0)
 	_guards = _guards.filter(func(a): return is_instance_valid(a) and not a.dead)
+	for a in _guards: if a.position.distance_to(f.player.position) < 9.0 and not f.in_danger and f.live == null: G.call_deferred("stopped", t)
 	if fight:
 		for a in _guards: f.remove(a) # they join the ranks
 		_guards.clear()
@@ -583,17 +661,20 @@ func _hand_tool(a: Actor, role: String) -> void:
 	if not role in ["farmer", "fisher"]: return
 	if not _tools.has(role):
 		var m := MB.new()
-		if role == "farmer": m.box(Vector3(0, -0.64, -0.5), Vector3(0.05, 0.05, 1.6), Models.WOOD).box(Vector3(0, -0.78, -1.28), Vector3(0.28, 0.3, 0.06), Models.STEEL)
-		else: m.box(Vector3(0, -0.2, -1.3), Vector3(0.035, 0.035, 2.8), Models.WOOD.lightened(0.2), Vector3(0.32, 0, 0)).box(Vector3(0, -0.45, -2.6), Vector3(0.012, 1.4, 0.012), Color.WHITE)
+		Models.tool(m, role)
 		_tools[role] = m.mesh()
 	var mi := MeshInstance3D.new()
 	mi.mesh = _tools[role]
 	a.model.get_node("arm_r").add_child(mi)
 
-func _dress(a: Actor, col: Color) -> void:
+func _dress(a: Actor, col: Color, role: String, appearance: int) -> void:
 	a.calm = true
 	a.model.free()
-	a.model = Models.person("civ", col, col.lightened(0.3))
+	var highland := style == RegionalArt.Style.HIGHLAND
+	var dye := col.lerp(Color(0.38, 0.42, 0.45) if highland else Color(0.56, 0.44, 0.30), 0.28)
+	var outfit := "wool" if highland else "field" if role in ["farmer", "fisher"] else "plain"
+	if role in ["shop", "tavern", "smith", "merchant", "healer"]: outfit = "apron"
+	a.model = Models.person("civ", dye, dye.lightened(0.27), outfit, appearance)
 	a.add_child(a.model)
 
 func clear_people() -> void:

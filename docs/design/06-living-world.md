@@ -115,3 +115,37 @@ Renown with Dread opens gates. Renown with Honour keeps them open.
 ## Animals and wild country
 
 Herds migrate and predators follow. Wolves come after armies. Hunting out a valley empties it for years. Horses have tempers and bonds. Ravens find battles before you do.
+
+## From a household to an empire
+
+**[new]** A sack of flour has a weight, a location and at least three interested parties. Ask the miller who grew it, the factor who owns it and the army who thinks it is theirs. You can hear three different answers and all three can be true.
+
+### What makes a market
+
+| What moves | Who turns it into something useful | What else needs the same people or material |
+|---|---|---|
+| Seed, grain and flour | Farm households, millers, bakers | Next year's planting, horses, brewing, siege reserves |
+| Timber, charcoal and iron | Woodcutters, burners, smiths | Cooking, ships, ploughs, engines, bridge repairs |
+| Fibre, cloth and oil | Shepherds, weavers, chandlers | Sails, banners, dressings, winter coats, ward-lanterns |
+| Horses, oxen and fodder | Breeders, drovers, teamsters | Ploughing, couriers, artillery, evacuation |
+| Salt, herbs and clean water | Fishers, healers, well keepers | Preservation, long voyages, hospitals, crowded quarters |
+
+A market posts bids for a quantity at a place by a date. Merchants compare what a buyer will pay with the cost of a real load, cart hire, tolls, time and likely losses on roads they know. A rich city can pull food away from a starving ally. A reeve can reserve the first milling for local bread. A smuggler can make a fortune getting round the rule. All three can come to you with work on the same morning.
+
+**Choose what to protect.** Guard the granary and the grain survives. Guard the millrace and ten villages can eat what they already have. Guard the seed and the next harvest survives. Taking a settlement between a town and its mill can cripple recovery even after the armies have marched on. Repair the mill, agree passage, bring in flour by boat or back a new mill upriver. Each choice creates a different neighbour worth defending.
+
+### A kingdom can spend next year
+
+Crowns pay for campaigns with taxes, loans, requisitions and promises against future tolls. Guilds and households can buy those promises, sell them at a loss, refuse them or present them to a new ruler for payment. The value of a receipt depends on who signed, what they pledged and whether somebody can still collect it.
+
+A captured treasury holds coins and a list of creditors. Pay the old regime's debt and its teamsters may work for you tomorrow. Repudiate it and the local widows who bought winter income against it may organise the first strike. Publish the books and you may discover who has been paid by both sides. The same rules support an honest trading career and a campaign to bankrupt a kingdom.
+
+**The player can become a partner.** Buy a share in a train, travel on it, hire a trustworthy factor or insure another captain's cargo. When a claim comes in you can ride to the wreck, count axles, follow wheel tracks and find out why a supposedly drowned horse is winning races two towns over.
+
+### A town can move
+
+Families decide together whether to stay, split up or leave. A destination is chosen for kin, safety, wages and permission to settle. They take what they can carry, including tools, debts, feast days, old disputes and techniques. A carpenter arriving in a tent city can make a door before there is a house.
+
+Let a displaced neighbourhood rebuild on the far side of the map. It may send wages home, raise a regiment for the return, establish a second council in exile or adopt the town that took it in. When the old streets are safe, some go back and ask for the keys. Someone else has been living there for a year. This can be a five-minute job for a local advocate or the dispute that breaks a peace.
+
+**The quiet choice.** At the end of a working day, close the shop and eat with whoever is home. You can miss a very important conversation because you went out. You can also stay in and have a perfectly ordinary evening.

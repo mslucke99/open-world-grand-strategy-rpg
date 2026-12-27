@@ -23,6 +23,8 @@ To open the project in the editor, import `project.godot`.
 | F / G | health / mana potion | | |
 | F5 | save | Esc / F1 | menu / help |
 | K | make camp | E near herbs | gather on foot |
+| Tab | orders to your company | N | your company |
+| Y | speak your sentence of power | U | choose which sentence |
 
 ## Exploring and resting
 
@@ -51,9 +53,16 @@ Townsfolk keep hours: farmers in the fields, fishers at the pond, shopkeepers at
 
 Tavern work shows on the war map in every view as a numbered gold pin, matching the list under the clock and in the journal. Press **Show and mark** beside a quest in **M**, or **Show on map** in **J**, to centre on it and set the compass. Quests to fell soldiers have no one place, so their pin is darker and suggests the nearest foe you know of. Pins off the edge of a zoomed map stay on the border.
 
+## Beyond the war
+
+- **Where it begins.** A new game starts in the war, or at a fair on the last day of peace. The fair leads into the first battle and the morning after, where you choose your side. The pause menu can skip to that morning.
+- **Threads.** The journal (**J**) keeps what you have noticed about stories bigger than the war. Follow them, or another Freehand may settle them first.
+- **The sea.** Taverns in harbour towns sell passages. Past the last island is a fog that turns ships back until you find a way through it. A workshop can send crates to the far shore, and the journal follows them to whoever opens them.
+- **The Second Age.** When a war is over, the end screen offers the same world sixty years later, saved beside the first campaign.
+
 ## Fighting
 
-- **Solo sieges:** in an enemy settlement, `R` turns your own band on the garrison, with no army behind you. A village needs level 5 and 4 fighters, a town level 10 and 8, a city level 16 and 14. Surprise (night, Shadow) thins the defenders. Dying or fleeing loses the fight; winning takes the place, thinly held, and some of your fallen are found alive. Taverns hire out a band of five for two days, and from level 9 those in towns and cities offer a company of twelve for three.
+- **Solo sieges:** in an enemy settlement, `R` turns your own band on the garrison, with no army behind you. A village needs level 5 and 4 fighters, a town level 10 and 8 and a way in: a flaw you have found, a breach, or a gate somebody leaves open. No band takes a city by itself. Surprise (night, Shadow) thins the defenders. Dying or fleeing loses the fight; winning takes the place, thinly held, and some of your fallen are found alive. Taverns hire out a band of five for two days, and from level 9 those in towns and cities offer a company of twelve for three.
 - **Captains:** every host has a named commander who takes the field in your battles, earns titles from battles you never saw, and rises if they strike you down. Beat one and win the battle, then ransom them (they come back stronger with a grudge), release them (they stand aside next time) or win them over to your retinue.
 - **Sleeping camps:** hosts camp at night. Walk up quietly and you can burn their stores, or attack while many are still in their tents.
 - **Staves:** plain staff bolts give back 3 mana a hit, so a caster alternates bolts and spells. Intellect adds spell damage, mana, mana recovery and a little armour. Each spell leaves a thin ward that absorbs damage worth 35% of its mana, up to a fifth of your full mana. Smite passes through every foe in line.
@@ -100,12 +109,15 @@ Good knobs to turn: `DIFFS` in `src/data/db.gd`, `HOURS_PER_SEC` in `game.gd` (w
 
 ## Tests
 
+`./run_tests.sh fates:0/18 shore ages fair` are the checks for the stories, the sea, the Second Age and the opening; `./playtest.sh OUTDIR fate sea age opening` plays them.
+`./bosses.sh NEW_OUTDIR` sends classes against the bosses and prints wins, length and phases. What is built and what is not is in [docs/design/PROGRESS.md](docs/design/PROGRESS.md).
 From Git Bash: `./run_tests.sh` runs headless checks in parallel (war balance, petitions, save/load, difficulty), every seed, in two to three minutes.
 `./playtest.sh OUTDIR towns melee mage bow explore input deeds soak ride cav raidend` plays the real game by script and saves screenshots.
 `./playtest.sh OUTDIR journey` checks terrain coverage, foraging and camp interactions, and save/load.
 `./playtest.sh OUTDIR siege` plays through siege planning, live objective control, and rejoining an assault after loading.
 `./playtest.sh OUTDIR supply_road` checks a bridge post, the Logistics map, wagon interaction, escort rewards, and the crossing.
 `./playtest.sh OUTDIR regional_route` checks the Stencrest shop, the route map, a mounted bridge crossing, and arrival at Rohaven.
+`./playtest.sh OUTDIR visual_world visual_world-kingdom` checks the shared art and lighting in two ordinary generated campaigns, including a change of watch ownership and a mounted river crossing.
 `./balance.sh NEW_OUTDIR` sends every class into solo sieges at the minimum level and band, four worlds each, and prints wins, time and damage taken (about four minutes).
 `quests` checks the map pins, `wits` checks each piece of soldier behaviour, and `tactics-1,2,3,4` fights equal companies with and without it.
 `people` follows townsfolk through a day and a battle, `newways` covers walking speeds, night camps and captains, and `hitch` looks for stutter on a long ride.

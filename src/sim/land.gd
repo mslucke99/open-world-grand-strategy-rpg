@@ -4,6 +4,13 @@ const CELL := 8.0
 const VERSION := 3 # 3: an island four times the area. Older saves keep the size they were made at.
 const CGX := 301
 const CGZ := 226
+const TILE := 64            # cells along one side of a tile: 512 m
+## The sizes a new world comes in. `scale` is how much further apart things lie than on the first island.
+const SIZES := [
+	{"name": "Vale", "hx": 4800.0, "hz": 3600.0, "scale": 1.0},
+	{"name": "March", "hx": 10000.0, "hz": 7500.0, "scale": 3.9},
+	{"name": "Kingdom", "hx": 20000.0, "hz": 15000.0, "scale": 4.17},
+]
 enum Biome { WATER, COAST, MARSH, MEADOW, WOODLAND, MOOR, HIGHLAND, SNOW }
 const BIOME_NAMES := ["Water", "Sandy Coast", "Reed Marsh", "Meadow", "Woodland", "Heather Moor", "Rocky Highland", "Snowfield"]
 const BIOME_COLORS := [
@@ -24,23 +31,33 @@ var nz := 450
 var hx := 2400.0   # half extents
 var hz := 1800.0
 var cg := 16.0     # coarse grid step for county lookups and the map image
+var scale := 1.0
 var _bridge_cells := {}
-var h := PackedFloat32Array()      # (nx+1)*(nz+1) final heights
-var road := PackedFloat32Array()
+# Final heights are made a tile at a time, when somebody first asks. Every step touches one point at a time and looks only at
+# what lies near it, so a tile comes out the same whenever, and in whatever order, it is made.
+var tnx := 0
+var tnz := 0
+var _tiles := []            # tnx*tnz, each null or [heights, roads] of (TILE+1)^2 points
+var _making := {}           # tile -> WorkerThreadPool task
+var _made := {}             # tile -> result, handed over by the task
+var _lock := Mutex.new()
+var _near_tile := []        # tile -> {edges, flats, bridges}: what shapes the ground there
 var county := PackedByteArray()    # CGX*CGZ nearest county
 var centers: PackedVector2Array
 var rivers := []
 var bridges := []
+var flood := PackedFloat32Array() # how far each river stands above its usual level, 0 to 1.6
 var _river_cells := {}
 
-func _init(world_seed: int, version := VERSION) -> void:
+func _init(world_seed: int, version := VERSION, size := 0) -> void:
 	terrain_version = version
 	if version >= 3:
-		nx *= 2
-		nz *= 2
-		hx *= 2.0
-		hz *= 2.0
-		cg *= 2.0
+		hx = SIZES[size].hx
+		hz = SIZES[size].hz
+		scale = SIZES[size].scale
+		nx = roundi(hx * 2.0 / CELL)
+		nz = roundi(hz * 2.0 / CELL)
+		cg = hx * 2.0 / (CGX - 1)
 	for i in 4:
 		var n: FastNoiseLite = [n_base, n_hill, n_mtn, n_warp][i]
 		n.seed = world_seed + i * 101
@@ -87,7 +104,7 @@ func has_road(x: float, z: float, margin := 0) -> bool:
 	var j := roundi((z + hz) / CELL)
 	for dj in range(-margin, margin + 1):
 		for di in range(-margin, margin + 1):
-			if road[clampi(j + dj, 0, nz) * (nx + 1) + clampi(i + di, 0, nx)] > 0.0:
+			if road_at(clampi(i + di, 0, nx), clampi(j + dj, 0, nz)) > 0.0:
 				return true
 	return false
 
@@ -102,54 +119,161 @@ func nearest_county(x: float, z: float) -> int:
 			best = i
 	return best
 
-## Bakes heights (flattening towns, sites and roads) and the county grid. ~1s.
+## Notes what shapes the ground where, and fills the coarse county grid. The heights themselves are made on demand.
 func bake(w: World) -> void:
-	h.resize((nx + 1) * (nz + 1))
-	road.resize(h.size())
-	var rows := []
-	rows.resize(nz + 1)
-	var work := func(j: int) -> void:
-		var line := PackedFloat32Array()
-		line.resize(nx + 1)
-		for i in nx + 1: line[i] = raw(i * CELL - hx, j * CELL - hz)
-		rows[j] = line
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, nz + 1))
-	h.clear()
-	for line in rows: h.append_array(line)
+	tnx = ceili(float(nx + 1) / TILE)
+	tnz = ceili(float(nz + 1) / TILE)
+	_tiles.clear()
+	_tiles.resize(tnx * tnz)
+	_near_tile.clear()
+	for i in tnx * tnz: _near_tile.append({"edges": [], "flats": [], "bridges": []})
 	for e in w.s.edges:
 		var a: Vector2 = w.s.setts[e[0]].pos
 		var b: Vector2 = w.s.setts[e[1]].pos
-		var steps := maxi(1, int(a.distance_to(b) / 5.0))
+		_note("edges", [a, b], a.min(b), a.max(b), a.distance_to(b) * 0.08 + CELL * 2.0)
+	for t in w.s.setts: _note_flat(t.pos, World.radius(t) * 1.3, World.radius(t) * 1.3 + 95.0)
+	for p in w.s.pois: _note_flat(p.pos, 18.0, 34.0)
+	for q in bridges: _note("bridges", q, q.pos, q.pos, q.half + 40.0 + CELL * 2.0)
+	var lines := []
+	lines.resize(CGZ)
+	var work := func(j: int) -> void:
+		var line := PackedByteArray()
+		line.resize(CGX)
+		for i in CGX: line[i] = nearest_county(i * cg - hx, j * cg - hz)
+		lines[j] = line
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, CGZ))
+	county.clear()
+	for line in lines: county.append_array(line)
+
+func _note(kind: String, what: Variant, lo: Vector2, hi: Vector2, pad: float) -> void:
+	var size := CELL * TILE
+	for tj in range(maxi(floori((lo.y - pad + hz) / size), 0), mini(floori((hi.y + pad + hz) / size), tnz - 1) + 1):
+		for ti in range(maxi(floori((lo.x - pad + hx) / size), 0), mini(floori((hi.x + pad + hx) / size), tnx - 1) + 1):
+			_near_tile[tj * tnx + ti][kind].append(what)
+
+func _note_flat(c: Vector2, r0: float, r1: float) -> void: _note("flats", [c, r0, r1, maxf(raw(c.x, c.y), 3.0)], c, c, r1 + CELL * 2.0)
+
+func _make_tile(id: int) -> Array:
+	var i0 := (id % tnx) * TILE
+	var j0 := (id / tnx) * TILE
+	var w := TILE + 1
+	var h := PackedFloat32Array()
+	var road := PackedFloat32Array()
+	h.resize(w * w)
+	road.resize(w * w)
+	for j in w:
+		for i in w: h[j * w + i] = raw((i0 + i) * CELL - hx, (j0 + j) * CELL - hz)
+	var near: Dictionary = _near_tile[id]
+	for e in near.edges:
+		var steps := maxi(1, int(e[0].distance_to(e[1]) / 5.0))
 		for k in steps + 1:
-			var p := road_point(a, b, float(k) / steps)
-			var ci := roundi((p.x + hx) / CELL)
-			var cj := roundi((p.y + hz) / CELL)
-			for dj in range(-1, 2):
-				for di in range(-1, 2):
-					var id := clampi(cj + dj, 0, nz) * (nx + 1) + clampi(ci + di, 0, nx)
-					h[id] = maxf(h[id], 1.2)
-					if di == 0 and dj == 0: road[id] = 1.0
-	for t in w.s.setts: _flatten(t.pos, World.radius(t) * 1.3, World.radius(t) * 1.3 + 95.0)
-	for p in w.s.pois: _flatten(p.pos, 18.0, 34.0)
-	_carve_waterways()
-	county.resize(CGX * CGZ)
-	for j in CGZ:
-		for i in CGX: county[j * CGX + i] = nearest_county(i * cg - hx, j * cg - hz)
+			var p := road_point(e[0], e[1], float(k) / steps)
+			var ci := roundi((p.x + hx) / CELL) - i0
+			var cj := roundi((p.y + hz) / CELL) - j0
+			if ci < -1 or cj < -1 or ci > w or cj > w: continue
+			for j in range(maxi(cj - 1, 0), mini(cj + 1, TILE) + 1):
+				for i in range(maxi(ci - 1, 0), mini(ci + 1, TILE) + 1): h[j * w + i] = maxf(h[j * w + i], 1.2)
+			if ci >= 0 and cj >= 0 and ci < w and cj < w: road[cj * w + ci] = 1.0
+	for f in near.flats:
+		var c: Vector2 = f[0]
+		var n := int(f[2] / CELL) + 1
+		var ci := roundi((c.x + hx) / CELL) - i0
+		var cj := roundi((c.y + hz) / CELL) - j0
+		for j in range(maxi(cj - n, 0), mini(cj + n, TILE) + 1):
+			for i in range(maxi(ci - n, 0), mini(ci + n, TILE) + 1):
+				var d := Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz).distance_to(c)
+				h[j * w + i] = lerpf(f[3], h[j * w + i], smoothstep(f[1], f[2], d))
+	_carve_waterways(h, i0, j0, near.bridges)
+	return [h, road]
+
+func _tile(id: int) -> Array:
+	var t: Variant = _tiles[id]
+	if t != null: return t
+	if _making.has(id):
+		WorkerThreadPool.wait_for_task_completion(_making[id])
+		_collect(id)
+	else: _tiles[id] = _make_tile(id)
+	return _tiles[id]
+
+func _collect(id: int) -> void:
+	_making.erase(id)
+	_lock.lock()
+	_tiles[id] = _made[id]
+	_made.erase(id)
+	_lock.unlock()
+
+func _task(id: int) -> void:
+	var t := _make_tile(id)
+	_lock.lock()
+	_made[id] = t
+	_lock.unlock()
+
+## Has the ground within `reach` of a point made in the background, and lets go of what lies far behind.
+func prepare(p: Vector2, reach: float) -> void:
+	for id in _making.keys():
+		if WorkerThreadPool.is_task_completed(_making[id]):
+			WorkerThreadPool.wait_for_task_completion(_making[id])
+			_collect(id)
+	var size := CELL * TILE
+	var at := (p + Vector2(hx, hz)) / size
+	var n := ceili(reach / size)
+	for tj in range(maxi(int(at.y) - n, 0), mini(int(at.y) + n, tnz - 1) + 1):
+		for ti in range(maxi(int(at.x) - n, 0), mini(int(at.x) + n, tnx - 1) + 1):
+			var id := tj * tnx + ti
+			if _tiles[id] == null and not _making.has(id):
+				var me := self # the job holds on to this land until it is done
+				_making[id] = WorkerThreadPool.add_task(func(): me._task(id))
+	if scale > 1.0:
+		for id in _tiles.size():
+			if _tiles[id] != null and Vector2(id % tnx + 0.5, id / tnx + 0.5).distance_to(at) > n + 5.0: _tiles[id] = null
+
+## Waits for every tile still being made. Call it before letting go of a land that prepare() was used on.
+func finish() -> void:
+	for id in _making.keys():
+		WorkerThreadPool.wait_for_task_completion(_making[id])
+		_collect(id)
+
+func height_at(i: int, j: int) -> float:
+	i = mini(i, nx)
+	j = mini(j, nz)
+	return _tile((j / TILE) * tnx + i / TILE)[0][(j % TILE) * (TILE + 1) + i % TILE]
+
+func road_at(i: int, j: int) -> float: return _tile((j / TILE) * tnx + i / TILE)[1][(j % TILE) * (TILE + 1) + i % TILE]
 
 static func road_point(a: Vector2, b: Vector2, t: float) -> Vector2:
 	var side := (b - a).orthogonal() * 0.07 * sin(t * TAU) * (1.0 if fmod(a.x + b.y, 2.0) > 1.0 else -1.0)
 	return a.lerp(b, t) + side
 
-func _flatten(c: Vector2, r0: float, r1: float) -> void:
-	var level := maxf(raw(c.x, c.y), 3.0)
-	var n := int(r1 / CELL) + 1
-	var ci := roundi((c.x + hx) / CELL)
-	var cj := roundi((c.y + hz) / CELL)
-	for j in range(maxi(cj - n, 0), mini(cj + n, nz) + 1):
-		for i in range(maxi(ci - n, 0), mini(ci + n, nx) + 1):
-			var d := Vector2(i * CELL - hx, j * CELL - hz).distance_to(c)
-			var id := j * (nx + 1) + i
-			h[id] = lerpf(level, h[id], smoothstep(r0, r1, d))
+## Light and shade for the map, from the lie of the land before anyone built on it: no tile has to be made for this. -1 is water.
+func relief() -> PackedFloat32Array:
+	var lines := []
+	lines.resize(CGZ)
+	var n := 1 if scale <= 1.0 else 3 # on wide maps a cell is many hills across, and one look at it says little
+	var work := func(j: int) -> void:
+		var line := PackedFloat32Array()
+		line.resize(CGX * 2)
+		for i in CGX:
+			var h := 0.0
+			var next := 0.0
+			for q in n * n:
+				var x := (i + float(q % n) / n) * cg - hx
+				var z := (j + float(q / n) / n) * cg - hz
+				h += raw(x, z) / (n * n)
+				if n == 1: next = raw(x + 12.0, z + 12.0)
+			line[i] = -1.0 if h < -0.5 or not river_at(Vector2(i * cg - hx, j * cg - hz), cg * 0.3).is_empty() else h
+			line[CGX + i] = next
+		lines[j] = line
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, CGZ))
+	var out := PackedFloat32Array()
+	out.resize(CGX * CGZ)
+	for j in CGZ:
+		for i in CGX:
+			var h: float = lines[j][i]
+			var drop: float = h - lines[j][CGX + i] if n == 1 else (h - maxf(lines[mini(j + 1, CGZ - 1)][mini(i + 1, CGX - 1)], 0.0)) * 0.35
+			out[j * CGX + i] = h if h == -1.0 else clampf(0.86 + drop * 0.045 + h * 0.0015, 0.5, 1.3)
+	return out
+
+func rough_biome(x: float, z: float) -> Biome: return biome(x, z, raw(x, z))
 
 ## Interpolates over the same two triangles the terrain mesh draws.
 func ground(x: float, z: float) -> float:
@@ -159,15 +283,20 @@ func ground(x: float, z: float) -> float:
 	var j := int(fz)
 	fx -= i
 	fz -= j
-	var o := j * (nx + 1) + i
+	var id := (j >> 6) * tnx + (i >> 6)
+	var t: Variant = _tiles[id]
+	var h: PackedFloat32Array = t[0] if t != null else _tile(id)[0]
+	var o := (j & 63) * (TILE + 1) + (i & 63)
 	var h10 := h[o + 1]
-	var h01 := h[o + nx + 1]
+	var h01 := h[o + TILE + 1]
 	if fx + fz < 1.0: return h[o] + (h10 - h[o]) * fx + (h01 - h[o]) * fz
-	var h11 := h[o + nx + 2]
+	var h11 := h[o + TILE + 2]
 	return h11 + (h01 - h11) * (1.0 - fx) + (h10 - h11) * (1.0 - fz)
 
 func county_at(x: float, z: float) -> int:
+	if cg > 40.0: return nearest_county(x, z) # the grid is too coarse to stand on
 	return county[clampi(roundi((z + hz) / cg), 0, CGZ - 1) * CGX + clampi(roundi((x + hx) / cg), 0, CGX - 1)]
+
 ## Builds streams from selected rural crossings, following rising ground upstream and valleys downstream.
 func make_waterways(w: World) -> void:
 	var choices := []
@@ -180,7 +309,7 @@ func make_waterways(w: World) -> void:
 		choices.append({"pos": p, "normal": (b - a).normalized().orthogonal(), "rank": posmod(hash([w.s.seed, e[0], e[1], "river"]), 1009)})
 	choices.sort_custom(func(a, b): return a.rank < b.rank)
 	for pick in choices:
-		if rivers.size() >= (16 if terrain_version >= 3 else 6): break
+		if rivers.size() >= (6 if terrain_version < 3 else 16 if scale <= 1.0 else roundi(hx * 0.0024)): break
 		if not river_at(pick.pos, 80.0).is_empty(): continue
 		if rivers.any(func(r): return r.anchor.distance_to(pick.pos) < 485.0): continue
 		var p: Vector2 = pick.pos
@@ -203,7 +332,7 @@ func make_waterways(w: World) -> void:
 		var width: float = 7.0 + int(pick.rank) % 4
 		rivers.append({"points": points, "levels": levels, "width": width, "anchor": p})
 		for i in points.size() - 1:
-			var segment := {"a": points[i], "b": points[i + 1], "y0": levels[i], "y1": levels[i + 1], "width": width}
+			var segment := {"a": points[i], "b": points[i + 1], "y0": levels[i], "y1": levels[i + 1], "width": width, "river": rivers.size() - 1}
 			var lo := _stream_cell(segment.a.min(segment.b) - Vector2.ONE * 100.0)
 			var hi := _stream_cell(segment.a.max(segment.b) + Vector2.ONE * 100.0)
 			for x in range(lo.x, hi.x + 1):
@@ -277,46 +406,61 @@ func river_at(p: Vector2, extra := 0.0) -> Dictionary:
 		var d := p.distance_to(q)
 		if d < best and d <= segment.width + extra:
 			best = d
-			result = {"distance": d, "width": segment.width, "level": lerpf(segment.y0, segment.y1, segment.a.distance_to(q) / segment.a.distance_to(segment.b))}
+			result = {"distance": d, "width": segment.width, "river": segment.river, "level": lerpf(segment.y0, segment.y1, segment.a.distance_to(q) / segment.a.distance_to(segment.b))}
 	return result
+
+const RISE := 1.1            # metres of water at the top of the banks
+func stream_dir(p: Vector2) -> Vector2: # which way the water runs here
+	var best := Vector2.ZERO
+	var bd := INF
+	for q in _river_cells.get(_stream_cell(p), []):
+		var d := Geometry2D.get_closest_point_to_segment(p, q.a, q.b).distance_to(p)
+		if d < bd:
+			bd = d
+			best = (q.b - q.a).normalized()
+	return best
+
+func water_at(p: Vector2) -> Dictionary: # the river as it stands today
+	var q := river_at(p)
+	if not q.is_empty() and q.river < flood.size():
+		q["high"] = flood[q.river]
+		q.level += flood[q.river] * RISE
+	return q
 
 func bridge_height(p: Vector2) -> float:
 	for id in _bridge_cells.get(_stream_cell(p), []):
 		var q: Dictionary = bridges[id]
+		if q.get("gone", false): continue
 		var offset: Vector2 = p - q.pos
 		if absf(offset.dot(q.dir)) <= q.half + 0.2 and absf(offset.cross(q.dir)) <= 4.4: return q.height + offset.dot(q.dir) * q.grade
 	return -INF
 
-func _carve_waterways() -> void:
-	var touched := {}
-	for river in rivers:
-		var width: float = river.width
-		var pad := Vector2.ONE * (width + 14.0)
-		for p in river.points:
-			var lo: Vector2 = (p - pad - Vector2.ONE * 20.0 + Vector2(hx, hz)) / CELL
-			var hi: Vector2 = (p + pad + Vector2.ONE * 20.0 + Vector2(hx, hz)) / CELL
-			for i in range(maxi(int(lo.x), 0), mini(ceili(hi.x), nx) + 1):
-				for j in range(maxi(int(lo.y), 0), mini(ceili(hi.y), nz) + 1):
-					var id := j * (nx + 1) + i
-					if touched.has(id): continue
-					touched[id] = true
-					var stream := river_at(Vector2(i * CELL - hx, j * CELL - hz), 13.0)
+func _carve_waterways(h: PackedFloat32Array, i0: int, j0: int, near: Array) -> void: # in the tile whose corner is i0, j0
+	var w := TILE + 1
+	var corner := _stream_cell(Vector2(i0 * CELL - hx, j0 * CELL - hz))
+	for cx in range(corner.x, corner.x + 10): # only where a stream runs
+		for cz in range(corner.y, corner.y + 10):
+			if not _river_cells.has(Vector2i(cx, cz)): continue
+			for i in range(maxi(ceili((cx * 64.0 + hx) / CELL) - i0, 0), mini(ceili(((cx + 1) * 64.0 + hx) / CELL) - i0, w)):
+				for j in range(maxi(ceili((cz * 64.0 + hz) / CELL) - j0, 0), mini(ceili(((cz + 1) * 64.0 + hz) / CELL) - j0, w)):
+					var stream := river_at(Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz), 13.0)
 					if stream.is_empty(): continue
+					var id := j * w + i
 					var blend := 1.0 - smoothstep(stream.width - 1.0, stream.width + 13.0, stream.distance)
 					h[id] = lerpf(h[id], minf(h[id], stream.level - 2.0), blend)
-	for bridge in bridges:
+	for bridge in near:
 		var extent: float = bridge.half + 40.0
-		var ci := roundi((bridge.pos.x + hx) / CELL)
-		var cj := roundi((bridge.pos.y + hz) / CELL)
+		var ci := roundi((bridge.pos.x + hx) / CELL) - i0
+		var cj := roundi((bridge.pos.y + hz) / CELL) - j0
 		var steps := ceili(extent / CELL)
-		for i in range(maxi(ci - steps, 0), mini(ci + steps, nx) + 1):
-			for j in range(maxi(cj - steps, 0), mini(cj + steps, nz) + 1):
-				var local: Vector2 = Vector2(i * CELL - hx, j * CELL - hz) - bridge.pos
+		for i in range(maxi(ci - steps, 0), mini(ci + steps, TILE) + 1):
+			for j in range(maxi(cj - steps, 0), mini(cj + steps, TILE) + 1):
+				var local: Vector2 = Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz) - bridge.pos
 				var along: float = local.dot(bridge.dir)
 				var across: float = absf(local.cross(bridge.dir))
 				var distance: float = absf(along) - bridge.half
 				if across > 19.0 or distance > 36.0: continue
-				var id := j * (nx + 1) + i
+				var id := j * w + i
 				var deck: float = bridge.height + along * bridge.grade
 				var bank := 1.0 - smoothstep(6.0, 19.0, across)
 				var shoulder := 1.0 - smoothstep(4.0, 36.0, distance)

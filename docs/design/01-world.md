@@ -12,7 +12,7 @@ The continent is called **the Hallowmark**. Sizes and the clock are fixed in the
 4. **Hearthstones.** The ten traditions surface where the ground suits them: fire near old volcanoes, frost in the heights, faith on the open downs, shadow in karst and marsh. Your first look at a mountain range should tell you roughly what it can teach.
 5. **People.** Settlers arrive and choose sites for reasons: a ford, a harbour, a mine, a crossing, a hearthstone. The reason is stored and shows up later. A ford town has a toll. A mine town has tunnels that a besieger can use.
 6. **Four hundred years.** A fast, coarse version of the war simulation runs the past. Realms rise, split and die. Every ruin was somebody's, every border has a grievance, every old family has a story, and a few hundred of these facts are kept for quests, songs, tombs and insults.
-7. **The present.** The real simulation runs the last stretch. Play the [opening](12-opening.md) and it stops on the last day of peace. Skip the opening and you arrive with the war already going **[exists]**.
+7. **The present.** The real simulation runs the last stretch. The chosen [opening](16-council-seats-and-campaign-origins.md#the-openings) can start at a treaty, in a political crisis or during an active siege. A full skip advances the same opening through NPC decisions. Its outcome determines what is happening when you arrive.
 
 **The test of a good world:** point at any place on the map and the game can answer "why is this here?" in one sentence.
 
@@ -119,3 +119,34 @@ The further you travel from hearthstones you know, the weaker your boons become.
 ## Your own map
 
 **[extends]** Fog of war becomes a drawn map. Places you have seen are inked properly, places you have been told about are sketched in the teller's hand and may be wrong. Cartographers buy good survey work, and so do generals. Selling a false map to an enemy Marshal is a legitimate plan.
+
+## The country can be remade
+
+**[new]** Keep the history of the ground running after the last day of peace. A surveyor should be able to lay a map made at the opening fair over the map at the peace congress and discover that both maps were honest.
+
+**Follow water all the way.** Every watershed has a high country that gathers water, a course above or below ground and somewhere it empties. Rain above the snow line can reach a battlefield days after the sky clears. Walk from a dry mill up its stream and you can find who has impounded it. Follow flood debris downriver and you can find the missing end of a bridge. New shores expose old foundations, change fish runs and move the best place to cross.
+
+**Give the Underways a sky of their own.** A shaft is daylight, news, air and a place where someone above can pour water in. Underway cities keep calendars by what falls through. One plants by the first drifting blossom. Another sits below a field of graves and knows the casualty rolls of three empires. A besieger digging under a wall can break into a foreign courtroom. The people there can rightfully ask for an ambassador.
+
+**Let people propose changes to the map.** A city can buy a canal, a winter pasture, a chain of hostels, a new harbour wall or the removal of a royal road through sacred wood. Walk competing lines with the engineer. Stake the route, hear objections and raise the labour. Every completed section has a use. A half-cut canal fills with water and becomes a formidable ditch. The camp at the cutting can outlive the kingdom that paid for it.
+
+**Keep the old way playable.** On a dry year, walk the sunken king's road to the bottom of a reservoir. In a rich year the same trip takes a diving bell, a crew and a reason for the dam keeper to look elsewhere. If you empty it, the next battle can take place in the streets below.
+
+## The far side of the map
+
+**[new]** Kethra has been playing its own campaign since before the fair. Three powers compete over a staircase of inland seas. The Upper Houses decide when to release the water. The Fleet of Gardens feeds the lower terraces from moving islands. The Courts of Soundings settle disputes by keeping public records of every shoreline. A dry year can move their entire border down three flights of stairs.
+
+The six Kethran traditions travel in company. Learn each from a crew whose members can disagree with you.
+
+| Tradition | What one traveller learns | What a crew can do |
+|---|---|---|
+| Sounding | Hear depth through a pole or a blade | Chart a safe passage through the moving fog |
+| Glass | Store the last light seen by a lens | Let a court walk through yesterday's view of a harbour |
+| Salt | Keep food or a wound in its present state | Carry a harvest through a year of closed gates, then pay the cost in fresh water |
+| Wind | Borrow a gust from a sail | Steer a fleet through a calm by becalming another coast |
+| Grafting | Join living wood across a break | Grow a shipyard into a harbour that can pull up its roots |
+| Return | Find a person who kept the other half of a promise | Bring scattered vessels home along a route that closes behind the last one |
+
+A returning crew can teach these arts abroad. Combine Glass with the [Flying Post](14-great-works.md) and tomorrow's council might watch a battle fought this morning. Whoever chose where to point the lens has just become important.
+
+On smaller maps, imported objects and travellers can tell a whole local story. A lens washed ashore on a March can show the face of a missing sailor. The search can end at home.

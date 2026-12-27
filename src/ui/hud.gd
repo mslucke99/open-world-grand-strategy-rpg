@@ -76,20 +76,25 @@ func _draw() -> void:
 					_text(r.position + Vector2(0, 38), "%.0f" % ceilf(p.cds[id]), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60)
 			else: draw_rect(r, Color(0.4, 0.4, 0.4, 0.6), false, 1)
 			_text(r.position + Vector2(3, 13), str(i + 1), 12, Color(1, 1, 1, 0.8))
+		var said := G.sentence()
+		if not said.is_empty():
+			var no: String = G.field.sentences.block(said)
+			_text(Vector2(w / 2 - 330, hgt - 14), "[Y] %s, %s" % [said.verb.capitalize(), said.shape] + (" (held)" if not G.field.sentences.held.is_empty() else " (waiting)" if not G.field.sentences.armed.is_empty() else ""), 14, Color(0.5, 0.5, 0.5) if no != "" else DB.COLORS[Sentences.VERBS[said.verb].theme])
 		var mid := Vector2(w / 2, hgt / 2)
 		draw_circle(mid, 2.0, Color(1, 1, 1, 0.8))
 		if p.draw > 0.0: draw_arc(mid, lerpf(26, 8, p.draw), 0, TAU, 24, Color(1, 0.9, 0.6) if p.draw >= 1.0 else Color(1, 1, 1, 0.6), 2)
 		_compass(w, p)
 		_text(Vector2(w - 330, 34), "%s   %s" % [G.day_text(), DB.DIFFS[G.world.s.diff].name], 16, Color(0.9, 0.9, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, 300)
 		if G.field.dungeon == null:
-			var c: Dictionary = G.world.s.counties[G.world.land.county_at(p.position.x, p.position.z)]
+			var place: Vector2 = G.field.flat(p.position)
+			var c: Dictionary = G.world.s.counties[G.world.land.county_at(place.x, place.y)]
 			var hold: int = G.world.county_holder(c.id)
 			_text(Vector2(w - 430, 56), "%s, %s" % [c.name, G.world.s.provinces[c.province].name], 15, G.world.nation(hold).color.lightened(0.45) if hold >= 0 else Color.GRAY, HORIZONTAL_ALIGNMENT_RIGHT, 400)
-			var biome: int = G.world.land.biome_at(p.position.x, p.position.z)
+			var biome: int = G.world.land.biome_at(place.x, place.y)
 			var terrain := str(Land.BIOME_NAMES[biome])
 			if G.world.land.bridge_height(G.field.flat(p.position)) > -INF: terrain = "Bridge"
 			elif G.field.in_water(p.position): terrain = "Water"
-			elif G.world.land.has_road(p.position.x, p.position.z): terrain += "  •  Road"
+			elif G.world.land.has_road(place.x, place.y): terrain += "  •  Road"
 			terrain += "  •  " + Logistics.WEATHER[G.world.logistics.weather()]
 			if p.walking: terrain = "Walking  •  " + terrain
 			_text(Vector2(w - 430, 77), terrain, 14, Color.WHEAT, HORIZONTAL_ALIGNMENT_RIGHT, 400)
@@ -99,6 +104,10 @@ func _draw() -> void:
 			_text(Vector2(w - 430, y), "%d  " % (i + 1) + c.text + ("  %d/%d" % [c.n, c.need] if c.has("need") else ""), 13, Color(0.85, 0.82, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, 400)
 			y += 18
 		if G.field.live: _battle(w)
+		if p.orders_t > 0.0:
+			var line := ""
+			for i in Player.ORDERS.size(): line += "[%d] %s    " % [i + 1, Player.ORDERS[i][1]]
+			_text(Vector2(0, hgt * 0.7), line + ("[Tab] Call a hope" if G.field.live and G.field.live.staged() and G.field.live.my_side >= 0 else ""), 18, Color.WHEAT, HORIZONTAL_ALIGNMENT_CENTER, w)
 		if not h.open_perks().is_empty() or h.h.attr_points > 0: _text(Vector2(28, hgt - 126), "[C] Points or perks to spend", 15, Color.GOLD)
 		if not _spot.is_empty(): _text(Vector2(0, hgt * 0.64), "[E]  " + _spot.label, 20, Color(1, 0.95, 0.75), HORIZONTAL_ALIGNMENT_CENTER, w)
 		var foe: Actor = null # health of the foe under the crosshair
@@ -139,11 +148,21 @@ func _battle(w: float) -> void:
 		if L.men0(s) <= 0.0: k = 1.0
 		draw_rect(Rect2(r.position + Vector2(r.size.x * (1 - k) if s == 0 else 0.0, 0), Vector2(r.size.x * k, 14)), nat.color)
 		_text(r.position + Vector2(0, 32), "%s %s: %d men%s" % [nat.adj, "attack" if s == 0 else "defence", L.men(s), ", +%d squads" % ceili(L.reserve(s) / float(L.SQUAD)) if L.b.sid >= 0 and L.reserve(s) > 0 else ""] if L.men0(s) > 0.0 else "You and %d followers" % G.hero.h.retinue.size(), 14, nat.color.lightened(0.5), HORIZONTAL_ALIGNMENT_RIGHT if s == 0 else HORIZONTAL_ALIGNMENT_LEFT, 300)
+	for s in range(2, L.units.size()):
+		if L.gone(s): continue
+		var nat: Dictionary = G.world.nation(L.nat(s))
+		var at := Rect2(w / 2 - 150, y + 82 + 34 * (s - 2), 300, 8)
+		_bar(at, L.men(s), maxf(L.men0(s), 1.0), nat.color)
+		_text(at.position + Vector2(0, 23), "%s, against both: %d men" % [nat.adj, L.men(s)], 14, nat.color.lightened(0.5), HORIZONTAL_ALIGNMENT_CENTER, 300)
 	if L.staged():
 		var distance: float = G.field.player.position.distance_to(L.objective_pos)
 		var title := "%s  ·  %dm  ·  %s" % [G.world.objective(L.b), distance, L.front_status]
 		_text(Vector2(w / 2 - 200, 116), title, 15, Color.WHEAT, HORIZONTAL_ALIGNMENT_CENTER, 400)
 		_bar(Rect2(w / 2 - 100, 123, 200, 8), L.b.get("pressure", 0.0), 1.0, Color.GOLD)
+		if L.hope and L.hope.over == "":
+			var need: float = Hope.JOBS[L.hope.job].hold
+			_text(Vector2(w - 430, 300), "%s  ·  %d with you  ·  %dm" % [Hope.JOBS[L.hope.job].name, L.hope.alive().size(), G.field.player.position.distance_to(L.hope.pos)], 15, Color.AQUAMARINE, HORIZONTAL_ALIGNMENT_RIGHT, 400)
+			if need > 0.0: _bar(Rect2(w - 230, 308, 200, 7), L.hope.held, need, Color.AQUAMARINE)
 
 func _compass(w: float, p: Player) -> void:
 	var c := Vector2(w / 2, 26)
@@ -156,7 +175,7 @@ func _compass(w: float, p: Player) -> void:
 		_text(c + Vector2(d / 1.2 * 250 - 60, 6), text, sz, col, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	for i in 4: mark.call(p.yaw - i * PI / 2 if i % 2 == 0 else p.yaw + i * PI / 2, ["N", "E", "S", "W"][i], Color(1, 1, 1, 0.8), 17)
 	if G.field.dungeon: return
-	var here := Vector2(p.position.x, p.position.z)
+	var here: Vector2 = G.field.flat(p.position)
 	var show := func(pos: Vector2, text: String, col: Color) -> void:
 		var v := pos - here
 		mark.call(p.yaw + atan2(v.x, -v.y), text, col, 12)

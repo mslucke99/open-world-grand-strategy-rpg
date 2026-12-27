@@ -13,6 +13,7 @@ var dmg := 1.0
 var crit := 0.04
 var calm := false            # peaceful garrison and townsfolk: neither hits nor can be hit
 var boss := false
+var brain: Boss              # a fighter with a plan of their own
 var captain := {}            # a named commander, if this is one
 var title := ""
 var stride := 1.6            # walking pace of people about their business
@@ -28,6 +29,9 @@ var aggro := 26.0
 var in_battle := false
 var objective_guard := false
 var poi := -1
+var hunt := -1               # the hamlet this wolf came down on
+var pid := -1                # which named person this is
+var rival := -1              # which Freehand this is
 var army_id := -1
 var expires := -1.0
 var status := {}             # burn/poison/shock/mark/freeze -> seconds
@@ -78,7 +82,15 @@ var _rally := 0.0           # seconds left of falling back to be seen to
 var _haven: Actor
 var _rallied := false
 var _alert := randf() < 0.75 # not everyone is quick enough to get out of the way
+var _way := Vector3.ZERO    # the route last asked for, where to, and how long it holds
+var _way_goal := Vector3.INF
+var _way_t := 0.0
 var _pace := 1.0           # under 1 while waiting for the rest of the line
+var nerve := 0.75          # only soldiers in a live battle lose it: see Morale
+var mood := 1
+var grit := 0.0            # what long service adds
+var _flee := Vector3.INF   # where a routed one is running to
+var _caught := 0.0
 
 func setup(f: Node3D, t: String, s: int, power := 1.0) -> void:
 	field = f
@@ -100,11 +112,13 @@ func setup(f: Node3D, t: String, s: int, power := 1.0) -> void:
 	elif t == "bones" or t == "skeleton": cloth = Color(0.75, 0.72, 0.62)
 	elif t == "wraith": cloth = Color(0.2, 0.4, 0.5)
 	hp = max_hp
-	model = Models.person(d.look, cloth, accent)
+	var outfit := "plate" if d.armor >= 30 else ""
+	var appearance := posmod(hash([t, s]), Models.SKINS.size())
+	model = Models.person(d.look, cloth, accent, outfit, appearance)
 	add_child(model)
 	if d.get("mounted", false) and f.dungeon == null: # riders go on foot underground
 		var coat: Color = DB.COLORS[d.theme].darkened(0.55).lerp(Color(0.3, 0.22, 0.16), 0.35) if d.has("theme") else Color(0.38, 0.27, 0.18)
-		saddle(Models.person("warhorse" if d.armor >= 30 or d.look == "staff" else "horse", coat, accent))
+		saddle(Models.person("warhorse" if d.armor >= 30 else "horse", coat, accent, "", appearance % 2))
 	if t == "troll": scale_body(1.7)
 	_think = randf() * 0.5
 
@@ -122,6 +136,12 @@ func empower_retinue() -> void:
 	dmg *= (1.0 + h.st("retinue_dmg")) * (1.0 + h.h.level * 0.03)
 	max_hp *= (1.0 + h.st("retinue_hp")) * (1.0 + h.h.level * 0.03)
 	hp = max_hp
+	if not member.is_empty(): # what they have come through with you
+		var g := Company.grade(member)
+		max_hp *= Company.MIGHT[g]
+		hp = max_hp
+		dmg *= Company.MIGHT[g] * (1.25 if member.get("spec", "") == "duellist" else 1.0)
+		grit = Company.GRIT[g] + (0.08 if Company.has(h, "sergeant") else 0.0)
 
 func saddle(h: Node3D) -> void:
 	horse = h
@@ -161,6 +181,27 @@ func descend() -> void:
 	perch = {}
 	_idle = 0.0
 
+## Up a ladder and down the other side of the wall. Whoever is up there can be shot off it.
+var _over := []             # [from, top, inside, seconds so far]
+func scale_wall(top: Vector3, inside: Vector3) -> void:
+	if not _over.is_empty(): return
+	if mounted and is_player: call("set_mounted", false)
+	elif mounted: unsaddle()
+	_over = [position, top, inside, 0.0]
+
+func _climbing(dt: float) -> bool:
+	if _over.is_empty(): return false
+	_over[3] += dt
+	var t: float = _over[3] / 2.6
+	if stagger > 0.0 and t < 0.55: # knocked off
+		position = Vector3(_over[0].x, field.ground(_over[0].x, _over[0].z), _over[0].z)
+		_over = []
+		return false
+	position = _over[0].lerp(_over[1], t / 0.62) if t < 0.62 else _over[1].lerp(Vector3(_over[2].x, field.ground(_over[2].x, _over[2].z), _over[2].z), minf((t - 0.62) / 0.38, 1.0))
+	moving = 3.0
+	if t >= 1.0: _over = []
+	return true
+
 func scale_body(k: float) -> void:
 	model.scale = Vector3.ONE * k
 	radius = 0.4 * k
@@ -199,9 +240,16 @@ func tick(dt: float) -> void:
 		if expires <= 0.0:
 			field.remove(self)
 			return
+	if _climbing(dt):
+		animate(dt)
+		return
 	_cd -= dt
+	_way_t -= dt
 	var move := Vector3.ZERO
-	if not disabled():
+	if brain and brain.wants():
+		stagger = 0.0
+		move = brain.tick(dt)
+	elif not disabled():
 		_think -= dt
 		if _think <= 0.0:
 			_think = randf_range(0.35, 0.6)
@@ -216,9 +264,8 @@ func tick(dt: float) -> void:
 
 func _choose() -> void:
 	_push = Vector3.ZERO
-	var near: Array = field.near(position, 2.2)
-	for o in near:
-		if o == self or o.dead: continue
+	for o: Actor in field.around(position, position, 2.4):
+		if o == self or o.dead or o.position.distance_squared_to(position) >= 4.84: continue
 		var v: Vector3 = position - o.position
 		v.y = 0.0
 		var l := v.length()
@@ -229,8 +276,8 @@ func _choose() -> void:
 	if smart and side >= 0 and side != MONSTER: _take_stock()
 	if d.ai == "heal" or d.has("heals"):
 		var hurt: Actor = null
-		for o in field.actors:
-			if not o.dead and not o.calm and o.side == side and o != self and o.hp < o.max_hp * 0.75 and o.position.distance_to(position) < d.get("heals", d.range) and (hurt == null or o.hp / o.max_hp < hurt.hp / hurt.max_hp): hurt = o
+		for o: Actor in field.ranks(side):
+			if not o.dead and not o.calm and o != self and o.hp < o.max_hp * 0.75 and o.position.distance_to(position) < d.get("heals", d.range) and (hurt == null or o.hp / o.max_hp < hurt.hp / hurt.max_hp): hurt = o
 		if hurt and _cd <= 0.0:
 			_cd = d.cd
 			swing(0.5)
@@ -240,18 +287,25 @@ func _choose() -> void:
 	var range_ := aggro
 	if field.dungeon == null and not in_battle:
 		if G.world.logistics.weather() == 2: range_ *= 0.63
-		if field.land.biome_at(position.x, position.z) == Land.Biome.WOODLAND: range_ *= 0.78
+		if field.land.biome_at(position.x + field.origin.x, position.z + field.origin.y) == Land.Biome.WOODLAND: range_ *= 0.78
 	if leader:
-		from = leader.position
-		range_ = 24.0
+		from = mark if order in ["hold", "go"] and mark != Vector3.INF else leader.position
+		range_ = _reach()
+		if range_ <= 0.0:
+			target = null
+			return
 	var best: Actor = null
 	var bd := INF
-	for o in field.actors:
-		if o.dead or o == self or not field.hostile(self, o): continue
+	var least := 0.0 if leader else 0.39 if mounted else 0.6 # the most that _worth() can shorten a distance
+	var foes := []
+	for s in field.enemies(side): foes.append_array(field.ranks(s))
+	for o: Actor in foes:
+		if o.dead or o.calm: continue
 		if objective_guard and o.position.distance_squared_to(post) > 1156.0: continue
 		var dd: float = o.position.distance_to(position)
 		if leader and o.position.distance_to(from) > range_ and (o != leader.target or not smart or o.position.distance_to(from) > range_ + 10.0): continue
 		if dd > range_ and o != target: continue
+		if o != target and not o.is_player and dd * least - 4.0 > bd: continue # cannot be the best
 		if o.is_player:
 			if field.player.veil > 0.0: continue
 			if field.player.walking and o != target and not in_battle and dd > range_ * 0.5: continue # a quiet step
@@ -270,6 +324,29 @@ func _choose() -> void:
 	if smart and side >= 0 and side != MONSTER and d.ai == "melee" and not leader: _keep_step()
 	if d.ai != "melee" or not perch.is_empty(): _los = field.clear_line(chest(), target.chest())
 	if perch.is_empty() and not mounted and _climb < 0.0 and d.look in ["bow", "staff"]: _seek = field.good_ground(self)
+
+## What those who follow the player have been told to do. "with" is the rule; the rest hold until the next order.
+var order := "with"
+var mark := Vector3.INF     # the spot an order was given at
+var hope := false           # a volunteer in a forlorn hope
+func obey(what: String, at_: Vector3) -> void:
+	order = what
+	mark = at_
+	if _climb < 0.0: _seek = {} # let those on a ladder finish
+	if what == "back":
+		target = null
+		_rally = 0.0
+	_think = 0.0
+
+func _reach() -> float: # how far from their captain a follower will go for a foe
+	return {"with": 24.0, "hold": 11.0, "shields": 6.0, "loose": 38.0 if d.ai != "melee" else 14.0, "go": 46.0, "back": 0.0}.get(order, 24.0)
+
+func _station() -> Vector3: # where a follower stands when there is nobody to hit
+	var gap := 1.0 if order == "shields" else 1.7
+	var spot := Vector3(((slot % 4) - 1.5) * (3.4 if mounted else gap), 0, (5.5 if mounted else 2.4) + (slot / 4) * gap)
+	if order == "shields": spot.z = -spot.z * 0.8 # in front of you
+	if mark != Vector3.INF and order in ["hold", "go"]: return mark + Vector3(spot.x, 0, spot.z - 2.4)
+	return leader.position + Basis(Vector3.UP, leader.rotation.y) * spot
 
 ## Which foe to go for: distance, bent by what this kind of fighter is good against. Lower is better.
 func _worth(o: Actor, dd: float) -> float:
@@ -294,8 +371,8 @@ func _keep_step() -> void:
 	if mine < 7.0 or mine > 40.0: return
 	var sum := 0.0
 	var n := 0
-	for o in field.actors:
-		if o != self and not o.dead and not o.calm and o.side == side and o.d.get("ai", "") == "melee" and not o.mounted and o.d.look != "dagger" and o.position.distance_to(position) < 40.0:
+	for o: Actor in field.ranks(side):
+		if o != self and not o.dead and not o.calm and o.d.get("ai", "") == "melee" and not o.mounted and o.d.look != "dagger" and o.position.distance_to(position) < 40.0:
 			sum += o.position.distance_to(target.position)
 			n += 1
 	if n >= 3 and sum / n > mine + 4.0: _pace = 0.3
@@ -310,8 +387,8 @@ func _take_stock() -> void:
 			_shun = out.normalized() if out.length() > 0.3 else Vector3(_turn, 0, 0)
 	if _rallied or leader == null or boss or hp > max_hp * 0.3 or not perch.is_empty(): return
 	var bd := 30.0
-	for o in field.actors:
-		if o == self or o.dead or o.calm or o.side != side or not (o.d.get("ai", "") == "heal" or o.d.has("heals")): continue
+	for o: Actor in field.ranks(side):
+		if o == self or o.dead or o.calm or not (o.d.get("ai", "") == "heal" or o.d.has("heals")): continue
 		if o.position.distance_to(position) < bd:
 			bd = o.position.distance_to(position)
 			_haven = o
@@ -331,7 +408,17 @@ func _act(dt: float) -> Vector3:
 			if mounted and d.ai == "melee": _ride = randf_range(0.9, 1.5)
 		return _head * d.speed * speed_mult() if mounted else Vector3.ZERO
 	var spd: float = (d.speed if mounted or not d.get("mounted", false) else 5.4) * speed_mult()
+	if mood == 4:
+		if not perch.is_empty(): descend()
+		var off: Vector3 = field.waypoint(position, _flee, side) - position
+		off.y = 0.0
+		face(off, dt)
+		return off.normalized() * spd * 1.12 if off.length() > 1.0 else Vector3.ZERO
 	if not perch.is_empty(): return _hold_tower(dt)
+	if mood == 3 and target != null and is_instance_valid(target) and not target.dead and not mounted and target.position.distance_to(position) < 9.0 and _pending < 0.0 and _cd > 0.0: # giving ground, face to the enemy
+		var back := (position - target.position).slide(Vector3.UP)
+		face(-back, dt)
+		return back.normalized() * spd * 0.5
 	if _shun != Vector3.ZERO:
 		face(_shun, dt)
 		return _shun * spd
@@ -349,7 +436,7 @@ func _act(dt: float) -> Vector3:
 	if target == null or target.dead or not is_instance_valid(target):
 		target = null
 		var goal := post
-		if leader: goal = leader.position + Basis(Vector3.UP, leader.rotation.y) * Vector3(((slot % 4) - 1.5) * (3.4 if mounted else 1.7), 0, (5.5 if mounted else 2.4) + (slot / 4) * 1.7)
+		if leader: goal = _station()
 		if goal == Vector3.INF: return Vector3.ZERO
 		var v := goal - position
 		v.y = 0.0
@@ -357,8 +444,8 @@ func _act(dt: float) -> Vector3:
 		if l < 0.7: return Vector3.ZERO
 		if leader:
 			if l < 25.0 and field.in_other_room(position, leader.position): return Vector3.ZERO # wait at the shop door
-			if l > 60.0: position = leader.position + Vector3(randf() - 0.5, 0, 2)
-			spd = maxf(spd, clampf(l * 1.6, 3.0, 20.0))
+			if l > 60.0 and not hope and not order in ["hold", "go"]: position = leader.position + Vector3(randf() - 0.5, 0, 2)
+			spd = maxf(spd, clampf(l * 1.6, 3.0, 9.0 if hope else 20.0)) if order != "shields" else minf(spd, clampf(l * 1.6, 2.0, 5.0))
 		elif calm: spd = stride
 		var way: Vector3 = field.waypoint(position, goal) - position
 		way.y = 0.0
@@ -396,7 +483,7 @@ func _act(dt: float) -> Vector3:
 		bw.y = 0.0
 		face(bw, dt)
 		return bw.normalized() * spd
-	var way: Vector3 = field.waypoint(position, target.position)
+	var way := _route(target.position)
 	var clear: bool = way == target.position if d.ai == "melee" else _los
 	spd *= _pace
 	if mounted: return _ride_down(dt, to, dist, way, clear, spd)
@@ -470,7 +557,7 @@ func _hold_tower(dt: float) -> Vector3:
 
 func _strike() -> void:
 	if target == null or not is_instance_valid(target) or target.dead: return
-	var out := dmg * randf_range(0.85, 1.15) * (1.0 + mod("dmg_all"))
+	var out: float = dmg * randf_range(0.85, 1.15) * (1.0 + mod("dmg_all")) * Morale.BLOW[mood]
 	var o := {"status": d.get("status", ""), "stagger": d.get("stagger", 0.0)}
 	if d.ai == "melee":
 		if position.distance_to(target.position) - target.radius <= d.range + (2.6 if mounted else 0.8) and level_with(target):
@@ -505,6 +592,17 @@ func step(v: Vector3, dt: float) -> void:
 	p.y = lerpf(position.y, field.ground(p.x, p.z), minf(dt * 14.0, 1.0))
 	position = p
 
+## The way to a goal. In battle it is asked for ten times a second, not every frame: walls and gates do not move.
+func _route(goal: Vector3) -> Vector3:
+	if not in_battle or field.dungeon: return field.waypoint(position, goal, side)
+	var rung: Dictionary = field.ladder_for(self, goal)
+	if not rung.is_empty(): scale_wall(rung.top, rung.inside)
+	if _way_t <= 0.0 or goal.distance_squared_to(_way_goal) > 1.0:
+		_way_goal = goal
+		_way = field.waypoint(position, goal, side)
+		_way_t = randf_range(0.08, 0.12)
+	return goal if _way == _way_goal else _way
+
 func on_perch(p: Vector3) -> Vector3:
 	var off := Vector3(p.x - perch.top.x, 0, p.z - perch.top.z)
 	return perch.top + off.limit_length(1.25)
@@ -512,6 +610,9 @@ func on_perch(p: Vector3) -> Vector3:
 func tick_status(dt: float) -> void:
 	stagger = maxf(stagger - dt, 0.0)
 	if chill > 0.0: chill = maxf(chill - dt * 0.55, 0.0)
+	if status.is_empty() and buffs.is_empty() and member.is_empty() and chill <= 0.5: # most people, most of the time
+		if _mark: _mark.visible = false
+		return
 	for k in status.keys():
 		status[k] -= dt
 		if k in dot: field.dot_damage(self, dot[k] * dt, k)
@@ -557,29 +658,37 @@ func swing(t: float) -> void:
 	_swing = t
 	_swing_len = t
 
+var _limbs := []            # leg_l, leg_r, arm_r, arm_l of the model below
+var _limbs_of: Node3D
 func animate(dt: float) -> void:
+	if _limbs_of != model:
+		_limbs_of = model
+		_limbs = ["leg_l", "leg_r", "arm_r", "arm_l"].map(func(k): return model.get_node_or_null(k))
 	_phase += dt * (3.0 + moving * 1.5)
 	var a := sin(_phase) * minf(moving * 0.16, 0.85)
-	var ll: Node3D = model.get_node_or_null("leg_l")
+	var ll: Node3D = _limbs[0]
 	if ll:
 		ll.rotation.x = a
-		model.get_node("leg_r").rotation.x = -a
-	var ar: Node3D = model.get_node_or_null("arm_r")
+		_limbs[1].rotation.x = -a
+	var ar: Node3D = _limbs[2]
 	if ar:
 		if _swing > 0.0:
 			_swing -= dt
 			var t := 1.0 - _swing / _swing_len
 			ar.rotation.x = lerpf(2.6, -0.2, smoothstep(0.25, 0.7, t)) if t > 0.2 else lerpf(0.0, 2.6, t * 5.0)
 		else: ar.rotation.x = lerpf(ar.rotation.x, -a * 0.6 + 0.25, minf(dt * 12.0, 1.0))
-		var al: Node3D = model.get_node("arm_l")
+		var al: Node3D = _limbs[3]
 		if not is_player: al.rotation.x = a * 0.6 + (0.5 if d.look in ["shield", "knight"] else 0.0)
+		if mood >= 2: # it shows: they hunch and look behind them, and those who run throw up their arms
+			model.rotation.y = sin(_phase * 0.5) * (0.5 if mood == 2 else 0.8) if mood < 4 and not mounted else 0.0
+			if mood == 4:
+				al.rotation.x = 2.4 + a
+				ar.rotation.x = 2.4 - a
+		elif not mounted and not is_player: model.rotation.y = 0.0
 	model.position.y = absf(sin(_phase)) * minf(moving * 0.008, 0.07)
 	if mounted:
-		model.position.y += SEAT
-		horse.position.y = model.position.y - SEAT
-		var gait := sin(_phase * 0.8) * minf(moving * 0.07, 0.8)
-		horse.get_node("leg_l").rotation.x = gait
-		horse.get_node("leg_r").rotation.x = -gait
-		for k in ["leg_l", "leg_r"]:
-			model.get_node(k).rotation = Vector3(0.35, 0, -0.55 if k == "leg_l" else 0.55)
+		horse.position.y = Models.pose_horse(horse, _phase * 0.8, moving)
+		model.position.y = SEAT + horse.position.y
+		_limbs[0].rotation = Vector3(0.30, 0, -0.44)
+		_limbs[1].rotation = Vector3(0.30, 0, 0.44)
 	model.rotation.z = 0.12 * sin(dead_t) if dead else (sin(Time.get_ticks_msec() * 0.03) * 0.12 if stagger > 0.0 else 0.0)

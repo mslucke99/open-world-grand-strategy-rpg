@@ -2,6 +2,12 @@ class_name DB extends RefCounted
 ## Static content tables. Everything that can grant power grants a "mods" dictionary
 ## ({stat: amount}); keys starting with f_ are on/off special effects handled in Combat.
 
+## Realms in the order worlds take them. `riders` names their roaming warbands.
+const REALMS := [
+	{"name": "Kingdom of Valmere", "adj": "Valmeran", "riders": "Riders", "color": Color(0.25, 0.45, 0.85)},
+	{"name": "Drakhan Dominion", "adj": "Drakhan", "riders": "Wardens", "color": Color(0.82, 0.24, 0.2)},
+	{"name": "Sarn League", "adj": "Sarn", "riders": "Outriders", "color": Color(0.9, 0.68, 0.16)}]
+
 const SKILLS := ["blade", "great", "archery", "bulwark", "fire", "frost", "storm", "faith", "shadow", "command"]
 const SKILL_NAMES := {"blade": "Blades", "great": "Great Arms", "archery": "Archery", "bulwark": "Bulwark", "fire": "Pyromancy",
 	"frost": "Cryomancy", "storm": "Stormcalling", "faith": "Faith", "shadow": "Shadow", "command": "Command"}
@@ -28,10 +34,10 @@ const ATTR_HELP := {"might": "+2% melee damage, +1 armour per point", "agility":
 	"presence": "+3% retinue power, better prices, more sway with the council"}
 
 const DIFFS := [
-	{"name": "Story", "desc": "Blunder happily. You hit hard, take little, and any build works anywhere.", "out": 1.5, "in": 0.45, "boon": 1.0, "ward": 0.0, "enemy_levy": 0.8, "price": 0.9, "petition": 0.6, "death": 0.05, "xp": 1.4},
-	{"name": "Adventurer", "desc": "Balanced. Territory helps your build, but skill can stand in for it.", "out": 1.0, "in": 0.8, "boon": 1.0, "ward": 0.2, "enemy_levy": 1.0, "price": 1.0, "petition": 1.0, "death": 0.12, "xp": 1.1},
-	{"name": "Veteran", "desc": "Your base power drops; boons grow. Foes resist whatever themes their nation holds.", "out": 0.8, "in": 1.1, "boon": 1.25, "ward": 0.4, "enemy_levy": 1.12, "price": 1.15, "petition": 1.25, "death": 0.2, "xp": 1.0},
-	{"name": "Warlord", "desc": "Alone you are weak. Pick a build the map can feed, steer the war to feed it, and deny the enemy theirs.", "out": 0.62, "in": 1.4, "boon": 1.6, "ward": 0.65, "enemy_levy": 1.25, "price": 1.3, "petition": 1.5, "death": 0.3, "xp": 1.0}]
+	{"name": "Story", "desc": "Blunder happily. You hit hard, take little, and any build works anywhere.", "out": 1.5, "in": 0.45, "boon": 1.0, "ward": 0.0, "enemy_levy": 0.92, "own_levy": 1.0, "covet": 0.0, "price": 0.9, "petition": 0.6, "death": 0.05, "xp": 1.4},
+	{"name": "Adventurer", "desc": "Balanced. Territory helps your build, but skill can stand in for it.", "out": 1.0, "in": 0.8, "boon": 1.0, "ward": 0.2, "enemy_levy": 1.0, "own_levy": 0.92, "covet": 3.0, "price": 1.0, "petition": 1.0, "death": 0.12, "xp": 1.1},
+	{"name": "Veteran", "desc": "Your base power drops; boons grow. Foes resist whatever themes their nation holds.", "out": 0.8, "in": 1.1, "boon": 1.25, "ward": 0.4, "enemy_levy": 1.08, "own_levy": 0.87, "covet": 5.0, "price": 1.15, "petition": 1.25, "death": 0.2, "xp": 1.0},
+	{"name": "Warlord", "desc": "Alone you are weak. Pick a build the map can feed, steer the war to feed it, and deny the enemy theirs.", "out": 0.62, "in": 1.4, "boon": 1.6, "ward": 0.65, "enemy_levy": 1.18, "own_levy": 0.75, "covet": 8.0, "price": 1.3, "petition": 1.5, "death": 0.3, "xp": 1.0}]
 
 const STATS := {
 	"dmg_all": "damage", "dmg_blade": "Blade damage", "dmg_great": "Great Arms damage", "dmg_archery": "Archery damage", "dmg_bulwark": "Bulwark damage",
@@ -243,7 +249,8 @@ const POIS := {
 	"ruin": {"name": "Ruined Keep", "foes": ["bandit", "bandit_archer", "bandit"], "boss": "bandit", "dungeon": true},
 	"camp": {"name": "Bandit Camp", "foes": ["bandit", "bandit_archer"], "boss": "bandit"},
 	"lair": {"name": "Troll Lair", "foes": ["wolf"], "boss": "troll"},
-	"shrine": {"name": "Forgotten Shrine", "foes": []}}
+	"shrine": {"name": "Forgotten Shrine", "foes": []},
+	"marvel": {"name": "Marvel", "foes": []}}
 
 static func mods_text(mods: Dictionary, scale := 1.0) -> String:
 	var out: Array[String] = []

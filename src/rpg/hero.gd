@@ -33,6 +33,9 @@ static func create(bg: String, nm: String, rng: RandomNumberGenerator) -> Hero:
 	x.migrate()
 	return x
 
+## How far your name goes before you, 0 to 1: what the enemy has heard of you.
+func renown() -> float: return clampf(h.kills / 500.0 + h.battles / 40.0 + h.level / 80.0, 0.0, 1.0)
+
 ## Fills in anything a character saved by an older version lacks.
 func migrate() -> void:
 	var minor: Dictionary = h.get_or_add("minor_skills", {})
@@ -127,6 +130,8 @@ func loadout_name(i: int) -> String:
 	var l: Dictionary = h.loadouts[i]
 	return l.name if l.get("name", "") != "" else ["First", "Second", "Third"][i]
 
+func nation_flaw(t: Dictionary) -> String: return t.fort.flaw if G.nation() in t.fort.known else "" # what your side knows of its walls
+
 func followers() -> int: # hired blades on a short contract do not count against the retinue
 	return h.retinue.filter(func(r): return not r.has("until")).size()
 
@@ -146,8 +151,15 @@ func refresh(world: World) -> void:
 	for slot in h.gear:
 		if h.gear[slot]: DB.add_mods(m, h.gear[slot].mods)
 	DB.add_mods(m, h.blessings)
+	DB.add_mods(m, Hamlets.mods(world))
+	DB.add_mods(m, Crafts.mods(self))
 	var b := world.boons(world.s.player_nation)
-	DB.add_mods(m, b.mods, world.diff().boon)
+	if world.s.get("warrant", 70.0) <= 0.0: b = {"mods": {}, "abilities": {}, "arrows": {"broad": "always"}} # an outlaw draws on nothing but the places that love them
+	DB.add_mods(m, Shore.mods(h))
+	if world.far_world and Shore.here(world): # home is a long way off. A live ember of its hearths brings it nearer
+		DB.add_mods(m, world.far_world.boons(world.far_world.s.player_nation).mods, world.diff().boon * (0.5 if h.get("embers", 0.0) > world.s.hour else 0.2))
+	DB.add_mods(m, b.mods, (0.5 if Shore.here(world) else 1.0) * world.diff().boon * (1.5 if world.nation(world.s.player_nation).has("own") else 1.0))
+	if h.has("old_pledge") and world.s.hour < h.old_pledge.until: DB.add_mods(m, world.boons(h.old_pledge.nation).mods, world.diff().boon * (h.old_pledge.until - world.s.hour) / 72.0)
 	var a: Dictionary = h.attrs
 	for k in ["dmg_blade", "dmg_great", "dmg_bulwark"]: m[k] = m.get(k, 0.0) + a.might * 0.02
 	for k in ["dmg_archery", "dmg_shadow"]: m[k] = m.get(k, 0.0) + a.agility * 0.02
@@ -241,7 +253,7 @@ func open_perks() -> Array: # tiers reached but not yet chosen: [skill, tier]
 func has_tier(skill: String, tier: int) -> bool:
 	return "%s:%d:0" % [skill, tier] in h.perks or "%s:%d:1" % [skill, tier] in h.perks
 
-func retinue_cap() -> int: return 1 + lvl("command") / 15 + int(st("retinue")) + int(h.attrs.presence) / 5
+func retinue_cap() -> int: return Company.cap(self, 1 + lvl("command") / 15 + int(st("retinue")) + int(h.attrs.presence) / 5)
 
 func equip(it: Dictionary) -> void:
 	var old: Variant = h.gear.get(it.slot)

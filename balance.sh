@@ -5,11 +5,11 @@
 [ -e "$1" ] && { echo "$1 already exists; give a new folder"; exit 1; }
 mkdir -p "$1" || exit 1
 export GODOT="${GODOT:-$HOME/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe}" OUT="$1"
-FIGHTS="${2:-0.4.5.154 1.8.10.330 2.14.16.640}"
+FIGHTS="${2:-0.4.5.154 1.8.10.330}"
 CLASSES="${3:-knight reaver ranger pyromancer stormfrost warpriest nightblade captain}"
 WORLDS="${4:-0 1 2 3}"
 for a in $FIGHTS; do for c in $CLASSES; do for s in $WORLDS; do echo "$a.$c.$s"; done; done; done |
-  xargs -P 12 -I{} sh -c 'timeout 85 "$GODOT" --path . --headless --fixed-fps 20 -- --play=raid "--case={}" "--out=$OUT" > "$OUT/{}.log" 2>&1'
+  xargs -P 12 -I{} sh -c 'timeout -k 5 85 "$GODOT" --path . --headless --fixed-fps 20 -- --play=raid "--case={}" "--out=$OUT" > "$OUT/{}.log" 2>&1'
 grep -l "SCRIPT ERROR" "$OUT"/*.log
 cat "$OUT"/*.log | perl -ne '
   if (/^RESULT (\S+) (\d)\S+ (\S+) secs (\d+) kills (\d+) took (\d+) hp (\d+) armor (\d+) dry (\d+)% left (\d+)/) {

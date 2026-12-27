@@ -24,7 +24,11 @@ var melee_count := 0
 var channel := {}
 var weapon_node: MeshInstance3D
 var off_node: MeshInstance3D
-var _held := ""
+const TRAVEL_CLOTH := Color(0.32, 0.34, 0.37)
+var _held := []
+var _wardrobe := []
+var _appearance := 0
+var _steed_phase := 0.0
 var _step := 0.0
 var _potion_cd := 0.0
 var shake := 0.0
@@ -38,13 +42,14 @@ func setup_player(f: Node3D) -> void:
 	side = G.nation()
 	type = "player"
 	d = {"skill": "blade", "look": "player", "name": hero.h.name}
-	model = Models.person("player", Color(0.3, 0.32, 0.36), G.world.nation(side).color)
+	_appearance = posmod(hero.h.name.hash(), Models.SKINS.size())
+	model = Models.person("player", TRAVEL_CLOTH, G.world.nation(side).color, "", _appearance)
 	add_child(model)
 	weapon_node = MeshInstance3D.new()
 	model.get_node("arm_r").add_child(weapon_node)
 	off_node = MeshInstance3D.new()
 	model.get_node("arm_l").add_child(off_node)
-	steed = Models.person("horse", Color(0.36, 0.24, 0.16), Color.RED)
+	steed = Models.person("horse", Color(0.41, 0.27, 0.18), G.world.nation(side).color, "", _appearance % 2)
 	field.outdoors.add_child(steed)
 	cam = Camera3D.new()
 	cam.fov = 68
@@ -54,19 +59,31 @@ func setup_player(f: Node3D) -> void:
 	show_gear()
 
 func show_gear() -> void:
+	var gear: Dictionary = hero.h.gear
+	var armor_item: Dictionary = gear.get("armor", {})
+	var faction: Color = G.world.nation(side).color
+	var outfit: String = armor_item.get("base", "")
+	var clothing := TRAVEL_CLOTH
+	if not armor_item.is_empty():
+		var dye: Color = DB.COLORS.get(armor_item.get("theme", ""), TRAVEL_CLOTH)
+		clothing = clothing.lerp(dye, 0.36 if outfit == "robe" else 0.16)
+	var quiver: bool = gear.has("bow")
+	var charm: bool = gear.has("charm")
+	var wardrobe := [outfit, clothing, faction, quiver, charm]
+	if wardrobe != _wardrobe:
+		_wardrobe = wardrobe
+		Models.dress(model, "player", clothing, faction, outfit, _appearance, quiver, charm)
 	var w := hero.weapon("bow" if using_bow else "weapon")
-	var off: Variant = hero.h.gear.get("offhand")
-	var key := "%s|%s|%s" % [w.base, w.has("none"), off.base if off else ""]
+	var off: Dictionary = gear.get("offhand", {}) if not using_bow and not hero.two_handed() else {}
+	var weapon_grade := mini(2, int(w.get("tier", 0)) / 2)
+	var off_grade := mini(2, int(off.get("tier", 0)) / 2)
+	var key := [w.base, w.has("none"), w.get("theme"), weapon_grade, off.get("base"), off.get("theme"), off_grade, faction]
 	if key == _held: return
 	_held = key
-	var m := MB.new()
-	if not w.has("none"): Models.weapon(m, DB.BASES[w.base].look, DB.COLORS.get(w.get("theme", "blade"), Color.WHITE))
-	weapon_node.mesh = m.mesh()
-	var o := MB.new()
-	if off and not using_bow and not hero.two_handed():
-		if off.base == "shield": o.box(Vector3(-0.12, -0.42, -0.1), Vector3(0.07, 0.75, 0.55), G.world.nation(side).color).box(Vector3(-0.17, -0.42, -0.1), Vector3(0.05, 0.2, 0.2), Models.STEEL)
-		else: o.box(Vector3(0, -0.66, -0.15), Vector3(0.28, 0.08, 0.36), DB.COLORS[off.theme])
-	off_node.mesh = o.mesh()
+	var weapon_color: Color = DB.COLORS.get(w.get("theme", "blade"), faction)
+	weapon_node.mesh = null if w.has("none") else Models.equipment(DB.BASES[w.base].look, weapon_color, weapon_grade)
+	var off_color: Color = faction if off.get("base") == "shield" else DB.COLORS.get(off.get("theme", ""), faction)
+	off_node.mesh = null if off.is_empty() else Models.equipment(off.base, off_color, off_grade)
 
 func input_on() -> bool: return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not script_input.is_empty()
 func act(a: String) -> bool:
@@ -106,6 +123,18 @@ func on_action(a: String) -> void:
 			G.say("You walk. Quiet steps draw fewer eyes." if walking else "You run. Hold [Shift] to run flat out.", Color.GRAY)
 		"loadout": swap_loadout()
 		"raid": G.ui.open_raid()
+		"speak": field.sentences.speak(G.sentence())
+		"word":
+			var mine: Array = hero.h.get("sentences", [])
+			if mine.size() < 2: G.say("Put more sentences together under your character  [C]", Color.GRAY)
+			else:
+				hero.h["said"] = (hero.h.get("said", 0) + 1) % mine.size()
+				G.say(Sentences.text(G.sentence()), DB.COLORS[Sentences.VERBS[G.sentence().verb].theme])
+		"orders":
+			if orders_t > 0.0 and field.live and field.live.my_side >= 0:
+				orders_t = 0.0
+				G.ui.open_hope()
+			else: orders_t = 3.0
 		"arrow":
 			var keys: Array = hero.arrows.keys()
 			hero.h.arrow = keys[(keys.find(hero.h.arrow) + 1) % keys.size()]
@@ -121,9 +150,26 @@ func on_action(a: String) -> void:
 				if k == "health": hero.hp = minf(hero.hp + 40 + hero.st("max_hp") * 0.35, hero.st("max_hp"))
 				else: hero.mp = minf(hero.mp + 40 + hero.st("max_mp") * 0.4, hero.st("max_mp"))
 		_:
-			if a.begins_with("slot"):
+			if a.begins_with("slot") and orders_t > 0.0: give_order(ORDERS[int(a.substr(4)) - 1][0])
+			elif a.begins_with("slot"):
 				var id: String = hero.h.hotbar[int(a.substr(4)) - 1]
 				if id != "": cast(id)
+
+# ---------------------------------------------------------------- orders
+const ORDERS := [["with", "With me"], ["hold", "Hold here"], ["shields", "Shields"], ["loose", "Loose"], ["go", "Go now"], ["back", "Fall back"]]
+var orders_t := 0.0        # while the orders are up, the number keys give them
+func give_order(what: String) -> void:
+	orders_t = 0.0
+	var there := position if what != "go" else aim_point(45.0)
+	var n := 0
+	for a in field.actors:
+		if a.leader != self or a.dead: continue
+		a.obey(what, field.at(field.flat(there)))
+		n += 1
+	swing(0.4)
+	Sfx.play("command")
+	for q in ORDERS: if q[0] == what: G.say(q[1] + "!" if n > 0 else "Nobody follows you.", Color.WHEAT)
+	if field.live: field.live.call_change()
 
 # ---------------------------------------------------------------- your horse
 func set_mounted(on: bool) -> void:
@@ -187,9 +233,8 @@ func _tick_steed(dt: float) -> void:
 		var p: Vector3 = field.resolve(steed.position + v.normalized() * trot * dt, 0.7)
 		steed.rotation.y = lerp_angle(steed.rotation.y, atan2(-v.x, -v.z), minf(dt * 8.0, 1.0))
 		steed.position = Vector3(p.x, field.ground(p.x, p.z), p.z)
-	var g := sin(Time.get_ticks_msec() * 0.012) * trot * 0.04
-	steed.get_node("leg_l").rotation.x = g
-	steed.get_node("leg_r").rotation.x = -g
+	_steed_phase += dt * (2.0 + trot * 1.25)
+	Models.pose_horse(steed, _steed_phase, trot)
 
 ## Next saved set of gear, abilities and arrows.
 func swap_loadout(i := -1) -> void:
@@ -227,6 +272,9 @@ func tick(dt: float) -> void:
 		model.rotation.x = minf(dead_t * 4.0, PI / 2)
 		_camera(dt)
 		return
+	if _climbing(dt):
+		_camera(dt)
+		return
 	_tick_steed(dt)
 	if mounted and field.in_room(position): set_mounted(false)
 	tick_status(dt)
@@ -234,6 +282,7 @@ func tick(dt: float) -> void:
 	armor = hero.st("armor") + mod("armor")
 	_cd -= dt
 	_potion_cd -= dt
+	orders_t = maxf(orders_t - dt, 0.0)
 	veil = maxf(veil - dt, 0.0)
 	taunt = maxf(taunt - dt, 0.0)
 	lock_face = maxf(lock_face - dt, 0.0)
@@ -260,12 +309,13 @@ func tick(dt: float) -> void:
 	var fighting: bool = field.in_danger or field.live != null
 	if sprint and walking: walking = false
 	var spd := (2.1 if walking else 5.6 if fighting else 5.0) * (1.0 + hero.st("move")) * speed_mult()
-	if mounted: spd = (4.0 if walking else (14.5 if sprint else 10.0) if fighting else (17.5 if sprint else 11.5)) * speed_mult()
+	if mounted: spd = (4.0 if walking else (14.5 if sprint else 10.0) if fighting else (17.5 if sprint else 11.5)) * speed_mult() * (1.0 + 0.02 * Crafts.rank(hero.h, "riding"))
 	elif sprint:
 		spd *= 1.6 if fighting else 1.74
 		hero.sp -= 7.0 * dt
 	elif blocking or draw > 0.0: spd *= 0.5
 	spd *= field.terrain_speed(position)
+	field.wayside.current(dt)
 	if not sprint: hero.sp = minf(hero.sp + (13.0 + hero.st("sp_regen")) * dt * (0.4 if blocking else 1.0), hero.st("max_sp"))
 	if disabled(): dir = Vector3.ZERO
 	var want := dir * spd
@@ -285,8 +335,11 @@ func tick(dt: float) -> void:
 	_move(dt)
 	animate(dt)
 	var al: Node3D = model.get_node("arm_l")
-	al.rotation.x = lerpf(al.rotation.x, 1.35 if blocking or using_bow and draw > 0.0 else 0.3 - sin(_phase) * minf(moving * 0.1, 0.5), minf(dt * 14.0, 1.0))
-	if using_bow and draw > 0.0: model.get_node("arm_r").rotation.x = 1.45
+	var aiming := using_bow and draw > 0.0
+	var blend := minf(dt * 14.0, 1.0)
+	al.rotation.x = lerpf(al.rotation.x, 1.13 if blocking or aiming else 0.3 - sin(_phase) * minf(moving * 0.1, 0.5), blend)
+	al.rotation.y = lerpf(al.rotation.y, -1.05 if blocking and _has_shield() else 0.0, blend)
+	if aiming: model.get_node("arm_r").rotation.x = 1.45
 	if moving > 2.0 and not airborne:
 		_step -= dt * moving
 		if _step <= 0.0:
@@ -434,6 +487,7 @@ const WARD := 0.35 # damage turned per point of mana spent
 func cast(id: String) -> void:
 	var a: Dictionary = DB.ABILITIES[id]
 	if not hero.known.has(id) or cds.has(id) or disabled() or dead: return
+	if field.sentences.mute > 0.0: return
 	if mounted and a.kind == "dash": set_mounted(false)
 	var c := ability_cost(id)
 	if (hero.mp if a.res == "mp" else hero.sp) < c:
@@ -528,4 +582,4 @@ func _nova(id: String) -> void:
 	field.fx_ring(position, rad, DB.COLORS[a.skill])
 	shake = 0.35
 	for e in field.near(position, rad + 1.0):
-		if field.hostile(self, e): field.hit(self, e, damage(a.skill) * a.dmg, a.skill, {"status": a.get("status", ""), "stagger": a.get("stagger", 0.0), "ability": true, "melee": a.skill in ["blade", "great"]})
+		if field.hostile(self, e): field.hit(self, e, damage(a.skill) * a.dmg, a.skill, {"status": a.get("status", ""), "stagger": a.get("stagger", 0.0), "ability": true, "area": true, "melee": a.skill in ["blade", "great"]})

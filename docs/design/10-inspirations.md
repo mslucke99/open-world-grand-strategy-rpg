@@ -43,3 +43,18 @@ The design moves in its own direction anyway, because it suits this game better:
 - What passes on is a relationship between houses and towns. A grudge can be inherited, settled in court, or ended by a marriage.
 - There is no visible enemy ladder to climb and rearrange.
 - Your own side's captains live by exactly the same rules.
+
+## What only works in this combination
+
+**[new]** Use these as design exercises when taking an idea further. Each begins with something familiar from the table above. Follow it until the land, the law and the person on the horse have all had a say.
+
+| Begin with | Bring it into contact with | The scene to aim for |
+|---|---|---|
+| Learning by doing | A teacher's exile and the common third of a boon | You recognise your own defensive technique in a column of refugees advancing under fire. Their teacher is the deserter you spared |
+| A campaign fought on foot | A court whose decisions bind future campaigns | You spend the decisive morning of a siege walking a judge along the high-water mark |
+| A world generated from history | A hero who can redirect its rivers | A second generation of surveyors digs up the boundary stones you moved in the first |
+| An endgame crisis | Other investigators who can be earlier and more persuasive | You enter the room prepared to kill a monster and discover that your closest friend has already signed a treaty with it |
+| A player home | The Statute, migration and a travelling school | Your camp grows into a town. To stay a Freehand you must hand it to the people you invited in |
+| A companion's permanent death | Ordinary people preserving a skill and arguing over its meaning | Two rival schools each invite you to celebrate the same dead friend. You are the only surviving witness to what they actually taught |
+
+**Ask the inverse question too.** What does the emperor see when you spend a week fishing? Possibly nothing. What does the fisher see when the emperor moves an army? A sudden market for the catch, no sons to crew the boats and a new ford made of baggage carts. Keep room for both answers.

@@ -13,7 +13,7 @@ var fits := {}
 var world: World
 static var shade := PackedFloat32Array()
 static var shade_seed := -1
-static var shade_version := -1
+static var shade_version := ""
 
 func setup(w: World) -> void:
 	world = w
@@ -23,15 +23,11 @@ func setup(w: World) -> void:
 	rebuild()
 
 func rebuild() -> void:
-	if shade_seed != world.s.seed or shade_version != world.land.terrain_version or shade.is_empty():
+	var sort := "%d.%d" % [world.land.terrain_version, world.s.get("size", 0)]
+	if shade_seed != world.s.seed or shade_version != sort or shade.is_empty():
 		shade_seed = world.s.seed
-		shade_version = world.land.terrain_version
-		shade.resize(Land.CGX * Land.CGZ)
-		for j in Land.CGZ:
-			for i in Land.CGX:
-				var h := world.land.ground(i * world.land.cg - world.land.hx, j * world.land.cg - world.land.hz)
-				var hx := world.land.ground(i * world.land.cg - world.land.hx + 12, j * world.land.cg - world.land.hz + 12)
-				shade[j * Land.CGX + i] = -1.0 if h < -0.5 else clampf(0.86 + (h - hx) * 0.045 + h * 0.0015, 0.5, 1.3)
+		shade_version = sort
+		shade = world.land.relief()
 	var cols: Array[Color] = []
 	for c in world.s.counties:
 		var col := Color(0.55, 0.52, 0.42)
@@ -55,7 +51,7 @@ func rebuild() -> void:
 			var id := world.land.county[k]
 			var c: Color = cols[id]
 			if mode == 3:
-				c = Land.BIOME_COLORS[world.land.biome_at(i * world.land.cg - world.land.hx, j * world.land.cg - world.land.hz)]
+				c = Land.BIOME_COLORS[world.land.rough_biome(i * world.land.cg - world.land.hx, j * world.land.cg - world.land.hz)]
 			elif i > 0 and j > 0:
 				var a := world.land.county[k - 1]
 				var b := world.land.county[k - Land.CGX]
@@ -190,8 +186,26 @@ func _draw() -> void:
 		var points := PackedVector2Array()
 		for point in river.points: points.append(to_map(point))
 		draw_polyline(points, Color(0.19, 0.47, 0.58, 0.95), 2.0, true)
+	for e in world.s.ways: # ways people have worn for themselves, and bridges that are no longer there
+		var q: Dictionary = world.s.ways[e]
+		var rank := Country.rank(q.worn)
+		if rank > 0:
+			var points := PackedVector2Array()
+			for p in Wayside.trail(world, e): points.append(to_map(p))
+			draw_polyline(points, Color(0.62, 0.47, 0.27, 0.9), 0.8 + rank * 0.5, true)
+			if zoom > 1.8: draw_string(f, points[points.size() / 2] + Vector2(6, -4), Country.TRAILS[rank], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.86, 0.72, 0.5))
+		if not q.cut.is_empty():
+			var p := to_map(q.cut.at)
+			for s in [-1, 1]: draw_line(p + Vector2(-4 * s, -4), p + Vector2(4 * s, 4), Color.SALMON, 2.0, true)
+	for h in world.s.hamlets:
+		if not h.met and not Hamlets.home(h): continue
+		var p := to_map(h.pos)
+		var c := Color.GRAY if h.empty > 0.0 else Color.GOLD if Hamlets.home(h) else Color.WHEAT
+		draw_rect(Rect2(p - Vector2(2.5, 2.5), Vector2(5, 5)), c)
+		if zoom > 1.8: draw_string(f, p + Vector2(6, 4), h.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
 	if mode in [3, 4]:
 		for q in world.land.bridges:
+			if q.gone: continue
 			var across: Vector2 = q.dir * maxf(q.half, 12.0 / zoom)
 			draw_line(to_map(q.pos - across), to_map(q.pos + across), Color.WHEAT, 3.1, true)
 	if not route.is_empty():
@@ -218,13 +232,19 @@ func _draw() -> void:
 		var c := Color.GRAY if q.cleared > 0.0 else Color.KHAKI
 		draw_colored_polygon([p + Vector2(0, -6), p + Vector2(5, 4), p + Vector2(-5, 4)], c)
 		if zoom > 1.8: draw_string(f, p + Vector2(8, 4), q.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
+	for g in world.s.get("graves", []): # a small cross where many fell, and a name if the ground has one
+		var p := to_map(g.pos)
+		var c := Color(0.85, 0.5, 0.45) if g.left > 0.0 else Color(0.75, 0.75, 0.75)
+		draw_line(p + Vector2(0, -5), p + Vector2(0, 5), c, 1.6)
+		draw_line(p + Vector2(-3, -2), p + Vector2(3, -2), c, 1.6)
+		if zoom > 1.8 and g.has("place"): draw_string(f, p + Vector2(7, 4), g.place, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
 	var besieged := {}
 	for a in world.s.armies:
 		if a.state == "siege": besieged[a.target] = true
 	for t in world.s.setts:
 		var p := to_map(t.pos)
 		var r: float = [4.5, 6.5, 9.0][t.type]
-		var col: Color = world.nation(t.owner).color
+		var col: Color = world.nation(News.holder(world, t)).color
 		if t.id == sel or t.id == hover: draw_circle(p, r + 5, Color(1, 1, 1, 0.8))
 		draw_circle(p, r + 2, Color(0.05, 0.05, 0.05))
 		draw_circle(p, r, col)
@@ -241,8 +261,15 @@ func _draw() -> void:
 			draw_string(f, p + Vector2(-80, r + 15), t.name, HORIZONTAL_ALIGNMENT_CENTER, 160, 13, Color.WHITE)
 	for a in world.s.armies:
 		if not a.known and a.nation != G.nation(): continue
-		var p := to_map(a.pos)
+		var seen: Dictionary = News.spot(a) if a.nation != G.nation() else {"pos": a.pos, "h": -1.0, "men": a.men}
+		var old: bool = seen.h >= 0.0 and world.s.hour - seen.h > 6.0
+		var p := to_map(seen.pos)
 		var col: Color = world.nation(a.nation).color
+		if old: # faded ink: this is where they were
+			draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), Color(col, 0.35))
+			draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), Color(0, 0, 0, 0.6), false, 1.0)
+			draw_string(f, p + Vector2(-30, -8), "%s?  %s" % [int(seen.men), News.age(world, seen.h)], HORIZONTAL_ALIGNMENT_CENTER, 60, 10, Color(1, 1, 1, 0.7))
+			continue
 		if a.target >= 0 and a.state != "retreat":
 			var q := to_map(world.s.setts[a.target].pos)
 			draw_dashed_line(p, q, col.lightened(0.5), 2.0, 7.0)
@@ -254,7 +281,7 @@ func _draw() -> void:
 	_draw_quests(f)
 	if G.field:
 		var pl: Player = G.field.player
-		var p := to_map(Vector2(pl.position.x, pl.position.z) if G.field.dungeon == null else G.field.dungeon.q.pos)
+		var p := to_map(G.field.flat(pl.position) if G.field.dungeon == null else G.field.dungeon.q.pos)
 		var d := Vector2(-sin(pl.yaw), -cos(pl.yaw))
 		draw_colored_polygon([p + d * 13, p + d.orthogonal() * 7 - d * 7, p - d.orthogonal() * 7 - d * 7], Color.WHITE)
 		draw_arc(p, 15, 0, TAU, 20, Color.WHITE, 1.5)

@@ -1,0 +1,55 @@
+# Progress on the second draft
+
+What stands in the code, what was measured, and what was left out. The plan is in the numbered files; this one only says how far it has got.
+The first playable result named for every stage in [11](11-foundations.md) exists and is checked by a test or a scripted playthrough, on two different worlds unless a line below says otherwise.
+
+| Stage | What you can play | Checked by |
+|---|---|---|
+| 1 Ground floor | any number of realms, three-cornered battles, ground in tiles, a shifting origin, Kingdom-sized worlds, saves of their own | `realms` `sound` `cost`, play `threeway` `recentre` `kingdom` |
+| 2 Walls that work | gates, walls that breach, ladders, ward-lanterns, siege works and terms, morale, the forlorn hope, retinue ranks | `odds` `siege`, play `walls` `siegework` `hope` |
+| 3 Ground worth crossing | seasons, floods, trails, broken bridges, hamlets, marvels, people on the road | `country`, play `countryside` |
+| 4 People | named households with a purse and a memory, news that travels, crime and the watch | `people`, play `townlife` |
+| 5 Crowns | councils with seats, warrant, custody of a town, clauses, rebellion, rival Freehands, a peace congress | `crowns` `courts`, play `custody` |
+| 6 The deeper hero | crafts, spell sentences, named things, schools and pupils, brotherhoods, scars | `deeper`, play `deeper` |
+| 7 Destinies | a director and a thread board; nine stories; six bosses | `fates`, play `fate` and `./bosses.sh` |
+| 8 The sea and Kethra | harbours, passages, shipwreck, a second continent with its own war, six foreign arts, one crate from a workshop to a foreign buyer, *The Far Sails* | `shore`, play `sea` `tide` |
+| 9 The Second Age | the same world sixty years on; every change in a street names its cause in the first age | `ages`, play `age` |
+| 10 The opening | the fair, the bell, the first battle, the morning after, two pledges, and a skip from any point outside the battle | `fair`, play `opening` |
+
+## Measured
+
+Measured on 27 December 2026. "Scripted" means played by a simple program with ordinary reactions, not by a person.
+
+| What | Aim | Found |
+|---|---|---|
+| Land an idle player's side keeps after a year (32 wars each) | Story even, Adventurer −10%, Warlord −25% | +0.6%, −8.7%, −20.1% (each about ±3) |
+| Sixteen wars with a simulated good player, over three years | winnable, not certain | won 8, lost 2, still undecided on day 288: 6 |
+| When a war left alone ends | about three years | peace on days 197 to 262 in 6 of 8 worlds, none by day 288 in the other two |
+| Bosses beaten, Adventurer (5 bosses, 8 classes, scripted) | about 35% at a first try | 14 of 40 |
+| The same on Veteran and on Warlord | 20% and 10% | 8 of 40 and 2 of 40 |
+| Solo raids at the lowest level and band allowed (scripted) | a village fair, a town hard | villages 32 of 32, towns 21 of 32 |
+| The town at the fair, if you do nothing | uncertain | stands about two times in three |
+| Petitioning the council (8 worlds, 5 towns each) | worth the influence | attacked 13 times without, 20 with |
+| Long wars checked for impossible states | none | none in 12 worlds |
+| One hour of the simulation | | 8 to 10 ms on average, 150 ms at worst |
+
+Known to be uneven:
+
+- **Classes against bosses.** Stormfrost won all five of its Adventurer fights and the Captain none of theirs. The Captain leans on a company, which these fights leave out. Pyromancers won none of four town raids.
+- **Village raids** are too safe at the minimum level.
+- The boss and raid tables are one seed and four seeds deep, so single rows mean little.
+- No person has played any of this from start to finish yet.
+
+## Left out, on purpose or for lack of time
+
+**[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) is not started.** It was added while this work was under way. The court has fixed seats and opinions that weigh a petition; there is no charter, no player seat, no deputy and no vote that sends a convoy. The fair is one opening, played as an ordinary Freehand and not as a junior Bannerwarden. The other seven openings do not exist.
+
+- **World.** A third, daily level of simulation. The Underways. Making your own maps, and false ones. A rework of dungeons. The Hallowmark at full size: the largest world is Kingdom.
+- **War.** River convoys, sea battles, landings by the player, owning a ship.
+- **Hero.** About sixty weaves and twenty perks to a tradition, ties of origin, afflictions, a home, courtship, an heir, skills that rust.
+- **Living world.** Festivals other than the yearly fair, board and dice games as games, councils limited by what news has reached them, a central cast of three hundred.
+- **Destinies.** Thirteen of the 22 stories, how stories braid together, the Deep Truth. Bosses not built: Huntsman, Regent, Nation of One, Sovereign, Tenant, Quiet.
+- **Kethra.** It uses the ordinary generator, towns and weather with its own names, powers and arts. Terraces, unwalled cities and a dry climate of its own are not there. A realm keeps its ordinary kind of magic. Crates go one way, from home to Kethra.
+- **The Far Sails.** Buying them time with a truce, offering them a coast, singing to them and asking their own shore why are all played by script (`tide`). Burning the slips is not.
+- **The opening.** No horse race or pickpocket. The archery stall and the smith's straw man are real targets, but the loose horse and the lost purse are only places to press **E**.
+- **The Second Age.** One turn of the clock. There is no third age.

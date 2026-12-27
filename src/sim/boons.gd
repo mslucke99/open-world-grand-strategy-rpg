@@ -9,7 +9,7 @@ static func compute(w: World, nat: int) -> Dictionary:
 	for t in w.s.setts:
 		var wt := World.weight(t)
 		world_themes[t.theme] = world_themes.get(t.theme, 0) + wt
-		if t.owner != nat: continue
+		if t.owner != nat or t.get("silent", 0.0) > w.s.hour: continue
 		out.themes[t.theme] = out.themes.get(t.theme, 0) + wt
 		_add(out, "settlement", t.id, t.name, site_mods(t), 1.0, t.theme)
 		match int(t.site):

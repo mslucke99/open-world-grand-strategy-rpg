@@ -25,6 +25,8 @@ After the rules below, the full map still allows about 2,000 combinations, befor
 - **Fresh first.** Destinies you have already finished on this computer are drawn less often, until you have seen them all.
 - **No cheating.** The set is fixed when the world is made and leaves traces from day one. A sharp player can always be early.
 
+The visible choice of [campaign opening](16-council-seats-and-campaign-origins.md#destinies-and-later-history) does not select a Destiny. An opening may carry an early clue for a compatible draw. Its ordinary political causes and outcomes work on their own, and the clue web has other sources if the first trace is missed.
+
 ### The life of a destiny
 
 | Stage | What you see | What it does |
@@ -222,3 +224,40 @@ A single ship arrives from the Far Shore, without soldiers. Its envoy asks to se
 ## If you never look
 
 A player who ignores every sign should still see them: a comet that others argue about, a road full of people going the wrong way, a rival's statue. The secret is there to be found, and the world is allowed to be bigger than you.
+
+## When two secrets share a world
+
+**[new]** Give each destiny something ordinary that it depends on and something it can leave behind for somebody else. If two drawn stories touch the same person, vessel, institution or place, give that connection a scene. The following pairings cover the whole roster. They are possibilities under the existing draw rules. Each half also works alone.
+
+| If these are present | Where you can see them touch | A choice that changes both |
+|---|---|---|
+| Far Sails and Bought Death | Your next defeat empties a chair aboard a vessel still beyond the fog | Sail out under truce with the names of strangers who died for you. The fleet may believe your warning about the bargain before it believes your offer of land |
+| Hollow Magister and Double | Someone is buying the last surviving portraits of you both | Let the Double keep your legal identity so that one account of your life survives the erasures |
+| Long Quiet and Prophet of Ploughs | A commune has pooled its fires and closed the doors for the night | Admit a hostile garrison to keep the hearth alive and give the garrison a vote in the morning |
+| Old Host and Grudge Court | The plaintiffs have a witness you buried yourself | Preserve the last company of the dead until the hearing, while three kingdoms demand the drum be broken |
+| Whole Crown and Oath in the Ranks | Your rival offers a public pardon in the follower's real name | Let the follower negotiate for the company, knowing they have a claim to command it |
+| Tenant and Iron Ledger | The mountain walks away with the vault that backs half the continent's wages | Climb after the books or convince the soldiers to take shares in whatever the mountain uncovers |
+| Reavers' Tide and Soldiers' Kingdom | Men you left to guard the far harbour come home with ships, families and arrears | Recognise their overseas settlement or give them the fleet that once raided you |
+| Masked Regent and Last Statute | The order ending your warrant carries a dead ruler's seal | Use the forgery you kept quiet to overturn the law and expose the rest of your wartime bargains |
+| Red Fever and Quarrel of Victors | The allies both promised the same clean district to returning families | Open the palace as a hospital at the cost of the hall where the succession must be settled |
+| Nation of One and Empty Hands | The dragon asks whether the Statute binds a person born with a kingdom's power | Argue for its recognition in words your own enemies can quote when you make a claim |
+| Wild Hunt and Reply | The foreign envoy wants a single name. The riders follow fame | Give credit to an entire town and spend a new moon learning how the Hunt understands a collective answer |
+
+When an Aftermath story is involved, the earlier choice leaves people, evidence or a debt in the world. The second story can use them only after peace. If the vault was emptied years ago, the mountain carries an empty vault. Let the player profit from having been early.
+
+## Four versions of the same miracle
+
+**[new]** Give the player ways to test the Deep Truth. An old sanctuary has kept a lamp lit for four centuries. Its wick has never shortened. Convince the keeper to take it across a border for one night, then follow what happens at home.
+
+| Underlying truth | An observation worth chasing | What a realm might do with that knowledge |
+|---|---|---|
+| Gift | A second lamp dims by the exact length of the journey | Ration miracles, or ask volunteers to restore the spent light |
+| Murder | The flame leans towards an unmarked grave even from the other side of the hill | Search every royal monument for its missing dead |
+| Lock | Water begins to rise through the sanctuary floor in time with the bearer's footsteps | Establish a guard over shrines in enemy territory |
+| Loan | A piece of foreign glass in the keeper's box shows a terrace turning green | Send restitution ahead of an embassy, or suppress the experiment |
+
+A false wick, a staged burial or a flood can imitate one observation. Offer independent tests in a different medium and place. Even on a March, local evidence can settle the question. Rulers can accept a finding, suppress it or act on a convincing mistake. The underlying truth stays fixed.
+
+## Somebody else gets there first
+
+Give rival investigators their own notes, travelling companions and theories. They can hire you for one leg without naming the problem. Arrive late at the supposed final confrontation and you might find a negotiated settlement, a fresh grave and a survivor demanding enforcement of terms you would never have signed. Read the rival's casebook, contest their conclusion or spend the rest of the campaign protecting what they achieved. Credit follows the stories people carry home.
