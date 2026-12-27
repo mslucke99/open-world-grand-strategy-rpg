@@ -29,6 +29,9 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 - **Under the ground.** Barrows have stone coffins, niches of skulls and hooded wardens; caverns have uneven walls, stalagmites, webs and glowing toadstools; the cellars of a ruin have the bandits' beds and stores, and holes where the day comes in. You walk round the large pieces.
 - **Marvels.** The great tree, the arch, the bones and the standing stones are redrawn, and so are shrines and troll lairs.
 - **Indoors.** Inns have a fire, laid tables, kegs and hams; shops have cloth, books, bottles, scales and arms on the wall.
+- **War.** Timber towns stand behind sharpened logs. Siege towers, rams and stone throwers are redrawn, and roofs burn in a town under them. Arrows that miss stay in the ground. Spells, blows and falling walls throw sparks, dust and trails.
+- **The fair and the roads.** Stalls with goods, bunting and tents. Wagons have a horse, a driver and wheels that turn. Watchtowers and guard camps are redrawn.
+- **Spring starts green.** The snow now goes at the very end of winter; before, every new game opened in deep snow.
 - **Graphics setting** in the pause menu: Light, Balanced, Rich. Balanced is the default on a built-in graphics chip.
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.

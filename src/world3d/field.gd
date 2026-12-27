@@ -11,6 +11,7 @@ var towns := {}            # sid -> Town
 var pois := {}             # id -> {node, units, spots}
 var camps := {}            # army id -> {node, units}
 var dungeon: Dungeon
+var sparks := Sparks.new(self)
 var _above: Array = []     # how the air was before you went down
 var live: LiveBattle
 var spots: Array = []      # current interactables in the dungeon
@@ -604,14 +605,26 @@ func draw_work(b: MB, w: Dictionary, o: Vector3, col: Color) -> void: # o: where
 			for i in int(h / 0.5): b.box(o + bs * Vector3(0, 0.4 + i * 0.5, 1.75), Vector3(0.7, 0.07, 0.07), Models.WOOD.lightened(0.12), Vector3(0, rot, 0))
 			b.box(o + Vector3(0, h, 0), Vector3(3.4, 0.22, 3.4), Models.WOOD.darkened(0.1), Vector3(0, rot, 0))
 			b.box(o + bs * Vector3(0, h + 0.55, -1.65), Vector3(3.4, 0.9, 0.14), Models.WOOD.lightened(0.06), Vector3(0, rot, 0))
-			b.cyl(o + bs * Vector3(1.65, h, -1.65), 0.06, 0.05, 3.2, Models.WOOD, 5).box(o + bs * Vector3(1.05, h + 2.7, -1.65), Vector3(1.1, 0.8, 0.05), col, Vector3(0, rot, 0))
+			b.cyl(o + bs * Vector3(1.65, h, -1.65), 0.06, 0.05, 3.2, Models.WOOD, 5)
+			Dressing.flag(b, o + bs * Vector3(1.65, h + 3.1, -1.65), Vector3(0.94, 0, 0.34), 1.5, 0.8, col, Color(0.90, 0.85, 0.70), true)
+			Dressing.hanging(b, o + bs * Vector3(0.9, h + 0.2, -1.76), o + bs * Vector3(-0.9, h + 0.2, -1.76), 1.7, col, Color(0.90, 0.85, 0.70))
+			Dressing.barrel(b, o + bs * Vector3(1.1, h + 0.1, -1.1), 0.6)
 		"ley":
 			var c: Color = DB.COLORS.get(w.theme, Color(0.6, 0.85, 1.0))
-			b.cyl(o + Vector3(0, 0.0, 0), w.r, w.r, 0.09, c.darkened(0.25), 20).cyl(o + Vector3(0, 0.02, 0), w.r - 0.35, w.r - 0.35, 0.09, Color(0.34, 0.34, 0.38), 20)
-			b.cyl(o + Vector3(0, 0.04, 0), 1.5, 1.5, 0.09, c, 6).cyl(o + Vector3(0, 0.06, 0), 1.1, 1.1, 0.09, Color(0.34, 0.34, 0.38), 6)
+			var flags := b.surface(RegionalArt.material(RegionalArt.Surface.PAVER), 1.8)
+			flags.cyl(o - Vector3(0, 0.3, 0), w.r + 0.25, w.r, 0.38, Color(0.52, 0.52, 0.56), 24)
+			var lit := b.surface(Deeps.glowing(c.lerp(Color.WHITE, 0.1), 0.75))
+			for k in 3: # rings let into the stone, broken so that something can get out
+				var rr: float = [w.r - 0.45, w.r * 0.58, 1.1][k]
+				var m := [26, 16, 6][k] as int
+				for i in m: if (i + k) % 7 != 0: lit.box(o + Vector3(cos(i * TAU / m) * rr, 0.085, sin(i * TAU / m) * rr), Vector3(0.10, 0.02, TAU * rr / m * 0.92), Color.WHITE, Vector3(0, -i * TAU / m, 0))
+			var lr := RandomNumberGenerator.new()
+			lr.seed = hash(o)
 			for i in 6:
 				var q: Vector3 = Vector3(cos(i * TAU / 6), 0, sin(i * TAU / 6)) * w.r
-				b.box(o + q + Vector3(0, 0.7, 0), Vector3(0.45, 1.7, 0.35), Color(0.45, 0.45, 0.5), Vector3(0, -i * TAU / 6, 0.1)).ball(o + q + Vector3(0, 1.75, 0), 0.16, c)
+				lit.box(o + q * 0.72 + Vector3.UP * 0.085, Vector3(w.r * 0.30, 0.02, 0.07), Color.WHITE, Vector3(0, -i * TAU / 6, 0))
+				Flora.clump(b, o + q + Vector3(0, 0.75, 0), Vector3(0.38, 1.15, 0.30), Color(0.33, 0.33, 0.37), Color(0.55, 0.55, 0.60), lr, true, 0.09)
+				Deeps.crystals(b, o + q + Vector3(0, 1.7, 0), c, lr, 0.32)
 		"cover":
 			for i in 5: b.box(o + bs * Vector3((i - 2) * 0.62, 0.55, 0.25), Vector3(0.13, 1.7, 0.13), Models.WOOD.lightened(0.05 * (i % 2)), Vector3(0.75, rot, 0))
 			b.box(o + bs * Vector3(0, 0.55, 0), Vector3(3.1, 0.22, 0.2), Models.WOOD, Vector3(0, rot, 0))
@@ -1276,6 +1289,7 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 func enter_dungeon(q: Dictionary) -> void:
 	if live: return
 	player.set_mounted(false)
+	sparks.clear()
 	_clear_people()
 	outdoors.visible = false
 	sun.visible = false
@@ -1297,6 +1311,7 @@ func enter_dungeon(q: Dictionary) -> void:
 func leave_dungeon() -> void:
 	var q := dungeon.q
 	dungeon.queue_free()
+	sparks.clear()
 	dungeon = null
 	spots.clear()
 	outdoors.visible = true
@@ -1477,6 +1492,7 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 		player.shake = minf(0.2 + amount * 0.02, 0.8)
 		sound("hurt", tgt.position)
 	elif tgt.position.distance_to(player.position) < 30.0: sound("hit", tgt.position)
+	sparks.hurt(tgt, skill, amount, crit)
 	if by_me or tgt == player: number(tgt, amount, crit, Color(1, 0.45, 0.4) if tgt == player else DB.COLORS.get(skill, Color.WHITE))
 	if att == null: return amount
 	if by_me: player.target = tgt # your followers see who you are fighting
@@ -1677,10 +1693,11 @@ func shoot(att: Actor, from: Vector3, v: Vector3, amount: float, o: Dictionary, 
 		s.radial_segments = 8
 		s.rings = 4
 		n.mesh = s
-		n.material_override = glow(col)
+		n.material_override = glow(col.lerp(Color.WHITE, 0.3))
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
 	n.position = from
+	if kind != "arrow": sparks.trail(n, col, 0.4 if kind == "big" else 0.2)
 	if v.length_squared() > 1.0 and absf(v.normalized().y) < 0.98: n.look_at(from + v)
 	o["shot"] = true
 	_shots.append({"node": n, "v": v, "att": att, "side": att.side, "amount": amount, "o": o, "t": 2.2, "hit": [], "g": 5.0 if kind == "arrow" else 0.0, "trail": 0.0, "col": col})
@@ -1692,6 +1709,7 @@ func _tick_shots(dt: float) -> void:
 		var a: Vector3 = s.node.position
 		var b: Vector3 = a + s.v * dt
 		var gone: bool = s.t <= 0.0
+		var lands := false
 		if not is_instance_valid(s.att): gone = true
 		else:
 			for e: Actor in around(a, b, 3.0): # wide enough for the broadest body and a step taken since the roll
@@ -1711,9 +1729,12 @@ func _tick_shots(dt: float) -> void:
 				for sid in towns: if towns[sid].ramparts and towns[sid].ramparts.struck(a, b, s.att): gone = true
 			if not gone and (b.y < ground(b.x, b.z) or solid(b) or solid(a.lerp(b, 0.5))):
 				if s.o.has("blast"): _blast(s, a)
+				else: lands = s.g > 0.0
+				if s.g == 0.0: sparks.burst(a, s.col, 9, 3.5)
 				gone = true
 		if gone:
-			s.node.queue_free()
+			if lands: sparks.stick(s.node, s.v)
+			else: s.node.queue_free()
 			_shots.erase(s)
 			continue
 		s.node.position = b
@@ -1773,7 +1794,8 @@ func _tick_rains(dt: float) -> void:
 		var col: Color = DB.COLORS[s.o.skill]
 		for i in 5:
 			var q: Vector3 = s.p + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * s.r * 0.75
-			fx_beam(q + Vector3(randf(), 14, randf()), q, col)
+			q.y = ground(q.x, q.z)
+			sparks.fall(q, s.o.skill, col)
 		fx_ring(s.p, s.r, col)
 		sound("boom" if s.n == 0 and s.amount > 60 else (s.o.skill if Sfx.DEFS.has(s.o.skill) else "bow"), s.p)
 		if is_instance_valid(s.att):
@@ -1796,44 +1818,9 @@ func glow(col: Color, alpha := 1.0) -> StandardMaterial3D:
 		_glow[k] = m
 	return _glow[k]
 
-func _fx(m: Mesh, p: Vector3, col: Color, alpha: float, life: float) -> MeshInstance3D:
-	var n := MeshInstance3D.new()
-	n.mesh = m
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.material_override = glow(col, alpha)
-	add_child(n)
-	n.position = p
-	var tw := n.create_tween()
-	tw.tween_property(n, "transparency", 1.0, life)
-	tw.tween_callback(n.queue_free)
-	return n
-
-func fx_ring(p: Vector3, r: float, col: Color) -> void:
-	var t := TorusMesh.new()
-	t.inner_radius = 0.86
-	t.outer_radius = 1.0
-	t.rings = 20
-	t.ring_segments = 4
-	var n := _fx(t, p + Vector3(0, 0.35, 0), col, 0.75, 0.45)
-	n.scale = Vector3.ONE * r * 0.25
-	n.create_tween().tween_property(n, "scale", Vector3(r, r * 0.5, r), 0.25)
-
-func fx_ball(p: Vector3, r: float, col: Color) -> void:
-	var s := SphereMesh.new()
-	s.radial_segments = 10
-	s.rings = 5
-	s.radius = 1.0
-	s.height = 2.0
-	var n := _fx(s, p, col, 0.6, 0.35)
-	n.scale = Vector3.ONE * 0.3
-	n.create_tween().tween_property(n, "scale", Vector3.ONE * r, 0.2)
-
-func fx_beam(a: Vector3, b: Vector3, col: Color) -> void:
-	if a.distance_to(b) < 0.1: return
-	var m := BoxMesh.new()
-	m.size = Vector3(0.09, 0.09, a.distance_to(b))
-	var n := _fx(m, (a + b) / 2.0, col, 0.9, 0.22)
-	n.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
+func fx_ring(p: Vector3, r: float, col: Color) -> void: sparks.ring(p, r, col)
+func fx_ball(p: Vector3, r: float, col: Color) -> void: sparks.ball(p, r, col)
+func fx_beam(a: Vector3, b: Vector3, col: Color) -> void: sparks.beam(a, b, col)
 
 func number(t: Actor, v: float, crit: bool, col: Color) -> void:
 	if v < 0.5: return
@@ -1956,12 +1943,28 @@ func _watch_model(p: Dictionary) -> Node3D:
 	var model := MB.new()
 	var stone := Color(0.46, 0.45, 0.39)
 	var planks := Color(0.44, 0.31, 0.21)
+	var level: float = land.ground(p.pos.x, p.pos.y)
+	var foot := func(v: Vector3) -> float: return land.ground(p.pos.x + v.x, p.pos.y + v.z) - level
+	var down := func(v: Vector3) -> Vector3: return Vector3(v.x, foot.call(v), v.z)
 	if p.kind == "watch":
-		model.cyl(Vector3.ZERO, 3.1, 2.5, 5.3, stone, 9)
-		model.cyl(Vector3.UP * 5.15, 2.9, 2.9, 0.65, stone.lightened(0.18), 9)
-		for i in 8:
-			var around := Vector2.from_angle(TAU * i / 8.0) * 2.46
-			model.box(Vector3(around.x, 6.1, around.y), Vector3(0.95, 0.7, 0.95), stone)
+		var rr := RandomNumberGenerator.new()
+		rr.seed = p.id + 5
+		for i in 9: # the rock it was built on
+			var q: Vector3 = down.call(Vector3(cos(i * 0.7) * 3.4, 0, sin(i * 0.7) * 3.4))
+			Flora.clump(model, q, Vector3(1.5, 1.1, 1.5) * rr.randf_range(0.6, 1.1), Color(0.37, 0.36, 0.33), Color(0.58, 0.56, 0.51), rr, true, 0.17)
+		var ashlar := model.surface(RegionalArt.material(RegionalArt.Surface.STONE), 2.4)
+		var pale := Color("#a49c87")
+		ashlar.cyl(Vector3.DOWN * 7.0, 4.0, 2.95, 7.2, pale.darkened(0.08), 14).cyl(Vector3.DOWN * 0.1, 2.95, 2.5, 5.4, pale, 14)
+		ashlar.cyl(Vector3.UP * 4.75, 2.5, 3.0, 0.5, pale.darkened(0.06), 14).cyl(Vector3.UP * 5.25, 3.0, 3.0, 0.55, pale.lightened(0.05), 14)
+		model.box(Vector3(0, 1.05, 2.85), Vector3(1.15, 2.1, 0.35), planks, Vector3(-0.1, 0, 0))
+		for i in 3: model.surface(Dressing.pane()).box(Vector3(sin(i * 2.1 + 1.0), 0, cos(i * 2.1 + 1.0)) * 2.66 + Vector3.UP * 3.6, Vector3(0.36, 0.95, 0.25), Color("#585044"), Vector3(0, i * 2.1 + 1.0, 0))
+		Building.lantern(model, Vector3(0.95, 2.0, 3.0), 0.0)
+		Dressing.barrel(model, down.call(Vector3(-4.4, 0, 1.2)), 1.0)
+		Dressing.woodpile(model, down.call(Vector3(-4.6, 0, -1.4)), 1.9, 1.8)
+		Sites.spears(model, down.call(Vector3(4.6, 0, -0.6)), 0.4)
+		for i in 9:
+			var around := Vector2.from_angle(TAU * i / 9.0) * 2.62
+			ashlar.box(Vector3(around.x, 6.1, around.y), Vector3(0.95, 0.75, 0.62), pale, Vector3(0, -TAU * i / 9.0 + PI / 2, 0))
 	elif p.kind == "bridge":
 		var style := RegionalArt.style_at(land, p.pos)
 		var size := Vector3(4.8, 3.65, 3.8)
@@ -1994,14 +1997,16 @@ func _watch_model(p: Dictionary) -> Node3D:
 	else:
 		for i in 3:
 			var x := (i - 1) * 3.3
-			model.box(Vector3(x, 0.33, 0), Vector3(2.9, 0.68, 2.35), planks)
-			model.roof(Vector3(x, 0.58, 0), Vector3(3.15, 1.85, 2.7), Color(0.34, 0.40, 0.25))
-	model.cyl(Vector3(2.95, 0, 1.8), 0.10, 0.075, 7.4, Models.WOOD, 5)
+			Sites.tent(model, down.call(Vector3(x * 1.25, 0, -absf(x) * 0.35)), 0.1 * (i - 1), Vector3(2.9, 2.3, 3.6), [Color(0.44, 0.47, 0.32), Color(0.62, 0.57, 0.42), Color(0.40, 0.43, 0.30)][i], foot)
+		Sites.fire(model, down.call(Vector3(0, 0, 4.2)), true)
+		Dressing.crate(model, down.call(Vector3(-2.2, 0, 3.1)), 0.3, 0.7)
+		Dressing.barrel(model, down.call(Vector3(-3.0, 0, 3.4)), 0.9)
+		Sites.spears(model, down.call(Vector3(4.6, 0, 3.4)), 0.2)
+		ambience.flame(node, down.call(Vector3(0, 0, 4.2)), 0.9)
+	model.cyl(Vector3(2.95, -1.0, 1.8), 0.10, 0.075, 8.4, Models.WOOD, 5)
 	var flag := MB.new()
 	var tint: Color = world.nation(p.owner).color if p.owner >= 0 else Color(0.64, 0.58, 0.42)
-	flag.box(Vector3(3.65, 6.67, 1.8), Vector3(1.48, 1.36, 0.10), tint)
-	flag.box(Vector3(3.65, 7.32, 1.8), Vector3(1.56, 0.10, 0.13), Models.WOOD)
-	flag.box(Vector3(3.65, 6.28, 1.8), Vector3(1.48, 0.17, 0.12), tint.lightened(0.52))
+	Dressing.flag(flag, Vector3(2.95, 7.25, 1.8), Vector3(0.94, 0, 0.34), 1.9, 1.2, tint, tint.lightened(0.6))
 	node.add_child(model.node())
 	node.add_child(flag.node())
 	_supply_label(node, world.logistics.post_name(p), 8.7, Color.WHEAT)
@@ -2023,25 +2028,31 @@ func _wagon(c: Dictionary) -> Node3D:
 	var node := Node3D.new()
 	var b := MB.new()
 	var col: Color = world.nation(c.nation).color
-	b.box(Vector3(0, 1.0, 0), Vector3(2.5, 0.45, 3.5), Models.WOOD)
-	for side in [-1, 1]:
-		b.box(Vector3(0, 1.39, 1.67 * side), Vector3(2.5, 0.65, 0.18), Models.WOOD)
-		b.box(Vector3(1.21 * side, 1.38, 0), Vector3(0.14, 0.64, 3.46), Models.WOOD)
-		for z in [-1.18, 1.18]:
-			b.cyl(Vector3(1.37 * side, 0.69, z), 0.67, 0.67, 0.16, Color(0.24, 0.19, 0.15), 11, Vector3(0, 0, -PI / 2))
-			b.cyl(Vector3(1.48 * side, 0.69, z), 0.38, 0.38, 0.07, Models.WOOD, 8, Vector3(0, 0, -PI / 2))
-	for x in [-0.61, 0.61]:
-		for z in [-1.05, 0, 1.05]:
-			b.ball(Vector3(x, 1.46, z), 0.53, Color(0.76, 0.65, 0.46), 0.66)
-	b.cyl(Vector3(-1.0, 0, 1.35), 0.072, 0.06, 3.75, Models.WOOD, 5)
-	b.box(Vector3(-0.55, 3.25, 1.35), Vector3(0.9, 0.67, 0.075), col)
-	b.box(Vector3(0, 0.85, -2.28), Vector3(0.23, 0.22, 1.2), Models.WOOD)
-	var beast := Color(0.36, 0.26, 0.20)
-	b.ball(Vector3(0, 1.13, -3.35), 0.66, beast, 0.73)
-	b.box(Vector3(0, 1.46, -3.88), Vector3(0.34, 0.83, 0.41), beast, Vector3(-0.32, 0, 0))
-	b.ball(Vector3(0, 1.84, -4.14), 0.27, beast, 0.74)
-	for x in [-0.29, 0.29]:
-		for z in [-3.71, -3.03]: b.box(Vector3(x, 0.53, z), Vector3(0.15, 1.02, 0.15), beast)
+	Dressing.wagon(b, Vector3.ZERO, Vector3.ZERO, col, c.kind)
+	Dressing.flag(b, Vector3(0.95, 3.6, 1.7), Vector3(0.94, 0, 0.34), 1.2, 0.6, col, Color(0.90, 0.85, 0.70), true)
+	b.cyl(Vector3(0.95, 1.0, 1.7), 0.035, 0.03, 2.65, Models.WOOD, 5)
+	Building.lantern(b, Vector3(-1.2, 1.75, -1.7), 0.0)
+	var round_ := MB.new()
+	Dressing.wheel(round_, Vector3.ZERO, 0.0, 0.62)
+	var rim := round_.mesh()
+	var wheels := []
+	for q in Dressing.WHEELS:
+		var w := MeshInstance3D.new()
+		w.mesh = rim
+		w.position = q
+		node.add_child(w)
+		wheels.append(w)
+	var beast := Models.person("horse", [Color(0.36, 0.26, 0.20), Color(0.55, 0.42, 0.28), Color(0.42, 0.40, 0.38)][c.id % 3], Color(0.46, 0.33, 0.22), "", c.id % 2)
+	beast.position.z = -3.35
+	node.add_child(beast)
+	var carter := Models.person("civ", Color.from_hsv(fposmod(c.id * 0.37, 1.0), 0.3, 0.45), Color(0.55, 0.48, 0.36), "field", c.id % Models.SKINS.size())
+	carter.position = Vector3(-0.35, 0.88, -1.35)
+	for leg in ["leg_l", "leg_r"]: carter.get_node(leg).rotation.x = 1.45
+	for arm in ["arm_l", "arm_r"]: carter.get_node(arm).rotation.x = 0.9
+	node.add_child(carter)
+	node.set_meta("wheels", wheels)
+	node.set_meta("beast", beast)
+	node.set_meta("gone", 0.0)
 	node.add_child(b.node())
 	_supply_label(node, "%s caravan" % c.kind.capitalize(), 4.15, col.lightened(0.5))
 	return node
@@ -2083,4 +2094,10 @@ func _move_wagons(dt: float) -> void:
 		var direction := (target - wagon.position).slide(Vector3.UP)
 		if direction.length_squared() > 0.001:
 			wagon.rotation.y = lerp_angle(wagon.rotation.y, atan2(-direction.x, -direction.z), minf(dt * 9.0, 1.0))
+		var was := wagon.position
 		wagon.position = wagon.position.lerp(target, minf(dt * 14.0, 1.0))
+		var step := (wagon.position - was).slide(Vector3.UP).length()
+		if step > 5.0: continue
+		wagon.set_meta("gone", wagon.get_meta("gone") + step)
+		for w in wagon.get_meta("wheels"): w.rotation.x = -wagon.get_meta("gone") / 0.62
+		Models.pose_horse(wagon.get_meta("beast"), wagon.get_meta("gone") * 2.2, minf(step / maxf(dt, 0.001), 4.0))

@@ -16,6 +16,7 @@ var lamps: Array = []         # per quarter: {pos, node, glow, lit, next}
 var gear := {}                # siege work -> node
 var ladders: Array = []       # {foot, top, inside}
 var _t := 0.0
+var _blazes: Array = []       # what burns inside while they throw stones and storm the wall
 var _news := 0.0
 
 static func breakable(i: int, count: int) -> bool: # the three pieces in the middle of each quarter
@@ -133,6 +134,7 @@ func refresh(at_once := false) -> void:
 			lamps[q].lit = lit
 			lamps[q].glow.visible = lit
 	_gear()
+	_burn(b, held)
 
 func _rubble(s: Dictionary) -> Node3D:
 	var b := MB.new()
@@ -145,6 +147,20 @@ func _rubble(s: Dictionary) -> Node3D:
 	var node := b.node()
 	add_child(node)
 	return node
+
+func _theirs() -> Color: # the colour of whoever is outside
+	for a in f.world.s.armies: if a.target == t.id and a.nation != t.owner: return f.world.nation(a.nation).color
+	return Dressing.WOOD
+
+func _burn(b: Dictionary, held: bool) -> void:
+	var want := 0
+	if held and t.get("siege", {}).get("works", {}).get("engines", 0.0) >= 1.0: want = 2
+	if held and not b.is_empty() and f.world.staged(b): want += 1 + mini(b.get("phase", 0), 3)
+	want = mini(want, town.houses.size() / 3)
+	while _blazes.size() > want: for x in _blazes.pop_back(): x.queue_free()
+	while _blazes.size() < want:
+		var q: Array = town.houses[(t.id * 7 + _blazes.size() * 5) % town.houses.size()]
+		_blazes.append(f.ambience.blaze(town, q[0] + Vector3.UP * (q[1].y + 0.5), 0.8 + 0.1 * (_blazes.size() % 3)))
 
 ## Ladders, a tower, a ram and stone throwers stand where they would be used.
 func _gear() -> void:
@@ -173,26 +189,16 @@ func _gear() -> void:
 						for sx in [-0.45, 0.45]: b.box(foot + lean * Vector3(sx, h * 0.55, 0), Vector3(0.12, h * 1.16, 0.12), Models.WOOD, lean.get_euler())
 						for y in int(h * 2.2): b.box(foot + lean * Vector3(0, y * 0.5 + 0.3, 0), Vector3(0.95, 0.09, 0.09), Models.WOOD.lightened(0.1), lean.get_euler())
 					else:
-						var turn := Vector3(0, yaw, 0)
-						for y in 3: b.box(foot + Vector3(0, h * (0.2 + y * 0.36), 0), Vector3(3.6, 0.25, 3.2), Models.WOOD, turn)
-						for sx in [-1, 1]:
-							for sz in [-1, 1]: b.box(foot + Basis.from_euler(turn) * Vector3(sx * 1.7, h * 0.55, sz * 1.5), Vector3(0.3, h * 1.25, 0.3), Models.WOOD.darkened(0.15), turn)
-						b.box(foot + Vector3(0, h * 0.6, 0) + dir * 1.65, Vector3(3.5, h * 1.1, 0.14), Models.WOOD.lightened(0.05), turn)
+						Sites.belfry(b, foot, yaw, h, _theirs())
 					ladders.append({"kind": k, "foot": foot + dir * 0.6, "top": wall + Vector3(0, h + 0.3, 0), "inside": wall - dir * 2.2})
 			"ram":
 				var at_: Vector3 = d.pos + d.dir * 7.0
-				var turn := Vector3(0, atan2(d.dir.x, d.dir.z), 0)
-				b.box(at_ + Vector3(0, 1.0, 0), Vector3(0.7, 0.7, 6.5), Models.WOOD.darkened(0.2), turn).box(at_ + Vector3(0, 1.0, 0) - d.dir * 3.3, Vector3(0.85, 0.85, 0.5), Models.STEEL, turn)
-				b.roof(at_ + Vector3(0, 2.3, 0), Vector3(3.2, 1.2, 6.0), Color(0.45, 0.35, 0.25), turn.y)
-				for sz in [-2.2, 2.2]: for sx in [-1.4, 1.4]: b.box(at_ + Basis.from_euler(turn) * Vector3(sx, 1.1, sz), Vector3(0.2, 2.4, 0.2), Models.WOOD, turn)
+				Sites.ram(b, at_, atan2(d.dir.x, d.dir.z))
 			"engines":
 				for i in 2:
 					var at_: Vector3 = d.dir * (town.wall_r + 52.0) + side * (i * 14.0 + 8.0)
 					at_.y = f.ground(town._org.x + at_.x, town._org.z + at_.z) - town._org.y
-					var turn := Vector3(0, atan2(d.dir.x, d.dir.z), 0)
-					var bs := Basis.from_euler(turn)
-					for sx in [-1, 1]: b.box(at_ + bs * Vector3(sx * 1.2, 0.5, 0), Vector3(0.35, 0.5, 5.0), Models.WOOD, turn).box(at_ + bs * Vector3(sx * 1.2, 2.0, 0), Vector3(0.3, 3.6, 0.3), Models.WOOD, turn)
-					b.box(at_ + bs * Vector3(0, 3.6, 0.6), Vector3(0.28, 0.28, 6.8), Models.WOOD.lightened(0.1), turn + Vector3(0.5, 0, 0)).box(at_ + bs * Vector3(0, 2.2, 3.0), Vector3(1.3, 1.2, 1.1), Color(0.45, 0.43, 0.4), turn)
+					Sites.thrower(b, at_, atan2(d.dir.x, d.dir.z))
 		var node := b.node()
 		add_child(node)
 		gear[k] = node

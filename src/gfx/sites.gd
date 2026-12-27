@@ -264,3 +264,144 @@ static func lighthouse(b: MB, p: Vector3, tall := 15.0) -> void:
 	b.cyl(p + Vector3.UP * (tall + 2.05), 1.8, 0.1, 1.5, Color(0.42, 0.20, 0.16), 10)
 	b.box(p + Vector3(0, 1.1, 2.9), Vector3(1.2, 2.4, 0.3), Color(0.36, 0.24, 0.16), Vector3(-0.07, 0, 0))
 	for y in [4.4, 9.4]: b.surface(Dressing.pane()).box(p + Vector3(0, y, 3.1 - y * 0.085), Vector3(0.5, 0.8, 0.2), Color("#585044"))
+
+# ---------------------------------------------------------------- the fair
+static func awning(b: MB, p: Vector3, yaw: float, w: float, d: float, col: Color) -> void: # striped, sloping to the front, with a scalloped edge
+	var bs := Basis(Vector3.UP, yaw)
+	var n := 8
+	for i in n:
+		var c := col if i % 2 == 0 else Color(0.90, 0.86, 0.76)
+		var x := (i - (n - 1) * 0.5) * w / n
+		b.box(p + bs * Vector3(x, 2.62, 0), Vector3(w / n + 0.005, 0.045, d * 1.03), c, Vector3(0.20, yaw, 0))
+		for k in 2: b.cyl(p + bs * Vector3(x + (k - 0.5) * w / n * 0.5, 2.40, d * 0.505), w / n * 0.27, w / n * 0.27, 0.03, c, 8, Vector3(PI / 2, yaw, 0))
+	for sx in [-1, 1]:
+		b.cyl(p + bs * Vector3(sx * w * 0.47, -0.4, d * 0.44), 0.05, 0.045, 2.95, Dressing.WOOD, 6)
+		b.cyl(p + bs * Vector3(sx * w * 0.47, -0.4, -d * 0.44), 0.05, 0.045, 3.32, Dressing.WOOD, 6)
+
+static func stall(b: MB, p: Vector3, yaw: float, col: Color, trade: String, r: RandomNumberGenerator) -> void: # customers come to +z
+	var bs := Basis(Vector3.UP, yaw)
+	var turn := Vector3(0, yaw, 0)
+	awning(b, p, yaw, 3.8, 2.6, col)
+	b.box(p + bs * Vector3(0, 0.92, 0.35), Vector3(3.3, 0.08, 1.1), Dressing.WOOD.lightened(0.16), turn)
+	for i in 11: b.box(p + bs * Vector3((i - 5) * 0.29, 0.44, 0.88 + 0.02 * (i % 2)), Vector3(0.30, 0.92, 0.03), col.darkened(0.16 + 0.06 * (i % 2)), turn)
+	for s in [-1, 1]: b.box(p + bs * Vector3(s * 1.5, 0.44, 0.0), Vector3(0.09, 0.95, 0.09), Dressing.WOOD, turn)
+	var top := func(x: float, z := 0.35) -> Vector3: return p + bs * Vector3(x, 0.96, z)
+	match trade:
+		"smith":
+			for i in 4: b.box(top.call(-1.2 + i * 0.42) + Vector3.UP * 0.02, Vector3(0.07, 0.025, 0.85), Color(0.74, 0.76, 0.79), turn + Vector3(0, 0.08 * (i - 1.5), 0)).box(top.call(-1.2 + i * 0.42, -0.02) + Vector3.UP * 0.02, Vector3(0.24, 0.04, 0.05), Color(0.70, 0.54, 0.27), turn)
+			for i in 3: b.ball(top.call(0.55 + i * 0.4) + Vector3.UP * 0.12, 0.16, Color(0.62, 0.64, 0.68).darkened(0.08 * i), 0.95, 8)
+			for i in 2: Wares.shield(b, p + bs * Vector3(-0.8 + i * 1.6, 1.75, -1.02), yaw, Wares.DYES[i], Wares.DYES[2])
+			b.box(p + bs * Vector3(2.5, 0.3, 0.3), Vector3(0.5, 0.6, 0.5), Dressing.WOOD, turn).box(p + bs * Vector3(2.5, 0.72, 0.3), Vector3(0.72, 0.24, 0.28), Color(0.24, 0.24, 0.26), turn)
+		"bows":
+			for i in 3: # bows on a rack at the back
+				var q := p + bs * Vector3(-0.9 + i * 0.9, 1.5, -1.0)
+				for k in 4: Flora.limb(b, q + Vector3.UP * (k * 0.32 - 0.64) + bs * Vector3(0, 0, 0.16 * sin(k / 4.0 * PI)), q + Vector3.UP * ((k + 1) * 0.32 - 0.64) + bs * Vector3(0, 0, 0.16 * sin((k + 1) / 4.0 * PI)), 0.025, 0.025, Dressing.WOOD.lightened(0.1), 4)
+			for j in 2:
+				var q: Vector3 = top.call(-0.9 + j * 1.8)
+				b.cyl(q, 0.14, 0.17, 0.4, Color(0.42, 0.28, 0.18), 8)
+				for i in 7: b.cyl(q + Vector3(cos(i * 0.9) * 0.09, 0.2, sin(i * 0.9) * 0.09), 0.01, 0.01, 0.6, Dressing.WOOD.lightened(0.3), 3).box(q + Vector3(cos(i * 0.9) * 0.09, 0.74, sin(i * 0.9) * 0.09), Vector3(0.05, 0.14, 0.012), Wares.DYES[i % 5], Vector3(0, i, 0))
+			target(b, p + bs * Vector3(3.2, 0, -0.4), yaw + 0.3)
+		"clerk":
+			for i in 3: Wares.books(b, top.call(-1.2 + i * 0.5, 0.1), yaw, r)
+			for x in [-1, 1]: b.box(top.call(0.55 + x * 0.17, 0.4) + Vector3.UP * 0.03, Vector3(0.34, 0.05, 0.46), Color(0.90, 0.86, 0.74), turn + Vector3(0, 0, x * 0.1))
+			for i in 4: b.cyl(top.call(1.2, 0.1 + i * 0.11), 0.03, 0.03, 0.34, Color(0.86, 0.80, 0.64), 6, Vector3(0, yaw, PI / 2))
+			Wares.candle(b, top.call(0.1, 0.1))
+			Dressing.hanging(b, p + bs * Vector3(-0.7, 2.3, -1.05), p + bs * Vector3(0.7, 2.3, -1.05), 1.2, col, Color(0.88, 0.76, 0.42))
+		"weaver":
+			Wares.rolls(b, top.call(-1.0, 0.75), yaw, 0.8, r)
+			for i in 3: Wares.folded(b, top.call(0.0 + i * 0.5), yaw, r)
+			for i in 4: Dressing.hanging(b, p + bs * Vector3(-1.6 + i * 0.8, 2.35, -1.05), p + bs * Vector3(-0.9 + i * 0.8, 2.35, -1.05), 1.3, Wares.DYES[i], Wares.DYES[(i + 2) % 5])
+			var q := p + bs * Vector3(3.3, 0, 0.1) # the loom, with the banner on it
+			for x in [-1, 1]: b.box(q + bs * Vector3(x * 0.85, 0.95, 0), Vector3(0.10, 1.95, 0.10), Dressing.WOOD, turn)
+			for y in [0.5, 1.85]: b.cyl(q + bs * Vector3(-0.9, y, 0), 0.06, 0.06, 1.8, Dressing.WOOD.lightened(0.1), 7, Vector3(0, yaw, -PI / 2))
+			b.box(q + Vector3.UP * 0.85, Vector3(1.45, 0.72, 0.03), col, turn).box(q + Vector3.UP * 0.85, Vector3(0.32, 0.72, 0.04), Color(0.88, 0.76, 0.42), turn)
+			for i in 16: b.box(q + bs * Vector3((i - 7.5) * 0.093, 1.5, 0), Vector3(0.012, 0.7, 0.012), Color(0.88, 0.84, 0.74), turn)
+		_:
+			for i in 5: Wares.mug(b, top.call(-1.2 + i * 0.32))
+			for i in 3: Wares.meal(b, top.call(0.5 + i * 0.4), i)
+			for i in 2: Wares.keg(b, p + bs * Vector3(-0.8 + i * 1.0, 0, -0.75), yaw)
+			Wares.table(b, p + bs * Vector3(3.6, 0, 0.8), r)
+
+static func target(b: MB, p: Vector3, yaw: float) -> void:
+	var bs := Basis(Vector3.UP, yaw)
+	for x in [-1, 1]: Flora.limb(b, p + bs * Vector3(x * 0.5, 0, 0.1), p + bs * Vector3(x * 0.12, 1.9, -0.08), 0.05, 0.04, Dressing.WOOD, 5)
+	Flora.limb(b, p + bs * Vector3(0, 0, -0.9), p + bs * Vector3(0, 1.8, -0.1), 0.05, 0.04, Dressing.WOOD, 5)
+	for i in 4: b.cyl(p + bs * Vector3(0, 1.15, 0.04 + i * 0.02), 0.62 - i * 0.16, 0.62 - i * 0.16, 0.14, [Color(0.78, 0.66, 0.36), Color(0.90, 0.86, 0.76), Color(0.70, 0.22, 0.18), Color(0.90, 0.76, 0.30)][i], 16, Vector3(PI / 2 - 0.12, yaw, 0))
+
+static func bunting(b: MB, a: Vector3, z: Vector3, seed_ := 0) -> void:
+	var n := maxi(int(a.distance_to(z) / 0.75), 4)
+	var last := a
+	for i in n:
+		var k := (i + 1.0) / n
+		var next := a.lerp(z, k) - Vector3.UP * sin(k * PI) * a.distance_to(z) * 0.07
+		Flora.limb(b, last, next, 0.012, 0.012, Color(0.6, 0.53, 0.4), 3)
+		var u := (next - last).normalized()
+		var m := (last + next) * 0.5
+		var c: Color = Wares.DYES[(i + seed_) % 5].lightened(0.08)
+		var side := u.cross(Vector3.UP)
+		for s in [-1, 1]: b.tri(m - u * 0.2, m + u * 0.2, m - Vector3.UP * 0.46, m + side * s, c)
+		last = next
+
+# ---------------------------------------------------------------- the war
+static func palisade(b: MB, p: Vector3, yaw: float, wide: float, h: float, col: Color) -> void: # sharpened logs, side by side
+	var bs := Basis(Vector3.UP, yaw)
+	var n := int(wide / 0.62)
+	for i in n:
+		var x := (i - (n - 1) * 0.5) * wide / n
+		var top := h + 0.13 * sin(i * 4.7 + p.x) - 0.1
+		var c := col.darkened(0.07 * float((i * 5) % 4) / 2.0)
+		var foot := p + bs * Vector3(x, -0.6, 0.02 * (i % 2))
+		Flora.limb(b, foot, p + bs * Vector3(x, top, 0), 0.36, 0.33, c, 6)
+		Flora.limb(b, p + bs * Vector3(x, top, 0), p + bs * Vector3(x, top + 0.62, 0), 0.33, 0.0, c.lightened(0.18), 6)
+	for y in [0.3, 0.75]: for s in [-1, 1]: b.box(p + bs * Vector3(0, h * y, s * 0.34), Vector3(wide, 0.16, 0.12), col.darkened(0.25), Vector3(0, yaw, 0))
+
+static func wheels(b: MB, p: Vector3, yaw: float, half: float, span: float, r := 0.55) -> void:
+	var bs := Basis(Vector3.UP, yaw)
+	for x in [-1, 1]: for z in [-1, 1]: Dressing.wheel(b, p + bs * Vector3(x * half, r, z * span), yaw, r)
+	for z in [-1, 1]: b.cyl(p + bs * Vector3(-half, r, z * span), 0.08, 0.08, half * 2.0, Dressing.WOOD.darkened(0.2), 6, Vector3(0, yaw, -PI / 2))
+
+static func belfry(b: MB, p: Vector3, yaw: float, h: float, col: Color) -> void: # a siege tower: hides over a frame, a bridge at the top
+	var bs := Basis(Vector3.UP, yaw)
+	var turn := Vector3(0, yaw, 0)
+	wheels(b, p, yaw, 1.95, 1.3, 0.7)
+	for sx in [-1, 1]: for sz in [-1, 1]: b.box(p + bs * Vector3(sx * 1.7, h * 0.62, sz * 1.5), Vector3(0.28, h * 1.3, 0.28), Dressing.WOOD.darkened(0.12), turn)
+	for y in 4: b.box(p + Vector3.UP * (0.8 + y * (h - 0.6) / 3.0), Vector3(3.5, 0.16, 3.1), Dressing.WOOD.lightened(0.08), turn)
+	for row in 4: for i in 4: # wet hides, overlapping, against fire
+		var y := 1.2 + row * h * 0.27
+		b.box(p + bs * Vector3((i - 1.5) * 0.92, y, 1.68 + 0.05 * ((i + row) % 2)), Vector3(1.0, h * 0.33, 0.06), Color(0.42, 0.31, 0.22).darkened(0.08 * ((i * 3 + row) % 4)), turn + Vector3(-0.05, 0, 0.04 * ((i + row) % 3 - 1)))
+		if i < 3: for s in [-1, 1]: b.box(p + bs * Vector3(s * 1.86, y, (i - 1) * 1.02), Vector3(0.06, h * 0.33, 1.1), Color(0.44, 0.33, 0.23).darkened(0.08 * ((i + row * 2) % 4)), turn)
+	b.box(p + bs * Vector3(0, h + 0.55, -2.3), Vector3(2.2, 0.12, 1.9), Dressing.WOOD.lightened(0.1), turn + Vector3(0.12, 0, 0))
+	for i in 9: b.box(p + bs * Vector3(0.9, 0.9 + i * h * 0.105, 1.35), Vector3(0.8, 0.07, 0.08), Dressing.WOOD.lightened(0.15), turn)
+	b.cyl(p + bs * Vector3(1.6, h * 1.2, 1.4), 0.05, 0.04, 2.6, Dressing.WOOD, 5)
+	Dressing.flag(b, p + bs * Vector3(1.6, h * 1.2 + 2.5, 1.4), Vector3(0.94, 0, 0.34), 1.7, 0.8, col, Color(0.90, 0.85, 0.70), true)
+
+static func ram(b: MB, p: Vector3, yaw: float) -> void: # its head towards -z
+	var bs := Basis(Vector3.UP, yaw)
+	var turn := Vector3(0, yaw, 0)
+	wheels(b, p, yaw, 1.55, 2.1, 0.55)
+	for x in [-1, 1]:
+		b.box(p + bs * Vector3(x * 1.35, 0.7, 0), Vector3(0.24, 0.24, 6.2), Dressing.WOOD.darkened(0.1), turn)
+		for z in [-2.6, 0.0, 2.6]: Flora.limb(b, p + bs * Vector3(x * 1.35, 0.7, z), p + bs * Vector3(0, 3.0, z), 0.11, 0.09, Dressing.WOOD, 5)
+		for i in 7: for k in 2: b.box(p + bs * Vector3(x * (0.42 + k * 0.72), 2.62 - k * 1.02, (i - 3) * 0.92), Vector3(0.07, 1.32, 1.02), Color(0.43, 0.32, 0.22).darkened(0.07 * ((i * 2 + k) % 4)), Basis(Vector3.UP, yaw).rotated(bs * Vector3.BACK, x * 0.61).get_euler())
+	b.cyl(p + bs * Vector3(0, 1.25, 3.2), 0.36, 0.40, 6.6, Color(0.38, 0.27, 0.18), 10, Vector3(-PI / 2, yaw, 0))
+	b.cyl(p + bs * Vector3(0, 1.25, -3.3), 0.44, 0.30, 0.7, Color(0.36, 0.36, 0.39), 10, Vector3(-PI / 2, yaw, 0))
+	for z in [-2.0, 0.0, 2.0]: b.cyl(p + bs * Vector3(0, 1.6, z), 0.025, 0.025, 1.35, Color(0.63, 0.55, 0.40), 4)
+
+static func thrower(b: MB, p: Vector3, yaw: float) -> void: # a counterweight engine; it throws towards -z
+	var bs := Basis(Vector3.UP, yaw)
+	var turn := Vector3(0, yaw, 0)
+	for x in [-1, 1]:
+		b.box(p + bs * Vector3(x * 1.2, 0.22, 0), Vector3(0.36, 0.36, 6.4), Dressing.WOOD.darkened(0.08), turn)
+		for z in [-1.7, 1.7]: Flora.limb(b, p + bs * Vector3(x * 1.2, 0.3, z), p + bs * Vector3(x * 1.0, 4.3, 0), 0.17, 0.13, Dressing.WOOD, 6)
+		b.box(p + bs * Vector3(x * 1.2, 1.5, 0), Vector3(0.14, 0.14, 2.5), Dressing.WOOD.lightened(0.06), turn)
+	for z in [-2.9, 0.0, 2.9]: b.box(p + bs * Vector3(0, 0.26, z), Vector3(2.8, 0.26, 0.32), Dressing.WOOD, turn)
+	b.cyl(p + bs * Vector3(-1.2, 4.25, 0), 0.13, 0.13, 2.4, Color(0.30, 0.30, 0.32), 8, Vector3(0, yaw, -PI / 2))
+	var tip := p + bs * Vector3(0, 0.9, 5.6)
+	var heel := p + bs * Vector3(0, 5.6, -1.9)
+	Flora.limb(b, heel, tip, 0.22, 0.10, Dressing.WOOD.lightened(0.08), 7)
+	b.box(heel - Vector3.UP * 1.0, Vector3(1.5, 1.3, 1.2), Color(0.40, 0.29, 0.19), turn)
+	for i in 6: b.ball(heel + bs * Vector3((i % 3 - 1) * 0.42, -0.30, (i / 3) * 0.5 - 0.25), 0.27, STONE.darkened(0.05 * i), 0.8, 6)
+	for x in [-1, 1]: Flora.limb(b, heel, heel + bs * Vector3(x * 0.65, -0.45, 0), 0.05, 0.05, Color(0.3, 0.3, 0.32), 4)
+	Flora.limb(b, tip, p + bs * Vector3(0, 0.35, 2.6), 0.03, 0.03, Color(0.63, 0.55, 0.40), 4)
+	b.ball(p + bs * Vector3(0, 0.45, 2.4), 0.36, STONE, 0.95, 7)
+	for i in 6: b.ball(p + bs * Vector3(2.6 + (i % 3) * 0.6, 0.26 + (0.45 if i > 4 else 0.0), 1.6 + (i / 3) * 0.6), 0.34, STONE.darkened(0.07 * (i % 3)), 0.9, 7)

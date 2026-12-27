@@ -253,3 +253,37 @@ static func rowboat(b: MB, p: Vector3, yaw: float, col: Color) -> void:
 		b.box(p + bs * Vector3(0, 0.05, (a[0] + z[0]) * 0.45), Vector3(0.6, 0.05, 1.1), WOOD, Vector3(0, yaw, 0))
 	for z in [-0.6, 0.55]: b.box(p + bs * Vector3(0, 0.34, z), Vector3(1.15, 0.05, 0.26), WOOD.lightened(0.15), Vector3(0, yaw, 0))
 	b.cyl(p + bs * Vector3(0.35, 0.42, -0.9), 0.03, 0.03, 2.1, WOOD.lightened(0.2), 4, Vector3(PI / 2, yaw + 0.12, 0))
+
+## A carrier's wagon, its shafts towards -z. Wheels are left off, for whoever wants them to turn: they belong at WHEELS.
+const WHEELS := [Vector3(-1.22, 0.62, -1.15), Vector3(1.22, 0.62, -1.15), Vector3(-1.22, 0.62, 1.15), Vector3(1.22, 0.62, 1.15)]
+static func wagon(b: MB, p: Vector3, turn: Vector3, col: Color, load: String, cover := true) -> void:
+	var bs := Basis.from_euler(turn)
+	var oak := WOOD.lightened(0.10)
+	b.box(p + bs * Vector3(0, 0.98, 0), Vector3(2.0, 0.12, 3.7), oak, turn)
+	for z in [-1.15, 1.15]: b.box(p + bs * Vector3(0, 0.66, z), Vector3(2.3, 0.14, 0.14), WOOD.darkened(0.2), turn)
+	for s in [-1, 1]:
+		for k in 2: b.box(p + bs * Vector3(s * (1.03 + k * 0.05), 1.18 + k * 0.28, 0), Vector3(0.07, 0.24, 3.7), oak.lightened(0.05 * k), turn + Vector3(0, 0, 0))
+		for z in [-1.7, -0.6, 0.6, 1.7]: b.box(p + bs * Vector3(s * 1.12, 1.30, z), Vector3(0.08, 0.72, 0.10), WOOD, turn)
+		b.box(p + bs * Vector3(0, 1.28, s * 1.82), Vector3(2.0, 0.50, 0.08), oak, turn)
+		b.box(p + bs * Vector3(s * 0.46, 0.94, -2.95), Vector3(0.08, 0.08, 2.5), WOOD, turn)
+	b.box(p + bs * Vector3(0, 1.62, -1.45), Vector3(1.9, 0.09, 0.5), oak, turn)
+	if cover:
+		var n := 9
+		var at := func(i: int, j: int) -> Vector3:
+			var a := PI * j / n
+			var sag := 0.0 if i % 2 == 0 else 0.07
+			return p + bs * Vector3(cos(a) * (1.12 - sag), 1.42 + sin(a) * (1.35 - sag), -0.95 + i * 0.45)
+		var mid := p + bs * Vector3(0, 1.4, 0.5)
+		for i in 6: for j in n:
+			var c := Color(0.84, 0.79, 0.66).darkened(0.05 * (i % 2)) if j != 4 else col
+			for t in [[at.call(i, j), at.call(i + 1, j), at.call(i, j + 1)], [at.call(i + 1, j), at.call(i + 1, j + 1), at.call(i, j + 1)]]:
+				b.tri(t[0], t[1], t[2], mid, c)
+				b.tri(t[0], t[1], t[2], (t[0] + t[1] + t[2]) / 3.0 * 2.0 - mid, c.darkened(0.45))
+	match load:
+		"food", "grain": for i in 6: b.ball(p + bs * Vector3((i % 2) * 0.8 - 0.4, 1.32, (i / 2) * 0.75 - 0.35), 0.44, Color(0.74, 0.63, 0.44).darkened(0.05 * (i % 3)), 0.72, 7)
+		"arms", "materiel", "materials": # crates, and spears that did not fit in them
+			for i in 4: crate(b, p + bs * Vector3((i % 2) * 0.8 - 0.4, 1.04, (i / 2) * 0.95 - 0.1), turn.y, 0.72)
+			for i in 5: b.cyl(p + bs * Vector3(-0.7 + i * 0.1, 1.85, -0.6), 0.025, 0.02, 2.9, WOOD.lightened(0.2), 4, turn + Vector3(PI / 2, 0, 0))
+		_:
+			for i in 4: barrel(b, p + bs * Vector3((i % 2) * 0.8 - 0.4, 1.04, (i / 2) * 0.9 - 0.1), 0.85)
+			sacks(b, p + bs * Vector3(0, 1.0, 1.45), turn.y)

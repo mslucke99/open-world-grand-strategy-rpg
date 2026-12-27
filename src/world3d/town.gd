@@ -585,7 +585,10 @@ func _walls(size: int, rad: float, col: Color) -> void:
 		var a = i * TAU / n + t.id
 		var p := Vector3(cos(a), 0, sin(a)) * rad
 		var rot = -a + PI / 2
-		b.surface(RegionalArt.material(RegionalArt.Surface.STONE if stony else RegionalArt.Surface.TIMBER)).box(p + Vector3(0, h / 2 - 0.5, 0), Vector3(seg + 0.4, h + 1.0, 1.1 if size == 2 else 0.5), c.darkened(0.05 * (i % 2)), Vector3(0, rot, 0))
+		if not stony:
+			Sites.palisade(b, p, rot, seg + 0.4, h, c)
+			return
+		b.surface(RegionalArt.material(RegionalArt.Surface.STONE)).box(p + Vector3(0, h / 2 - 0.5, 0), Vector3(seg + 0.4, h + 1.0, 1.1 if size == 2 else 0.5), c.darkened(0.05 * (i % 2)), Vector3(0, rot, 0))
 		if size == 2:
 			for q in 3: b.box(p + Basis(Vector3.UP, rot) * Vector3((q - 1) * seg / 3, h + 0.35, 0), Vector3(seg / 6, 0.7, 1.1), c, Vector3(0, rot, 0))
 	for i in n:
@@ -596,8 +599,11 @@ func _walls(size: int, rad: float, col: Color) -> void:
 			gates.append(_org + p)
 			for sx in [-1, 1]:
 				var q := p + Basis(Vector3.UP, rot) * Vector3(sx * (seg * 0.5 + 0.6), 0, 0)
-				_b.cyl(q + Vector3(0, -0.5, 0), 1.5, 1.3, h + 3.0, c, 6).cyl(q + Vector3(0, h + 2.5, 0), 1.8, 0.0, 2.0, RegionalArt.ROOFS[style], 6)
-				_b.box(q + Vector3(0, h + 1.5, 0), Vector3(0.65, 1.0, 2.75), col, Vector3(0, rot, 0))
+				facing.cyl(q + Vector3(0, -0.5, 0), 1.55, 1.32, h + 3.0, c.lightened(0.04), 10).cyl(q + Vector3(0, h + 1.9, 0), 1.34, 1.66, 0.6, c, 10)
+				_b.surface(RegionalArt.material(RegionalArt.ROOF_SURFACES[style])).cyl(q + Vector3(0, h + 2.5, 0), 1.95, 0.0, 2.3, RegionalArt.ROOFS[style], 10)
+				var gb := Basis(Vector3.UP, rot)
+				for s in [-1, 1]: Dressing.hanging(_b, q + gb * Vector3(-0.45 * s, h + 1.7, s * 1.52), q + gb * Vector3(0.45 * s, h + 1.7, s * 1.52), 2.0, col, Color(0.92, 0.86, 0.68))
+				for s in [-1, 1]: Building.lantern(_b, q + gb * Vector3(-sx * 0.75, 2.9, s * 1.42), rot)
 				f.add_obstacle([_org.x + q.x, _org.z + q.z, 1.2, 1.2, 1.0, 0.0, h, t.id])
 			facing.box(p + Vector3(0, h + 0.7, 0), Vector3(seg, 1.2, 1.4), c, Vector3(0, rot, 0))
 			continue

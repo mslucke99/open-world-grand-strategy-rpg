@@ -82,18 +82,37 @@ func _build(place: int) -> void:
 	var put := func(p: Vector2, h: float) -> Vector3: return f.at(p) - o + Vector3.UP * h
 	var rot := atan2(-out.x, -out.y)
 	var i := 0
+	var fr := RandomNumberGenerator.new()
+	fr.seed = hash([w.s.seed, place, "fair"])
+	var posts := [here(8, 7), here(17, 7.4), here(26, 7), here(34, 6), here(34, -8), here(26, -8), here(17, -8), here(8, -7)]
+	for k in posts.size():
+		var q: Vector3 = put.call(posts[k], 0.0)
+		b.cyl(q - Vector3.UP * 0.4, 0.07, 0.05, 5.0, Dressing.WOOD, 6)
+		Dressing.flag(b, q + Vector3.UP * 4.55, Vector3(0.94, 0, 0.34), 1.0, 0.42, Wares.DYES[k % 5], Wares.DYES[(k + 2) % 5], true)
+		if k % 4 < 3: Sites.bunting(b, q + Vector3.UP * 4.3, put.call(posts[k + 1], 4.3), k)
+		if k < 4: Sites.bunting(b, q + Vector3.UP * 4.3, put.call(posts[7 - k], 4.3), k + 2)
+	for k in 3:
+		Dressing.hay(b, put.call(here(42 + k * 2.2, 15 + k % 2), 0.0), 1.0)
+		Sites.tent(b, put.call(here(20 + k * 8.0, -19 - k % 2 * 2.0), 0.0), rot + PI / 2 + 0.2 * k, Vector3(3.4, 2.6, 4.2), Wares.DYES[k].lightened(0.25), func(v: Vector3) -> float: return f.ground(o.x + v.x, o.z + v.z) - o.y)
+	Sites.pavilion(b, put.call(here(36, 16), 0.0), Wares.DYES[1], Wares.DYES[2])
+	Sites.target(b, put.call(here(49, 12), 0.0), rot)
 	for p in [here(12, 9), here(20, 10), here(28, 9), here(13, -10), here(22, -11)]: # stalls: a table and a striped cloth
 		var c: Color = [Color(0.7, 0.25, 0.2), Color(0.25, 0.42, 0.6), Color(0.75, 0.6, 0.25), Color(0.35, 0.5, 0.3), Color(0.55, 0.35, 0.55)][i]
-		b.box(put.call(p, 0.5), Vector3(3.0, 1.0, 1.1), Color(0.46, 0.34, 0.22), Vector3(0, rot, 0))
-		b.box(put.call(p, 2.5), Vector3(3.6, 0.12, 2.4), c, Vector3(0.12, rot, 0))
-		for k in [-1.6, 1.6]: b.cyl(put.call(p + out.orthogonal() * k, 1.2), 0.06, 0.06, 2.6, Color(0.4, 0.3, 0.2), 5)
+		Sites.stall(b, put.call(p, 0.0), atan2(-out.orthogonal().x, -out.orthogonal().y) + (PI if i > 2 else 0.0), c, ["smith", "bows", "clerk", "weaver", "table"][i], fr)
 		i += 1
 	if _q().stage == "fair": # the wagon in the gateway, with one wheel off
-		b.box(put.call(here(4, 1.6), 0.9), Vector3(2.0, 0.9, 3.8), Color(0.42, 0.3, 0.18), Vector3(0.0, rot, 0.14))
-		for k in [[5.2, 0.4], [5.2, 2.8], [2.8, 0.4]]: b.cyl(put.call(here(k[0], k[1]), 0.6), 0.6, 0.6, 0.14, Color(0.3, 0.22, 0.14), 10, Vector3(0, rot, PI / 2))
+		var lean := Vector3(0.0, rot, 0.14)
+		var wp: Vector3 = put.call(here(4, 1.6), -0.12)
+		Dressing.wagon(b, wp, lean, Color(0.62, 0.24, 0.20), "food")
+		for k in 3: Dressing.wheel(b, wp + Basis.from_euler(lean) * Dressing.WHEELS[k], rot, 0.62)
 		b.cyl(put.call(here(5.6, 4.4), 0.1), 0.6, 0.6, 0.14, Color(0.3, 0.22, 0.14), 10)
 	node = b.node()
 	node.position = o
+	if _q().stage == "fair":
+		var loose := Models.person("horse", Color(0.52, 0.36, 0.22), Color(0.62, 0.24, 0.20), "", 0)
+		loose.position = put.call(here(34, 24), 0.0)
+		loose.rotation.y = rot + 0.8
+		node.add_child(loose)
 	f.outdoors.add_child(node)
 	var stand := func(role: String, p: Vector2, look: String, who := {}) -> void:
 		var a: Actor = f.spawn("militia", -1, f.at(p))

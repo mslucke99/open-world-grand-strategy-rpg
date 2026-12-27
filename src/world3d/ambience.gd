@@ -329,3 +329,32 @@ func flame(parent: Node3D, at: Vector3, size := 1.0, smoky := true) -> void:
 	p.scale = Vector3.ONE * size
 	parent.add_child(p)
 	if smoky: smoke(parent, at + Vector3.UP * 1.4 * size, size * 0.8)
+
+# ---------------------------------------------------------------- what a siege does to a town
+var _black_mat: ParticleProcessMaterial
+var _black_quad: QuadMesh
+func blaze(parent: Node3D, at: Vector3, size := 1.0) -> Array: # a roof on fire: its flame, and a column you can see from the next county
+	var before := parent.get_child_count()
+	flame(parent, at, size * 2.6, false)
+	if _black_mat == null:
+		smoke(parent, at)
+		var last := parent.get_child(parent.get_child_count() - 1)
+		_black_mat = _smoke_mat.duplicate()
+		_black_mat.initial_velocity_min = 2.4
+		_black_mat.initial_velocity_max = 3.8
+		_black_mat.gravity = Vector3(0.55, 0.1, 0.35)
+		_black_quad = _quad(2.6, _soft(Color(0.11, 0.10, 0.10, 0.62)))
+		last.free()
+	var p := GPUParticles3D.new()
+	p.amount = 54
+	p.lifetime = 12.0
+	p.preprocess = 10.0
+	p.process_material = _black_mat
+	p.draw_pass_1 = _black_quad
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-12, -2, -12), Vector3(70, 60, 60))
+	p.visibility_range_end = 1500.0
+	p.position = at + Vector3.UP
+	p.scale = Vector3.ONE * size
+	parent.add_child(p)
+	return parent.get_children().slice(before)

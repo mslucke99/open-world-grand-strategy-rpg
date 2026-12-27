@@ -3128,7 +3128,7 @@ const VIEWS := {
 	"meadow": [3, 11.0, 34.0], "wood": [4, 9.0, 30.0], "marsh": [2, 6.6, 5.0], "coast": [1, 17.6, 30.0], "moor": [5, 16.0, 40.0],
 	"crag": [6, 14.0, 30.0], "snow": [7, 12.0, 30.0], "bridge": ["bridge", 10.0, 30.0], "river-dusk": ["bridge", 18.6, 30.0],
 	"spring": [3, 10.0, 6.0], "autumn": [3, 15.0, 60.0], "autumn-wood": [4, 16.0, 62.0], "winter": [3, 11.0, 88.0], "winter-town": ["town", 15.0, 88.0],
-	"stars": [3, 0.0, 34.0], "lair": ["poi4", 11.0, 34.0], "shrine": ["poi5", 19.0, 34.0], "marvel1": ["marvel0", 9.0, 34.0], "marvel2": ["marvel1", 17.0, 34.0], "marvel3": ["marvel2", 11.0, 34.0], "marvel4": ["marvel3", 11.0, 34.0], "inn": ["inn", 20.0, 34.0], "shop": ["shop", 11.0, 34.0], "dungeon": ["dungeon", 11.0, 34.0], "cavern": ["dungeon", 11.0, 34.0], "cellar": ["dungeon", 11.0, 34.0], "kfields": ["kfields", 9.0, 34.0], "kwood": [4, 15.0, 34.0], "folk": ["folk", 11.0, 34.0], "rain": ["town", 13.0, 30.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
+	"stars": [3, 0.0, 34.0], "lair": ["poi4", 11.0, 34.0], "shrine": ["poi5", 19.0, 34.0], "marvel1": ["marvel0", 9.0, 34.0], "marvel2": ["marvel1", 17.0, 34.0], "marvel3": ["marvel2", 11.0, 34.0], "marvel4": ["marvel3", 11.0, 34.0], "inn": ["inn", 20.0, 34.0], "shop": ["shop", 11.0, 34.0], "dungeon": ["dungeon", 11.0, 34.0], "cavern": ["dungeon", 11.0, 34.0], "cellar": ["dungeon", 11.0, 34.0], "kfields": ["kfields", 9.0, 34.0], "kwood": [4, 15.0, 34.0], "folk": ["folk", 11.0, 34.0], "watch": ["post_watch", 10.0, 34.0], "guard": ["post_camp", 10.0, 34.0], "wagon": ["wagon", 10.0, 34.0], "siege1": ["siege0", 10.0, 34.0], "siege2": ["siege1", 10.0, 34.0], "siege3": ["siege2", 19.6, 34.0], "stake": ["stake", 9.0, 34.0], "day1": ["town", 9.0, 0.2], "day1wood": [4, 9.0, 0.2], "rain": ["town", 13.0, 30.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
 	"wood-dusk": [4, 19.0, 36.0], "hamlet": ["hamlet", 11.0, 34.0], "kethra": ["kethra", 11.0, 34.0], "autumn-town": ["high", 15.0, 64.0], "storm": ["storm", 13.0, 34.0],
 }
 func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
@@ -3198,6 +3198,9 @@ func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
 		var to: Vector3 = f.at(spot[1], spot[3])
 		eye.global_position = from
 		eye.look_at(to)
+		if nm == "wagon":
+			for k_ in f._wagons: eye.global_position = f._wagons[k_].position + Vector3(7.5, 3.2, -3.0)
+			for k_ in f._wagons: eye.look_at(f._wagons[k_].position + Vector3.UP * 1.2)
 		eye.make_current()
 		await wait(0.8)
 		if out != "": await shot("v-" + nm)
@@ -3259,6 +3262,36 @@ func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye
 			var q: Dictionary = w.s.pois.filter(func(x): return x.kind == "marvel")[int(str(what).substr(6))]
 			print("marvel ", q.form)
 			return [q.pos + Vector2(48, 52), q.pos, 8.0, 14.0]
+		"siege0", "siege1", "siege2", "stake":
+			var big: bool = str(what) != "stake"
+			var h_: Dictionary = w.s.setts.filter(func(x): return x.type == (2 if big else 1) and x.owner == 1 and RegionalArt.style_at(w.land, x.pos) == 0)[0]
+			var wid := World.radius(h_)
+			if not big: return [h_.pos + Vector2(wid + 26.0, 10.0), h_.pos + Vector2(wid, -8.0), 3.0, 2.0]
+			var a_: Dictionary = w.s.armies.filter(func(x): return x.nation == 0)[0]
+			a_.target = h_.id
+			a_.state = "siege"
+			a_.order = "attack"
+			a_.pos = h_.pos + World.camp_offset(h_)
+			a_.men = 260.0
+			if h_.battle < 0:
+				Siege.open(w, h_)
+				for k_ in ["ladders", "ram", "engines", "tower"]: h_.siege.works[k_] = 1.0
+				w.start_assault(a_)
+			G.field.place_player(h_.pos + Vector2(wid + 200.0, 0.0))
+			var way: Vector2 = G.field.flat(G.field.towns[h_.id].ramparts.town._org + G.field.towns[h_.id].ramparts.doors[h_.siege.front].pos) - h_.pos
+			way = way.normalized()
+			match str(what):
+				"siege0": return [h_.pos + way * (wid + 44.0) + way.orthogonal() * -20.0, h_.pos + way * wid, 7.0, 4.0]
+				"siege1": return [h_.pos + way * (wid + 76.0) + way.orthogonal() * 34.0, h_.pos + way * (wid + 40.0) + way.orthogonal() * 14.0, 5.0, 3.0]
+			return [h_.pos + way * (wid + 150.0) + way.orthogonal() * -60.0, h_.pos, 16.0, 8.0]
+		"post_watch", "post_camp":
+			var all_: Array = w.s.posts.filter(func(x): return (x.kind == "watch") == (str(what) == "post_watch") and x.kind != "bridge")
+			return [all_[0].pos + Vector2(9, 13), all_[0].pos, 3.0, 3.0]
+		"wagon":
+			for k_ in 40: if w.s.caravans.is_empty(): w.advance(6.0)
+			var c_: Dictionary = w.s.caravans[0]
+			c_.wait = 999.0
+			return [c_.pos + Vector2(6, 5), c_.pos, 2.2, 1.4]
 		"folk": return [t.pos + Vector2(5, 7), t.pos + Vector2(0, 0), 1.9, 1.2]
 		"inn", "shop":
 			G.field.place_player(t.pos)
