@@ -43,6 +43,10 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 - **Winter.** Snow lies on roofs and walls, pools freeze, ruts show through on the roads, and bare trees have branches.
 - **After a fight.** Shields, helmets and weapons stay where they fell, up to 90 at a time.
 - **Loading.** A card with a piece of advice covers starting, loading and crossing the sea.
+- **Woods.** Trees stand in thicker groves with saplings round them, over fallen leaves and moss. The grown ones block the way like any other tree.
+- **Rock.** Cliffs show beds, blocks and runnels in place of a repeated crack pattern.
+- **Halls and keeps.** Town halls have steps, a porch, tall lit windows and braziers. Keeps have an arched door, string courses and slits in the towers.
+- **Night.** Street lamps and braziers light the ground round them. The light is painted on, so it costs almost nothing, but it does not fall on people.
 - **Graphics setting** in the pause menu: Light, Balanced, Rich. Balanced is the default on a built-in graphics chip.
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.

@@ -55,6 +55,12 @@ void fragment() {
 	soil = mix(soil, straw, green * autumn * (0.52 + patches * 0.22));
 	soil = mix(soil, soil * vec3(0.90, 1.08, 0.84), green * spring * 0.8);
 	soil = mix(soil, soil * vec3(1.13, 1.10, 0.92), verge * 0.7);
+	float woods = 1.0 - COLOR.a;
+	if (woods > 0.01) { // old leaves, needles and moss
+		float a = noise(p * 0.11) * 0.6 + noise(p * 0.43) * 0.4;
+		vec3 litter = mix(vec3(0.36, 0.28, 0.16), vec3(0.29, 0.35, 0.15), smoothstep(0.42, 0.66, noise(p * 0.19 + 31.0)));
+		soil = mix(soil, litter, woods * smoothstep(0.40, 0.60, a) * 0.80 * (1.0 - rocky));
+	}
 	if (lay.z > 0.01) { // heather in flower, bracken, rough grass and black peat
 		float a = noise(p * 0.062) * 0.65 + noise(p * 0.23) * 0.35;
 		float c = noise(p * 0.041 + 40.0) * 0.6 + noise(p * 0.31 + 9.0) * 0.4;
@@ -114,12 +120,20 @@ void fragment() {
 		float broad = texture(rock_tile, vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6 + place.y) / 17.3).r;
 		float rock = mix(mix(flat_rock, wall, steep), broad, 0.62); // two scales, so that no crack repeats
 		float cover = mix(dirt, grass, UV2.y);
+		rock = mix(rock, 0.787, smoothstep(35.0, 120.0, far)); // its cracks are not to be seen as a net from afar
 		detail = mix(mix(cover, rock, rocky), mix(dirt, gravel, upland), road) * 1.27;
 	}
 	if (rocky > 0.02) { // great weathered faces, seen from any distance
-		float crag = texture(rock_tile, vec2(p.x + p.y * 0.6, place.y * 1.5 + p.x * 0.2) / 53.0).r * 0.6 + texture(rock_tile, vec2(p.y - p.x * 0.4, place.y * 1.2) / 19.0).r * 0.4;
-		float gully = texture(rock_tile, vec2(p.x - p.y * 0.8, place.y * 0.22) / 74.0).r;
-		color *= mix(1.0, clamp(0.34 + crag * 0.55 + gully * 0.38, 0.55, 1.28), rocky);
+		float across = p.x * 0.71 - p.y * 0.71;
+		float warp = noise(p * 0.035) * 5.0 + noise(vec2(across * 0.11, place.y * 0.07)) * 2.2;
+		float ledge = fract(place.y * 0.17 + warp * 0.55); // each bed of stone juts a little over the one below
+		float lip = smoothstep(0.0, 0.10, ledge) * (1.0 - smoothstep(0.62, 1.0, ledge) * 0.45);
+		float block = noise(vec2(across * 0.33 + floor(place.y * 0.17 + warp * 0.55) * 7.3, place.y * 0.30));
+		float runnel = abs(noise(vec2(across * 0.085 + noise(p * 0.05) * 1.6, place.y * 0.014)) * 2.0 - 1.0);
+		float cut_ = smoothstep(0.0, 0.20, runnel); // where water has run down it
+		float fine = noise(vec2(across * 1.1, place.y * 1.7)) * (1.0 - smoothstep(60.0, 260.0, far)) + 0.5 * smoothstep(60.0, 260.0, far);
+		float face = 0.62 + lip * 0.20 + smoothstep(0.30, 0.70, block) * 0.17 + cut_ * 0.16 + (fine - 0.5) * 0.20;
+		color *= mix(1.0, mix(face, 1.0, smoothstep(700.0, 2200.0, far) * 0.5), rocky * smoothstep(0.98, 0.86, up.y));
 	}
 	color = pow(max(color, vec3(0.0)), vec3(2.2)) * (1.0 + patches * 0.10) * mix(1.0, detail, near_ground);
 	color *= 1.0 - wet_ground * mix(0.16, 0.28, road);

@@ -71,7 +71,9 @@ func build(field: Node3D, sett: Dictionary) -> void:
 			"hall":
 				_sign(p, rot, 3.5, "hall", ["Reeve's House", "Town Hall", "War Council"][size], col)
 				_house(p, Vector3(8 + size * 2, 5 + size * 2, 7), rot, wallc, roofc.darkened(0.16))
-				for sx in [-1, 1]: Dressing.hanging(_b, p + Basis(Vector3.UP, rot) * Vector3(sx * 2.6 - 0.55, 4.8, 3.72), p + Basis(Vector3.UP, rot) * Vector3(sx * 2.6 + 0.55, 4.8, 3.72), 2.8, col, th)
+				_hall(p, Vector3(8 + size * 2, 5 + size * 2, 7), rot, wallc)
+				var out: float = [2.35, 4.15, 4.9][size] # the cloths hang clear of the windows
+				for sx in [-1, 1]: Dressing.hanging(_b, p + Basis(Vector3.UP, rot) * Vector3(sx * out - 0.45, [4.3, 5.3, 6.6][size], 3.72), p + Basis(Vector3.UP, rot) * Vector3(sx * out + 0.45, [4.3, 5.3, 6.6][size], 3.72), 2.8 + size * 0.4, col, th)
 			"tavern":
 				_room(srv, p, Vector3(10.4, 3.5, 8.6), rot, wallc.darkened(0.08), roofc.darkened(0.08))
 				_sign(p, rot, 4.62, "tavern", inn, Color(0.95, 0.75, 0.3))
@@ -121,6 +123,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		var point := Vector3(cos(i * 2.1 + 1.3) * 13, 0, sin(i * 2.1 + 1.3) * 13)
 		_b.cyl(point, 0.072, 0.065, 2.8, Models.WOOD, 6)
 		Building.lantern(_b, point + Vector3.UP * 2.7, 0.0)
+		Dressing.shine(_b, point + Vector3.UP * 0.115, 5.5)
 		f.add_obstacle([_org.x + point.x, _org.z + point.z, 0.14, t.id])
 	Streets.new(self).lay(size, ring, rad)
 	Yards.town(self, size, rad, ring, col, th)
@@ -129,7 +132,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	for i in 1 + size:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1, 0.75, 0.45)
-		l.omni_range = 13
+		l.omni_range = 15
 		l.light_energy = 0.0
 		l.position = Vector3(cos(i * 2.1 + 1.3) * 13, 2.62, sin(i * 2.1 + 1.3) * 13)
 		l.distance_fade_enabled = true
@@ -293,6 +296,26 @@ func _house(p: Vector3, s: Vector3, rot: float, wall: Color, roofc: Color) -> vo
 	homes.append(_org + p + bs * Vector3(0, 0, s.z / 2 + 1.0))
 	houses.append([p, s, rot])
 
+## What sets a hall apart from a house: steps, a porch, tall windows and fires by the door.
+func _hall(p: Vector3, s: Vector3, rot: float, wall: Color) -> void:
+	var bs := Basis(Vector3.UP, rot)
+	var turn := Vector3(0, rot, 0)
+	var stone := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.8)
+	var wood := _b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER), 1.9)
+	var trim: Color = RegionalArt.TRIM[style]
+	stone.box(p + bs * Vector3(0, 0.16, 0), Vector3(s.x + 0.36, 0.95, s.z + 0.36), Color("#a49c87"), turn)
+	for i in 2: stone.box(p + bs * Vector3(0, 0.08, s.z * 0.5 + 0.55 + i * 0.36), Vector3(3.4 + i * 0.5, 0.30 - i * 0.12, 1.1), Color("#b0a38d"), turn)
+	for sx in [-1, 1]:
+		wood.box(p + bs * Vector3(sx * 1.45, 1.55, s.z * 0.5 + 1.0), Vector3(0.20, 2.9, 0.20), trim, turn)
+		Dressing.brazier(_b, p + bs * Vector3(sx * 2.5, 0, s.z * 0.5 + 1.6))
+	_roof(_b, p + bs * Vector3(0, 3.0, s.z * 0.5 + 0.62), Vector3(2.7, 0, 0.75), rot, RegionalArt.ROOFS[style], wall)
+	if s.y < 6.0: return
+	for x in ([-1.7, 0.0, 1.7] if s.y < 8.0 else [-3.0, -1.0, 1.0, 3.0]): # an upper chamber, always lit
+		var at := p + bs * Vector3(x, s.y - 1.55, s.z * 0.5 + 0.05)
+		stone.box(at, Vector3(1.02, 1.75, 0.16), Color("#b0a38d"), turn)
+		_b.surface(Dressing.pane()).box(at + bs * Vector3(0, 0, 0.08), Vector3(0.72, 1.45, 0.04), Color("#585044"), turn)
+		_b.box(at + bs * Vector3(0, 0, 0.11), Vector3(0.06, 1.45, 0.04), trim, turn).box(at + bs * Vector3(0, 0.2, 0.11), Vector3(0.72, 0.06, 0.04), trim, turn)
+
 func _window(at: Vector3, yaw: float, roofc: Color) -> void: # a small one, for the sides and the back
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)
@@ -324,7 +347,28 @@ func _keep(p: Vector3, rot: float, wall: Color, col: Color) -> void:
 			_b.cyl(q + Vector3(0, 23.6, 0), 0.05, 0.04, 2.6, Models.WOOD, 5)
 			Dressing.flag(_b, q + Vector3(0, 26.0, 0), Vector3(0.94, 0, 0.34), 2.2, 1.0, col, wall, true)
 			_obs(q, 2.2, 2.2, rot, 19.0)
-	_b.box(p + bs * Vector3(0, 1.9, 7.55), Vector3(3.2, 4.4, 0.2), Models.WOOD, turn)
+	var pale := Color("#b8ab94")
+	for q in [[0.4, 15.7, 2.2], [4.0, 15.25, 0.32], [12.9, 15.5, 0.42]]: ashlar.box(p + Vector3.UP * q[0], Vector3(q[1], q[2], q[1]), pale if q[2] < 1.0 else wall.darkened(0.1), turn) # a splayed foot, and courses round it
+	for side in 4: for x in [-3.7, 0.0, 3.7]:
+		if side == 0 and x == 0.0: continue
+		var fb := Basis(Vector3.UP, rot + side * PI / 2)
+		ashlar.box(p + fb * Vector3(x + (1.85 if x <= 0.0 else -1.85), 5.6, 7.75), Vector3(0.75, 12.0, 0.75), wall.darkened(0.04), Vector3(0, rot + side * PI / 2, 0))
+	for i in 9: # the arch of the door
+		var a := PI * i / 8.0
+		ashlar.box(p + bs * Vector3(cos(a) * 2.0, 2.6 + sin(a) * 2.0, 7.95), Vector3(0.62, 0.95, 0.75), pale, turn + Vector3(0, 0, a))
+	for sx in [-1, 1]: ashlar.box(p + bs * Vector3(sx * 2.0, 1.2, 7.95), Vector3(0.62, 2.9, 0.75), pale, turn)
+	_b.box(p + bs * Vector3(0, 1.7, 7.62), Vector3(3.5, 3.9, 0.2), Models.WOOD, turn).cyl(p + bs * Vector3(0, 2.6, 7.52), 1.72, 1.72, 0.2, Models.WOOD, 16, Vector3(PI / 2, rot, 0))
+	for y in [0.9, 2.3, 3.5]: _b.box(p + bs * Vector3(0, y, 7.74), Vector3(3.3, 0.14, 0.05), Color("#352f2c"), turn)
+	_b.box(p + bs * Vector3(0, 2.2, 7.74), Vector3(0.07, 4.2, 0.06), Color("#241f1c"), turn)
+	for i in 3: ashlar.box(p + bs * Vector3(0, 0.05, 8.3 + i * 0.45), Vector3(5.0 + i * 0.7, 0.5 - i * 0.15, 0.9), pale, turn)
+	for sx in [-1, 1]: Dressing.brazier(_b, p + bs * Vector3(sx * 3.9, 0, 9.4), 1.3)
+	for sx in [-1, 1]: for sz in [-1, 1]: # slits in the towers, one of them lit
+		var tq := p + bs * Vector3(sx * 7.6, 0, sz * 7.6)
+		for i in 4:
+			var ta := rot + atan2(sx, sz) + (i % 2 - 0.5) * 0.9
+			var tb := Basis(Vector3.UP, ta)
+			(_b.surface(Dressing.pane()) if i == 1 else _b).box(tq + tb * Vector3(0, 5.5 + i * 3.4, 2.38 - i * 0.03), Vector3(0.24, 1.4, 0.16), Color("#3c362f"), Vector3(0, ta, 0))
+		ashlar.cyl(tq + Vector3.UP * 12.7, 2.36, 2.36, 0.4, pale, 12)
 	for sx in [-1, 1]: Dressing.hanging(_b, p + bs * Vector3(sx * 5.6 - 0.9, 13.4, 7.72), p + bs * Vector3(sx * 5.6 + 0.9, 13.4, 7.72), 7.5, col, Color(0.92, 0.86, 0.68))
 	_obs(p, 7.6, 7.6, rot, 15.0)
 

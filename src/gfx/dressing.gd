@@ -16,7 +16,44 @@ static func pane() -> StandardMaterial3D: # window glass, lit from inside once i
 		_pane.emission_energy_multiplier = 0.0
 	return _pane
 
-static func glow(k: float) -> void: pane().emission_energy_multiplier = k
+static func glow(k: float) -> void:
+	pane().emission_energy_multiplier = k
+	pool().albedo_color = Color(1.0, 0.62, 0.30) * clampf(k / 2.3, 0.0, 1.0) * 0.85
+
+static var _pool: StandardMaterial3D
+static func pool() -> StandardMaterial3D: # the light a lamp lays on the ground, without the cost of a light
+	if _pool == null:
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color.WHITE)
+		ramp.set_color(1, Color.BLACK)
+		ramp.add_point(0.35, Color(0.42, 0.42, 0.42))
+		var tex := GradientTexture2D.new()
+		tex.gradient = ramp
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(0.5, 0.0)
+		tex.width = 64
+		tex.height = 64
+		_pool = StandardMaterial3D.new()
+		_pool.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_pool.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_pool.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_pool.albedo_texture = tex
+		_pool.texture_repeat = false
+		_pool.albedo_color = Color.BLACK
+	return _pool
+
+static func shine(b: MB, p: Vector3, r: float) -> void:
+	var m := b.surface(pool())
+	var q := [Vector3(-r, 0, -r), Vector3(r, 0, -r), Vector3(-r, 0, r), Vector3(r, 0, r)]
+	var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]
+	for t in [[0, 1, 2], [1, 3, 2]]: m.tri(p + q[t[0]], p + q[t[1]], p + q[t[2]], p + Vector3.DOWN * 9.0, Color.WHITE, PackedVector2Array([uv[t[0]], uv[t[1]], uv[t[2]]]))
+
+static func brazier(b: MB, p: Vector3, s := 1.0) -> void: # coals that are seen once it is dark
+	for i in 3: Models._rod(b, p + Vector3(cos(i * 2.1) * 0.34, 0, sin(i * 2.1) * 0.34) * s, p + Vector3(cos(i * 2.1) * 0.2, 1.0, sin(i * 2.1) * 0.2) * s, 0.026 * s, 0.026 * s, Color("#352f2c"), 4)
+	b.cyl(p + Vector3.UP * 0.92 * s, 0.20 * s, 0.36 * s, 0.30 * s, Color("#352f2c"), 8)
+	for i in 6: b.surface(pane()).ball(p + Vector3(cos(i * 2.4) * 0.17, 1.24 + 0.05 * (i % 2), sin(i * 2.4) * 0.17) * s, 0.12 * s, Color("#c8541c"), 0.8, 5)
+	shine(b, p + Vector3.UP * 0.11, 5.0 * s)
 
 static func cloth() -> ShaderMaterial: # how far a point is from what holds it is kept in the alpha of its colour
 	if _cloth == null:

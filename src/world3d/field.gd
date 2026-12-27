@@ -314,6 +314,7 @@ func _chunk(c: Vector2i) -> void:
 			var lane := lanes[j * 26 + i]
 			extra.append_array([lane.x, lane.y, float(kind == Land.Biome.MOOR) - float(kind == Land.Biome.SNOW), float(kind == Land.Biome.MARSH) - float(kind == Land.Biome.COAST)])
 			var col := ground_color(x, z, hh, slope, kind)
+			col.a = 0.0 if kind == Land.Biome.WOODLAND else 1.0
 			cols.append(col)
 			var highland := RegionalArt.highland_weight(hh)
 			var rock := maxf(smoothstep(0.36, 0.85, slope), smoothstep(35.0, 52.0, hh) * 0.8)
@@ -374,11 +375,13 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 	var plant := func(what: Array, x: float, z: float, g: float, s: float, turn: float, tint: float, lean: float) -> void:
 		var basis := Basis.from_euler(Vector3(lean, turn, lean * 0.6)).scaled(Vector3(s, s * (0.9 + tint * 0.25), s))
 		by.get_or_add([what[0], what[1]], []).append([Transform3D(basis, Vector3(x - origin.x, g - 0.13, z - origin.y)), Color(0.90 + tint * 0.18, 0.92 + tint * 0.12, 0.88 + fposmod(tint * 7.0, 1.0) * 0.14)])
+	var woody := false
 	for k in 164:
 		var x := ox + r.randf() * 200.0
 		var z := oz + r.randf() * 200.0
 		var g := land.ground(x, z)
 		var biome := land.biome(x, z, g)
+		if biome == Land.Biome.WOODLAND: woody = true
 		if k >= DENSITY[biome] or land.has_road(x, z, 1) or not land.river_at(Vector2(x, z), 2.0).is_empty(): continue
 		if taken.call(Vector2(x, z), 26.0): continue
 		var s := r.randf_range(0.8, 1.7)
@@ -388,6 +391,18 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 		var size: float = (0.35 + s * 0.62) * what[3] # old trees are bigger, but not twice as big
 		plant.call(what, x, z, g, size, turn, fposmod(luck * 13.0, 1.0), 0.05 * sin(turn * 3.0))
 		if first and Flora.girth(what[0]) > 0.0: add_obstacle([x - origin.x, z - origin.y, size * Flora.girth(what[0])])
+	r.seed = hash([world.s.seed, c.x, c.y, "groves"])
+	if woody: for k in 280: # woods stand in groves, with their young round them
+		var x := ox + r.randf() * 200.0
+		var z := oz + r.randf() * 200.0
+		if land.n_hill.get_noise_2d(x * 2.6 + 400.0, z * 2.6) < 0.0: continue
+		var g := land.ground(x, z)
+		if land.biome(x, z, g) != Land.Biome.WOODLAND or land.has_road(x, z, 1) or not land.river_at(Vector2(x, z), 2.0).is_empty() or taken.call(Vector2(x, z), 26.0): continue
+		var what: Array = Flora.pick(Land.Biome.WOODLAND, r.randf())
+		var young := r.randf() < 0.5
+		var size: float = r.randf_range(0.24, 0.5) if young else r.randf_range(0.8, 1.35) * what[3]
+		plant.call(what, x, z, g, size, r.randf() * TAU, r.randf(), r.randf_range(-0.05, 0.05))
+		if first and not young and Flora.girth(what[0]) > 0.0: add_obstacle([x - origin.x, z - origin.y, size * Flora.girth(what[0])])
 	r.seed = hash([world.s.seed, c.x, c.y, "undergrowth"])
 	for k in 240: # brambles, ferns, fallen wood
 		var x := ox + r.randf() * 200.0

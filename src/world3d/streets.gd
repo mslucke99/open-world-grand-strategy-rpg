@@ -96,6 +96,7 @@ func _furnish(d: Vector2, half: float, ring: float, rad: float, size: int) -> vo
 		b.cyl(p, 0.075, 0.06, 3.1, Dressing.WOOD, 6)
 		b.box(p + Vector3(inward.x * 0.32, 2.95, inward.y * 0.32), Vector3(0.07, 0.07, 0.8), Dressing.WOOD, Vector3(0, turn, 0))
 		Town.Building.lantern(b, p + Vector3(inward.x * 0.62, 2.68, inward.y * 0.62), turn)
+		Dressing.shine(b, p + Vector3(inward.x * 0.8, 0.10, inward.y * 0.8), 5.2)
 		if k % 3 == 1: Dressing.barrel(b, p + Vector3(d.x, 0, d.y) * 0.75, 0.9)
 		k += 1
 		at += 15.0
