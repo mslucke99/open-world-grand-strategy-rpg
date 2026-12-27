@@ -1,0 +1,120 @@
+class_name Meadow extends RefCounted
+## Grass and flowers underfoot: squares of 40 m, made as you come near and dropped behind you. Each blade takes the colour of its own patch of ground.
+var f: Node3D
+var tiles := {}
+const REACH := 2
+const THICK := [0, 6, 34, 52, 26, 18, 13, 0] # clumps to a cell of 8 m, by kind of country
+const PETALS := [Color(0.93, 0.92, 0.88), Color(0.87, 0.23, 0.16), Color(0.36, 0.45, 0.86), Color(0.95, 0.79, 0.24), Color(0.76, 0.46, 0.80)]
+
+func _init(field: Node3D) -> void: f = field
+
+func clear() -> void:
+	for k in tiles: if tiles[k]: tiles[k].queue_free()
+	tiles.clear()
+
+func update() -> void: # at most one square a frame, the one underfoot first
+	var land: Land = f.land
+	var here := Vector2i(((f.flat(f.player.position) + Vector2(land.hx, land.hz)) / 40.0).floor())
+	for k in tiles.keys():
+		if maxi(absi(k.x - here.x), absi(k.y - here.y)) > REACH + 1:
+			if tiles[k]: tiles[k].queue_free()
+			tiles.erase(k)
+	var next := here
+	var nearest := INF
+	for j in range(-REACH, REACH + 1):
+		for i in range(-REACH, REACH + 1):
+			var k := here + Vector2i(i, j)
+			if i * i + j * j < nearest and not tiles.has(k):
+				next = k
+				nearest = i * i + j * j
+	if nearest < INF: _grow(next)
+
+func _grow(k: Vector2i) -> void:
+	tiles[k] = null
+	var land: Land = f.land
+	var corner := Vector2(k) * 40.0 - Vector2(land.hx, land.hz)
+	if absf(corner.x + 20.0) > land.hx - 40.0 or absf(corner.y + 20.0) > land.hz - 40.0: return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([f.world.s.seed, k.x, k.y, "grass"])
+	var hs := PackedFloat32Array()
+	var roads := PackedFloat32Array()
+	var cols := PackedColorArray()
+	for j in 6: for i in 6:
+		var gi := k.x * 5 + i
+		var gj := k.y * 5 + j
+		var h := land.height_at(gi, gj)
+		hs.append(h)
+		roads.append(land.road_at(gi, gj))
+		cols.append(f.ground_color(corner.x + i * 8.0, corner.y + j * 8.0, h, (absf(land.height_at(gi + 1, gj) - h) + absf(land.height_at(gi, gj + 1) - h)) / 8.0))
+	var middle := corner + Vector2(20, 20)
+	var built: bool = f.world.s.setts.any(func(t): return t.pos.distance_squared_to(middle) < (World.radius(t) + 60.0) ** 2) or not f.works.is_empty()
+	var streets: Array = f.world.s.setts.filter(func(t): return t.pos.distance_squared_to(middle) < (World.radius(t) + 36.0) ** 2)
+	var wet: bool = not land.river_at(middle, 42.0).is_empty()
+	var y := Country.day(f.world) / Country.YEAR
+	var bloom := y > 0.05 and y < 0.52
+	var short := PackedFloat32Array() # the three kinds: grass, sedge, flowers
+	var tall := PackedFloat32Array()
+	var petals := PackedFloat32Array()
+	for cj in 5: for ci in 5:
+		var a := cj * 6 + ci
+		var h00 := hs[a]
+		var h10 := hs[a + 1]
+		var h01 := hs[a + 6]
+		var h11 := hs[a + 7]
+		var steep := maxf(maxf(h00, h10), maxf(h01, h11)) - minf(minf(h00, h10), minf(h01, h11))
+		if steep > 7.0 or h00 < 0.5: continue
+		var mx := corner.x + ci * 8.0 + 4.0
+		var mz := corner.y + cj * 8.0 + 4.0
+		var biome := land.biome(mx, mz, (h00 + h11) * 0.5)
+		var lush := land.n_hill.get_noise_2d(mx * 4.0, mz * 4.0)
+		var many := int(THICK[biome] * clampf(0.85 + lush * 1.1, 0.25, 1.5) * (1.0 - steep / 11.0) * Look.GRASS[maxi(Look.level, 0)])
+		var low := 1.0
+		for t in streets: # kept short by feet and geese
+			var bare: float = f.trod(t, mx, mz)
+			if bare > 0.0:
+				low = 0.5
+				many = int(many * clampf(1.05 - bare * 1.9, 0.0, 1.0))
+		var sedge := low == 1.0 and biome in [Land.Biome.MARSH, Land.Biome.MOOR, Land.Biome.HIGHLAND, Land.Biome.COAST]
+		var gay := land.n_moisture.get_noise_2d(mx * 9.0, mz * 9.0)
+		var blooms := int(clampf((gay - 0.12) * 26.0, 0.0, 9.0)) if bloom and biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.MOOR] else 0
+		if biome == Land.Biome.WOODLAND: blooms /= 3
+		var petal: Color = PETALS[posmod(int(floorf(land.n_moisture.get_noise_2d(mx * 2.0 + 900.0, mz * 2.0) * 9.0)), PETALS.size())]
+		for q in many + blooms:
+			var u := r.randf()
+			var v := r.randf()
+			var road := lerpf(lerpf(roads[a], roads[a + 1], u), lerpf(roads[a + 6], roads[a + 7], u), v)
+			if road > 0.16: continue
+			var x := (ci + u) * 8.0
+			var z := (cj + v) * 8.0
+			if wet and not land.river_at(corner + Vector2(x, z), 0.3).is_empty(): continue
+			if built and f._paved(corner.x + x - f.origin.x, corner.y + z - f.origin.y): continue
+			var h := h00 + (h10 - h00) * u + (h01 - h00) * v if u + v < 1.0 else h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)
+			var s := r.randf_range(0.75, 1.5) * (1.0 - road * 3.0) * low
+			var turn := r.randf() * TAU
+			var c := cos(turn) * s
+			var d := sin(turn) * s
+			if q >= many:
+				var shade := petal.lerp(Color.WHITE, r.randf() * 0.22)
+				petals.append_array([c, 0.0, d, x, 0.0, s, 0.0, h, -d, 0.0, c, z, shade.r, shade.g, shade.b, 1.0])
+				continue
+			var col := cols[a].lerp(cols[a + 1], u).lerp(cols[a + 6].lerp(cols[a + 7], u), v)
+			var bright := r.randf_range(1.0, 1.2)
+			var up := s * (1.0 + lush * 0.5)
+			(tall if sedge or r.randf() < 0.09 and low == 1.0 else short).append_array([c, 0.0, d, x, 0.0, up, 0.0, h, -d, 0.0, c, z, col.r * bright, col.g * bright, col.b * bright, 1.0])
+	if short.is_empty() and tall.is_empty() and petals.is_empty(): return
+	var tile := Node3D.new()
+	for q in [["grass", short], ["sedge", tall], ["flowers", petals]]:
+		if q[1].is_empty(): continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = Flora.mesh(q[0])
+		mm.instance_count = q[1].size() / 16
+		mm.buffer = q[1]
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tile.add_child(mi)
+	tile.position = f.scene(corner)
+	tiles[k] = tile
+	f.outdoors.add_child(tile)

@@ -3121,3 +3121,165 @@ func tide() -> void:
 	print("on the far shore: %s %s" % [why, q.ending])
 	assert(why == "" and q.ending == "followed home")
 	print("tide ok")
+
+# ---------------------------------------------------------------- a fixed set of views, to compare one version of the scenery with the next
+const VIEWS := {
+	"plaza": ["town", 12.0, 30.0], "gate": ["gate", 18.4, 30.0], "village": ["high", 10.0, 30.0], "market-night": ["town", 22.5, 30.0],
+	"meadow": [3, 11.0, 34.0], "wood": [4, 9.0, 30.0], "marsh": [2, 6.6, 5.0], "coast": [1, 17.6, 30.0], "moor": [5, 16.0, 40.0],
+	"crag": [6, 14.0, 30.0], "snow": [7, 12.0, 30.0], "bridge": ["bridge", 10.0, 30.0], "river-dusk": ["bridge", 18.6, 30.0],
+	"spring": [3, 10.0, 6.0], "autumn": [3, 15.0, 60.0], "autumn-wood": [4, 16.0, 62.0], "winter": [3, 11.0, 88.0], "winter-town": ["town", 15.0, 88.0],
+	"stars": [3, 0.0, 34.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
+	"wood-dusk": [4, 19.0, 36.0], "hamlet": ["hamlet", 11.0, 34.0], "kethra": ["kethra", 11.0, 34.0], "autumn-town": ["high", 15.0, 64.0], "storm": ["storm", 13.0, 34.0],
+}
+func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
+	var bits := case.split("@")
+	G.new_game(int(bits[1]) if bits.size() > 1 else 77, 0, 1, "ranger", "Rowan")
+	for n in G.world.s.nations: n.think = INF
+	G.ui.hud.hide()
+	var eye := Camera3D.new()
+	eye.fov = 62
+	eye.far = 2600
+	for nm in (VIEWS.keys() if bits[0] in ["vista", "all"] else Array(bits[0].split("."))):
+		var how: Array = VIEWS[nm]
+		if str(how[0]) == "kethra":
+			G.world.s["fog_open"] = "a chart"
+			G.cross_sea(G.world.s.setts[Shore.harbours(G.world)[0].sid])
+			await wait(0.5)
+		if not is_instance_valid(eye):
+			eye = Camera3D.new()
+			eye.fov = 62
+			eye.far = 2600
+		var f := G.field
+		var w := G.world
+		if eye.get_parent() != f:
+			if eye.get_parent(): eye.get_parent().remove_child(eye)
+			f.add_child(eye)
+		for a in w.s.armies: w._idle(a, 900.0)
+		w.s["born"] = 0.0
+		for d in 40: # the sky that was asked for, near that day of the year
+			w.s.hour = (how[2] + (d if d < 20 else 20 - d) * 0.5) * 24.0 + how[1]
+			if (d % 2 == 0) and w.logistics.weather() == (3 if nm == "storm" else 0) and Country.season(w) == int(how[2] / 24.0): break
+		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + how[1]
+		var spot := _view_spot(how[0])
+		f.place_player(spot[0])
+		await wait(2.6 if nm != "above" else 6.0)
+		f.player.hide()
+		f.player.steed.position.y -= 60.0
+		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + how[1]
+		var from: Vector3 = f.at(spot[0], spot[2])
+		var to: Vector3 = f.at(spot[1], spot[3])
+		eye.global_position = from
+		eye.look_at(to)
+		eye.make_current()
+		await wait(0.8)
+		if out != "": await shot("v-" + nm)
+		var best := Performance.get_monitor(Performance.TIME_FPS)
+		print("%s %s: fps %d, draws %d, tris %dk" % [nm, spot[0].round(), best, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
+		f.player.show()
+		f.player.cam.make_current()
+
+func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye height, how high to look]
+	var w := G.world
+	var towns_: Array = w.s.setts.filter(func(t): return t.type == 1 and RegionalArt.style_at(w.land, t.pos) == 0)
+	var t: Dictionary = towns_[0] if not towns_.is_empty() else w.s.setts[0]
+	var rad := World.radius(t)
+	match str(what):
+		"town", "storm": return [t.pos + Vector2(-3, 13), t.pos + Vector2(6, -14), 2.6, 3.4]
+		"gate":
+			var d := Vector2.from_angle(t.id)
+			return [t.pos + d * (rad + 34.0) + d.orthogonal() * 7.0, t.pos + d * rad, 2.4, 4.5]
+		"farm":
+			var d := Vector2.from_angle(t.id + 0.7)
+			return [t.pos + d * (rad + 42.0), t.pos, 5.0, 3.0]
+		"above": return [t.pos + Vector2(0, rad + 150.0), t.pos, 75.0, 0.0]
+		"high":
+			var up: Array = w.s.setts.filter(func(x): return x.type == 0 and RegionalArt.style_at(w.land, x.pos) == 1)
+			var v: Dictionary = up[0] if not up.is_empty() else w.s.setts[1]
+			return [v.pos + Vector2(20, 26), v.pos, 4.0, 3.0]
+		"bridge":
+			var b: Dictionary = w.land.bridges[0]
+			return [b.pos + b.dir * 26.0 + b.dir.orthogonal() * 27.0, b.pos, 4.5, 1.0]
+		"road":
+			var e: Vector2i = w.land.bridges[0].edge
+			var a: Vector2 = Land.road_point(w.s.setts[e.x].pos, w.s.setts[e.y].pos, 0.3)
+			return [a, Land.road_point(w.s.setts[e.x].pos, w.s.setts[e.y].pos, 0.4), 2.6, 2.0]
+		"mark1", "mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8", "mark9":
+			var k := int(str(what).substr(4))
+			var kinds: Array = [3, 3, 3, 3, 3, 5, 4, 6, 1]
+			var lucks: Array = [[0.0, 0.22], [0.22, 0.42], [0.42, 0.6], [0.6, 0.76], [0.76, 1.0], [0.0, 0.5], [0.0, 0.34], [0.4, 0.75], [0.0, 1.0]]
+			for pass_ in 2:
+				for m in G.field.landmarks.marks:
+					if m.off < 10.0 or m.luck < lucks[k - 1][0] or m.luck > lucks[k - 1][1] or w.land.rough_biome(m.pos.x, m.pos.y) != kinds[k - 1]: continue
+					w.land.prepare(m.pos, 500.0)
+					if not m.dead and m.node == null: G.field.landmarks._build(G.field.landmarks.marks.find(m), m)
+					if m.dead: continue
+					var back: Vector2 = -m.dir.orthogonal() * m.side
+					return [m.pos + back * 15.0 + m.dir * 6.0, m.pos, 3.4, 2.2]
+		"camp":
+			var a: Dictionary = w.s.armies[0]
+			return [a.pos + Vector2(17, 20), a.pos, 4.6, 1.2]
+		"city", "citygate", "keep", "street":
+			var c: Dictionary = w.s.setts.filter(func(x): return x.type == 2)[0]
+			var cr := World.radius(c)
+			var d := Vector2.from_angle(c.id)
+			if str(what) == "city": return [c.pos - d * (cr + 60.0), c.pos, 26.0, 4.0]
+			if str(what) == "citygate": return [c.pos + d * (cr + 30.0) + d.orthogonal() * 5.0, c.pos + d * cr, 2.4, 6.0]
+			if str(what) == "street": return [c.pos + d * (cr * 0.72), c.pos, 2.4, 4.0]
+			var kd := Vector2.from_angle(PI / 4 + c.id)
+			return [c.pos + kd * (cr * 0.66 - 34.0) + kd.orthogonal() * 8.0, c.pos + kd * cr * 0.66, 3.0, 9.0]
+		"poi0", "poi1", "poi2", "poi3":
+			var kinds := []
+			for q in w.s.pois: if not q.kind in kinds: kinds.append(q.kind)
+			var kind: String = kinds[int(str(what).substr(3)) % kinds.size()]
+			print("poi ", kind, " of ", kinds)
+			var q: Dictionary = w.s.pois.filter(func(x): return x.kind == kind)[0]
+			return [q.pos + Vector2(14, 17), q.pos, 4.0, 2.0]
+		"dock":
+			var q: Dictionary = w.s.setts[Shore.harbours(w)[0].sid]
+			print(Shore.harbours(w)[0])
+			var hb: Dictionary = Shore.harbours(w)[0]
+			var hd: Vector2 = q.pos.direction_to(hb.pos)
+			return [hb.pos + hd.orthogonal() * -32.0 - hd * 4.0, hb.pos + hd * 26.0, 8.0, 3.0]
+		"kethra2":
+			return [w.s.setts[0].pos + Vector2(16, 18), w.s.setts[0].pos, 4.0, 3.0]
+		"post":
+			var e: Array = w.s.edges.filter(func(x): return t.id in x)[0]
+			var o_: Dictionary = w.s.setts[e[1] if e[0] == t.id else e[0]]
+			var d: Vector2 = t.pos.direction_to(o_.pos)
+			return [t.pos + d * (rad + 15.0) + d.orthogonal() * 2.0, t.pos + d * (rad + 9.0) + d.orthogonal() * 5.0, 2.2, 2.0]
+		"yard":
+			var d := Vector2.from_angle(t.id + 0.35)
+			return [t.pos + d * (rad * 0.62), t.pos + d.rotated(0.55) * rad * 0.62, 4.2, 1.5]
+		"mill":
+			var d := Vector2.from_angle(t.id * 1.3)
+			return [t.pos + d.rotated(0.75) * (rad + 34.0), t.pos + d * (rad + 27.0), 3.0, 5.0]
+		"hamlet":
+			var q: Dictionary = w.s.hamlets[0]
+			return [q.pos + Vector2(18, 20), q.pos, 4.0, 1.5]
+		"shore", "kethra":
+			var q: Dictionary = w.s.setts[Shore.harbours(w)[0].sid]
+			var out_: Vector2 = q.pos.normalized() * World.radius(q)
+			return [q.pos - out_ * 0.2 + Vector2(0, 14), q.pos + out_, 6.0, 2.0]
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var best := Vector2.ZERO
+	var score := -INF
+	for k in 9000:
+		var p := Vector2(r.randf_range(-0.93, 0.93) * w.land.hx, r.randf_range(-0.93, 0.93) * w.land.hz)
+		if w.land.rough_biome(p.x, p.y) != int(what): continue
+		if w.s.setts.any(func(x): return x.pos.distance_to(p) < 260.0): continue
+		var same := 0
+		for i in 8: if w.land.rough_biome(p.x + cos(i * 0.8) * 45.0, p.y + sin(i * 0.8) * 45.0) == int(what): same += 1
+		if int(what) == 1: same = -absi(same - 5) + 8
+		if same > score:
+			score = same
+			best = p
+	var to := Vector2.ZERO # the way the land falls, or out to sea
+	var low := INF
+	for i in 12:
+		var q := best + Vector2.from_angle(i * TAU / 12.0) * 90.0
+		var h := w.land.raw(q.x, q.y)
+		if h < low and (h > -12.0 or int(what) == 1):
+			low = h
+			to = q
+	return [best, to, 3.2, 1.6 if low > w.land.raw(best.x, best.y) - 9.0 else 5.0]

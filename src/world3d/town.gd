@@ -9,6 +9,10 @@ var rooms: Array = []      # {id, c, hx, hz, cos, sin, din, dout, roof}
 var owner_shown := -1
 var people := false
 var homes: Array = []      # doorsteps
+var houses: Array = []     # [foot, size, yaw] of each, in the town's own space
+var held: Array = []       # where the works of defence stand
+var wall_n := 1
+var sails: Node3D          # the mill's, if there is one
 var fields: Array = []     # {c, dir, spots}
 var ponds: Array = []
 var _folk: Array = []      # {role, home, work, eve, from, to, off, actor, late, tool, face}
@@ -40,7 +44,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	var plaza := _b.surface(RegionalArt.material(paving), 2.0)
 	plaza.cyl(Vector3(0, 0.02, 0), 10.0 + size * 2.0, 10.0 + size * 2.0, 0.06, Color(0.56, 0.52, 0.46), 14)
 	_b.cyl(Vector3.ZERO, 0.12, 0.1, 9.0, Models.WOOD, 6)
-	_b.box(Vector3(1.3, 7.6, 0), Vector3(2.4, 2.4, 0.08), col).box(Vector3(1.3, 7.6, 0), Vector3(1.0, 1.0, 0.12), th)
+	Dressing.flag(_b, Vector3(0.1, 8.85, 0), Vector3(0.94, 0, 0.34), 3.4, 2.3, col, th)
 	f.add_obstacle([_org.x, _org.z, 0.4])
 	# Services ring the plaza, each a building with someone standing before it.
 	var kinds := [["site", ""], ["merchant", "%s, merchant" % t.merchant], ["tavern", "%s, tavern keeper" % t.keeper], ["trainer", "%s, master of %s" % [t.trainer.name, DB.SKILL_NAMES[t.trainer.skill]]], ["hall", "%s, %s" % [t.reeve, ["reeve", "castellan", "war council"][size]]]]
@@ -64,7 +68,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 			"hall":
 				_sign(p, rot, 3.5, "hall", ["Reeve's House", "Town Hall", "War Council"][size], col)
 				_house(p, Vector3(8 + size * 2, 5 + size * 2, 7), rot, wallc, roofc.darkened(0.16))
-				for sx in [-1, 1]: _b.box(p + Basis(Vector3.UP, rot) * Vector3(sx * 2.6, 3.4, 3.65), Vector3(1.1, 2.8, 0.08), col, Vector3(0, rot, 0))
+				for sx in [-1, 1]: Dressing.hanging(_b, p + Basis(Vector3.UP, rot) * Vector3(sx * 2.6 - 0.55, 4.8, 3.72), p + Basis(Vector3.UP, rot) * Vector3(sx * 2.6 + 0.55, 4.8, 3.72), 2.8, col, th)
 			"tavern":
 				_room(srv, p, Vector3(10.4, 3.5, 8.6), rot, wallc.darkened(0.08), roofc.darkened(0.08))
 				_sign(p, rot, 4.62, "tavern", inn, Color(0.95, 0.75, 0.3))
@@ -83,7 +87,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 				_sign(p, rot, 2.75, "trainer", "School of %s" % DB.SKILL_NAMES[t.trainer.skill], DB.COLORS[t.trainer.skill])
 		services.append(srv)
 	_plaza_details(ring, size)
-	var held := _works(size, ring, rad, col)
+	held = _works(size, ring, rad, col)
 	var keep := Vector2.INF
 	if size == 2 and t.has("r"):
 		keep = Vector2.from_angle(PI / 4 + t.id) * (rad * 0.66)
@@ -115,6 +119,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		_b.cyl(point, 0.072, 0.065, 2.8, Models.WOOD, 6)
 		Building.lantern(_b, point + Vector3.UP * 2.7, 0.0)
 		f.add_obstacle([_org.x + point.x, _org.z + point.z, 0.14, t.id])
+	Yards.town(self, size, rad, ring, col, th)
 	var mi := _b.node()
 	add_child(mi)
 	for i in 1 + size:
@@ -139,6 +144,9 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	name_l.visibility_range_end = 700
 	add_child(name_l)
 	_b = null
+
+func _process(dt: float) -> void: # the mill goes round with the wind
+	if sails: sails.rotate_object_local(Vector3.BACK, dt * [0.55, 0.8, 0.22, 1.5][G.world.logistics.weather()])
 
 func set_lantern_light(strength: float) -> void:
 	for light in _street_lights:
@@ -212,6 +220,9 @@ func _trim(p: Vector3, s: Vector3, rot: float) -> void:
 			beams.box(p + bs * Vector3(0, s.y - 0.29, side * s.z * 0.5), Vector3(s.x + 0.10, 0.33, 0.18), trim, turn)
 			for x in [-1, 1]:
 				beams.box(p + bs * Vector3(x * s.x * 0.37, s.y * 0.52, side * (s.z * 0.5 + 0.02)), Vector3(0.17, s.y * 0.92, 0.16), trim, turn + Vector3(0, 0, side * x * 0.24))
+	elif style == RegionalArt.Style.KETHRAN: # lime wash above, a dado of blue or ochre below
+		var dado := trim if posmod(int(p.x) + int(p.z), 3) else Color(0.74, 0.50, 0.30)
+		_wall().box(p + Vector3.UP * 0.35, Vector3(s.x + 0.07, 1.3, s.z + 0.07), dado, turn)
 	else:
 		var stone := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
 		for x in [-1, 1]:
@@ -233,29 +244,52 @@ func _house(p: Vector3, s: Vector3, rot: float, wall: Color, roofc: Color) -> vo
 		var width := 0.43 if style == RegionalArt.Style.HIGHLAND else 0.82
 		var window := Vector3(sx * s.x * 0.27, s.y * 0.62, s.z / 2 + 0.04)
 		_b.box(p + bs * window, Vector3(width + 0.15, 0.94, 0.12), RegionalArt.TRIM[style], turn)
-		_b.box(p + bs * (window + Vector3(0, 0, 0.07)), Vector3(width, 0.76, 0.02), Color("#585044"), turn)
+		var lit := posmod(int(p.x * 7.0 + p.z * 13.0) + sx, 3) != 0 # not everyone is up
+		(_b.surface(Dressing.pane()) if lit else _b).box(p + bs * (window + Vector3(0, 0, 0.07)), Vector3(width, 0.76, 0.02), Color("#585044"), turn)
 		_b.box(p + bs * (window + Vector3(0, -0.43, 0.05)), Vector3(width + 0.24, 0.09, 0.22), RegionalArt.TRIM[style], turn)
 		var shutter := _b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER))
-		var shutters := [-1, 1] if style == RegionalArt.Style.LOWLAND else [sx]
+		var shutters := [-1, 1] if style != RegionalArt.Style.HIGHLAND else [sx]
 		for side in shutters:
 			shutter.box(p + bs * (window + Vector3(side * (width * 0.54 + 0.12), 0, 0.09)),
-				Vector3(width * 0.35, 0.83, 0.09), roofc.lightened(0.20), turn)
+				Vector3(width * 0.35, 0.83, 0.09), RegionalArt.TRIM[style] if style == RegionalArt.Style.KETHRAN else roofc.lightened(0.20), turn)
+	for q in [[0.0, -s.z / 2 - 0.03, PI], [s.x / 2 + 0.03, -s.z * 0.12, PI / 2], [-s.x / 2 - 0.03, s.z * 0.12, -PI / 2]]: _window(p + bs * Vector3(q[0], s.y * 0.62, q[1]), rot + q[2], roofc)
 	_obs(p, s.x / 2 + 0.15, s.z / 2 + 0.15, rot, s.y + s.x * 0.3)
 	homes.append(_org + p + bs * Vector3(0, 0, s.z / 2 + 1.0))
+	houses.append([p, s, rot])
+
+func _window(at: Vector3, yaw: float, roofc: Color) -> void: # a small one, for the sides and the back
+	var bs := Basis(Vector3.UP, yaw)
+	var turn := Vector3(0, yaw, 0)
+	_b.box(at, Vector3(0.78, 0.84, 0.12), RegionalArt.TRIM[style], turn)
+	var lit := posmod(int(at.x * 11.0 + at.z * 5.0), 3) == 0
+	(_b.surface(Dressing.pane()) if lit else _b).box(at + bs * Vector3(0, 0, 0.06), Vector3(0.58, 0.64, 0.03), Color("#585044"), turn)
+	_b.box(at + bs * Vector3(0, 0, 0.09), Vector3(0.05, 0.64, 0.03), RegionalArt.TRIM[style], turn)
+	if style == RegionalArt.Style.LOWLAND:
+		for k in [-1, 1]: _b.box(at + bs * Vector3(k * 0.56, 0, 0.05), Vector3(0.28, 0.80, 0.07), roofc.lightened(0.16), turn)
 
 ## The citadel: a landmark you can find your way by from anywhere in the city.
 func _keep(p: Vector3, rot: float, wall: Color, col: Color) -> void:
 	var bs := Basis(Vector3.UP, rot)
 	var turn := Vector3(0, rot, 0)
-	_b.box(p + Vector3(0, 7.0, 0), Vector3(15, 15, 15), wall, turn)
-	for i in 5: _b.box(p + bs * Vector3((i - 2) * 3.0, 15.0, 7.2), Vector3(1.5, 1.2, 0.7), wall, turn).box(p + bs * Vector3((i - 2) * 3.0, 15.0, -7.2), Vector3(1.5, 1.2, 0.7), wall, turn)
+	var ashlar := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 3.0)
+	ashlar.box(p + Vector3(0, 7.0, 0), Vector3(15, 15, 15), wall, turn)
+	for side in 4: for i in 3: for y in [5.0, 9.6]:
+		if side == 0 and y < 9.0 and i == 1: continue
+		var face := Basis(Vector3.UP, rot + side * PI / 2)
+		var at := p + face * Vector3((i - 1) * 3.7, y, 7.52)
+		_b.box(at, Vector3(1.05, 2.0, 0.14), wall.darkened(0.25), Vector3(0, rot + side * PI / 2, 0))
+		(_b.surface(Dressing.pane()) if (i + side + int(y)) % 3 else _b).box(at + face * Vector3(0, 0, 0.06), Vector3(0.62, 1.55, 0.08), Color("#585044"), Vector3(0, rot + side * PI / 2, 0))
+	for i in 5: ashlar.box(p + bs * Vector3((i - 2) * 3.0, 15.0, 7.2), Vector3(1.5, 1.2, 0.7), wall, turn).box(p + bs * Vector3((i - 2) * 3.0, 15.0, -7.2), Vector3(1.5, 1.2, 0.7), wall, turn)
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
 			var q := p + bs * Vector3(sx * 7.6, 0, sz * 7.6)
-			_b.cyl(q + Vector3(0, -0.5, 0), 2.5, 2.2, 19.5, wall.darkened(0.06), 8).cyl(q + Vector3(0, 19.0, 0), 2.9, 0.0, 4.6, col.darkened(0.25), 8)
+			ashlar.cyl(q + Vector3(0, -0.5, 0), 2.5, 2.2, 19.5, wall.darkened(0.06), 12).cyl(q + Vector3(0, 18.2, 0), 2.2, 2.7, 0.9, wall, 12)
+			_b.surface(RegionalArt.material(RegionalArt.Surface.SLATE), 2.4).cyl(q + Vector3(0, 19.0, 0), 3.0, 0.0, 5.2, col.darkened(0.12), 12)
+			_b.cyl(q + Vector3(0, 23.6, 0), 0.05, 0.04, 2.6, Models.WOOD, 5)
+			Dressing.flag(_b, q + Vector3(0, 26.0, 0), Vector3(0.94, 0, 0.34), 2.2, 1.0, col, wall, true)
 			_obs(q, 2.2, 2.2, rot, 19.0)
 	_b.box(p + bs * Vector3(0, 1.9, 7.55), Vector3(3.2, 4.4, 0.2), Models.WOOD, turn)
-	for sx in [-1, 1]: _b.box(p + bs * Vector3(sx * 3.7, 8.0, 7.6), Vector3(1.8, 6.5, 0.1), col, turn)
+	for sx in [-1, 1]: Dressing.hanging(_b, p + bs * Vector3(sx * 5.6 - 0.9, 13.4, 7.72), p + bs * Vector3(sx * 5.6 + 0.9, 13.4, 7.72), 7.5, col, Color(0.92, 0.86, 0.68))
 	_obs(p, 7.6, 7.6, rot, 15.0)
 
 ## Farmland and a fishing pond on the levelled ground outside the houses.
@@ -266,6 +300,12 @@ func _outskirts(size: int, rad: float, r: RandomNumberGenerator) -> void:
 			var h: float = f.land.ground(q.x, q.y)
 			if h < 0.6 or absf(h - _org.y) > 2.2 or f.land.has_road(q.x, q.y) or not f.land.river_at(q).is_empty(): return false
 		return true
+	var gateward := func(c: Vector2) -> bool: # not across the way in
+		if size == 0: return false
+		for g in 4:
+			var gd := Vector2.from_angle(g * PI / 2 + t.id)
+			if c.dot(gd) > 0.0 and absf(c.cross(gd)) < 13.5: return true
+		return false
 	var turn := r.randf() * TAU
 	var lanes := 9 if size == 0 else 13 if size == 1 else 20
 	for i in lanes:
@@ -273,7 +313,7 @@ func _outskirts(size: int, rad: float, r: RandomNumberGenerator) -> void:
 		if not pond and fields.size() >= [3, 4, 6][size]: continue
 		var dir := Vector2.from_angle(turn + i * TAU / lanes)
 		var c := dir * (rad + 11.5)
-		if not fits.call(c, 7.5): continue
+		if gateward.call(c) or not fits.call(c, 7.5): continue
 		var across := dir.orthogonal()
 		var y := func(q: Vector2) -> Vector3: return Vector3(q.x, f.land.ground(t.pos.x + q.x, t.pos.y + q.y) - _org.y, q.y)
 		var rot := atan2(dir.x, dir.y)
@@ -405,7 +445,7 @@ func _room(srv: Dictionary, p: Vector3, s: Vector3, rot: float, wall: Color, roo
 		put.call(Vector3(sx * (door + seg / 2), h / 2 - 0.3, hz), Vector3(seg, h + 0.6, 0.5), wall, true, true)
 		var window := Vector3(sx * hx * 0.66, 1.85, hz + 0.24)
 		put.call(window, Vector3(1.13, 0.93, 0.11), Models.WOOD, false)
-		put.call(window + Vector3(0, 0, 0.06), Vector3(0.86, 0.70, 0.05), Color("#796a50"), false)
+		_b.surface(Dressing.pane()).box(p + bs * (window + Vector3(0, 0, 0.06)), Vector3(0.86, 0.70, 0.05), Color("#796a50"), turn)
 		put.call(window + Vector3(0, 0, 0.10), Vector3(0.073, 0.80, 0.05), Models.WOOD, false)
 		put.call(window + Vector3(0, -0.44, 0.09), Vector3(1.26, 0.11, 0.29), RegionalArt.TRIM[style], false)
 		for sz in [-1, 1]: put.call(Vector3(sx * hx, h / 2, sz * hz), Vector3(0.6, h, 0.6), Models.WOOD, false)
@@ -470,7 +510,17 @@ func _site(p: Vector3, rot: float, col: Color, size: int) -> void:
 	match int(t.site):
 		0:
 			var h := 9.0 + size * 5.0
-			_b.cyl(p + Vector3(0, -0.4, 0), 3.4, 2.4, h, stone, 8).cyl(p + Vector3(0, h - 0.4, 0), 3.0, 0.4, 3.2, col.darkened(0.25), 8).ball(p + Vector3(0, h + 3.8, 0), 0.9, col)
+			var ashlar := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 2.6)
+			ashlar.cyl(p + Vector3(0, -0.4, 0), 3.4, 2.4, h, stone.lightened(0.18), 12).cyl(p + Vector3(0, h - 0.7, 0), 2.4, 3.1, 0.7, stone.lightened(0.24), 12)
+			_b.surface(RegionalArt.material(RegionalArt.Surface.SLATE), 2.4).cyl(p + Vector3(0, h, 0), 3.3, 0.3, 3.4, col.darkened(0.25), 12)
+			_b.ball(p + Vector3(0, h + 3.8, 0), 0.9, col, 1.0, 10)
+			for i in 3: # bands of its own colour, and somebody up late behind the glass
+				var y := h * (0.30 + i * 0.24)
+				var wide := lerpf(3.4, 2.4, (y + 0.4) / h)
+				_b.cyl(p + Vector3(0, y - 1.5, 0), wide + 0.16, wide + 0.12, 0.28, col.darkened(0.1), 12)
+				for k in 4:
+					var a := rot + k * PI / 2 + i * 0.5
+					_b.surface(Dressing.pane()).box(p + Vector3(sin(a), 0, cos(a)) * (wide * 0.97) + Vector3.UP * y, Vector3(0.6, 1.5, 0.22), Color("#585044"), Vector3(0, a, 0))
 			var l := OmniLight3D.new()
 			l.light_color = col
 			l.omni_range = 26
@@ -490,9 +540,10 @@ func _site(p: Vector3, rot: float, col: Color, size: int) -> void:
 func _walls(size: int, rad: float, col: Color) -> void:
 	wall_r = rad
 	var n := (28 if size == 1 else 36) if not t.has("r") else 4 * roundi(TAU * rad / 42.4)
+	wall_n = n
 	var h := 3.4 if size == 1 else 6.5
 	var c := Color(0.45, 0.33, 0.22) if size == 1 else Color(0.62, 0.61, 0.6)
-	var stony := size == 2 or style == RegionalArt.Style.HIGHLAND
+	var stony := size == 2 or style != RegionalArt.Style.LOWLAND
 	if stony: c = Color("#929181")
 	var facing := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE if stony else RegionalArt.Surface.TIMBER))
 	var seg := TAU * rad / n
@@ -576,6 +627,7 @@ func _populate() -> void:
 	var evening := _folk.filter(func(p): return p.role in ["farmer", "fisher", "town"])
 	for i in mini(seats.size(), evening.size()): evening[i].eve = seats[i]
 	_daily_round(true)
+	Yards.beasts(self)
 
 ## Which of the named people of the place this is. Those of the right trade first, then whoever is free; crowds stay a crowd.
 func _name(p: Dictionary) -> int:
@@ -671,6 +723,7 @@ func _dress(a: Actor, col: Color, role: String, appearance: int) -> void:
 	a.calm = true
 	a.model.free()
 	var highland := style == RegionalArt.Style.HIGHLAND
+	if style == RegionalArt.Style.KETHRAN: col = col.lerp(Color(0.90, 0.84, 0.72), 0.45) # light cloth for a hot country
 	var dye := col.lerp(Color(0.38, 0.42, 0.45) if highland else Color(0.56, 0.44, 0.30), 0.28)
 	var outfit := "wool" if highland else "field" if role in ["farmer", "fisher"] else "plain"
 	if role in ["shop", "tavern", "smith", "merchant", "healer"]: outfit = "apron"
@@ -679,6 +732,7 @@ func _dress(a: Actor, col: Color, role: String, appearance: int) -> void:
 
 func clear_people() -> void:
 	people = false
+	f.critters.drop(t.id)
 	for p in _folk: if is_instance_valid(p.actor) and not p.actor.dead: f.remove(p.actor)
 	for a in _guards: if is_instance_valid(a) and not a.dead: f.remove(a)
 	_folk.clear()

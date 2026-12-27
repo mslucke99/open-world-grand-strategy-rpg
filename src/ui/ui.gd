@@ -321,6 +321,9 @@ func pause_panel() -> void:
 	s.custom_minimum_size.x = 220
 	s.value_changed.connect(func(x): Sfx.volume = x)
 	r.add_child(s)
+	var g := row()
+	text("Graphics", g)
+	for i in Look.NAMES.size(): _pick(g, Look.NAMES[i], Look.level == i, func(): Look.choose(i, G.field))
 	button("Full screen", func(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN))
 	button("Save and return to title", func():
 		G.save_and_leave()

@@ -16,6 +16,20 @@ The first playable result named for every stage in [11](11-foundations.md) exist
 | 9 The Second Age | the same world sixty years on; every change in a street names its cause in the first age | `ages`, play `age` |
 | 10 The opening | the fair, the bell, the first battle, the morning after, two pledges, and a skip from any point outside the battle | `fair`, play `opening` |
 
+## The look of it
+
+Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing here changes a rule of the game.
+
+- **Country.** Seasons that turn leaves, bare branches and lay snow. Grass and flowers underfoot that bend away from you. New trees, cliffs, sea, rivers, stars and moon.
+- **Air.** Birds by country, butterflies, fireflies, falling leaves, blossom, snow, morning mist, chimney smoke, open fires.
+- **Beasts.** Hens, cats, dogs, sheep, cows and goats about the towns; deer, rabbits and goats in the wild. They run from you and cannot be hunted.
+- **Towns.** Flags that fly, windows lit after dark, gardens, washing, woodpiles, ivy, carts, trees, trodden streets, signposts with the right names, windmills that turn with the wind.
+- **Roads.** Milestones, shrines, walls and fences, ruined towers and cottages, stone circles, statues, wishing trees, wrecks, hunting stands.
+- **Places.** Army camps, barrows, caves, ruins, keeps and guild towers redrawn. Harbours have a pier you can walk on, ships and a lighthouse.
+- **Graphics setting** in the pause menu: Light, Balanced, Rich. Balanced is the default on a built-in graphics chip.
+
+On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.
+
 ## Measured
 
 Measured on 27 December 2026. "Scripted" means played by a simple program with ordinary reactions, not by a person.
@@ -49,7 +63,7 @@ Known to be uneven:
 - **Hero.** About sixty weaves and twenty perks to a tradition, ties of origin, afflictions, a home, courtship, an heir, skills that rust.
 - **Living world.** Festivals other than the yearly fair, board and dice games as games, councils limited by what news has reached them, a central cast of three hundred.
 - **Destinies.** Thirteen of the 22 stories, how stories braid together, the Deep Truth. Bosses not built: Huntsman, Regent, Nation of One, Sovereign, Tenant, Quiet.
-- **Kethra.** It uses the ordinary generator, towns and weather with its own names, powers and arts. Terraces, unwalled cities and a dry climate of its own are not there. A realm keeps its ordinary kind of magic. Crates go one way, from home to Kethra.
+- **Kethra.** It uses the ordinary generator and weather with its own names, powers and arts. Its houses, trees, dry ground and terraced hillsides are its own, but the terraces are only drawn: you walk up a smooth slope. Its cities still have walls. A realm keeps its ordinary kind of magic. Crates go one way, from home to Kethra.
 - **The Far Sails.** Buying them time with a truce, offering them a coast, singing to them and asking their own shore why are all played by script (`tide`). Burning the slips is not.
 - **The opening.** No horse race or pickpocket. The archery stall and the smith's straw man are real targets, but the loose horse and the lost purse are only places to press **E**.
 - **The Second Age.** One turn of the clock. There is no third age.

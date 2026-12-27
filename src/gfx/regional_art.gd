@@ -1,13 +1,14 @@
 class_name RegionalArt extends RefCounted
 ## Shared repeating surfaces and palettes for the procedural world.
-enum Style { LOWLAND, HIGHLAND }
+enum Style { LOWLAND, HIGHLAND, KETHRAN }
 enum Surface { GRASS, DIRT, GRAVEL, ROCK, PLASTER, TIMBER, STONE, TILE, SLATE, PAVER }
 
-const WALLS := [Color("#dfc29a"), Color("#919284")]
-const ROOFS := [Color("#a65337"), Color("#535f70")]
-const TRIM := [Color("#624332"), Color("#686958")]
-const WALL_SURFACES := [Surface.PLASTER, Surface.STONE]
-const ROOF_SURFACES := [Surface.TILE, Surface.SLATE]
+const WALLS := [Color("#dfc29a"), Color("#919284"), Color("#eadfc8")]
+const ROOFS := [Color("#a65337"), Color("#535f70"), Color("#c9a277")]
+const TRIM := [Color("#624332"), Color("#686958"), Color("#3f7487")]
+const WALL_SURFACES := [Surface.PLASTER, Surface.STONE, Surface.PLASTER]
+const ROOF_SURFACES := [Surface.TILE, Surface.SLATE, Surface.PLASTER]
+static var abroad := false # the far shore builds, plants and dries out in its own way
 const TILE_SIZE := 128
 const DRY_ROUGHNESS := [0.98, 0.96, 0.91, 0.87, 0.92, 0.84, 0.88, 0.76, 0.81, 0.88]
 const RELIEF := [0.14, 0.10, 0.34, 0.43, 0.16, 0.26, 0.37, 0.57, 0.40, 0.25]
@@ -21,6 +22,7 @@ static func highland_weight(height: float) -> float:
 	return smoothstep(18.0, 35.0, height)
 
 static func style_at(land: Land, p: Vector2) -> Style:
+	if abroad: return Style.KETHRAN
 	return Style.HIGHLAND if highland_weight(land.raw(p.x, p.y)) >= 0.5 else Style.LOWLAND
 
 static func material(surface: Surface, outdoors := true) -> StandardMaterial3D:

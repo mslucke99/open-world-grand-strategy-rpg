@@ -118,6 +118,7 @@ From Git Bash: `./run_tests.sh` runs headless checks in parallel (war balance, p
 `./playtest.sh OUTDIR supply_road` checks a bridge post, the Logistics map, wagon interaction, escort rewards, and the crossing.
 `./playtest.sh OUTDIR regional_route` checks the Stencrest shop, the route map, a mounted bridge crossing, and arrival at Rohaven.
 `./playtest.sh OUTDIR visual_world visual_world-kingdom` checks the shared art and lighting in two ordinary generated campaigns, including a change of watch ownership and a mounted river crossing.
+`./playtest.sh OUTDIR vista-plaza.meadow.winter` photographs named places at a chosen hour and season; the names are in `VIEWS` in `src/tests/playtest.gd`, and `vista` alone takes them all.
 `./balance.sh NEW_OUTDIR` sends every class into solo sieges at the minimum level and band, four worlds each, and prints wins, time and damage taken (about four minutes).
 `quests` checks the map pins, `wits` checks each piece of soldier behaviour, and `tactics-1,2,3,4` fights equal companies with and without it.
 `people` follows townsfolk through a day and a battle, `newways` covers walking speeds, night camps and captains, and `hitch` looks for stutter on a long ride.

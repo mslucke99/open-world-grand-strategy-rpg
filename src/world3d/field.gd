@@ -18,6 +18,7 @@ var sun: DirectionalLight3D
 var env: Environment
 var sky: ShaderMaterial
 var _sky_step := -1
+var _drift := 0.0 # of the clouds
 var _obst := {}            # Vector2i(16m cell) -> [[cx,cz,hx,hz,cos,sin,h] or [cx,cz,r]]
 var _shots: Array = []
 var _rains: Array = []
@@ -28,11 +29,15 @@ var _chunks := {}          # Vector2i -> Node3D, or null for open sea
 var _todo: Array = []      # chunks still to build, the nearest last
 var _from := Vector2.INF
 var _planted := {}         # chunks whose trees are already obstacles
-var _grass := {}
 var _herbs := {} # chunk -> forage patches
 var _near_herbs: Array = []
 var _glow := {}
 var _terrain_mat: ShaderMaterial
+var _sea_mat: ShaderMaterial
+var meadow := Meadow.new(self)
+var ambience := Ambience.new(self) # what drifts, flies and glimmers
+var critters := Critters.new(self) # beasts that are nobody's enemy
+var landmarks := Landmarks.new(self) # what stands beside the roads and belongs to nobody
 var _terrain_weather := -1
 var _dead_wait := 0.0
 var _torch: OmniLight3D
@@ -48,14 +53,21 @@ func _ready() -> void:
 	world = G.world
 	land = world.land
 	add_child(outdoors)
+	RegionalArt.abroad = Shore.here(world)
 	_make_sky()
 	_make_terrain()
 	_make_waterways()
 	_make_rain()
+	_terrain_mat.set_shader_parameter("terraced", 1.0 if RegionalArt.abroad else 0.0)
+	landmarks.lay()
+	Look.apply(self)
+	get_viewport().size_changed.connect(_fit)
 	player = Player.new()
 	player.setup_player(self)
 	add_child(player)
 	actors.append(player)
+
+func _fit() -> void: Look.fit(self)
 
 # ---------------------------------------------------------------- scenery
 func _make_sky() -> void:
@@ -77,6 +89,17 @@ func _make_sky() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.05
+	env.ssao_enabled = true
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 1.7
+	env.ssao_light_affect = 0.12
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.03
+	env.adjustment_contrast = 1.04
 	env.fog_enabled = true
 	env.fog_density = 0.0009
 	env.fog_sky_affect = 0.2
@@ -137,16 +160,21 @@ func _update_sky() -> void:
 	var dawn := (1.0 - smoothstep(0.02, 0.49, absf(altitude))) * day
 	var sun_up := smoothstep(-0.045, 0.16, altitude)
 	sun.rotation = Vector3(-maxf(altitude * 0.95, 0.055), 1.0 + cos(phase) * 1.9, 0)
-	sun.light_energy = lerpf(0.12, 1.24, sun_up) * [1.0, 0.66, 0.54, 0.41][weather]
+	sun.light_energy = lerpf(0.26, 1.24, sun_up) * [1.0, 0.66, 0.54, 0.41][weather]
 	sun.light_color = Color("#8598c8").lerp(Color("#fff1d8"), sun_up).lerp(Color("#ffb16d"), dawn)
 	var gray: float = [0.0, 0.42, 0.63, 0.76][weather] * day
 	var horizon := Color("#17223b").lerp(Color("#b0c0c1"), day).lerp(Color("#d7a385"), dawn)
 	horizon = horizon.lerp(Color("#85939e"), gray)
 	env.fog_light_color = horizon
 	env.ambient_light_color = Color("#526381").lerp(Color("#a5bdd0"), day)
-	env.ambient_light_energy = lerpf(0.46, 0.65, day)
+	env.ambient_light_energy = lerpf(0.85, 0.65, day)
 	_torch.light_energy = 1.1 * (1.0 - day)
+	_drift += get_process_delta_time() * [0.006, 0.009, 0.003, 0.024][weather]
+	sky.set_shader_parameter("drift", _drift)
+	Flora.material().set_shader_parameter("walker", player.position)
 	for town in towns.values(): town.set_lantern_light(1.25 * (1.0 - sun_up) + 0.42 * gray)
+	Dressing.glow((2.3 if t > 4.8 and t < 23.2 else 0.7) * (1.0 - sun_up) + 0.5 * gray)
+	Dressing.cloth().set_shader_parameter("wind", [0.55, 0.9, 0.3, 1.6][weather])
 	var step := floori(t * 20.0)
 	if step != _sky_step:
 		_sky_step = step
@@ -158,6 +186,16 @@ func _update_sky() -> void:
 		sky.set_shader_parameter("toward_sun", sun.basis.z)
 		sky.set_shader_parameter("daylight", sun_up * (1.0 - gray))
 		sky.set_shader_parameter("cloud_cover", [0.37, 0.62, 0.52, 0.87][weather])
+		sky.set_shader_parameter("night", (1.0 - smoothstep(-0.34, -0.10, altitude)) * (1.0 - gray * 0.6) * [1.0, 0.35, 0.25, 0.1][weather])
+		var moon: float = world.s.hour / 24.0 / 29.0 * TAU
+		sky.set_shader_parameter("moon_phase", cos(moon))
+		sky.set_shader_parameter("toward_moon", Vector3(cos(phase + 0.35) * 0.72, maxf(-altitude, -0.3) * 0.8 + 0.12, 0.62).normalized())
+		var year := Flora.season(Country.day(world) / Country.YEAR)
+		for k in year:
+			Flora.material().set_shader_parameter(k, year[k])
+			if k != "bare": _terrain_mat.set_shader_parameter(k, year[k])
+		Flora.material().set_shader_parameter("wind", [0.55, 0.9, 0.3, 1.9][weather])
+		_sea_mat.set_shader_parameter("chop", [0.35, 0.6, 0.25, 1.0][weather])
 
 const HERB_NAMES := ["", "Saltwort", "Reedmint", "Yarrow", "Wood Sorrel", "Heather Tips", "Stonecrop", "Snowroot"]
 const HERB_COLORS := [
@@ -167,50 +205,7 @@ const HERB_COLORS := [
 
 func _make_terrain() -> void:
 	_terrain_mat = ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode specular_disabled;
-
-uniform sampler2D grass_tile : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D dirt_tile : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D gravel_tile : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rock_tile : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float wet_ground = 0.0;
-uniform vec2 origin = vec2(0.0);
-varying vec2 ground_position;
-
-void vertex() {
-	ground_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz + origin;
-}
-
-void fragment() {
-	vec3 normal = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	if (dot(normal, VIEW) < 0.0) normal = -normal;
-	NORMAL = normal;
-	vec2 p = ground_position;
-	float patches = sin(p.x * 0.13 + sin(p.y * 0.17)) * sin(p.y * 0.21);
-	float fields = sin(p.x * 0.029 + sin(p.y * 0.061)) * sin(p.y * 0.037 - p.x * 0.017);
-	float road = smoothstep(0.12, 0.79, UV.x + patches * 0.08);
-	float upland = smoothstep(0.22, 0.66, UV2.x);
-	vec3 track = mix(vec3(0.58, 0.44, 0.29), vec3(0.58, 0.56, 0.49), upland);
-	vec3 color = mix(COLOR.rgb * (0.98 + fields * 0.083), track, road * 0.92);
-	float detail = 1.0;
-	float near_ground = 1.0 - smoothstep(95.0, 230.0, length(VERTEX));
-	if (near_ground > 0.0) {
-		float grass = texture(grass_tile, p / 3.4).r;
-		float dirt = texture(dirt_tile, p / 4.6).r;
-		float gravel = texture(gravel_tile, p / 3.0).r;
-		float rock = texture(rock_tile, vec2(p.x - p.y * 0.26, p.y + ground_position.x * 0.12) / 7.2).r;
-		float cover = mix(dirt, grass, UV2.y);
-		detail = mix(mix(cover, rock, UV.y), mix(dirt, gravel, upland), road) * 1.27;
-	}
-	ALBEDO = pow(color, vec3(2.2)) * (1.0 + patches * 0.10) * mix(1.0, detail, near_ground)
-		* (1.0 - wet_ground * mix(0.16, 0.28, road));
-	ROUGHNESS = 1.0 - wet_ground * 0.23;
-}
-"""
-	_terrain_mat.shader = sh
+	_terrain_mat.shader = preload("res://src/gfx/terrain.gdshader")
 	_terrain_mat.set_shader_parameter("grass_tile", RegionalArt.tile(RegionalArt.Surface.GRASS))
 	_terrain_mat.set_shader_parameter("dirt_tile", RegionalArt.tile(RegionalArt.Surface.DIRT))
 	_terrain_mat.set_shader_parameter("gravel_tile", RegionalArt.tile(RegionalArt.Surface.GRAVEL))
@@ -218,12 +213,9 @@ void fragment() {
 	var sea := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(land.hx, land.hz) * 3.75
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.12, 0.3, 0.42, 0.86)
-	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wm.roughness = 0.15
-	wm.metallic = 0.3
-	pm.material = wm
+	_sea_mat = ShaderMaterial.new()
+	_sea_mat.shader = preload("res://src/gfx/sea.gdshader")
+	pm.material = _sea_mat
 	sea.mesh = pm
 	outdoors.add_child(sea)
 
@@ -262,30 +254,45 @@ func ground_color(x: float, z: float, hgt: float, slope: float) -> Color:
 	if hgt < 0.0: col = col.lerp(rock, smoothstep(0.0, 2.0, -hgt))
 	return col
 
+func trod(t: Dictionary, x: float, z: float) -> float: # how bare the ground is where a town lives
+	var rad := World.radius(t)
+	var d := Vector2(x, z).distance_to(t.pos)
+	return smoothstep(rad + 6.0, rad - 10.0, d) * (0.46 + land.n_hill.get_noise_2d(x * 11.0, z * 11.0) * 0.6) if d < rad + 6.0 else 0.0
+
 func _chunk(c: Vector2i) -> void:
 	_chunks[c] = null
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var masks := PackedVector2Array()
+	var trodden := _places_near(c, world.s.setts, 190.0)
 	var region := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var top := -99.0
+	var hs := PackedFloat32Array()
+	for j in 28:
+		for i in 28: hs.append(land.height_at(maxi(c.x * 25 + i - 1, 0), maxi(c.y * 25 + j - 1, 0)))
+	var norms := PackedVector3Array()
 	for j in 26:
 		for i in 26:
 			var gi := c.x * 25 + i
 			var gj := c.y * 25 + j
-			var hh := land.height_at(gi, gj)
+			var o := (j + 1) * 28 + i + 1
+			var hh := hs[o]
 			top = maxf(top, hh)
 			var x := gi * Land.CELL - land.hx
 			var z := gj * Land.CELL - land.hz
 			verts.append(Vector3(x - origin.x, hh, z - origin.y))
-			var slope := (absf(land.height_at(gi + 1, gj) - hh) + absf(land.height_at(gi, gj + 1) - hh)) / Land.CELL
+			var slope := (absf(hs[o + 1] - hh) + absf(hs[o + 28] - hh)) / Land.CELL
+			norms.append(Vector3(hs[o - 1] - hs[o + 1], Land.CELL * 2.0, hs[o - 28] - hs[o + 28]).normalized())
 			var col := ground_color(x, z, hh, slope)
 			cols.append(col)
 			var highland := RegionalArt.highland_weight(hh)
 			var rock := maxf(smoothstep(0.36, 0.85, slope), smoothstep(35.0, 52.0, hh) * 0.8)
 			var vegetation := float(hh > 4.5) * (1.0 - highland * 0.52)
-			masks.append(Vector2(land.road_at(gi, gj), rock))
+			var worn := land.road_at(gi, gj)
+			for t in trodden: # where a town lives the grass is walked away
+				worn = maxf(worn, trod(t, x, z))
+			masks.append(Vector2(worn, rock))
 			region.append(Vector2(highland, vegetation))
 			if i < 25 and j < 25:
 				var a := j * 26 + i
@@ -294,6 +301,7 @@ func _chunk(c: Vector2i) -> void:
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
 	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_TEX_UV] = masks
 	arr[Mesh.ARRAY_TEX_UV2] = region
@@ -310,46 +318,6 @@ func _chunk(c: Vector2i) -> void:
 	_scatter(c, mi)
 	_seed_herbs(c)
 
-static var _scenery_mesh := {}
-func scenery_mesh(biome: Land.Biome) -> Mesh:
-	if _scenery_mesh.has(biome): return _scenery_mesh[biome]
-	var b := MB.new()
-	var bark := Color(0.30, 0.22, 0.16)
-	match biome:
-		Land.Biome.COAST, Land.Biome.MARSH:
-			var reed := Color(0.71, 0.61, 0.36) if biome == Land.Biome.COAST else Color(0.39, 0.44, 0.23)
-			for i in 12:
-				var offset: Vector2 = Vector2.from_angle(i * 2.4) * (0.15 + i * 0.13)
-				var height := (0.6 if biome == Land.Biome.COAST else 1.25) + (i % 4) * 0.22
-				b.cyl(Vector3(offset.x, -0.06, offset.y), 0.055, 0.012, height, reed.lightened((i % 3) * 0.12), 4)
-				if biome == Land.Biome.MARSH:
-					b.cyl(Vector3(offset.x, height - 0.26, offset.y), 0.065, 0.052, 0.23, bark, 5)
-		Land.Biome.MEADOW:
-			b.cyl(Vector3.ZERO, 0.27, 0.17, 3.75, bark, 6, Vector3(0.0, 0.0, 0.07))
-			b.cyl(Vector3(0, 1.9, 0), 0.16, 0.06, 2.20, bark.lightened(0.07), 5, Vector3(0.10, 0.0, -0.56))
-			b.cyl(Vector3(-0.12, 2.44, 0), 0.16, 0.048, 1.80, bark, 5, Vector3(-0.58, 0.0, 0.35))
-			b.ball(Vector3(-0.32, 4.3, 0), 1.88, Color("#627c39"), 0.79, 8)
-			b.ball(Vector3(1.35, 3.76, 0.35), 1.35, Color("#728547"), 0.72, 7)
-			b.ball(Vector3(-1.12, 3.64, -0.83), 1.14, Color("#586f3c"), 0.76, 7)
-			b.ball(Vector3(0.28, 4.50, 1.07), 1.04, Color("#75884a"), 0.86, 7)
-		Land.Biome.WOODLAND, Land.Biome.SNOW:
-			var needles := Color(0.17, 0.34, 0.23) if biome == Land.Biome.WOODLAND else Color(0.52, 0.66, 0.66)
-			b.cyl(Vector3.ZERO, 0.28, 0.14, 4.0, bark, 5)
-			for i in 5:
-				b.cyl(Vector3(sin(i * 1.9) * 0.12, 1.48 + i * 1.09, cos(i * 1.9) * 0.13),
-					2.00 - i * 0.35, 0.0, 2.55 - i * 0.15, needles.lightened(i * 0.05), 7, Vector3(0.06, i * 0.4, -0.07))
-		Land.Biome.MOOR:
-			for i in 6:
-				var offset: Vector2 = Vector2.from_angle(i * 2.4) * i * 0.25
-				b.ball(Vector3(offset.x, 0.26, offset.y), 0.65, Color(0.51, 0.27, 0.41).lightened(i * 0.065), 0.65, 5)
-		Land.Biome.HIGHLAND:
-			for i in 3:
-				var offset: Vector2 = Vector2.from_angle(i * 2.4) * i * 0.84
-				b.cyl(Vector3(offset.x, -0.22, offset.y), 1.04 - i * 0.22, 0.38, 2.25 - i * 0.56,
-					Color(0.42, 0.40, 0.38).lightened(i * 0.12), 5, Vector3(0.12 * i, i, -0.23))
-	_scenery_mesh[biome] = b.mesh()
-	return _scenery_mesh[biome]
-
 const DENSITY := [0, 23, 65, 12, 164, 40, 38, 18]
 func _places_near(c: Vector2i, list: Array, more: float) -> Array: # places whose ground reaches into a chunk
 	var mid := Vector2(c) * 200.0 - Vector2(land.hx, land.hz) + Vector2(100, 100)
@@ -359,31 +327,60 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 	var setts := _places_near(c, world.s.setts, 190.0)
 	var sites := _places_near(c, world.s.pois, 32.0)
 	var posts := _places_near(c, world.s.posts, 14.0)
+	var hamlets := _places_near(c, world.s.get("hamlets", []), 40.0)
 	var first := not _planted.has(c)
 	_planted[c] = true
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([world.s.seed, c.x, c.y])
 	var ox := c.x * 200.0 - land.hx
 	var oz := c.y * 200.0 - land.hz
+	var taken := func(p: Vector2, near: float) -> bool:
+		return (setts.any(func(t): return t.pos.distance_to(p) < World.radius(t) * 1.3 + 14.0) # farmland round the houses
+			or landmarks.covers(p) or sites.any(func(q): return q.pos.distance_squared_to(p) < 900.0) or posts.any(func(q): return q.pos.distance_squared_to(p) < 120.0)
+			or hamlets.any(func(q): return q.pos.distance_squared_to(p) < near * near))
 	var by := {}
+	var plant := func(what: Array, x: float, z: float, g: float, s: float, turn: float, tint: float, lean: float) -> void:
+		var basis := Basis.from_euler(Vector3(lean, turn, lean * 0.6)).scaled(Vector3(s, s * (0.9 + tint * 0.25), s))
+		by.get_or_add([what[0], what[1]], []).append([Transform3D(basis, Vector3(x - origin.x, g - 0.13, z - origin.y)), Color(0.90 + tint * 0.18, 0.92 + tint * 0.12, 0.88 + fposmod(tint * 7.0, 1.0) * 0.14)])
 	for k in 164:
 		var x := ox + r.randf() * 200.0
 		var z := oz + r.randf() * 200.0
 		var g := land.ground(x, z)
 		var biome := land.biome(x, z, g)
 		if k >= DENSITY[biome] or land.has_road(x, z, 1) or not land.river_at(Vector2(x, z), 2.0).is_empty(): continue
-		var p := Vector2(x, z)
-		if setts.any(func(t): return t.pos.distance_to(p) < World.radius(t) * 1.3 + 14.0): continue # farmland round the houses
-		if sites.any(func(q): return q.pos.distance_squared_to(p) < 900.0): continue
-		if posts.any(func(q): return q.pos.distance_squared_to(p) < 120.0): continue
+		if taken.call(Vector2(x, z), 26.0): continue
 		var s := r.randf_range(0.8, 1.7)
-		var transform_ := Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x - origin.x, g - 0.13, z - origin.y))
-		by.get_or_add(biome, []).append(transform_)
-		if first and biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.HIGHLAND, Land.Biome.SNOW]:
-			add_obstacle([x - origin.x, z - origin.y, s * (0.8 if biome == Land.Biome.HIGHLAND else 0.32)])
-	for biome in by:
-		var far := 530.0 if biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.HIGHLAND, Land.Biome.SNOW] else 230.0
-		parent.add_child(_multi(scenery_mesh(biome), by[biome], far))
+		var turn := r.randf() * TAU
+		var luck := absf(fposmod(sin(x * 12.9898 + z * 78.233) * 43758.5453, 1.0))
+		var what: Array = Flora.pick(biome, luck)
+		var size: float = (0.35 + s * 0.62) * what[3] # old trees are bigger, but not twice as big
+		plant.call(what, x, z, g, size, turn, fposmod(luck * 13.0, 1.0), 0.05 * sin(turn * 3.0))
+		if first and Flora.girth(what[0]) > 0.0: add_obstacle([x - origin.x, z - origin.y, size * Flora.girth(what[0])])
+	r.seed = hash([world.s.seed, c.x, c.y, "undergrowth"])
+	for k in 240: # brambles, ferns, fallen wood
+		var x := ox + r.randf() * 200.0
+		var z := oz + r.randf() * 200.0
+		var g := land.ground(x, z)
+		var luck := r.randf() * 240.0
+		var small: Array = Flora.between(land.biome(x, z, g))
+		for q in small:
+			luck -= q[2]
+			if luck > 0.0: continue
+			if land.has_road(x, z) or not land.river_at(Vector2(x, z), 0.5).is_empty() or taken.call(Vector2(x, z), 22.0): break
+			plant.call(q, x, z, g + 0.08, r.randf_range(0.7, 1.35), r.randf() * TAU, r.randf(), 0.0)
+			break
+	for key in by:
+		var tree: bool = key[0] in Flora.TREES
+		var big: bool = tree or key[0] in ["rock", "stack"]
+		var near := _multi(Flora.mesh(key[0], key[1]), by[key], NEAR if big else 215.0)
+		parent.add_child(near)
+		if key[0] in ["fern", "mushrooms", "reeds", "dune"]: near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not big: continue
+		var far := _multi(Flora.mesh(key[0], key[1], true), by[key], 1500.0 if tree else 700.0)
+		far.visibility_range_begin = NEAR
+		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(far)
+const NEAR := 290.0 # from the middle of a chunk: beyond this a tree is a shape
 
 static var _herb_mesh := {}
 func _seed_herbs(c: Vector2i) -> void:
@@ -459,75 +456,19 @@ func _paved(x: float, z: float) -> bool: # in scene coordinates
 		if w.kind == "ley" and absf(w.pos.x - x) < 5.0 and absf(w.pos.z - z) < 5.0: return true
 	return in_room(Vector3(x, 0, z))
 
-func _multi(m: Mesh, list: Array, far: float) -> MultiMeshInstance3D:
+func _multi(m: Mesh, list: Array, far: float) -> MultiMeshInstance3D: # of [transform, colour]
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	mm.mesh = m
 	mm.instance_count = list.size()
-	for i in list.size(): mm.set_instance_transform(i, list[i])
+	for i in list.size():
+		mm.set_instance_transform(i, list[i][0])
+		mm.set_instance_color(i, list[i][1])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.visibility_range_end = far
 	return mi
-
-static var _cover_mesh := {}
-func _ground_cover(biome: Land.Biome) -> Mesh:
-	if _cover_mesh.has(biome): return _cover_mesh[biome]
-	var b := MB.new()
-	var color: Color = Land.BIOME_COLORS[biome].darkened(0.24)
-	for i in 6:
-		var offset: Vector2 = Vector2.from_angle(i * 2.4) * (0.07 + i * 0.042)
-		var base := Vector3(offset.x, -0.04, offset.y)
-		var tint := color.lightened((i % 3) * 0.13)
-		match biome:
-			Land.Biome.HIGHLAND, Land.Biome.SNOW:
-				b.cyl(base, 0.095 + i * 0.024, 0.054, 0.09 + (i % 3) * 0.075, tint, 5, Vector3(0.1, i, -0.4))
-			Land.Biome.MOOR:
-				b.ball(base + Vector3.UP * 0.17, 0.14, tint.lerp(Color(0.60, 0.33, 0.50), 0.42), 0.65, 5)
-			_:
-				var height := (0.36 if biome == Land.Biome.MARSH else 0.22) + (i % 4) * 0.07
-				b.cyl(base, 0.048, 0.0, height, tint, 3, Vector3(0.28 * sin(i), 0, 0.29 * cos(i)))
-	_cover_mesh[biome] = b.mesh()
-	return _cover_mesh[biome]
-
-func _update_grass() -> void: # small tiles of ground cover around the player
-	var here := Vector2i((flat(player.position) / 40.0).floor())
-	for k in _grass.keys():
-		if maxi(absi(k.x - here.x), absi(k.y - here.y)) > 3:
-			if _grass[k]: _grass[k].queue_free()
-			_grass.erase(k)
-	# Build one tile per frame, starting underfoot.
-	var next := here
-	var nearest := INF
-	for j in range(-2, 3):
-		for i in range(-2, 3):
-			var k := here + Vector2i(i, j)
-			var distance := i * i + j * j
-			if distance < nearest and not _grass.has(k):
-				next = k
-				nearest = distance
-	if nearest == INF: return
-	var by := {}
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([world.s.seed, next.x, next.y, "ground cover"])
-	for q in 120:
-		var x := (next.x + r.randf()) * 40.0
-		var z := (next.y + r.randf()) * 40.0
-		var g := land.ground(x, z)
-		if g < 0.0 or land.has_road(x, z) or _paved(x - origin.x, z - origin.y): continue
-		var biome := land.biome(x, z, g)
-		if biome in [Land.Biome.COAST, Land.Biome.SNOW] and q >= 45: continue
-		var shape := Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.7, 1.8))
-		by.get_or_add(biome, []).append(Transform3D(shape, Vector3(x - origin.x, g, z - origin.y)))
-	_grass[next] = null
-	if by.is_empty(): return
-	var tile := Node3D.new()
-	for biome in by:
-		var cover := _multi(_ground_cover(biome), by[biome], 95.0)
-		cover.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		tile.add_child(cover)
-	_grass[next] = tile
-	outdoors.add_child(tile)
 
 # ---------------------------------------------------------------- space queries
 # The scene is kept near its own origin, or everything would tremble far from the middle of a wide map. `origin` is the place
@@ -544,7 +485,7 @@ func _recentre(p: Vector2) -> void:
 	var d := Vector3(origin.x - to.x, 0, origin.y - to.y)
 	origin = to
 	_shift(d)
-	_terrain_mat.set_shader_parameter("origin", origin)
+	for m in [_terrain_mat, _sea_mat, Flora.material()]: m.set_shader_parameter("origin", origin)
 
 const PLACES := ["pos", "base", "top", "stand", "out", "guests", "c", "din", "dout", "spots", "home", "work", "eve", "shelter"]
 func _shift(d: Vector3) -> void:
@@ -552,6 +493,7 @@ func _shift(d: Vector3) -> void:
 		if n is Node3D and n != outdoors and n != dungeon and not n.is_queued_for_deletion(): n.position += d
 	_field_pos += d
 	wayside.shift(d)
+	ambience.shift(d)
 	var seen := []
 	for w in works: _slide(w, d, seen)
 	for k in _herbs: for patch in _herbs[k]: patch.pos += d
@@ -585,13 +527,15 @@ func ground(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var deck := land.bridge_height(p)
 	if deck > -INF: return deck
+	var pier := landmarks.deck(p)
+	if pier > -INF: return maxf(pier, land.ground(x, z))
 	var height := maxf(land.ground(x, z), -0.9)
 	var stream := land.water_at(p)
 	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(p)): return maxf(height, stream.level)
 	return maxf(height, stream.level - 0.82) if not stream.is_empty() else height
 
 func in_water(p: Vector3) -> bool:
-	if dungeon or land.bridge_height(flat(p)) > -INF: return false
+	if dungeon or land.bridge_height(flat(p)) > -INF or landmarks.deck(flat(p)) > -INF: return false
 	var stream := land.water_at(flat(p))
 	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(flat(p))): return false
 	return land.ground(p.x + origin.x, p.z + origin.y) < -0.5 or (not stream.is_empty() and p.y < stream.level + 0.2)
@@ -1001,7 +945,9 @@ func _process(dt: float) -> void:
 			if not a.dead and not a.calm: _feel_ground(a)
 			if a != player and not a.dead and not a.calm: a.seen = a.position.distance_to(player.position) < (26.0 if world.logistics.weather() == 2 and dungeon == null else 50.0) and clear_line(player.cam.position, a.chest())
 	if dungeon == null:
-		_update_grass()
+		meadow.update()
+		ambience.tick(dt)
+		critters.tick(dt)
 		_move_wagons(dt)
 		for sid in towns:
 			if towns[sid].position.distance_squared_to(player.position) < 10000.0: towns[sid].lift_roofs(player.position)
@@ -1056,6 +1002,7 @@ func _update_near() -> void:
 			for said in Company.arrived(G.hero, t.id): G.say(said[0], said[1])
 	for q in world.s.pois: _update_poi(q, q.pos.distance_to(p))
 	wayside.update(p)
+	landmarks.update(p)
 	for a in world.s.armies: _update_camp(a, a.pos.distance_to(p))
 	for g in world.s.get("graves", []): _update_grave(g, g.pos.distance_to(p))
 	if _field_node and live == null and _field_pos.distance_to(player.position) > 170.0: clear_field_works()
@@ -1108,20 +1055,21 @@ func _update_camp(a: Dictionary, dist: float) -> void:
 			var b := MB.new()
 			var col: Color = world.nation(a.nation).color
 			var tents := clampi(int(a.men / 45.0), 4, 14)
-			for i in tents:
-				var o := Vector2.from_angle(i * TAU / tents) * (12.0 if i % 2 or tents < 8 else 18.0)
-				var g := land.ground(a.pos.x + o.x, a.pos.y + o.y)
-				b.roof(scene(a.pos + o, g - 0.1), Vector3(3.2, 2.4, 4.0), Color(0.75, 0.7, 0.58) if i % 2 else col.lightened(0.2), i * 1.1)
 			var gy := land.ground(a.pos.x, a.pos.y)
 			var mid := scene(a.pos, gy)
-			b.cyl(mid + Vector3(0, 0, 2), 0.07, 0.07, 5.5, Models.WOOD, 5)
-			b.box(mid + Vector3(0.9, 4.7, 2), Vector3(1.7, 1.2, 0.06), col)
-			for i in 3: b.cyl(mid, 0.08, 0.08, 1.1, Models.WOOD, 4, Vector3(1.1, i * 2.1, 0))
-			node.add_child(b.node())
+			var mark := Color(0.93, 0.88, 0.72)
+			var hearths := Sites.camp(b, tents, col, mark, func(q: Vector3) -> float: return land.ground(a.pos.x + q.x, a.pos.y + q.z) - gy, a.id)
+			b.cyl(Vector3(2.2, -0.2, 2.4), 0.09, 0.06, 6.4, Models.WOOD, 6)
+			Dressing.flag(b, Vector3(2.2, 6.1, 2.4), Vector3(0.94, 0, 0.34), 2.4, 1.5, col, mark)
+			var whole := b.node()
+			whole.position = mid
+			node.add_child(whole)
+			for q in hearths: ambience.flame(node, mid + q)
 			var fl := OmniLight3D.new()
 			fl.position = mid + Vector3(0, 1.2, 0)
 			fl.light_color = Color(1, 0.6, 0.3)
-			fl.omni_range = 14
+			fl.omni_range = 19
+			fl.light_energy = 2.4
 			node.add_child(fl)
 		for i in clampi(int(a.men / 45.0), 4, 13):
 			var pos: Vector2 = a.pos + Vector2.from_angle(i * 2.4) * (4.0 + i * 0.8)
@@ -1277,11 +1225,12 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 	var stone := Color(0.5, 0.49, 0.47)
 	var o := at(q.pos)
 	var col: Color = DB.COLORS[q.theme]
+	var fires := []
+	var parts := []
+	var foot := func(p: Vector3) -> float: return ground(p.x, p.z)
 	match q.kind:
 		"barrow":
-			b.ball(o + Vector3(0, -1.5, -5), 7.5, Color(0.36, 0.44, 0.26), 0.75, 9)
-			for s in [-1, 1]: b.box(o + Vector3(1.6 * s, 1.5, 2.2), Vector3(0.9, 3.4, 1.0), stone)
-			b.box(o + Vector3(0, 3.4, 2.2), Vector3(4.6, 0.8, 1.2), stone).box(o + Vector3(0, 1.4, 1.8), Vector3(2.4, 3, 0.4), Color(0.04, 0.04, 0.05))
+			Sites.barrow(b, o, foot, col, r)
 			add_obstacle([o.x, o.z - 5, 5.8])
 		"marvel":
 			match q.form:
@@ -1300,17 +1249,16 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 				_: for i in 7: b.box(o + Vector3(cos(i * 0.9) * 15, 8 + i % 3 * 3, sin(i * 0.9) * 15), Vector3(3.2, 18 + i % 3 * 6, 2.4), stone.darkened(0.2), Vector3(0, i, 0.05))
 			if q.form in ["tree", "arch"]: for s in ([0] if q.form == "tree" else [-19, 19]): add_obstacle([o.x + s, o.z, 4.0, -1000 - q.id])
 		"cave":
-			for i in 7: b.ball(o + Vector3(r.randf_range(-6, 6), r.randf_range(0, 2), -5 + r.randf_range(-3, 1)), r.randf_range(2.4, 4.6), stone.darkened(r.randf() * 0.25), 0.9, 6)
-			b.ball(o + Vector3(0, 1.0, -1.2), 2.0, Color(0.04, 0.04, 0.05), 1.0, 8)
+			Sites.cave(b, o, foot, r)
 			add_obstacle([o.x, o.z - 6, 5.5])
 		"ruin":
-			for i in 9:
-				var a := i * TAU / 9.0
-				b.box(o + Vector3(cos(a) * 9, 1.5, sin(a) * 9 - 3), Vector3(4.5, r.randf_range(1.5, 7), 1.2), stone, Vector3(0, -a + PI / 2, 0))
-			b.box(o + Vector3(0, 0.15, -3), Vector3(4, 0.5, 4), Color(0.05, 0.05, 0.06))
+			Sites.ruin(b, o, foot, r)
 		"camp":
-			for i in 4: b.roof(o + Vector3(cos(i * 1.6) * 9, 0, sin(i * 1.6) * 9), Vector3(3, 2.2, 3.8), Color(0.45, 0.35, 0.25), i * 1.3)
-			b.cyl(o, 0.9, 0.2, 0.5, Color(0.9, 0.4, 0.1))
+			var camp_ := MB.new()
+			for h in Sites.camp(camp_, 5, Color(0.35, 0.12, 0.1), Color(0.8, 0.7, 0.5), func(p: Vector3) -> float: return land.ground(q.pos.x + p.x, q.pos.y + p.z) - o.y, q.seed, true): fires.append(o + h)
+			var tents := camp_.node()
+			tents.position = o
+			parts.append(tents)
 		"lair":
 			for i in 8: b.ball(o + Vector3(cos(i * 0.8) * 11, 0, sin(i * 0.8) * 11), r.randf_range(1.2, 3.0), stone.darkened(0.2), 1.2)
 			for i in 10: b.box(o + Vector3(r.randf_range(-5, 5), 0.1, r.randf_range(-5, 5)), Vector3(0.9, 0.12, 0.15), Color(0.85, 0.82, 0.7), Vector3(0, r.randf() * 3, 0))
@@ -1323,6 +1271,8 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 		draw_work(b, w, w.pos, Color(0.35, 0.12, 0.1))
 	var n := b.node()
 	n.visibility_range_end = 560 if q.kind != "marvel" else 1800
+	for x in parts: n.add_child(x)
+	for x in fires: ambience.flame(n, x)
 	if q.kind in ["shrine", "camp"]:
 		var l := OmniLight3D.new()
 		l.position = o + Vector3(0, 3.3, 0)

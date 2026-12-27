@@ -1,0 +1,266 @@
+class_name Sites extends RefCounted
+## Bigger things made by hands or by time: camps, barrows, caves, ruins, quays and the ships that lie at them.
+const CANVAS := Color(0.80, 0.75, 0.62)
+const STONE := Color(0.54, 0.53, 0.49)
+const TURF := Color(0.37, 0.45, 0.25)
+
+static func _rock() -> StandardMaterial3D: return RegionalArt.material(RegionalArt.Surface.STONE)
+
+## A ridge tent on two poles, one flap tied back. `foot` gives the ground under a point in the mesh's space.
+static func tent(b: MB, p: Vector3, yaw: float, size: Vector3, col: Color, foot: Callable) -> void:
+	var bs := Basis(Vector3.UP, yaw)
+	var hz := size.z * 0.5
+	var hx := size.x * 0.5
+	var put := func(q: Vector3) -> Vector3: # on the ground at the sides, above it along the ridge
+		var w := p + bs * Vector3(q.x, 0, q.z)
+		w.y = foot.call(w) + q.y
+		return w
+	var inside := p + Vector3.UP * size.y * 0.35
+	var n := 4
+	for i in n: # the cloth sags between its poles
+		var z0 := -hz + size.z * i / n
+		var z1 := -hz + size.z * (i + 1) / n
+		var y0 := size.y - sin(PI * i / n) * 0.16
+		var y1 := size.y - sin(PI * (i + 1) / n) * 0.16
+		for s in [-1, 1]:
+			var a: Vector3 = put.call(Vector3(0, y0, z0))
+			var c: Vector3 = put.call(Vector3(0, y1, z1))
+			var a1: Vector3 = put.call(Vector3(s * hx * 0.56, size.y * 0.40, z0))
+			var c1: Vector3 = put.call(Vector3(s * hx * 0.56, size.y * 0.40, z1))
+			var a2: Vector3 = put.call(Vector3(s * hx, 0.02, z0))
+			var c2: Vector3 = put.call(Vector3(s * hx, 0.02, z1))
+			var tint := col.darkened(0.045 * (i % 2))
+			for t in [[a, c, a1], [c, c1, a1], [a1, c1, a2], [c1, c2, a2]]:
+				b.tri(t[0], t[1], t[2], inside, tint)
+				b.tri(t[0], t[1], t[2], (t[0] + t[1] + t[2]) / 3.0 + (((t[0] + t[1] + t[2]) / 3.0 - inside) * 2.0), tint.darkened(0.45))
+			if i == 0 or i == n - 1: # guy ropes
+				var peg: Vector3 = put.call(Vector3(s * (hx + 0.8), 0.05, z0 if i == 0 else z1))
+				Flora.limb(b, a1 if i == 0 else c1, peg, 0.012, 0.012, Color(0.62, 0.55, 0.42), 3)
+				b.cyl(peg - Vector3.UP * 0.05, 0.03, 0.02, 0.22, Dressing.WOOD, 4)
+	var back := [put.call(Vector3(-hx, 0.02, -hz)), put.call(Vector3(hx, 0.02, -hz)), put.call(Vector3(0, size.y, -hz))]
+	b.tri(back[0], back[1], back[2], inside, col.darkened(0.08))
+	var top: Vector3 = put.call(Vector3(0, size.y, hz))
+	b.tri(put.call(Vector3(-hx, 0.02, hz)), put.call(Vector3(-hx * 0.28, 0.02, hz)), top, inside, col.darkened(0.03))
+	b.tri(put.call(Vector3(hx, 0.02, hz)), put.call(Vector3(hx * 0.72, 0.02, hz + 0.45)), top, inside, col.darkened(0.03))
+	b.tri(put.call(Vector3(-hx * 0.4, 0.03, hz - 0.12)), put.call(Vector3(hx * 0.8, 0.03, hz - 0.12)), top - bs * Vector3(0, 0.1, 0.12), inside, Color(0.10, 0.08, 0.07))
+	for z in [-hz, hz]: b.cyl(put.call(Vector3(0, -0.1, z)), 0.05, 0.04, size.y + 0.4, Dressing.WOOD, 5)
+
+static func pavilion(b: MB, p: Vector3, col: Color, mark: Color) -> void: # the captain's own
+	var n := 10
+	var r := 2.7
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var c := col if i % 2 == 0 else CANVAS
+		var f0 := Vector3(cos(a0), 0, sin(a0))
+		var f1 := Vector3(cos(a1), 0, sin(a1))
+		var peak := p + Vector3.UP * 4.5
+		b.tri(p + f0 * r * 1.12 + Vector3.UP * 2.15, p + f1 * r * 1.12 + Vector3.UP * 2.15, peak, p + Vector3.UP, c)
+		b.tri(p + f0 * r * 1.12 + Vector3.UP * 2.15, p + f1 * r * 1.12 + Vector3.UP * 2.15, p + (f0 + f1) * 0.5 * r * 1.12 + Vector3.UP * 1.75, p + Vector3.UP, mark)
+		if i == 2: continue # the way in
+		for t in [[f0, f1, 0.0], [f1, f0, 1.0]]:
+			var lo: float = -0.25 if t[2] == 0.0 else 2.15
+			var hi: float = 2.15 if t[2] == 0.0 else -0.25
+			b.tri(p + t[0] * r + Vector3.UP * lo, p + t[1] * r + Vector3.UP * lo, p + t[0] * r + Vector3.UP * hi, p + Vector3.UP, c.darkened(0.06))
+	b.cyl(p, 0.08, 0.05, 5.6, Dressing.WOOD, 6)
+	Dressing.flag(b, p + Vector3.UP * 5.6, Vector3(0.94, 0, 0.34), 1.3, 0.55, col, mark, true)
+
+static func spears(b: MB, p: Vector3, yaw: float) -> void: # stacked, points together
+	for i in 6:
+		var a := yaw + i * TAU / 6.0
+		Flora.limb(b, p + Vector3(cos(a) * 0.55, 0, sin(a) * 0.55), p + Vector3(-cos(a) * 0.10, 2.3, -sin(a) * 0.10), 0.03, 0.022, Dressing.WOOD.lightened(0.1), 4)
+		b.cyl(p + Vector3(-cos(a) * 0.10, 2.28, -sin(a) * 0.10), 0.05, 0.0, 0.26, Color(0.72, 0.74, 0.77), 4)
+
+static func shields(b: MB, p: Vector3, yaw: float, col: Color, mark: Color) -> void: # on a rail
+	var bs := Basis(Vector3.UP, yaw)
+	for x in [-1.3, 1.3]: b.cyl(p + bs * Vector3(x, -0.1, 0), 0.05, 0.04, 1.2, Dressing.WOOD, 5)
+	b.box(p + bs * Vector3(0, 1.0, 0), Vector3(2.8, 0.08, 0.08), Dressing.WOOD, Vector3(0, yaw, 0))
+	for i in 4:
+		var q := p + bs * Vector3(-0.98 + i * 0.65, 0.62, 0.12)
+		b.cyl(q, 0.29, 0.27, 0.06, col if i % 2 == 0 else mark, 9, Vector3(PI / 2 - 0.12, yaw, 0))
+		b.ball(q + bs * Vector3(0, 0, 0.09), 0.07, Color(0.70, 0.71, 0.74), 1.0, 5)
+
+static func fire(b: MB, p: Vector3, pot := false) -> void: # the hearth itself; Ambience gives it a flame
+	for i in 9: b.ball(p + Vector3(cos(i * 0.7) * 0.62, 0.05, sin(i * 0.7) * 0.62), 0.15, STONE.darkened(0.1 * (i % 3)), 0.75, 5)
+	b.cyl(p, 0.5, 0.42, 0.05, Color(0.11, 0.10, 0.09), 9)
+	for i in 4: b.cyl(p + Vector3(cos(i * 1.6) * 0.36, 0.06, sin(i * 1.6) * 0.36), 0.065, 0.045, 0.62, Color(0.19, 0.13, 0.09), 5, Vector3(0.95, -i * 1.6 - PI / 2, 0))
+	if not pot: return
+	for i in 3: Flora.limb(b, p + Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 0.95, p + Vector3.UP * 1.75, 0.035, 0.025, Dressing.WOOD, 4)
+	b.cyl(p + Vector3.UP * 0.95, 0.015, 0.015, 0.75, Color(0.2, 0.2, 0.2), 3)
+	b.ball(p + Vector3.UP * 0.80, 0.29, Color(0.17, 0.17, 0.18), 0.85, 8)
+
+## A whole camp. Returns the hearths, so that somebody can light them.
+static func camp(b: MB, tents: int, col: Color, mark: Color, foot: Callable, seed_: int, rough := false) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_
+	var on := func(q: Vector3) -> Vector3: return Vector3(q.x, foot.call(q), q.z)
+	for i in tents:
+		var a := i * TAU / tents
+		var far := 12.0 if i % 2 or tents < 8 else 17.5
+		var q: Vector3 = on.call(Vector3(cos(a), 0, sin(a)) * far)
+		var c: Color = (Color(0.47, 0.38, 0.27) if rough else CANVAS).darkened(r.randf() * 0.14) if i % 3 != 0 or rough else col.lerp(CANVAS, 0.25)
+		tent(b, q, atan2(-cos(a), -sin(a)) + r.randf_range(-0.2, 0.2), Vector3(2.9, 2.2, 3.7) * r.randf_range(0.92, 1.1), c, foot)
+		if r.randf() < 0.45: Dressing.barrel(b, on.call(q + Vector3(cos(a + 0.9), 0, sin(a + 0.9)) * 2.9), 0.8)
+		elif r.randf() < 0.4: spears(b, on.call(q + Vector3(cos(a + 1.0), 0, sin(a + 1.0)) * 3.0), a)
+	if not rough:
+		pavilion(b, on.call(Vector3(-4.6, 0, -5.2)), col, mark)
+		shields(b, on.call(Vector3(5.8, 0, -4.4)), 2.4, col, mark)
+		Dressing.cart(b, on.call(Vector3(8.2, 0, 5.4)), 1.1, 2)
+		Dressing.sacks(b, on.call(Vector3(6.4, 0, 6.6)), 0.4)
+	else:
+		Dressing.crate(b, on.call(Vector3(3.6, 0, 3.2)), 0.6, 0.7)
+		Dressing.crate(b, on.call(Vector3(4.4, 0, 2.6)), 0.1, 0.55, Color(0.75, 0.62, 0.24))
+		Dressing.sacks(b, on.call(Vector3(-3.4, 0, 3.4)), 1.0)
+	var hearths := [on.call(Vector3.ZERO)]
+	if tents > 7: hearths.append_array([on.call(Vector3(9.0, 0, -1.5)), on.call(Vector3(-7.6, 0, 6.2))])
+	for i in hearths.size():
+		fire(b, hearths[i], i == 0)
+		for k in 2: b.cyl(on.call(hearths[i] + Vector3(cos(k * 2.2 + 0.6), 0, sin(k * 2.2 + 0.6)) * 1.75) + Vector3.UP * 0.2, 0.21, 0.19, 1.6, Dressing.WOOD.darkened(0.1), 7, Vector3(0, -k * 2.2, PI / 2))
+	return hearths
+
+# ---------------------------------------------------------------- places with a door in them
+static func barrow(b: MB, o: Vector3, foot: Callable, col: Color, r: RandomNumberGenerator) -> void: # its mouth faces +z
+	var g := b.surface(Flora.material())
+	var mid := o + Vector3(0, -1.6, -5.4)
+	var rings := 7
+	var n := 20
+	var at := func(i: int, j: int) -> Vector3:
+		var k := float(j) / rings
+		var a := TAU * i / n
+		return mid + Vector3(cos(a) * sin(k * PI / 2) * 8.4, cos(k * PI / 2) * 6.6 + sin((i % n) * 2.7 + j) * 0.10, sin(a) * sin(k * PI / 2) * 7.6)
+	for j in rings: for i in n:
+		var c := Flora.of(TURF.darkened(0.05 * ((i + j) % 3)).lerp(Color(0.46, 0.50, 0.27), 0.3 * (1.0 - float(j) / rings)), 1.0)
+		var q := [at.call(i, j), at.call(i + 1, j), at.call(i, j + 1), at.call(i + 1, j + 1)]
+		if j > 0: g.tri(q[0], q[1], q[2], mid - Vector3.UP * 4.0, c)
+		g.tri(q[1], q[3], q[2], mid - Vector3.UP * 4.0, c)
+	var rock := b.surface(_rock())
+	for s in [-1, 1]:
+		rock.box(o + Vector3(1.75 * s, 1.35, 2.3), Vector3(0.95, 3.5, 1.1), STONE, Vector3(0, 0, s * 0.04))
+		for i in 3: rock.box(o + Vector3((2.9 + i * 1.25) * s, 1.0 - i * 0.3, 2.0 - i * 0.75), Vector3(1.35, 2.4 - i * 0.6, 0.7), STONE.darkened(0.06 * i), Vector3(0, s * 0.45, 0))
+		b.box(o + Vector3(2.5 * s, 0.9, 4.6), Vector3(0.7, 2.6, 0.45), STONE.lightened(0.05), Vector3(0.05 * s, 0.3 * s, 0.09))
+		b.box(o + Vector3(2.5 * s, 1.25, 4.85), Vector3(0.28, 0.55, 0.05), col, Vector3(0.05 * s, 0.3 * s, 0.09))
+		b.surface(Dressing.pane()).box(o + Vector3(1.75 * s, 2.0, 2.9), Vector3(0.16, 0.26, 0.10), Color(0.90, 0.62, 0.30))
+	rock.box(o + Vector3(0, 3.35, 2.3), Vector3(5.0, 0.85, 1.35), STONE.lightened(0.04), Vector3(0, 0, 0.025))
+	b.box(o + Vector3(0, 1.4, 2.0), Vector3(2.7, 3.2, 0.3), Color(0.035, 0.035, 0.045))
+	for i in 5: b.box(Vector3(o.x, foot.call(o + Vector3(0, 0, 3.4 + i * 1.3)) + 0.03, o.z + 3.4 + i * 1.3), Vector3(1.7, 0.14, 0.95), STONE.darkened(0.05 * (i % 2)), Vector3(0, r.randf_range(-0.15, 0.15), 0))
+	b.box(mid + Vector3(0, 7.2, 0), Vector3(0.9, 3.0, 0.55), STONE, Vector3(0.05, 0.4, 0.07))
+
+static func cave(b: MB, o: Vector3, foot: Callable, r: RandomNumberGenerator) -> void: # a mouth in a heap of crags, facing +z
+	var g := b.surface(Flora.material())
+	var rock := Flora.of(Color(0.36, 0.345, 0.32), 1.0)
+	var lit := Flora.of(Color(0.56, 0.545, 0.50), 1.0)
+	for q in [[-4.2, 0.9, -4.4, 4.6, 4.4], [4.4, 0.7, -4.6, 4.8, 3.9], [0.0, 2.6, -6.6, 5.6, 5.2], [-1.6, 4.4, -3.0, 3.6, 2.1], [2.2, 4.2, -3.2, 3.2, 1.9], [-6.8, -0.4, -1.2, 2.6, 2.0], [6.6, -0.4, -1.0, 2.4, 1.8], [0.4, 6.1, -5.8, 2.8, 2.4]]:
+		Flora.clump(g, o + Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[3]) * r.randf_range(0.92, 1.08), rock, lit, r, true, 0.17)
+	var n := 11 # the mouth
+	for i in n:
+		var a0 := PI * i / n
+		var a1 := PI * (i + 1) / n
+		var p0 := o + Vector3(cos(a0) * 2.2, sin(a0) * 3.4 - 0.2, 0.55)
+		var p1 := o + Vector3(cos(a1) * 2.2, sin(a1) * 3.4 - 0.2, 0.55)
+		b.tri(p0, p1, o + Vector3(0, 0.2, 0.45), o + Vector3(0, 1, -9), Color(0.03, 0.03, 0.04))
+		Flora.clump(g, (p0 + p1) * 0.5 + Vector3(0, 0.1, 0.1), Vector3(0.72, 0.62, 0.95), rock, lit.darkened(0.05), r, false, 0.22)
+	for i in 5: b.cyl(o + Vector3(-1.4 + i * 0.7, 2.75 - absf(i - 2) * 0.35, 0.75), 0.10, 0.0, 0.8 - 0.1 * (i % 2), Color(0.42, 0.40, 0.37), 5, Vector3(PI, 0, 0))
+	for i in 9:
+		var a := r.randf_range(0.2, PI - 0.2)
+		var q := o + Vector3(cos(a) * r.randf_range(3.4, 8.0), 0, sin(a) * r.randf_range(2.4, 6.0) + 1.0)
+		Flora.clump(g, Vector3(q.x, foot.call(q), q.z), Vector3.ONE * r.randf_range(0.25, 0.8), rock, lit, r, false, 0.2)
+	b.box(o + Vector3(2.9, 1.0, 2.2), Vector3(0.12, 2.4, 0.12), Dressing.WOOD, Vector3(0, 0, 0.06))
+	b.box(o + Vector3(2.85, 1.9, 2.28), Vector3(1.0, 0.5, 0.07), Dressing.WOOD.lightened(0.1), Vector3(0, -0.2, -0.08)) # somebody put up a warning
+	b.box(o + Vector3(2.85, 1.9, 2.33), Vector3(0.62, 0.08, 0.03), Color(0.62, 0.15, 0.11), Vector3(0, -0.2, -0.08))
+
+static func ruin(b: MB, o: Vector3, foot: Callable, r: RandomNumberGenerator) -> void: # a hall with its roof off, stairs going down in the middle
+	var rock := b.surface(_rock())
+	var n := 12
+	var c := o + Vector3(0, 0, -3)
+	for i in n:
+		var a := i * TAU / n
+		if i == 3: continue # the door, to +z
+		var p := c + Vector3(cos(a), 0, sin(a)) * 9.0
+		p.y = foot.call(p)
+		var tall := r.randf_range(1.2, 7.0) if i % 3 else r.randf_range(4.5, 7.5)
+		var turn := Vector3(0, -a + PI / 2, 0)
+		rock.box(p + Vector3.UP * (tall * 0.5 - 0.5), Vector3(4.0, tall + 1.0, 0.95), Color("#96917f").darkened(r.randf() * 0.1), turn)
+		var bs := Basis(Vector3.UP, turn.y)
+		for k in 3: rock.box(p + bs * Vector3((k - 1) * 1.3, tall + 0.2, 0), Vector3(1.0, r.randf_range(0.3, 1.1), 0.85), STONE, turn)
+		if i % 3 == 0: rock.cyl(p + Vector3(-cos(a), -0.4, -sin(a)) * 1.6, 0.55, 0.46, tall * 0.8 + 0.4, Color("#a49c87"), 9)
+		if tall > 4.0: b.box(p + Vector3.UP * 2.6 - Vector3(cos(a), 0, sin(a)) * 0.02, Vector3(0.9, 1.9, 1.02), Color(0.13, 0.14, 0.15), turn)
+		if r.randf() < 0.5: Dressing.ivy(b, p + Vector3(cos(a), 0, sin(a)) * 0.5, -a + PI / 2, 2.6, tall * 0.85, r)
+	for i in 7:
+		var a := r.randf() * TAU
+		var q := c + Vector3(cos(a), 0, sin(a)) * r.randf_range(4.0, 7.4)
+		q.y = foot.call(q)
+		if i < 3: rock.cyl(q + Vector3.UP * 0.4, 0.46, 0.46, r.randf_range(1.2, 2.6), Color("#a49c87"), 9, Vector3(PI / 2, r.randf() * 3.0, 0))
+		else: rock.box(q + Vector3.UP * 0.1, Vector3(1.0, 0.7, 0.8) * r.randf_range(0.5, 1.1), STONE, Vector3(r.randf(), r.randf() * 3.0, r.randf()))
+	for s in [-1, 1]: rock.box(c + Vector3(s * 2.2, 0.3, 0), Vector3(0.5, 0.9, 4.8), STONE.lightened(0.05))
+	rock.box(c + Vector3(0, 0.3, -2.4), Vector3(4.8, 0.9, 0.5), STONE.lightened(0.05))
+	b.box(c + Vector3(0, 0.12, 0), Vector3(4.0, 0.14, 4.4), Color(0.03, 0.03, 0.04))
+	for i in 3: b.box(c + Vector3(0, 0.22 - i * 0.02, 2.2 - i * 0.55), Vector3(3.9, 0.16, 0.5), STONE.darkened(0.14 * (i + 1)))
+
+# ---------------------------------------------------------------- the waterside
+static func ship(b: MB, p: Vector3, yaw: float, hull: Color, sail: Color, mark: Color) -> void: # a round-bellied trader, sail furled or drying
+	var bs := Basis(Vector3.UP, yaw)
+	var ribs := [[-7.6, 0.25, 3.6], [-6.2, 1.5, 2.8], [-3.6, 2.35, 2.15], [0.0, 2.6, 1.9], [3.4, 2.4, 2.1], [6.0, 1.9, 2.75], [7.2, 1.6, 3.4]]
+	for i in ribs.size() - 1:
+		var a: Array = ribs[i]
+		var z: Array = ribs[i + 1]
+		var mid := p + bs * Vector3(0, 1.0, (a[0] + z[0]) * 0.5)
+		for s in [-1, 1]:
+			var line := func(q: Array, k: int) -> Vector3: return p + bs * [Vector3(s * q[1], q[2], q[0]), Vector3(s * q[1] * 0.96, q[2] * 0.45, q[0] * 0.98), Vector3(s * q[1] * 0.35, -0.9, q[0] * 0.86)][k]
+			for k in 2:
+				var c := hull.lightened(0.08) if k == 0 else hull.darkened(0.12)
+				b.tri(line.call(a, k), line.call(z, k), line.call(a, k + 1), mid, c)
+				b.tri(line.call(z, k), line.call(z, k + 1), line.call(a, k + 1), mid, c)
+			Flora.limb(b, line.call(a, 0), line.call(z, 0), 0.10, 0.10, hull.darkened(0.3), 4)
+			b.tri(line.call(a, 0) - Vector3.UP * 0.7, line.call(z, 0) - Vector3.UP * 0.7, mid + Vector3.UP * 0.35, mid - Vector3.UP * 9.0, Dressing.WOOD.lightened(0.16))
+			b.tri(line.call(a, 0), line.call(z, 0), line.call(a, 0) - Vector3.UP * 0.7, mid + bs * Vector3(s * 20.0, 0, 0), hull)
+			b.tri(line.call(z, 0), line.call(z, 0) - Vector3.UP * 0.7, line.call(a, 0) - Vector3.UP * 0.7, mid + bs * Vector3(s * 20.0, 0, 0), hull)
+	b.box(p + bs * Vector3(0, 3.0, 6.0), Vector3(3.3, 0.14, 2.6), Dressing.WOOD.lightened(0.14), Vector3(0, yaw, 0))
+	b.box(p + bs * Vector3(0, 1.35, 0), Vector3(1.6, 0.16, 1.6), Color(0.20, 0.15, 0.11), Vector3(0, yaw, 0))
+	b.cyl(p + bs * Vector3(0, 0.2, -0.4), 0.21, 0.12, 12.0, Dressing.WOOD.lightened(0.08), 7)
+	b.cyl(p + bs * Vector3(0, 3.0, -7.0), 0.13, 0.07, 3.6, Dressing.WOOD, 6, Vector3(-1.05, yaw, 0))
+	Flora.limb(b, p + bs * Vector3(-4.0, 9.6, -0.15), p + bs * Vector3(4.0, 9.6, -0.15), 0.10, 0.10, Dressing.WOOD, 5)
+	Dressing.hanging(b, p + bs * Vector3(-3.7, 9.5, -0.1), p + bs * Vector3(3.7, 9.5, -0.1), 4.4, sail, mark)
+	for s in [-1, 1]:
+		for z in [-2.0, 1.4]: Flora.limb(b, p + bs * Vector3(s * 2.4, 2.1, z), p + bs * Vector3(0, 11.0, -0.4), 0.022, 0.018, Color(0.30, 0.25, 0.19), 3)
+	Flora.limb(b, p + bs * Vector3(0, 3.9, -8.8), p + bs * Vector3(0, 12.0, -0.4), 0.022, 0.018, Color(0.30, 0.25, 0.19), 3)
+	Dressing.flag(b, p + bs * Vector3(0, 12.6, -0.4), Vector3(0.94, 0, 0.34), 1.6, 0.6, mark, sail, true)
+
+## A pier running from the shore along +z, with all that stands about on one. long: how far out it goes.
+static func quay(b: MB, o: Vector3, yaw: float, long: float, r: RandomNumberGenerator) -> void: # o: the shoreline, at sea level
+	var bs := Basis(Vector3.UP, yaw)
+	var turn := Vector3(0, yaw, 0)
+	for i in int((long + 9.0) / 0.62):
+		var z := -9.0 + i * 0.62
+		b.box(o + bs * Vector3(r.randf_range(-0.05, 0.05), 1.25, z), Vector3(3.5, 0.13, 0.56), Dressing.WOOD.lightened(0.10 + r.randf() * 0.10), turn)
+	for i in int((long + 6.0) / 3.4):
+		for s in [-1, 1]: b.cyl(o + bs * Vector3(s * 1.65, -4.0, -5.0 + i * 3.4), 0.17, 0.15, 5.9 if i % 2 == 0 else 5.2, Dressing.WOOD.darkened(0.18), 6)
+	for s in [-1, 1]: b.box(o + bs * Vector3(s * 1.5, 1.10, (long - 9.0) * 0.5), Vector3(0.18, 0.2, long + 9.0), Dressing.WOOD, turn)
+	Dressing.barrel(b, o + bs * Vector3(1.15, 1.31, 3.0), 0.9)
+	Dressing.barrel(b, o + bs * Vector3(1.10, 1.31, 3.8), 0.8)
+	Dressing.crate(b, o + bs * Vector3(-1.05, 1.31, 9.5), yaw + 0.2, 0.7)
+	Dressing.crate(b, o + bs * Vector3(-1.0, 1.31, 10.5), yaw - 0.1, 0.6, Color(0.60, 0.66, 0.70))
+	Dressing.sacks(b, o + bs * Vector3(1.0, 1.27, 14.0), yaw)
+	for z in [-3.0, long - 1.0]:
+		b.cyl(o + bs * Vector3(-1.6, 1.2, z), 0.07, 0.06, 2.4, Dressing.WOOD, 5)
+		preload("res://src/gfx/regional_building.gd").lantern(b, o + bs * Vector3(-1.6, 3.7, z), yaw)
+	var c := o + bs * Vector3(1.2, 1.3, long - 5.0) # a crane
+	b.cyl(c, 0.17, 0.14, 3.6, Dressing.WOOD, 6)
+	Flora.limb(b, c + Vector3.UP * 1.6, c + bs * Vector3(2.9, 4.6, 0), 0.12, 0.08, Dressing.WOOD.lightened(0.08), 5)
+	b.cyl(c + bs * Vector3(2.8, 1.7, 0), 0.015, 0.015, 2.8, Color(0.6, 0.55, 0.42), 3)
+	Dressing.sacks(b, c + bs * Vector3(2.8, 1.0, 0), yaw)
+	for i in 2: # nets drying on the shore
+		var q := o + bs * Vector3(-5.5 - i * 3.4, 0, -7.0 - i)
+		for s in [0.0, 2.8]: b.cyl(q + bs * Vector3(s, -0.8, 0), 0.05, 0.04, 3.0, Dressing.WOOD, 5)
+		Dressing.hanging(b, q + bs * Vector3(0, 2.1, 0), q + bs * Vector3(2.8, 2.1, 0), 1.5, Color(0.42, 0.42, 0.36))
+
+static func lighthouse(b: MB, p: Vector3, tall := 15.0) -> void:
+	var rock := b.surface(_rock())
+	rock.cyl(p - Vector3.UP * 3.0, 3.1, 1.9, tall + 3.0, Color("#b7b09c"), 12)
+	b.cyl(p + Vector3.UP * tall * 0.44, 2.44 - 0.03, 2.27, tall * 0.13, Color(0.62, 0.24, 0.18), 12)
+	rock.cyl(p + Vector3.UP * tall, 2.6, 2.6, 0.35, Color("#8d8575"), 12)
+	for i in 10: b.box(p + Vector3(cos(i * TAU / 10) * 2.4, tall + 0.75, sin(i * TAU / 10) * 2.4), Vector3(0.08, 0.9, 0.08), Color(0.2, 0.18, 0.17))
+	b.surface(Dressing.pane()).cyl(p + Vector3.UP * (tall + 0.35), 1.2, 1.2, 1.7, Color(0.94, 0.74, 0.40), 8)
+	for i in 8: b.box(p + Vector3(cos(i * TAU / 8 + 0.4) * 1.26, tall + 1.2, sin(i * TAU / 8 + 0.4) * 1.26), Vector3(0.09, 1.7, 0.09), Color(0.2, 0.18, 0.17))
+	b.cyl(p + Vector3.UP * (tall + 2.05), 1.8, 0.1, 1.5, Color(0.42, 0.20, 0.16), 10)
+	b.box(p + Vector3(0, 1.1, 2.9), Vector3(1.2, 2.4, 0.3), Color(0.36, 0.24, 0.16), Vector3(-0.07, 0, 0))
+	for y in [4.4, 9.4]: b.surface(Dressing.pane()).box(p + Vector3(0, y, 3.1 - y * 0.085), Vector3(0.5, 0.8, 0.2), Color("#585044"))

@@ -25,6 +25,7 @@ func update(p: Vector2) -> void:
 	for q in flows: q.node.position.y = w.s.water[q.river] * Land.RISE
 
 func _hamlet(h: Dictionary, dist: float) -> void:
+	if dist > 300.0: f.critters.drop(600000 + h.id)
 	if hamlets.has(h.id) and (dist > 560.0 or hamlets[h.id].empty != (h.empty > 0.0)):
 		for a in hamlets[h.id].people: if is_instance_valid(a) and not a.dead: f.remove(a)
 		f.clear_obstacles(-600000 - h.id)
@@ -51,6 +52,7 @@ func _hamlet(h: Dictionary, dist: float) -> void:
 			a.stride = 1.8
 			a.post = a.position
 			q.people.append(a)
+		for i in 5: f.critters.add(["hen", "hen", "goat", "hen", "dog"][i], h.pos + Vector2.from_angle(h.id + i * 1.9) * (6.0 + i), 600000 + h.id)
 	elif not about and not q.people.is_empty():
 		for a in q.people: if is_instance_valid(a) and not a.dead: f.remove(a)
 		q.people = []
@@ -63,6 +65,7 @@ func _build(h: Dictionary) -> void:
 	var b := MB.new()
 	var o: Vector3 = f.at(h.pos)
 	var doors := []
+	var built := []
 	for i in h.houses:
 		var dir := Vector2.from_angle(i * TAU / h.houses + r.randf() * 0.5)
 		var at: Vector3 = f.at(h.pos + dir * r.randf_range(11.0, 17.0)) - o
@@ -74,6 +77,8 @@ func _build(h: Dictionary) -> void:
 		Town.Building.frontage(b, at, s, rot, style, wall)
 		f.add_obstacle([o.x + at.x, o.z + at.z, s.x / 2 + 0.15, s.z / 2 + 0.15, cos(rot), sin(rot), s.y + 2.0, -600000 - h.id])
 		doors.append(o + at + Basis(Vector3.UP, rot) * Vector3(0, 0, s.z / 2 + 1.2))
+		built.append([at, s, rot])
+	for q in built: Yards.house(b, q[0], q[1], q[2], style, r, func(_p, _w): return true)
 	b.cyl(Vector3.ZERO, 1.1, 1.1, 0.8, Color(0.47, 0.45, 0.42), 10) # a well, and what they live by
 	f.add_obstacle([o.x, o.z, 1.2, -600000 - h.id])
 	match h.kind:
@@ -87,6 +92,9 @@ func _build(h: Dictionary) -> void:
 	n.visibility_range_end = 620
 	f.outdoors.add_child(n)
 	if h.empty <= 0.0:
+		for i in mini(built.size(), 3):
+			if style == RegionalArt.Style.LOWLAND: Yards.chimney(b, built[i][0], built[i][1], built[i][2])
+			f.ambience.smoke(n, Yards.mouth(built[i][0], built[i][1], built[i][2]))
 		var l := OmniLight3D.new()
 		l.position = Vector3(0, 3.0, 0)
 		l.light_color = Color(1, 0.66, 0.36)
