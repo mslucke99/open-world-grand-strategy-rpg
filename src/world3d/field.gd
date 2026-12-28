@@ -52,6 +52,7 @@ var _wagons := {}
 var _post_nodes := {}
 var wayside := Wayside.new(self) # hamlets, trails, bridges lost, rivers in flood
 var sentences := Sentences.new(self) # spells being spoken
+var breadline := Breadline.new(self) # the last week of a starving town
 var auction := Auction.new(self) # market day
 var streetfight := StreetFight.new(self) # a storm that is over the wall, quarter by quarter
 var alley := Alley.new(self) # who runs the lanes, after dark
@@ -1075,6 +1076,7 @@ func _process(dt: float) -> void:
 	alley.tick(dt)
 	streetfight.tick(dt)
 	auction.tick(dt)
+	breadline.tick(dt)
 	citywork.tick(dt)
 	wartable.tick(dt)
 	molehunt.tick(dt)
@@ -1511,7 +1513,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + alley.spots() + auction.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + alley.spots() + auction.spots() + breadline.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

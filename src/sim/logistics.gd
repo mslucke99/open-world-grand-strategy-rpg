@@ -232,7 +232,7 @@ func tick(blockaded: Dictionary) -> void:
 			break
 	for t in w.s.setts:
 		var fighting := blockaded.has(t.id) or w.staged(w.battle(t.battle))
-		var food: float = (-1.15 - 0.28 * t.type) / w.thrift() if fighting else PRODUCTION[t.type] * (Country.HARVEST[Country.season(w)] if t.type < 2 else 1.0) + (0.12 if t.type == 0 and weather() == 1 else 0.0)
+		var food: float = (-1.15 - 0.28 * t.type) / w.thrift() * LastLoaf.eats(t) if fighting else PRODUCTION[t.type] * (Country.HARVEST[Country.season(w)] if t.type < 2 else 1.0) + (0.12 if t.type == 0 and weather() == 1 else 0.0)
 		t.food = clampf(t.food + food, 0.0, STORAGE[t.type])
 		if t.has("scare"): t.scare = maxf(t.scare - 0.0007, 0.0) # and in a week or so they forget
 		t.trade = maxf(t.trade - (0.025 if fighting else 0.008) * t.get("toll", 1.0), 0.0) # a promise kept or broken there changes how fast merchants forget it

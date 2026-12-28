@@ -251,7 +251,7 @@ static func _bargain(w: World, t: Dictionary, list: Array) -> void:
 		if relief(w, t) and g.will > 0.5: g.terms = {}
 		elif w.s.hour >= g.terms.until: yield_place(w, t, list)
 		return
-	if g.ring < 0.55 or g.will > 0.36 or relief(w, t): return
+	if g.ring < 0.55 or g.will > 0.36 or relief(w, t) or LastLoaf.held(w, t): return
 	var hope := 1.0 - odds(w, t)
 	if w.rng.randf() < clampf((0.42 - g.will) * 2.2 - hope * 0.3, 0.04, 0.9): offer(w, t)
 

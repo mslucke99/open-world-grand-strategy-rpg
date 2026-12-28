@@ -83,6 +83,20 @@ Once a week, on its own day, every city sells what a war is made of. From eight 
 
 A market you do not go to changes nothing: both sides buy, and it comes out even.
 
+## The last week
+
+A town of ours that is starving behind its walls has a last week, if you are there for it.
+
+| When | What happens | What you can do |
+|---|---|---|
+| A third of the stores left | A queue in front of the hall that has stopped being quiet | Give what you carry, tell them the truth and hope they listen, show them the floor and cut the ration, or have the square cleared |
+| A quarter left | Sixty sacks came through the gate and never through the door | Listen at three cellars. The flour is under the quarter that thinks best of you. Bring it out by the front, by the back, or put the boards back |
+| An eighth left, or no will at all | Fires in front of the hall after dark, and somebody from every quarter round them | They vote on whether to hold. Each quarter goes by the will and mood of the town, by what you have stood through with them and by what you say, which counts for as much as they think of you |
+
+**If they vote to hold**, the will comes back and nobody asks for terms for three days. **If they vote to open**, a rider goes out with a white cloth. Unless relief comes the garrison walks out with its arms and nothing burns.
+
+Nobody there to answer means that none of it happens, and the siege goes on as sieges do.
+
 ## Next
 
-Guilds that hold streets against each other; the last week of a starving city; signposts.
+Guilds that hold streets against each other; signposts.

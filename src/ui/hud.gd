@@ -208,7 +208,7 @@ func _compass(w: float, p: Player) -> void:
 		if tracked.pledged and distance < 150.0:
 			_text(Vector2(c.x - 145.0, 41), "Escorting caravan" if distance < 58.0 else "Move closer to the caravan", 15, Color.CYAN, HORIZONTAL_ALIGNMENT_CENTER, 290)
 	if ui.marker != Vector2.INF: show.call(ui.marker, "V %dm" % ui.marker.distance_to(here), Color.CYAN)
-	for q in G.field.terrace.marks() + G.field.beacon.marks() + G.field.streetfight.marks(): show.call(q.pos, "%s %dm" % [q.name, q.pos.distance_to(here)], q.get("col", Color.GOLD))
+	for q in G.field.terrace.marks() + G.field.beacon.marks() + G.field.streetfight.marks() + G.field.breadline.marks(): show.call(q.pos, "%s %dm" % [q.name, q.pos.distance_to(here)], q.get("col", Color.GOLD))
 	for q in G.quest_spots():
 		if not q.get("rough", false): show.call(q.pos, "Quest %d" % q.n, MapView.QUEST)
 	if not G.field.live:

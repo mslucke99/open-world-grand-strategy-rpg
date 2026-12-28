@@ -67,6 +67,9 @@ static func calls(w: World, from: Vector2) -> Array:
 		if v.get("nation", -1) == me and Warden.level(w.s.setts[v.sid], v.what) < v.floor + 0.05: put.call("Keep your word about %s" % w.s.setts[v.sid].name, "It is close to being worse off than you said it would be.", w.s.setts[v.sid], v.until - w.s.hour)
 	var keys := Keys.mine(w)
 	if not keys.is_empty() and not keys.waiting.is_empty(): put.call("Hear the people waiting in %s" % w.s.setts[keys.sid].name, "You have the keys, and they are in front of your hall.", w.s.setts[keys.sid], 90.0)
+	for t in w.s.setts:
+		var loaf := LastLoaf.now(w, t)
+		if loaf != "": put.call({"queue": "Stand in the doorway in %s", "count": "Find sixty sacks in %s", "vote": "Go to the fires in %s"}[loaf] % t.name, {"queue": "There is a queue in front of the hall, and food for a few days.", "count": "The stores do not add up, and somebody knows why.", "vote": "The quarters are voting tonight on whether to open the gates."}[loaf], t, 10.0)
 	for t in w.s.setts: if MarketDay.coming(w, t) and t.pos.distance_to(from) < w.far(1300.0):
 		var wait := MarketDay.due(w, t)
 		put.call("Stand with the buyers in %s" % t.name, "It is market day%s. Boots, oxen and spears go to whoever bids, and not everybody there bids for us." % ["", " tomorrow"][wait], t, wait * 24.0 + MarketDay.TO - fmod(w.s.hour, 24.0))

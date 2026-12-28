@@ -6,6 +6,11 @@ func _press(like: String) -> bool:
 			s.do.call()
 			return true
 	return false
+func _press_at(list: Array, like: String) -> bool:
+	for s in list: if s.label.begins_with(like) and s.pos.distance_to(f.player.position) < s.r:
+		s.do.call()
+		return true
+	return false
 func _pick(like: String) -> bool: # from the panel that is open
 	for d in G.ui._deeds.list.call(): if like in d.text:
 		assert(d.block == "", "%s: %s" % [d.text, d.block])
@@ -612,6 +617,73 @@ func play(seed_: int, only: String) -> void:
 					at = on
 				var left: float = f.flat(at).distance_to(h.pos)
 				assert(left < 37.0 if way.y == 0.0 else left > 40.0, "%s: %.1f m from the well" % [way, left])
+		"loaf":
+			var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == G.nation() and x.battle < 0 and not x.has("siege"))[0]
+			var ringers: Dictionary = w.s.armies.filter(func(a): return w.at_war(a.nation, G.nation()) and not a.get("patrol", false))[0]
+			ringers.merge({"target": t.id, "state": "siege", "order": "attack", "pos": t.pos + World.camp_offset(t), "men": 900.0, "supply": 90.0}, true)
+			Siege.open(w, t)
+			w.s.hour += fposmod(9.0 - w.s.hour, 24.0)
+			t.siege.next = INF # nobody storms, digs or asks anything today
+			t.siege["ask"] = {"n": 0, "next": INF, "now": "", "since": 0.0, "seen": [], "said": []}
+			t.siege["night"] = Ring._eve(w)
+			t.siege.will = 0.5
+			t.food = Logistics.STORAGE[2] * 0.3
+			Quarters.own(t, "crafts").like = 45.0
+			var bl: Breadline = f.breadline
+			var wait_for := func(k: String) -> void:
+				for i in 60: if bl.kind != k: await p.wait(0.2)
+				assert(bl.kind == k, "%s instead of %s: %s, food %.2f, open %s" % [bl.kind, k, LastLoaf.now(w, t), LastLoaf.share(t), Ring.open(w, t)])
+				await p.wait(0.6)
+			var near := func(a: Vector3, off: Vector3) -> void:
+				f.player.position = f.resolve(a + off, 0.5)
+				f.player.yaw = atan2(off.x, off.z)
+				await p.wait(0.6)
+			f.place_player(t.pos + Vector2(0, 7))
+			await wait_for.call("queue")
+			var d := bl.town.plan.hall_dir()
+			var out := Vector3(d.x, 0, d.y)
+			await near.call(bl.who.position, out * 7.0)
+			await p.shot("war-loaf-queue")
+			await near.call(bl.who.position, out * 2.0)
+			assert(bl.spots().size() == 1 and bl.spots()[0].pos.distance_to(f.player.position) < bl.spots()[0].r)
+			bl.open()
+			await p.wait(0.3)
+			await p.shot("war-loaf-words")
+			assert(_pick("see the floor") and LastLoaf.eats(t) < 1.0 and bl.kind == "")
+			w.s.hour += 24.0
+			t.food = Logistics.STORAGE[2] * 0.2
+			await wait_for.call("count")
+			bl.open()
+			assert(_pick("go for a walk") and bl.doors.size() >= 2 and bl.doors.filter(func(x): return x.it).size() == 1 and bl.marks().size() == bl.doors.size())
+			var had: float = t.food
+			for x in bl.doors.duplicate(): if not x.it:
+				await near.call(cw.at(x.q), Vector3(1.2, 0, 1.2))
+				assert(_press_at(bl.spots(), "Listen"))
+			for x in bl.doors.duplicate(): if x.it:
+				await near.call(cw.at(x.q), Vector3(1.2, 0, 1.2))
+				assert(_press_at(bl.spots(), "Listen"))
+			await p.wait(0.3)
+			await p.shot("war-loaf-cellar")
+			assert(_pick("By the front") and t.food > had)
+			w.s.hour += 24.0 + fposmod(20.0 - w.s.hour, 24.0)
+			t.food = Logistics.STORAGE[2] * 0.08
+			t.siege.will = 0.45 if w.s.seed != 9 else 0.05
+			t.siege["night"] = Ring._eve(w)
+			await wait_for.call("vote")
+			await near.call(bl.who.position, out * 11.0)
+			await p.shot("war-loaf-fires")
+			await near.call(bl.who.position, out * 2.0)
+			bl.open()
+			await p.wait(0.3)
+			await p.shot("war-loaf-vote")
+			assert(_pick("Hold. I am" if w.s.seed != 9 else "Open them"))
+			await p.wait(0.3)
+			await p.shot("war-loaf-voted")
+			print("they %s: %s" % ["hold" if bl._result.stands else "open", bl._result])
+			assert(bl._result.stands != (w.s.seed == 9) and LastLoaf.held(w, t) == bl._result.stands and t.siege.terms.is_empty() == bl._result.stands)
+			G.ui.close()
+			await p.wait(1.0)
+			assert(bl.kind == "" and G.save_game(true) and G.load_game())
 		"market":
 			var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == G.nation() and x.battle < 0 and not x.has("siege"))[0]
 			w.advance(MarketDay.due(w, t) * 24.0 + fposmod(9.0 - w.s.hour, 24.0))

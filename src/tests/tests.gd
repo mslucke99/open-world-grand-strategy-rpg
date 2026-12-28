@@ -2841,3 +2841,49 @@ func market() -> void:
 	MarketDay.give(w, a, "wheat", true)
 	assert(a.supply == 80.0)
 	print("market ok")
+
+## The last week of a starving town: how often it comes to that, and what being there is worth.
+func loaf() -> void:
+	var out := {}
+	for how in ["nobody", "hold", "open"]: out[how] = {"n": 0, "queue": 0, "count": 0, "vote": 0, "held": 0, "terms": 0, "stormed": 0, "hours": 0}
+	var uses := ["citadel", "merchants", "crafts", "poor"]
+	for i in 12:
+		if i % shards != shard: continue
+		for how in out:
+			var w := World.create(500 + i, 0, 1)
+			w.advance(30.0)
+			var me: int = w.s.player_nation
+			var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == me and x.battle < 0 and not x.has("siege"))[0]
+			var foe: Dictionary = w.s.armies.filter(func(a): return w.at_war(a.nation, me) and not a.get("patrol", false))[0]
+			foe.merge({"target": t.id, "state": "siege", "order": "attack", "pos": t.pos + World.camp_offset(t), "men": 850.0, "supply": 95.0, "until": w.s.hour + 24.0 * 20.0}, true)
+			t.food = Logistics.STORAGE[2] * 0.4
+			Siege.open(w, t)
+			var q: Dictionary = out[how]
+			var ended := {}
+			w.event.connect(func(kind: String, _s, d: Dictionary): if kind == "capture" and d.get("sid", -1) == t.id: ended["terms"] = d.get("terms", false))
+			q.n += 1
+			for h in 24 * 24:
+				w.advance(1.0)
+				q.hours += 1
+				if t.has("siege") and foe.men > 0.0: foe.supply = 95.0
+				if t.owner != me or not t.has("siege"): break
+				var k := LastLoaf.now(w, t)
+				if k == "" or how == "nobody": continue
+				q[k] += 1
+				match k:
+					"queue": LastLoaf.queue(w, t, "thin")
+					"count": LastLoaf.count(w, t, LastLoaf.hoard(w, t, uses), "open")
+					"vote": LastLoaf.vote(w, t, uses, how)
+				assert(LastLoaf.now(w, t) == "")
+			if t.owner == me: q.held += 1
+			elif ended.get("terms", false): q.terms += 1
+			else: q.stormed += 1
+	for how in out: print("LL %s %s" % [how, out[how]])
+	assert(out.hold.hours >= out.open.hours and out.open.stormed <= out.open.terms) # a vote is worth something either way
+	var w := World.create(41, 0, 1) # what the quarters go by
+	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == 0)[0]
+	Siege.open(w, t).will = 0.3
+	Quarters.own(t, "poor").like = 60.0
+	assert(LastLoaf.lean(w, t, "poor", "hold") > LastLoaf.lean(w, t, "crafts", "hold") and LastLoaf.lean(w, t, "poor", "open") < LastLoaf.lean(w, t, "crafts", "open"))
+	assert(LastLoaf.hoard(w, t, uses) == "poor")
+	print("loaf ok")
