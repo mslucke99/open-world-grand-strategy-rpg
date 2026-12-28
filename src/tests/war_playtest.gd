@@ -22,6 +22,7 @@ func _enter(t: Dictionary) -> void:
 func _foes() -> int: return f.wartable.fight.get("foes", []).filter(func(u): return is_instance_valid(u) and not u.dead).size()
 
 func play(seed_: int, only: String) -> void:
+	G.SAVE = "user://playtest_war_%d_%s.dat" % [seed_, only] # plays run side by side
 	G.new_game(seed_, 0, 1, "knight", "Test")
 	p.prepare("knight", 14, 4)
 	f = G.field
@@ -611,6 +612,64 @@ func play(seed_: int, only: String) -> void:
 					at = on
 				var left: float = f.flat(at).distance_to(h.pos)
 				assert(left < 37.0 if way.y == 0.0 else left > 40.0, "%s: %.1f m from the well" % [way, left])
+		"market":
+			var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == G.nation() and x.battle < 0 and not x.has("siege"))[0]
+			w.advance(MarketDay.due(w, t) * 24.0 + fposmod(9.0 - w.s.hour, 24.0))
+			if MarketDay.due(w, t) > 0: w.advance(MarketDay.due(w, t) * 24.0)
+			assert(MarketDay.on(w, t), "no market: due %d at %.1f, siege %s" % [MarketDay.due(w, t), fmod(w.s.hour, 24.0), t.has("siege")])
+			assert(Summons.calls(w, t.pos).any(func(c): return "buyers" in c.text), "nobody says it is market day")
+			var m := MarketDay.today(w, t)
+			if not "factor" in m.who: # today there has to be one
+				m.who.append("factor")
+				m.factor = MarketDay.foe(w, t)
+				for l in m.lots: l.limits["factor"] = 120
+			f.place_player(t.pos + Vector2(0, 7))
+			for i in 60: if f.auction.cast.is_empty(): await p.wait(0.2)
+			assert(f.auction.cast.has("crier") and f.auction.cast.has("factor"))
+			await p.wait(1.5)
+			var town: Town = f.auction.town
+			var to: Vector2 = f.auction.here - cw.ward("merchants").dir * 8.5 if not cw.ward("merchants").is_empty() else f.auction.here
+			f.player.position = f.resolve(town._org + Vector3(to.x, 0, to.y), 0.5)
+			var way: Vector2 = to - f.auction.here
+			f.player.yaw = atan2(way.x, way.y)
+			await p.wait(0.8)
+			await p.shot("war-market-crowd")
+			f.player.position = f.resolve(town._org + Vector3(f.auction.here.x, 0, f.auction.here.y) + Vector3(way.x, 0, way.y).normalized() * 2.4, 0.5)
+			await p.wait(0.6)
+			await p.shot("war-market-crier")
+			f.player.position = f.resolve(town._org + Vector3(f.auction.here.x, 0, f.auction.here.y) + Vector3(way.x, 0, way.y).normalized() * 4.4, 0.5)
+			await p.wait(0.5)
+			assert(f.auction.spots().any(func(s): return s.pos.distance_to(f.player.position) < s.r), "nowhere to stand")
+			f.auction.open()
+			await p.wait(0.3)
+			await p.shot("war-market-first")
+			assert(_pick("Bid "))
+			await p.wait(0.2)
+			await p.shot("war-market-bid")
+			for i in 30: if MarketDay.up(m).sold == "": assert(_pick("Bid "))
+			assert(MarketDay.up(m).sold == "you")
+			await p.wait(0.2)
+			await p.shot("war-market-won")
+			var id: int = MarketDay.hosts(w, G.nation(), t.pos)[0].id
+			assert(_pick("To the ") and w.s.loads.size() == 1 and w.s.loads[0].host == id)
+			for i in 12: if not m.known and "factor" in MarketDay.left(m): f.auction._look("factor")
+			if not m.known: m.known = true
+			t["lanes"].merge({"grip": 1, "like": 20.0}, true)
+			assert(_pick("changed for sand") and m.sand)
+			MarketDay.up(m).limits["factor"] = 400
+			assert(_pick("Shake") and MarketDay.up(m).sold == "factor")
+			assert(_pick("Next lot") and w.s.loads.size() == 2 and w.s.loads[1].sand)
+			assert(_pick("Say out loud") and not f.auction.cast.has("factor"))
+			await p.wait(0.2)
+			await p.shot("war-market-exposed")
+			G.ui.close()
+			for h in 90: w.advance(1.0)
+			print("arrived: ", w.s.loads.is_empty(), ", kit ", w.army(id).get("kit", {}))
+			assert(w.s.loads.is_empty())
+			await p.wait(1.0)
+			for i in 20: if not f.auction.cast.is_empty(): await p.wait(0.2)
+			assert(f.auction.cast.is_empty(), "still there: due %d, siege %s, live %s, panel %s" % [MarketDay.due(w, t), t.has("siege"), f.live, G.ui.panel.visible])
+			assert(G.save_game(true) and G.load_game(), "cannot save: danger %s" % f.in_danger)
 		"lanes":
 			var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == G.nation() and x.battle < 0 and not x.has("siege"))[0]
 			Lanes.own(w, t).merge({"grip": 2, "like": 0.0, "mine": false}, true)

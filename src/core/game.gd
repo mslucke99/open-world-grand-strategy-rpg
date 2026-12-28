@@ -213,6 +213,8 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			Sfx.play("command")
 			var h: Dictionary = world.s.setts[data.sid]
 			if hero.h.contracts.size() < 6 and not world.at_war(h.owner, nation()): accept({"type": "courier", "sid": h.id, "gold": 0, "inf": 10, "cap": data.name, "last": true, "text": "Take home what %s left, to %s" % [data.name, h.name]})
+		"market":
+			if mine: say(text, Color.LIGHT_GREEN)
 		"satchel":
 			if mine: say(text, Color.LIGHT_GREEN if data.good else Color.SALMON)
 			ui.map_dirty = true
