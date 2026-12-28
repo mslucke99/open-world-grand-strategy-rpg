@@ -50,6 +50,7 @@ var _post_nodes := {}
 var wayside := Wayside.new(self) # hamlets, trails, bridges lost, rivers in flood
 var sentences := Sentences.new(self) # spells being spoken
 var terrace := Terrace.new(self) # the hill some campaigns begin on
+var citywork := CityWork.new(self) # what there is to do in the quarters
 var fairground := Fairground.new(self) # one gathering a year, and the day it went wrong
 var destinies := Destinies.new(self) # who you meet because of a story bigger than the war
 
@@ -612,6 +613,11 @@ func add_obstacle(o: Array) -> void:
 			_obst.get_or_add(Vector2i(i, j), []).append(o)
 			if o.size() == 4 or o.size() > 7: mine[Vector2i(i, j)] = true
 
+func owned(owner_id: int) -> Array: # everything solid that belongs to a place, once each
+	var out := {}
+	for k in _owned.get(owner_id, {}): for o in _obst.get(k, []): if (o.size() == 4 or o.size() > 7) and (o[3] if o.size() == 4 else o[7]) == owner_id: out[[o[0], o[1], o[2]]] = o
+	return out.values()
+
 func clear_obstacles(owner_id: int) -> void: # boxes carry their town id in slot 7
 	for k in _owned.get(owner_id, {}): _obst[k] = _obst[k].filter(func(o): return o.size() < 4 or (o[3] if o.size() == 4 else o[7]) != owner_id)
 	_owned.erase(owner_id)
@@ -1036,6 +1042,7 @@ func _process(dt: float) -> void:
 	destinies.tick(dt)
 	fairground.tick(dt)
 	terrace.tick(dt)
+	citywork.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if live: live.tick(dt)
 	if player.dead:
@@ -1457,7 +1464,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

@@ -266,12 +266,17 @@ func _find_ways() -> void:
 	_nav.update()
 	for j in n:
 		for i in n: if plan.grid[j * n + i] == TownPlan.HOUSE: _nav.set_point_solid(Vector2i(i, j))
-	var solid: Array = [[plan.well, 1.6], [Vector2.ZERO, 1.2]]
-	for s in plan.stalls: solid.append([s.pos, 2.0])
-	for w in held: solid.append([w[0], w[1]])
-	for q in solid:
-		for i in range(floori(q[0].x - q[1]), ceili(q[0].x + q[1]) + 1): for j in range(floori(q[0].y - q[1]), ceili(q[0].y + q[1]) + 1):
-			if Vector2(i + 0.5, j + 0.5).distance_to(q[0]) < q[1]: _nav.set_point_solid(Vector2i(i + n / 2, j + n / 2))
+	for q in held: _bar(q[0], func(d: Vector2) -> bool: return d.length() < q[1], q[1])
+	for o in f.owned(t.id): # and whatever else somebody could walk into, with room for their shoulders
+		var c: Vector2 = Vector2(o[0], o[1]) - t.pos
+		if c.length() > plan.rad - 2.5: continue # the walls come and go
+		if o.size() < 6: _bar(c, func(d: Vector2) -> bool: return d.length() < o[2] + 0.55, o[2] + 0.55)
+		else: _bar(c, func(d: Vector2) -> bool: return absf(d.x * o[4] + d.y * o[5]) < o[2] + 0.55 and absf(-d.x * o[5] + d.y * o[4]) < o[3] + 0.55, Vector2(o[2], o[3]).length() + 0.8)
+
+func _bar(c: Vector2, inside: Callable, r: float) -> void:
+	for i in range(floori(c.x - r), ceili(c.x + r) + 1): for j in range(floori(c.y - r), ceili(c.y + r) + 1):
+		var q := Vector2i(i + plan.n / 2, j + plan.n / 2)
+		if _nav.is_in_boundsv(q) and inside.call(Vector2(i + 0.5, j + 0.5) - c): _nav.set_point_solid(q)
 
 func _cell(p: Vector3) -> Vector2i: return Vector2i(clampi(floori(p.x - position.x) + plan.n / 2, 0, plan.n - 1), clampi(floori(p.z - position.z) + plan.n / 2, 0, plan.n - 1))
 
@@ -301,15 +306,21 @@ func way(from: Vector3, to: Vector3) -> Vector3:
 	if not _paths.has(key):
 		if _paths.size() > 600: _paths.clear()
 		_paths[key] = _nav.get_id_path(_open_cell(a), _open_cell(z), true)
-	var path: Array = _paths[key]
-	if path.is_empty(): return to
-	var best := to
+	var best := _along(_paths[key], from)
+	if best == Vector3.INF: best = _along(_nav.get_id_path(_open_cell(a), _open_cell(z), true), from) # from just here, then
+	if best == Vector3.INF: return to
+	return best
+
+func _along(path: Array, from: Vector3) -> Vector3: # as far along it as can be seen
+	var best := Vector3.INF
 	var k := 0
-	while k < path.size(): # as far along it as can be seen
+	while k < path.size():
 		var q := Vector3(position.x + path[k].x - plan.n / 2 + 0.5, from.y, position.z + path[k].y - plan.n / 2 + 0.5)
-		if k > 2 and not open_line(from, q): break
-		best = q
-		k += 2 if k < 12 else 5
+		if not open_line(from, q):
+			if best != Vector3.INF: break
+		elif Vector2(q.x - from.x, q.z - from.z).length() > 0.7: best = q
+		elif k > 6: break
+		k += 1 if k < 6 else 2 if k < 14 else 5
 	return best
 
 func _seat_tree(p: Vector3, r: RandomNumberGenerator) -> void:
@@ -921,7 +932,7 @@ func _name(p: Dictionary) -> int:
 	var trade: String = {"tavern": "brewer", "fisher": "fisher"}.get(p.role, "")
 	if p.role in HOURS or p.role in ["farmer"]: return -1
 	for q in Folk.about(G.world, t.id):
-		if q.id in taken or Fair.on(G.world) and q.id in Fair.rec(G.world).values() or q.age < 15 or trade != "" and q.trade != trade or trade == "" and q.trade in ["brewer", "fisher"]: continue
+		if q.id in taken or f.citywork.is_voice(t.id, q.id) or Fair.on(G.world) and q.id in Fair.rec(G.world).values() or q.age < 15 or trade != "" and q.trade != trade or trade == "" and q.trade in ["brewer", "fisher"]: continue
 		p["pid"] = q.id
 		break
 	return p.pid

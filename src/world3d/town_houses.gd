@@ -45,6 +45,7 @@ static func warm_up() -> void: # materials are shared, so they are made before a
 
 func _mat(b: MB, s: int, repeat := 2.0) -> MB: return b.surface(RegionalArt.material(s), repeat)
 func height(p: Dictionary) -> float: return GROUND + (p.floors - 1) * FLOOR if p.use not in ["barn", "warehouse", "temple", "chapel", "merchants"] else {"barn": 3.0, "warehouse": 5.4, "temple": 7.2, "chapel": 4.8, "merchants": 6.4}[p.use]
+func face(p: Dictionary) -> float: return p.d * 0.5 + (0.30 * (p.floors - 1) if style == 0 else 0.0) # how far out its upper front stands
 func gable(p: Dictionary) -> bool: return p.use in ["temple", "chapel", "merchants", "warehouse"] or p.use not in ["barracks", "barn", "yard", "crafts", "poor", "hovel"] and p.floors >= 2 and p.w < p.d * 1.12
 func top(p: Dictionary) -> float: # the ridge
 	return height(p) + 0.9 if style == 2 else height(p) + (p.w if gable(p) else p.d) * _pitch(p) * 0.5

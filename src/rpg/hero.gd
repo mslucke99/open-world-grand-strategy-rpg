@@ -152,6 +152,7 @@ func refresh(world: World) -> void:
 		if h.gear[slot]: DB.add_mods(m, h.gear[slot].mods)
 	DB.add_mods(m, h.blessings)
 	DB.add_mods(m, Hamlets.mods(world))
+	DB.add_mods(m, Quarters.mods(world))
 	DB.add_mods(m, Crafts.mods(self))
 	var b := world.boons(world.s.player_nation)
 	if world.s.get("warrant", 70.0) <= 0.0: b = {"mods": {}, "abilities": {}, "arrows": {"broad": "always"}} # an outlaw draws on nothing but the places that love them

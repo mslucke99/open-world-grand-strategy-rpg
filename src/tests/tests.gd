@@ -1687,3 +1687,46 @@ func layout() -> void: # one world to a shard, the last of them wide
 		assert(again.grid == p.grid and again.plots.size() == p.plots.size())
 	print("%d places: %s, living by %s" % [w.s.setts.size(), kinds, livings])
 	assert(kinds.size() >= 8)
+
+## What quarters want: often enough to find something, never the same for everybody, and nothing kept for places nobody has helped.
+func quarters() -> void:
+	var w := World.create(700, 0, 1)
+	var kinds := {}
+	var asked := 0
+	var fires := 0
+	var towns: Array = w.s.setts.filter(func(t): return t.type > 0)
+	for day in 60:
+		w.s.hour = day * 24.0 + 12.0
+		for t in towns:
+			for use in (["citadel", "merchants", "crafts", "poor"] if t.type == 2 else ["yard", "chapel"]):
+				var n := Quarters.need(w, t.id, use)
+				asked += 1
+				if not n.is_empty(): kinds[n.kind] = kinds.get(n.kind, 0) + 1
+			for h in 24:
+				w.s.hour = day * 24.0 + h
+				if not Quarters.fire(w, t.id).is_empty():
+					fires += 1
+					break
+	print("%d askings: %s, %d fires in %d town-days" % [asked, kinds, fires, towns.size() * 60])
+	assert(kinds.size() == Quarters.JOBS.size() and not w.s.setts.any(func(t): return t.has("quarters")))
+	assert(float(fires) / (towns.size() * 60) > 0.05 and float(fires) / (towns.size() * 60) < 0.25)
+	var t: Dictionary = towns.filter(func(x): return x.owner == w.s.player_nation and x.type == 1)[0]
+	var use := "yard" if t.type == 1 else "crafts"
+	for day in 200:
+		w.s.hour = day * 24.0
+		var n := Quarters.need(w, t.id, use)
+		if n.is_empty(): continue
+		var mood: float = t.get("mood", 0.5)
+		if Quarters.done(w, n, 25.0): print("one of theirs after %d days" % day)
+		assert(t.mood >= mood and Quarters.need(w, t.id, use).is_empty())
+		if Quarters.rec(t, use).like >= Quarters.FRIEND: break
+	assert(not Quarters.mods(w).is_empty())
+	t["siege"] = {"will": 0.5}
+	assert(Quarters.need(w, t.id, "chapel").kind == "bread") # everything else can wait
+	t.erase("siege")
+	var q := Quarters.own(t, use)
+	q.stall = true
+	Quarters.dawn(w)
+	assert(q.owed > 0.0)
+	Quarters.stormed(w, t)
+	assert(not q.stall and q.owed == 0.0)

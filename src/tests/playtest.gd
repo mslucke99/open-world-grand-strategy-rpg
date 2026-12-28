@@ -3713,3 +3713,7 @@ func surveys() -> void: # surveys-SEED: the ground plans alone, without a window
 			if sheet == null: sheet = Image.create(im.get_width() * 3 + 20, im.get_height() * 2 + 10, false, Image.FORMAT_RGB8)
 			sheet.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(i % 3 * (im.get_width() + 10), i / 3 * (im.get_height() + 10)))
 		sheet.save_png("%s/survey-%d.png" % [out, size])
+
+func citywork() -> void: # citywork-SEED[.KIND]
+	await preload("res://src/tests/city_playtest.gd").new(self).run(int(case.get_slice(".", 0)) if case.get_slice(".", 0).is_valid_int() else 4242, case.get_slice(".", 1) if "." in case else "")
+	print("citywork ok")
