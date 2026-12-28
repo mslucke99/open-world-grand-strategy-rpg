@@ -44,7 +44,7 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`bonus/towns`) | Who runs the lanes: a gang in every city and county seat | new `src/sim/lanes.gd`, `src/world3d/alley.gd`; small hooks in `world.gd`, `campaign.gd`, `summons.gd`, `citywork.gd`, `field.gd`, the town panel | joined |
 | Claude (`bonus/towns`) | Street by street: the quarters of a town or city fought for in a live storm, and who saves or loses them | new `src/sim/street_war.gd`, `src/world3d/street_fight.gd`; small hooks in `world.gd` (hold), `live_battle.gd`, `citywork.gd`, `field.gd`, `hud.gd` | joined |
 | Claude (`bonus/towns`) | Market days: an auction in every city, where hosts are fitted out and somebody bids with the enemy's money | new `src/sim/market_day.gd`, `src/world3d/auction.gd`; small hooks in `world.gd`, `logistics.gd`, `summons.gd`, `field.gd`, the town panel | joined |
-| Claude (`bonus/towns`) | The last week of a starving city: the queue, the count and the vote | new `src/sim/last_loaf.gd`, `src/world3d/breadline.gd`; small hooks in `siege.gd`, `logistics.gd`, `summons.gd`, `field.gd` | started 28 Dec |
+| Claude (`bonus/towns`) | The last week of a starving city: the queue, the count and the vote | new `src/sim/last_loaf.gd`, `src/world3d/breadline.gd`; small hooks in `siege.gd`, `logistics.gd`, `summons.gd`, `field.gd` | joined |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 | Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/world3d/soundscape.gd`, `src/sim/land.gd`, new design chapter | joined |
@@ -57,6 +57,8 @@ Saves need not stay compatible with anything before this branch.
 | Codex (`bonus/delves`) | Playtest build with local diagnostics | new diagnostics node, a small boot hook, Windows packaging | joined |
 
 ## Free to take
+
+The order I would take these in is in [23](design/23-the-rest.md).
 
 combat feel and abilities, bosses, monsters, the remaining openings in [16](design/16-council-seats-and-campaign-origins.md), the thirteen unbuilt stories in [07](design/07-destinies.md), river convoys and sea war, and menus.
 
