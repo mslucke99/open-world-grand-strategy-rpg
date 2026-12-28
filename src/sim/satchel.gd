@@ -30,11 +30,12 @@ static func tick(w: World) -> void:
 		w.s["rider"] = {"nation": a.nation, "host": a.id, "sid": a.target, "line": line, "long": long, "left": w.s.hour}
 		return
 
-static func route(w: World, a: Dictionary) -> PackedVector2Array: # along the roads, bends and all
-	var out := PackedVector2Array()
+static func route(w: World, a: Dictionary) -> PackedVector2Array:
 	var from: int = w.nation(a.nation).capital
-	if w.s.setts[from].owner != a.nation: return out
-	for id in w.path_to(from, a.loc, a.nation):
+	return road(w, from, a.loc, a.nation) if w.s.setts[from].owner == a.nation else PackedVector2Array()
+static func road(w: World, from: int, to: int, nat: int) -> PackedVector2Array: # bends and all
+	var out := PackedVector2Array()
+	for id in w.path_to(from, to, nat):
 		var x: Dictionary = w.s.setts[mini(from, id)]
 		var y: Dictionary = w.s.setts[maxi(from, id)]
 		for k in 13:
@@ -81,8 +82,8 @@ static func quiet(w: World) -> Dictionary: # somewhere of theirs where nothing i
 	list.sort_custom(func(x, y): return x.pos.distance_squared_to(w.s.setts[q.sid].pos) > y.pos.distance_squared_to(w.s.setts[q.sid].pos))
 	return list[mini(2, list.size() - 1)] if not list.is_empty() else {}
 
-static func helpers(w: World) -> Array: # hosts of ours that could be there first
-	var t: Dictionary = w.s.setts[now(w).sid]
+static func helpers(w: World, sid: int) -> Array: # hosts of ours that could be there first
+	var t: Dictionary = w.s.setts[sid]
 	var list: Array = w.s.armies.filter(func(o): return o.nation == t.owner and not o.get("patrol", false) and o.state == "idle" and o.men > 250.0 and not o.has("letter") and not Campaign.held(w, o) and o.pos.distance_to(t.pos) < w.far(1800.0))
 	list.sort_custom(func(x, y): return x.pos.distance_squared_to(t.pos) < y.pos.distance_squared_to(t.pos))
 	return list.slice(0, 2)
@@ -99,14 +100,7 @@ static func use(w: World, what: String, speech := 0, coat := false) -> bool:
 		w.log_event("satchel", "The %s of the %s has struck its tents and pitched them again. No orders came, and nobody marches on %s." % [a.name, w.nation(a.nation).adj, t.name], {"to": w.s.player_nation, "sid": t.id, "good": true})
 		return true
 	if what == "warn":
-		var went := []
-		for o in helpers(w):
-			var homes := Letter.homes(w, o, t.id)
-			Letter.send(w, o, {"task": "hold", "sid": t.id, "stop": "third", "back": homes[0].id if not homes.is_empty() else o.loc}) # in writing, or the council would have them somewhere else by morning
-			if not o.has("letter"): continue
-			if o.state == "muster": o.until = w.s.hour + 1.0 # they sleep in their boots tonight
-			went.append("%she %s" % ["T" if went.is_empty() else "t", o.name])
-		t.garrison = minf(t.garrison + CALLED * World.CAP[t.type], maxf(t.garrison, World.CAP[t.type] * 1.3)) # and the county has a day to come in
+		var went := warn(w, t.id)
 		w.s.rider = {}
 		w.log_event("satchel", "%s knows the day and the hour. %s will be waiting there." % [t.name, " and ".join(went) if not went.is_empty() else "Nobody but its own people"], {"to": w.s.player_nation, "sid": t.id, "good": true})
 		return true
@@ -117,7 +111,7 @@ static func use(w: World, what: String, speech := 0, coat := false) -> bool:
 		w.log_event("satchel", "%s held your letter up to a candle, and laughed. The %s marches on %s as it was going to." % [a.commander, a.name, t.name], {"to": w.s.player_nation, "sid": t.id, "good": false})
 		return false
 	if not w._order(a, "defend", other.id): return false
-	a["letter"] = _hold(w, a, other.id)
+	a["letter"] = hold(w, a, other.id)
 	w.log_event("satchel", "%s has read your letter, and believes it. The %s is on its way to %s, to guard it against nobody." % [a.commander, a.name, other.name], {"to": w.s.player_nation, "sid": t.id, "good": true})
 	return true
 
@@ -130,6 +124,17 @@ static func lure(w: World, a: Dictionary, q: Dictionary) -> String:
 	if list.is_empty(): return ""
 	var o: Dictionary = list[0]
 	if Chamber.roll(w, ["lure", o.id, int(w.s.hour)]).randf() < DOUBT[Comrades.temper(o.captain)] or not w._order(o, "defend", t.id): return ""
-	o["letter"] = _hold(w, o, t.id)
+	o["letter"] = hold(w, o, t.id)
 	return "The %s has left %s to guard %s against you." % [o.name, w.s.setts[o.loc].name, t.name]
-static func _hold(w: World, o: Dictionary, sid: int) -> Dictionary: return {"task": "hold", "sid": sid, "stop": "never", "back": sid, "due": w.s.hour, "caught": false, "got": w.s.hour, "men": o.men, "forged": true}
+static func hold(w: World, o: Dictionary, sid: int) -> Dictionary: return {"task": "hold", "sid": sid, "stop": "never", "back": sid, "due": w.s.hour, "caught": false, "got": w.s.hour, "men": o.men, "forged": true}
+static func warn(w: World, sid: int) -> Array: # the bells ring. Which hosts are on their way there
+	var t: Dictionary = w.s.setts[sid]
+	var went := []
+	for o in helpers(w, sid):
+		var homes := Letter.homes(w, o, t.id)
+		Letter.send(w, o, {"task": "hold", "sid": t.id, "stop": "third", "back": homes[0].id if not homes.is_empty() else o.loc}) # in writing, or the council would have them somewhere else by morning
+		if not o.has("letter"): continue
+		if o.state == "muster": o.until = w.s.hour + 1.0 # they sleep in their boots tonight
+		went.append("%she %s" % ["T" if went.is_empty() else "t", o.name])
+	t.garrison = minf(t.garrison + CALLED * World.CAP[t.type], maxf(t.garrison, World.CAP[t.type] * 1.3)) # and the county has a day to come in
+	return went

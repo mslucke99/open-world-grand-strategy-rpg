@@ -292,9 +292,10 @@ func _new_panel() -> void:
 	head("Where it begins", v)
 	var fr := row(v)
 	var start: String = ng.get("start", "")
-	for k in [["", "In the war, a week old"], ["fair", "At the fair, on the last day of peace"], ["breach", "On a hill, above a siege"], ["any", "Surprise me"]]: _pick(fr, k[1], start == k[0], func(): ng["start"] = k[0])
+	for k in [["", "In the war, a week old"], ["fair", "At the fair, on the last day of peace"], ["breach", "On a hill, above a siege"], ["dispatch", "At a beacon, with one horse left"], ["any", "Surprise me"]]: _pick(fr, k[1], start == k[0], func(): ng["start"] = k[0])
 	if start == "breach": text("About twenty minutes. A town of yours is under siege, its Steward is missing, and five people on a hill have to send somebody to the council. What you do that day decides whether it is you. You can leave them to it at any time from the pause menu.", v, 13)
-	elif start == "any": text("The seed decides: in the war, at the fair, or on the hill.", v, 13)
+	elif start == "dispatch": text("About fifteen minutes. You begin as the realm's Marshal, on a hill that cannot be held, and choose what goes on the last horse. You will not survive it. After that you are the one on the horse, with the name and the trade you chose here.", v, 13)
+	elif start == "any": text("The seed decides: in the war, at the fair, on the hill, or at the beacon.", v, 13)
 	if start == "fair": text("About twenty minutes: a fair, the first battle and the morning after. You choose your side when it is over, and can skip to that morning at any time from the pause menu.", v, 13)
 	head("Your side" if start != "fair" else "Whose town the fair is in", v)
 	var nr := row(v)
@@ -329,7 +330,7 @@ func _new_panel() -> void:
 		text("%s\n%s\n%s" % [bg.desc, ", ".join(bg.skills.keys().map(func(q): return "%s %d" % [skill(q), bg.skills[q]])), note], bx, 13)
 	var br := row()
 	button("Back", show_title, br, false, false)
-	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else _preview.nation(ng.nation).name, func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
+	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else "One horse" if start == "dispatch" else _preview.nation(ng.nation).name, func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _pick(p: Node, s: String, on: bool, f: Callable) -> void:
@@ -345,6 +346,7 @@ func pause_panel() -> void:
 	button("Controls", open_help, null, false, false)
 	if G.world.s.fair.stage in ["fair", "battle"]: button("Skip to the morning after" if G.field.live == null else "Skip to the morning after (not from inside the battle)", G.skip_fair, null, G.field.live != null, false)
 	if Breach.on(G.world): button("Leave the siege to them, and hear how it ended" if G.field.live == null else "Leave the siege to them (not from inside the battle)", G.skip_breach, null, G.field.live != null, false)
+	if Dispatch.on(G.world): button("Let somebody else carry it, and hear how it ended" if G.field.live == null else "Let somebody else carry it (not from inside a battle)", G.skip_dispatch, null, G.field.live != null, false)
 	var r := row()
 	text("Volume", r)
 	var s := HSlider.new()
@@ -532,6 +534,15 @@ func _breach_seal(v: Node) -> void: # what an emergency seat has that no other h
 				Breach.envoy(w)
 				refresh(), v, why != "")
 			text(why if why != "" else "If there are %d food in the store when the two days are up, %s keeps its gate shut. If not, it opens. There are %d." % [Breach.bread(w), Breach.town(w).name, Breach.town(w).food], v, 13)
+func open_dispatch_end() -> void: open(_dispatch_end, Vector2(860, 600))
+func _dispatch_end() -> void:
+	var w: World = G.world
+	Dispatch.rec(w).stage = "done"
+	head("What was written down")
+	var v := scroll()
+	for l in Dispatch.account(w): text(l, v)
+	if not Chamber.seal(w).is_empty(): text("You still hold the seal. The council can be reached from any town hall, and from your journal.", v)
+	button("Go on", close, null, false, false)
 func open_breach_end() -> void: open(_breach_end, Vector2(860, 640))
 func _breach_end() -> void:
 	var w: World = G.world

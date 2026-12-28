@@ -1,6 +1,6 @@
 # 16. Council seats and campaign origins
 
-> **Built so far:** a working seat, and *A Seat at the Breach*. [PROGRESS](PROGRESS.md#the-council-and-the-hill) says what that covers and what it leaves out.
+> **Built so far:** a working seat, *A Seat at the Breach*, and *The Last Dispatch*. [PROGRESS](PROGRESS.md#the-council-and-the-hill) says what that covers and what it leaves out.
 
 **[new]** Begin on a height where you can see who lives downstream of a decision. By the end of the opening, you have held a vote in a government, answered for one, or faced a credible offer to take one. The long campaign asks what you will do with that authority when the people who granted it want different things.
 
@@ -94,6 +94,16 @@ In a two-realm start, the assassins can serve an exiled banner of the defending 
 Optionally play a short first scene as an established Bannerwarden on a high signal station. Ride the road, address a watch captain and choose whether the seal, a letter or food for a stranded hamlet goes on the last available horse. The Bannerwarden is killed at the close of this prologue. Tell the player when they choose the prologue that they will take over a different character. Their decisions determine where the records, people and supplies are when the campaign starts.
 
 Your main character is a tenant, drover or watch runner who knew the pass and may have carried that dispatch. The dead Bannerwarden's deputy needs someone who can speak for the people who got the road open. An emergency clause lets the surviving council appoint a qualified local witness to the vacant portfolio until the regular sitting. A named sponsor attests to your work, the council votes and a clerk records the reason. A rival claimant demands a prompt review. You can take the seat, insist on a short term with a public account, or hand the dispatch to someone else and become the witness both sides need. The appointment comes from a vacancy, a sponsor and a rule the player can inspect. The seal in the bag is evidence.
+
+**As built.** You are the realm's Marshal at a beacon above a border village, with an army on the road that will be there in a day and a bit. The Statute forbids a seal and a written order in one bag, so the last horse takes one of three things. Then they come up the hill. Every half minute you stand is one rider fewer behind the horse, and nobody stands longer than two and a half minutes. After that you are the person on the horse, with the name and trade from the start menu.
+
+| On the horse | What it is worth |
+|---|---|
+| the warning | The village rings its bells and hosts of ours that are near go there. It held in 22 of 36 test worlds, against 10 of 36 with nothing done |
+| the seal | You can take the Marshal's seat. If they find it instead, one host of ours follows a false order to somewhere quiet |
+| the flour | A hungry hamlet across the hill counts you as its own for good. It does nothing you could measure for the village |
+
+What was not sent stays in the box for nine hours, with four of them on the hill. Going back for it counts in your favour, and two such things are enough for the council to hear your name without the seal. The deputy waits in front of the hall, and offers the seat for eight days, for a season, or not at all. If you walk away the deputy becomes Marshal and the army does what it came for. Not built: the rival claimant as a person, and the link to The Masked Regent.
 
 ### 4. A Seat at the Breach
 
