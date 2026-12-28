@@ -56,16 +56,16 @@ static func way(w: World, sid: int, nat: int) -> int:
 
 static func fit(w: World, sid: int, nat: int) -> Array: # who could go, nearest first
 	var t: Dictionary = w.s.setts[sid]
-	var out: Array = w.s.armies.filter(func(a): return a.nation == nat and not a.get("patrol", false) and a.state == "idle" and a.men >= World.ARMY_MAX * 0.4 and not w.path_to(a.loc, sid, nat).is_empty() and a.pos.distance_to(t.pos) < w.far(3600.0))
+	var out: Array = w.s.armies.filter(func(a): return a.nation == nat and not a.get("patrol", false) and a.state == "idle" and a.men >= World.ARMY_MAX * 0.5 and not w.path_to(a.loc, sid, nat).is_empty() and a.pos.distance_to(t.pos) < w.far(3600.0))
 	out.sort_custom(func(a, b): return a.pos.distance_squared_to(t.pos) < b.pos.distance_squared_to(t.pos))
 	return out
 
 static func held(w: World, a: Dictionary) -> bool: # kept back for the day: it will defend, and take no other errand
 	var q := now(w)
 	return not q.is_empty() and q.state == "laying" and a.id in q.hosts
-static func pull(w: World, nat: int, kind: String, sid: int) -> float:
+static func pull(w: World, host: int, sid: int) -> float: # only the hosts that were promised feel it
 	var q := now(w)
-	return PULL if not q.is_empty() and q.state == "marching" and kind == "attack" and q.nation == nat and q.next == sid else 0.0
+	return PULL if not q.is_empty() and q.state == "marching" and q.next == sid and host in q.hosts else 0.0
 
 static func tick(w: World) -> void: # hourly
 	var q := now(w)
@@ -86,6 +86,13 @@ static func tick(w: World) -> void: # hourly
 		if to >= 0 and to != q.next:
 			q.next = to
 			w.log_event("campaign", "The road to %s goes by %s now. The hosts will take that first." % [t.name, w.s.setts[to].name] if to != q.sid else "The road to %s is open. The hosts go on." % t.name, {"sid": to, "to": q.nation, "good": true})
+	if q.next >= 0 and q.hosts.size() < q.want and w.s.hour < q.day + 24.0 * 12.0: # the rest of what you were promised, as they come free
+		for a in fit(w, q.next, q.nation):
+			if q.hosts.size() >= q.want: break
+			if a.id in q.hosts or a.supply < 48.0 and not q.bread or not w._order(a, "attack", q.next): continue
+			_outfit(w, a)
+			q.hosts.append(a.id)
+			w.log_event("campaign", "The %s has set out for %s as well, with %d." % [a.name, w.s.setts[q.next].name, a.men], {"sid": q.next, "to": q.nation, "good": true})
 	if q.next >= 0: for a in w.s.armies: # those who took the last place, or were thrown back and have got their breath again
 		if a.id in q.hosts and a.nation == q.nation and a.state == "idle" and a.rest <= 0.0 and a.men > World.ARMY_MAX * 0.45 and a.supply > 48.0: w._order(a, "attack", q.next)
 	if w.s.hour < q.day + LONG * 24.0 and w.s.armies.any(func(a): return a.id in q.hosts and a.nation == q.nation and a.men > World.ARMY_MAX * 0.3): return
@@ -104,19 +111,23 @@ static func march(w: World) -> void:
 	for a in fit(w, q.next, q.nation) if q.next >= 0 else []:
 		if went.size() >= want(w): break
 		if not w._order(a, "attack", q.next): continue
-		if q.bread: a.supply = 100.0
-		else: a.supply = maxf(a.supply, 60.0)
-		if done(w, "people"): a.men = minf(a.men + 40.0, World.ARMY_MAX)
-		if done(w, "road"): Morale.lift(a, 0.08)
+		_outfit(w, a)
 		went.append(a)
 	if went.is_empty(): # nobody is fit to go. Give them two more days, and then give it up
 		if w.s.hour > q.day + 120.0: end(w, false, "No host was fit to march on %s" % t.name)
 		return
 	q.hosts = went.map(func(a): return a.id)
+	q["want"] = want(w)
 	q.state = "marching"
 	q.day = w.s.hour
 	Seats.mark(w, "campaign", q.sid, "you laid the campaign against it")
 	w.log_event("campaign", "The day has come. %s set out for %s, %d people in all.%s" % [_list(went.map(func(a): return "The " + a.name if a == went[0] else "the " + a.name)), t.name, went.reduce(func(n, a): return n + a.men, 0.0), "" if q.next == q.sid else " %s is in the way, and comes first." % w.s.setts[q.next].name], {"sid": q.sid, "to": q.nation, "good": true})
+
+static func _outfit(w: World, a: Dictionary) -> void: # what the work beforehand means to one host
+	if w.s.campaign.bread: a.supply = 100.0
+	else: a.supply = maxf(a.supply, 60.0)
+	if done(w, "people"): a.men = minf(a.men + 40.0, World.ARMY_MAX)
+	if done(w, "road"): Morale.lift(a, 0.08)
 
 static func end(w: World, won: bool, said: String, more := "", early := false) -> void:
 	var q: Dictionary = w.s.campaign

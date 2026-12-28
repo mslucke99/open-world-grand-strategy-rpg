@@ -393,6 +393,13 @@ At a settlement assault, fight for the marked position. The attackers advance by
 Hosts march by day and camp from 20:00 to 06:00. Each dawn their commanders weigh the plan again, but they rarely drop it. Small patrols roam the frontier and ride to meet whatever they spot.
 
 %s
+What you do in towns decides the war as much as what you do on the wall. The map lists the nearest places where you could tip it.
+[b]War tables[/b] stand outside the hall of every county seat you hold (a gold ring on the map). Their orders say in numbers what each job would change: burn a host's stores, raise a county, draw an enemy's walls, find a traitor, win over a city.
+[b]Enemy cities[/b] can open their own gates. Help the people who speak for its quarters until they trust you, and ask each for one thing. With enough of them, you need no siege.
+[b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
+The journal keeps a list of what you did and what came of it.
+
+%s
 Every host has a named captain, who takes the field in your battles. Beat one down and win, and you choose: [i]ransom[/i] them for gold and make a stronger enemy with a grudge, [i]release[/i] them so they stand aside next time, or [i]win them over[/i] to your retinue. Captains who strike you down boast of it and rise. The journal ([b]J[/b]) keeps track of the famous ones.
 By night, walk ([b]Z[/b]) up to a sleeping enemy camp and you may get close enough to burn its stores. Attack before dawn and many of them never reach the line.
 
@@ -418,7 +425,7 @@ You can fight, shoot and cast from the saddle. Melee blows at the gallop hit muc
 [b]Beyond the war.[/b] The journal ([b]J[/b]) keeps what you have noticed about stories bigger than the war. Follow them, or another Freehand may settle them first. Harbour taverns sell passages, and past the last island there is a fog that turns ships back until you find a way through. When a war is over, the same world can go on sixty years later.
 In a battle, [b]Tab[/b] gives your company orders, and pressing it twice calls for a forlorn hope.
 
-Under gear you can keep three loadouts, each with its own equipment, ability bar and arrows. Swapping in a fight costs you a moment. Merchants stock plain weapons of every trade.""" % [col("THE LAND IS YOUR BUILD", Color.GOLD), col("THE WAR", Color.GOLD), col("CAPTAINS AND CAMPS", Color.GOLD), col("TOWNS", Color.GOLD), col("SOLO SIEGES", Color.GOLD), col("GOOD GROUND", Color.GOLD), col("HORSES", Color.GOLD), col("LOADOUTS", Color.GOLD)], v)
+Under gear you can keep three loadouts, each with its own equipment, ability bar and arrows. Swapping in a fight costs you a moment. Merchants stock plain weapons of every trade.""" % [col("THE LAND IS YOUR BUILD", Color.GOLD), col("THE WAR", Color.GOLD), col("YOUR HAND IN IT", Color.GOLD), col("CAPTAINS AND CAMPS", Color.GOLD), col("TOWNS", Color.GOLD), col("SOLO SIEGES", Color.GOLD), col("GOOD GROUND", Color.GOLD), col("HORSES", Color.GOLD), col("LOADOUTS", Color.GOLD)], v)
 	button("Close", close if G.field else show_title, null, false, false)
 
 func show_end() -> void: open(_end_panel, Vector2(640, 380))

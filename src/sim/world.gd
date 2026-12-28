@@ -854,7 +854,7 @@ func path_to(from: int, to: int, nat: int) -> Array: # through own land; the las
 	return out
 
 func petition_weight(nat: int, kind: String, sid: int) -> float:
-	var w := Campaign.pull(self, nat, kind, sid)
+	var w := 0.0
 	for p in s.petitions:
 		if p.nation == nat and p.sid == sid and p.kind == kind: w += p.weight
 	return w
@@ -912,7 +912,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 			if not near or not fray.is_empty() and (not staged(fray) or not at_war(fray.atk, nat)): continue
 			var joining: bool = joiners.has(t.id)
 			var force: float = men + joiners.get(t.id, 0.0)
-			var plea := petition_weight(nat, "attack", t.id)
+			var plea := petition_weight(nat, "attack", t.id) + Campaign.pull(self, lead if not a.is_empty() else -1, t.id)
 			if t.type > 0: # walls call for several hosts: count on those free to follow, more so when pressed to
 				var trust := 0.75 if grand or plea > 0.0 else 0.5
 				var called := 0.0

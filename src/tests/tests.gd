@@ -1905,7 +1905,7 @@ func campaigns() -> void:
 			var home: Dictionary = w.s.provinces.map(func(p): return Warden.capital(w, p.id)).filter(func(x): return x.owner == me)[0]
 			var list := Campaign.targets(w, me, home.id)
 			assert(not list.is_empty() and list.all(func(t): return w.at_war(t.owner, me)))
-			var t: Dictionary = list[0]
+			var t: Dictionary = list.reduce(func(a, b): return b if b.type > a.type or b.type == a.type and Seats.storm(w, b.id, me) < Seats.storm(w, a.id, me) else a)
 			if work != "left":
 				Campaign.lay(w, t.id, home.id)
 				assert(Campaign.laying(w) and Campaign.ready(w) <= 1)
@@ -1919,11 +1919,9 @@ func campaigns() -> void:
 				assert(Campaign.ready(w) >= 4 and Campaign.want(w) >= 3)
 			var went := 0
 			var days := 0
-			var sam := func() -> void: print("   day %d: %s" % [days, w.s.armies.filter(func(a): return a.nation == me and not a.get("patrol", false)).map(func(a): return "%s %d %s sup %d %.1f km%s" % [a.state, a.men, a.order, a.supply, a.pos.distance_to(t.pos) / 500.0, "" if not w.path_to(a.loc, t.id, me).is_empty() else " no way"])])
 			while days < 42 and (work == "left" or not Campaign.now(w).is_empty()):
 				w.advance(24.0)
 				days += 1
-				if work == "all" and days in [7, 9, 10, 12]: sam.call()
 				went = maxi(went, Campaign.marching(w).size())
 				if t.owner == me: break
 			assert(work == "left" or w.s.campaign.state == "over" or t.owner == me, "it never ends")
@@ -1932,6 +1930,6 @@ func campaigns() -> void:
 			k.taken += int(t.owner == me)
 			k.hosts += went
 			k.days += days
-			print("%s %s (%s): %s after %d days, %d hosts of %d wanted. %s" % [work, t.name, World.TYPE_NAMES[t.type], "taken" if t.owner == me else "not taken", days, went, Campaign.want(w), w.s.get("campaign", {}).get("said", "")])
+			print("%s %s (%s): %s after %d days, %d hosts of %d wanted. %s" % [work, t.name, World.TYPE_NAMES[t.type], "taken" if t.owner == me else "not taken", days, went, w.s.get("campaign", {}).get("want", 0), w.s.get("campaign", {}).get("said", "")])
 	print(tally)
 	print("campaigns ok")

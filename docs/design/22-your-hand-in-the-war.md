@@ -84,6 +84,8 @@ At any provincial capital of ours you can ask the Warden for the other map, name
 
 With nothing done, one host goes. With one or two, two go. With three or four, three, and with all five, four. For the last five days before the march they are kept back: they will defend, and take no other errand. If the enemy holds something on the road to the town, the hosts take that first and then go on, for up to twenty-four days. The war tables know about the campaign and offer what it needs first.
 
+Measured on the hardest of the nearest towns in 36 worlds, leaving out those that fell before the day: 8 of 36 taken when nobody lays a campaign, 10 of 31 when one is laid and nothing is done for it, 20 of 32 when everything is. The preparation in these runs was set by the test, and not played.
+
 The map shows arrows from the hosts to the town, and the journal keeps the list. If the town falls you are told that you named the place and the day. If the hosts come home without it, you are told what was not done.
 
 ## Being told
