@@ -1,0 +1,226 @@
+extends "res://src/tests/city_playtest.gd"
+## The war table and what it sends you to do, on foot, with the button.
+func _press(like: String) -> bool:
+	for s in f.wartable.spots() + cw.spots():
+		if s.label.begins_with(like) and s.pos.distance_to(f.player.position) < s.r:
+			s.do.call()
+			return true
+	return false
+func _pick(like: String) -> bool: # from the panel that is open
+	for d in G.ui._deeds.list.call(): if like in d.text:
+		assert(d.block == "", "%s: %s" % [d.text, d.block])
+		d.do.call()
+		return true
+	return false
+func _enter(t: Dictionary) -> void:
+	f.place_player(t.pos + Vector2(3, 5))
+	for i in 60:
+		await p.wait(0.1)
+		if cw.town != null and cw.town.t.id == t.id and f.wartable.town == cw.town and cw.folk.size() > 0: break
+	assert(cw.town != null and cw.town.t.id == t.id, "never arrived in " + t.name)
+	await p.wait(0.8)
+func _foes() -> int: return f.wartable.fight.get("foes", []).filter(func(u): return is_instance_valid(u) and not u.dead).size()
+
+func play(seed_: int, only: String) -> void:
+	G.new_game(seed_, 0, 1, "knight", "Test")
+	p.prepare("knight", 14, 4)
+	f = G.field
+	cw = f.citywork
+	var w: World = f.world
+	var wt: WarTable = f.wartable
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 90000.0)
+	G.hero.h.gold = 2000
+	G.hero.h.influence = 60.0
+	w.s.hour = 34.0
+	var home: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.type == 2 and x.seat)[0]
+	var foe: Dictionary = {}
+	match only:
+		"table":
+			await _enter(home)
+			assert(wt.table != Vector2.INF and is_instance_valid(wt.officer), "no table")
+			assert(await _go(func(): return cw.at(wt.table), 3.0, true, 60.0), "cannot reach the table")
+			p.aim(cw.at(wt.table) + Vector3.UP * 0.9)
+			await p.wait(0.4)
+			await p.shot("war-table")
+			assert(_press("The war table"))
+			await p.wait(0.3)
+			await p.shot("war-orders")
+			for d in wt.deeds(): print("  ", d.text)
+			assert(_pick("Raise the county"))
+			var c: Dictionary = wt.orders_of("raise", home.id)
+			for i in 6: # ask each of them in a different way
+				var q := G.quest_spot(c)
+				if not q.has("name") or q.has("sid"): break
+				var h: Dictionary = w.s.hamlets.filter(func(x): return x.name == q.name)[0]
+				var d: Dictionary = G.hamlet_deeds(h)[i % 3]
+				assert(d.block == "")
+				if i == 0:
+					G.ui.open_hamlet(h)
+					await p.wait(0.2)
+					await p.shot("war-levy")
+				d.do.call()
+			print("raised ", c.men, " of them promised to be home: ", c.home)
+			assert(c.men > 0)
+			var men: float = home.garrison
+			wt.open()
+			assert(_pick("on these walls"))
+			assert(home.garrison > men and not c in G.hero.h.contracts)
+			G.ui.open_journal()
+			await p.wait(0.2)
+			await p.shot("war-journal")
+			G.ui.close()
+			# the great work
+			home.erase("work")
+			wt.open()
+			assert(_pick("Build the"))
+			G.ui.close()
+			var m: Dictionary = wt.orders_of_seat(home.id)
+			await _enter(w.s.setts[m.sid])
+			assert(await _go(func(): return cw.at(cw.town.plan.well), 4.0, true, 60.0), "cannot reach the well")
+			assert(_press("Ask for the master"))
+			await p.wait(0.2)
+			await p.shot("war-master")
+			assert(_pick("Sixty gold"))
+			assert(home.work.state == "building")
+		"raid":
+			Seats.begin(w, home.id, "you")
+			home.work.part = 0.5
+			home.work.night = 0
+			await _enter(home)
+			p.aim(cw.at(wt.site) + Vector3.UP * 2.0)
+			f.player.position = f.resolve(cw.at(wt.site) + Vector3(7, 0, 7), 0.5)
+			p.aim(cw.at(wt.site) + Vector3.UP * 2.0)
+			await p.wait(0.4)
+			await p.shot("war-work-half")
+			home.work.night = -1
+			w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 22.5
+			for i in 30:
+				await p.wait(0.1)
+				if not wt.fight.is_empty(): break
+			assert(wt.fight.get("why", "") == "raid", "nobody came")
+			await _fight(50.0)
+			assert(wt.fight.is_empty() and home.work.part >= 0.5, "the work burned")
+			for i in 5: Seats.dawn(w)
+			w.s.hour += 12.0
+			await p.wait(1.2)
+			assert(home.work.state == "done")
+			p.aim(cw.at(wt.site) + Vector3.UP * 2.5)
+			await p.wait(0.4)
+			await p.shot("war-work-done-" + home.work.kind)
+		"others":
+			# a host outside one of ours, its wagons, and why it went home
+			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]
+			var a: Dictionary = w.s.armies.filter(func(x): return w.at_war(x.nation, G.nation()) and not x.get("patrol", false))[0]
+			a.merge({"pos": ours.pos + World.camp_offset(ours), "state": "siege", "order": "attack", "target": ours.id, "supply": 50.0, "until": w.s.hour + 900.0}, true)
+			Siege.open(w, ours)
+			var o: Dictionary = Seats.orders(w, home.id).filter(func(x): return x.type == "stores")[0]
+			print(o.gain)
+			G.accept(o)
+			assert(G.quest_spot(o).army == a.id)
+			await _enter(home)
+			f.burn_stores(a)
+
+			assert(not o in G.hero.h.contracts and a.supply < 11.0)
+			var inf: float = G.hero.h.influence
+			G._on_event("held", "They lift the siege.", {"sid": ours.id, "hungry": true})
+			await p.wait(0.2)
+			assert(G.hero.h.influence > inf and w.s.ledger[0].came != "", "nobody said why")
+			print(w.s.ledger[0])
+			# a road post in the wrong hands
+			var post: Dictionary = w.s.posts.filter(func(x): return x.pos.distance_to(home.pos) < w.far(1700.0))[0]
+			post.owner = a.nation
+			post.until = w.s.hour + 90.0
+			var q: Dictionary = Seats.orders(w, home.id).filter(func(x): return x.type == "post")[0]
+			G.accept(q)
+			assert(G.quest_spot(q).has("pos"))
+			q = G.hero.h.contracts.back()
+			post = w.s.posts[q.post]
+			for x in w.s.armies: if w.at_war(x.nation, G.nation()): x.pos = Vector2(90000, 90000)
+			G.claim_road_post(post)
+			assert(not q in G.hero.h.contracts and post.owner == G.nation(), "the road is not ours")
+			# their great work, after dark
+			foe = w.s.setts.filter(func(x): return x.type == 2 and x.seat and w.at_war(x.owner, G.nation()))[0]
+			Seats.begin(w, foe.id, "council")
+			foe.work.state = "done"
+			foe.work.part = 1.0
+			G.accept({"type": "wreck", "sid": foe.id, "gold": 140, "inf": 14, "from": home.id, "text": "Wreck it"})
+			w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 46.0
+			await _enter(foe)
+			f.player.position = f.resolve(cw.at(wt.site) + Vector3(4.5, 0, 0), 0.5)
+			await p.wait(0.3)
+			await p.shot("war-wreck")
+			assert(_press("Set fire"))
+			assert(foe.work.state == "building" and foe.work.part < 0.01)
+			G.ui.open_map() if G.ui.has_method("open_map") else null
+			await p.wait(0.3)
+		"walls", "rise", "lost":
+			await _enter(home)
+			var o: Array = Seats.orders(w, home.id)
+			for x in o: if x.type in ["walls", "cause"]: G.accept(x)
+			foe = w.s.setts[G.hero.h.contracts.filter(func(x): return x.type == ("walls" if only == "walls" else "cause"))[0].sid]
+			await _enter(foe)
+			if only == "walls":
+				var was := Seats.storm(w, foe.id, G.nation())
+				for g in 4:
+					if g > 0: f.player.position = f.resolve(cw.at(cw.town.plan.axis(g) * (cw.town.plan.rad - 30.0)), 0.5)
+					assert(await _go(func(): return wt.gate(g), 4.0, true, 60.0), "cannot reach the gate")
+					if g == 0: await p.shot("war-walls")
+					assert(_press("Draw this"))
+					await p.wait(0.2)
+					for u in f.actors.duplicate(): if u.side == foe.owner and not u.calm: f.remove(u)
+					await p.wait(0.3)
+				assert(G.nation() in foe.fort.drawn and wt.orders_of("walls", foe.id).is_empty())
+				print("storm: %s, then %s" % [Seats.pct(was), Seats.pct(Seats.storm(w, foe.id, G.nation()))])
+				return
+			w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 21.0
+			for a in w.s.armies: if a.nation == G.nation() and not a.get("patrol", false): # one of ours outside
+				a.pos = foe.pos + World.camp_offset(foe)
+				a.state = "siege"
+				a.order = "attack"
+				a.target = foe.id
+				a.until = w.s.hour + 900.0
+				break
+			for q in cw.town.plan.wards:
+				Quarters.like(w, foe.id, q.use, 50.0)
+				if not q.use in Seats.with_us(foe) and Seats.with_us(foe).size() < Seats.enough(cw.town.plan.wards.size()):
+					cw.speak(q.use)
+					cw._pledge(q.use)
+			G.ui.close()
+			await p.wait(0.8)
+			var use: String = Seats.with_us(foe)[0]
+			f.player.position = f.resolve(cw.folk[use].position + Vector3(9, 0, 4), 0.5)
+			assert(await _go(func(): return cw.folk[use].position, 2.4, true, 30.0), "cannot reach " + use)
+			assert(_press("Speak with"))
+			await p.wait(0.2)
+			await p.shot("war-cause")
+			assert(_pick("Tonight"))
+			assert(wt.fight.get("why", "") == "rise")
+			print("%d of theirs, %d of ours" % [_foes() + wt.fight.rest, wt.fight.ours.size()])
+			await p.wait(1.2)
+			await p.shot("war-rising")
+			if only == "lost":
+				f.place_player(home.pos + Vector2(3, 5))
+				await p.wait(1.0)
+				assert(wt.fight.is_empty() and foe.owner != G.nation() and Seats.with_us(foe).size() < Seats.enough(foe.cause.of))
+				print("lost, and one quarter with it")
+				return
+			var food: float = foe.food
+			await _fight(66.0)
+			assert(foe.owner == G.nation(), "it did not turn: %s" % wt.fight)
+			assert(foe.food > food * 0.95 and G.hero.h.contracts.all(func(x): return x.type != "cause"))
+			await p.wait(0.6)
+			await p.shot("war-turned")
+
+func _fight(most: float) -> void: # as the raid tests play it: no better than somebody holding the button
+	var t := 0.0
+	var n := 0
+	while t < most and not f.wartable.fight.is_empty() and not f.player.dead:
+		p.bot(n)
+		n += 1
+		if n % 10 == 1: print("  %.0f s: %d against us, %d with us" % [t, _foes(), f.wartable.fight.ours.filter(func(u): return is_instance_valid(u) and not u.dead).size()])
+		if n == 60: await p.shot("war-fight")
+		await p.wait(0.1)
+		t += 0.1
+	f.player.script_input = {"none": true}
+	print("the fight took %.0f s; health %d of %d%s" % [t, G.hero.hp, G.hero.st("max_hp"), ", dead" if f.player.dead else ""])

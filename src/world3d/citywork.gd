@@ -189,6 +189,7 @@ func deeds(use: String) -> Array:
 			"thief": put.call("\"I will walk the lanes tonight.\"", func():
 				G.say("%s after eight. Go quietly." % ward(use).name, Color.KHAKI)
 				G.ui.close())
+	if w.at_war(town.t.owner, G.nation()): _cause_deeds(use, q, put)
 	if q.owed >= 1.0: put.call("Collect what your stall has made: %d gold" % q.owed, func():
 		var mine := Quarters.own(town.t, use)
 		G.say("+%d gold" % G.earn(mine.owed, false), Color.GOLD)
@@ -199,6 +200,22 @@ func deeds(use: String) -> Array:
 		if block == "": block = _cannot(use)
 		put.call(Quarters.FAVOURS[use], _favour.bind(use), block)
 	return out
+
+func _cause_deeds(use: String, q: Dictionary, put: Callable) -> void: # what a quarter of an enemy town will do for somebody it trusts
+	var sid: int = town.t.id
+	var p: Dictionary = Seats.PLEDGES[use]
+	var with := Seats.with_us(town.t)
+	if not use in with: put.call(p.ask, _pledge.bind(use), "They would have to trust you first: %d of %d" % [maxf(q.like, 0.0), Quarters.KNOWN] if q.like < Quarters.KNOWN else "", p.does + ".")
+	elif town.t.seat or town.t.type == 2: put.call("\"Tonight. All of you, and the hall.\"", f.wartable.rise, Seats.not_yet(f.world, sid), "%d of the %d quarters of %s are with you. They cannot be asked twice." % [with.size(), town.plan.wards.size(), town.t.name])
+func _pledge(use: String) -> void:
+	var p: Dictionary = Seats.PLEDGES[use]
+	var came := Seats.pledge(f.world, town.t.id, use, town.plan.wards.size())
+	G.hero.gain("shadow", 45.0, f.world)
+	G.did("speak", "%d%s" % [town.t.id, use])
+	G.say(p.said, Color.WHEAT)
+	G.say("%s +%d influence" % [came, G.gain_influence(6.0)], Color.LIGHT_GREEN)
+	G.ui.map_dirty = true
+	G.ui.refresh()
 
 func _cannot(use: String) -> String:
 	match use:
@@ -224,11 +241,13 @@ func _favour(use: String) -> void:
 		"citadel":
 			var n := minf(14.0 + 8.0 * t.type, World.CAP[t.type] - t.garrison)
 			t.garrison += n
+			Seats.mark(f.world, "aid", t.id, "you talked %d more onto its walls" % n)
 			G.say("%d more on the walls of %s by nightfall. Somebody's mother looks at you." % [n, t.name], Color.LIGHT_GREEN)
 		"crafts", "yard":
 			var walls: Array = Siege.fort(f.world, t).walls
 			var i: int = _worst()[0]
 			walls[i] = minf(walls[i] + 0.35, 1.0)
+			Seats.mark(f.world, "mend", t.id, "you had its worst wall mended")
 			G.did("works")
 			G.say("Ladders, mortar, and a good deal of advice. The worst of the wall stands at %d%% now." % (walls[i] * 100), Color.LIGHT_GREEN)
 		"temple", "chapel":

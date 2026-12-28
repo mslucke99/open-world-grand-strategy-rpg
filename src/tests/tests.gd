@@ -1730,3 +1730,71 @@ func quarters() -> void:
 	assert(q.owed > 0.0)
 	Quarters.stormed(w, t)
 	assert(not q.stall and q.owed == 0.0)
+
+## What you do has to reach the war: every order changes the number it says it changes, and is remembered when the war turns on it.
+func seats() -> void:
+	var seen := {}
+	for sd in [700, 701, 702, 703]:
+		var w := World.create(sd, 0, 1)
+		var me: int = w.s.player_nation
+		for day in 40:
+			w.advance(24.0)
+			for t in w.s.setts: if t.seat and t.type > 0 and t.owner == me: for o in Seats.orders(w, t.id):
+				seen[o.type] = seen.get(o.type, 0) + 1
+				assert(o.text != "" and o.why != "" and o.gain != "" and o.from == t.id and Seats.stale(w, o) == "", o.text)
+		seen["works"] = seen.get("works", 0) + w.s.setts.filter(func(t): return t.has("work")).size()
+	print("orders on offer over 160 days: ", seen)
+	for k in ["raise", "walls", "cause", "stores"]: assert(seen.get(k, 0) > 0, k)
+	var w := World.create(700, 0, 1)
+	var me: int = w.s.player_nation
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 90000.0)
+	var city: Dictionary = w.s.setts.filter(func(t): return t.type == 2 and t.seat and w.at_war(t.owner, me))[0]
+	var home: Dictionary = w.s.setts.filter(func(t): return t.seat and t.type > 0 and t.owner == me)[0]
+	# drawings
+	var was := Seats.readiness_of(w, city.id, me)
+	Seats.drawn(w, city.id, me)
+	assert(Seats.readiness_of(w, city.id, me) > was)
+	# a siege with friends inside, and one without
+	var plain := Siege.open(w, city).will as float
+	city.erase("siege")
+	var uses := ["citadel", "merchants", "crafts", "temple", "poor"]
+	var men: float = city.garrison
+	var food: float = city.food
+	for use in uses:
+		Quarters.like(w, city.id, use, 60.0)
+		print("  %s: %s" % [use, Seats.pledge(w, city.id, use, 6)])
+	assert(city.garrison < men and city.food < food and me in city.fort.known and city.fort.opened > w.s.hour)
+	assert(Siege.open(w, city).will < plain - 0.2)
+	city.erase("siege")
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 47.0
+	assert(Seats.not_yet(w, city.id).begins_with("They will not rise alone"))
+	Seats.pledge(w, city.id, "gardens", 6)
+	assert(Seats.not_yet(w, city.id) == "", Seats.not_yet(w, city.id))
+	assert(w.s.armies.all(func(a): return a.nation != city.owner or a.known))
+	Seats.begin(w, city.id, "council")
+	city.work.state = "done"
+	food = city.food
+	Seats.turned(w, city.id, me)
+	assert(city.owner == me and is_equal_approx(city.food, food) and city.work.state == "done" and not city.has("cause") and city.garrison > 60.0)
+	var q := Seats.echo(w, "capture", {"sid": city.id, "to": me})
+	print("  ", q.text)
+	assert(q.n > 0 and Seats.echo(w, "capture", {"sid": city.id, "to": me}).is_empty(), "said once")
+	# the hamlets, and the promise
+	men = home.garrison
+	Seats.swear_in(w, home.id, 40, -1, 40)
+	assert(is_equal_approx(home.garrison, men + 40.0))
+	assert(not Seats.orders(w, home.id).any(func(o): return o.type == "raise"))
+	w.s.promised[0].due = w.s.hour
+	men = home.garrison
+	Seats.dawn(w)
+	assert(w.s.promised.is_empty() and home.garrison < men)
+	# a great work is built, helps, and can be burned
+	home.erase("work")
+	Seats.begin(w, home.id, "council")
+	for i in 7: Seats.dawn(w)
+	assert(home.work.state == "done" and Seats.has(w, home, home.work.kind))
+	Seats.hurt(w, home.id, 1.0)
+	for i in 10: Seats.dawn(w)
+	assert(home.work.state == "building" and home.work.part < 0.01)
+	print("seats ok")

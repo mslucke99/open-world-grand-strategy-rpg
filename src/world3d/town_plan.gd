@@ -121,6 +121,26 @@ func room(c: Vector2, hx: float, hz: float, rot: float) -> bool:
 		for j in range(-b, b + 1): if at(c + x * (hx * i / a) + z * (hz * j / b)) != FREE: return false
 	return true
 
+var table := Vector2.INF        # a county seat keeps a war table outside its hall
+var site := Vector2.INF         # and ground for a great work
+func hall_dir() -> Vector2: return Vector2(sin(seats.hall.rot), cos(seats.hall.rot))
+func set_aside() -> void: # called on a fresh grid, before anybody plants anything
+	var door: Vector2 = seats.hall.pos + hall_dir() * 7.5
+	table = nook(door, 1.7, [WAY, FREE], 5.0)
+	if table != Vector2.INF: mark_disc(table, 2.2, KEPT)
+	for want in [[3.4, [FREE]], [3.4, [FREE, GREEN]], [2.6, [FREE, GREEN, WAY]]]:
+		site = nook(door + hall_dir().orthogonal() * 9.0, want[0], want[1], 0.0)
+		if site != Vector2.INF: break
+	if site != Vector2.INF: mark_disc(site, 3.4, KEPT)
+func nook(from: Vector2, wide: float, among: Array, gap: float) -> Vector2: # the nearest spot with nothing on it
+	for i in 34:
+		var r := gap + i * 1.4
+		var k := maxi(int(r * 1.6), 6)
+		for j in k:
+			var c := from + Vector2.from_angle(j * TAU / k + hall_dir().angle()) * r
+			if c.length() < rad * 0.92 and c.distance_to(well) > wide + 3.5 and room_disc(c, wide, among): return c
+	return Vector2.INF
+
 func room_disc(c: Vector2, r: float, among: Array = [FREE]) -> bool:
 	if c.length() + r > rad - [1.0, 5.6, 7.0][size]: return false
 	for i in range(floori(c.x - r), ceili(c.x + r) + 1):

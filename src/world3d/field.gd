@@ -52,6 +52,7 @@ var sentences := Sentences.new(self) # spells being spoken
 var terrace := Terrace.new(self) # the hill some campaigns begin on
 var strangers := Strangers.new(self) # boxes at the shelters, and what is buried by them
 var citywork := CityWork.new(self) # what there is to do in the quarters
+var wartable := WarTable.new(self) # the war as seen from a county seat
 var fairground := Fairground.new(self) # one gathering a year, and the day it went wrong
 var destinies := Destinies.new(self) # who you meet because of a story bigger than the war
 
@@ -1045,6 +1046,7 @@ func _process(dt: float) -> void:
 	fairground.tick(dt)
 	terrace.tick(dt)
 	citywork.tick(dt)
+	wartable.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if live: live.tick(dt)
 	if player.dead:
@@ -1208,7 +1210,7 @@ func burn_stores(a: Dictionary) -> void:
 	fx_ring(at(a.pos), 9.0, DB.COLORS.fire)
 	Sfx.play("boom")
 	G.hero.gain("shadow", 60.0, world)
-	G.say("The stores of the %s go up in flames. +%d influence" % [a.name, G.gain_influence(9.0)], Color.LIGHT_GREEN)
+	G.stores_burned(a)
 	if randf() > 0.25 + G.hero.lvl("shadow") * 0.012 + G.hero.st("stealth") * 0.4: begin_skirmish(a)
 
 ## Falling on an enemy column or camp. Friendly hosts nearby join in.
@@ -1466,7 +1468,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots() + wartable.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

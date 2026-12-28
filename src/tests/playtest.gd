@@ -3821,3 +3821,8 @@ func _boxes(home: Dictionary) -> void: # one at each kind of shelter, reached on
 	for q in kinds: if q != "nothing": f.strangers._take(m, {"kind": q, "h": 3})
 	assert(kinds.size() == 7)
 	print("boxes ok")
+
+## The war table: wartable-SEED.table, .raid, .walls, .rise, .lost
+func wartable() -> void:
+	await preload("res://src/tests/war_playtest.gd").new(self).play(int(case.get_slice(".", 0)), case.get_slice(".", 1))
+	print("wartable ok")

@@ -571,6 +571,7 @@ func _hour() -> void:
 	Breach.tick(self)
 	logistics.tick(blockaded)
 	Siege.tick(self)
+	Seats.tick(self)
 	_field_clashes()
 	Captains.tick(self)
 	if fmod(s.hour, 24.0) < 1.0: s["day_started"] = false
@@ -624,6 +625,7 @@ func _dawn() -> void:
 	School.dawn(self)
 	Sentences.dawn(self)
 	Law.dawn(self)
+	Seats.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue
@@ -795,7 +797,7 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 	for a in need:
 		var local: Dictionary = s.setts[a.loc]
 		if local.owner != nat or blockaded.has(local.id): continue
-		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local), cap)
+		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0), cap)
 	var weak: Array = s.setts.filter(func(t): return t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < CAP[t.type] * (1.4 if t.id == nation(nat).capital else 1.0))
 	for t in weak:
 		t.garrison += pool * 0.5 / weak.size() * weight(t) * logistics.settlement_strength(t)
