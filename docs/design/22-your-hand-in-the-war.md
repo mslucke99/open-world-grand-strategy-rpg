@@ -143,6 +143,20 @@ Do three things for a county seat of ours and the officer at its war table will 
 
 **You answer for it.** If the city trusts you, its defenders count for more in a storm (up to 12%), and every ten days it will send its own company out with one of our hosts. If a siege is lifted, the square fills with people. If the city falls, your name suffers. If its trust runs out, somebody comes for the keys.
 
+## Marching together
+
+While you lay a campaign, a realm that has a truce with us and none with the enemy can be asked to march on the same day. Their marshal stands in front of the hall of their capital, where a truce makes you a guest. If there is no such truce, you can bring one about at a table first.
+
+| You offer | What it costs |
+|---|---|
+| bread for the road | 150 gold |
+| a look at what has been done | three of the five things have to be done |
+| peace | the truce holds 26 days after the day, not twelve |
+
+On the day up to two of their hosts attack another place of the enemy's, up to two of the enemy's hosts turn to meet them, and our own council spares one more host, because nobody has to watch a sworn border. Without that last part it was worth nothing: 26 of 48 test campaigns were won either way. With it, 96 of the 119 that marched were won together, and 81 of 119 alone.
+
+A council now also waits for the day it has named. Before this, about a third of the towns fell to a host that had not waited, and the work done for the day was wasted.
+
 ## Hamlets that grow
 
 A hamlet with a full barn, no trouble and no soldiers in it for ten days puts up a new roof about every sixteen days, up to eight houses. One that is eaten empty loses two of the houses it had gained, because not everybody comes home. In ninety days of war, 240 hamlets went from 954 houses to 1008, with 63 new roofs and 169 emptied, and none reached nine without help.
@@ -219,4 +233,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-Campaigns that involve a friend among the other realms. A hamlet of twelve houses that becomes a village somebody will want to conquer.
+A hamlet of twelve houses that becomes a village somebody will want to conquer.

@@ -82,6 +82,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
 - **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
 - **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Marching together.** Ask a realm at truce with us to attack the same enemy on the day of your campaign.
 - **What wants you now.** The journal lists what is really going on that you could change today, most pressing first.
 - **Hamlets that grow.** Left in peace they build. Bring them people without roofs and they become a place with a fence that feeds its county seat.
 - **Bread by name.** Ask for wagons to one hungry place, and ride in with them.
@@ -96,7 +97,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Enemy campaigns against you.** They name one of your cities and a day, and you can undo five things they count on.
 - **Captains who know you.** Suppers, favours and fights side by side win the trust of our own captains, who then listen for less, storm sooner and join your campaigns. They can die.
 - **Being told.** The game says when a place held, fell or was relieved partly because of you, and the journal and map keep the list.
-- Tests: `seats`, `intrigue`, `warden`, `campaigns`, `comrades`, `menace`, `ring`, `charter`, `keys`, `summons`, `digest`, `strike`, `dissent`, `refusal`, `relief`, `growth`, `calls`, and `ringworth` run by hand; plays `comrade-SEED` and `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
+- Tests: `seats`, `intrigue`, `warden`, `campaigns`, `comrades`, `menace`, `ring`, `charter`, `keys`, `summons`, `digest`, `strike`, `dissent`, `refusal`, `relief`, `growth`, `calls`, `accord`, and `ringworth` run by hand; plays `comrade-SEED` and `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
 
 ## Measured
 
