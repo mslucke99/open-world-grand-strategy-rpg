@@ -52,6 +52,7 @@ var _wagons := {}
 var _post_nodes := {}
 var wayside := Wayside.new(self) # hamlets, trails, bridges lost, rivers in flood
 var sentences := Sentences.new(self) # spells being spoken
+var beacon := Beacon.new(self) # and the other hill
 var terrace := Terrace.new(self) # the hill some campaigns begin on
 var strangers := Strangers.new(self) # boxes at the shelters, and what is buried by them
 var citywork := CityWork.new(self) # what there is to do in the quarters
@@ -60,6 +61,8 @@ var molehunt := MoleHunt.new(self) # somebody inside has been bought
 var chartering := Chartering.new(self) # what the cities of a province have against each other
 var picket := Picket.new(self) # a trade that has put down its tools
 var council := Council.new(self) # two captains who do not agree
+var courier := Courier.new(self) # somebody else's orders, on the road
+var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
 var runner := Runner.new(self) # somebody with a letter for you
 var bench := Bench.new(self) # the chair in front of the hall of a city that is yours to answer for
@@ -392,7 +395,7 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 	var oz := c.y * 200.0 - land.hz
 	var taken := func(p: Vector2, near: float) -> bool:
 		return (setts.any(func(t): return t.pos.distance_to(p) < World.radius(t) * 1.3 + 14.0) # farmland round the houses
-			or landmarks.covers(p) or Breach.clears(world, p) or sites.any(func(q): return q.pos.distance_squared_to(p) < 900.0) or posts.any(func(q): return q.pos.distance_squared_to(p) < 120.0)
+			or landmarks.covers(p) or Breach.clears(world, p) or Dispatch.clears(world, p) or sites.any(func(q): return q.pos.distance_squared_to(p) < 900.0) or posts.any(func(q): return q.pos.distance_squared_to(p) < 120.0)
 			or hamlets.any(func(q): return q.pos.distance_squared_to(p) < near * near))
 	var by := {}
 	var plant := func(what: Array, x: float, z: float, g: float, s: float, turn: float, tint: float, lean: float) -> void:
@@ -1065,6 +1068,7 @@ func _process(dt: float) -> void:
 	destinies.tick(dt)
 	fairground.tick(dt)
 	terrace.tick(dt)
+	beacon.tick(dt)
 	citywork.tick(dt)
 	wartable.tick(dt)
 	molehunt.tick(dt)
@@ -1077,7 +1081,9 @@ func _process(dt: float) -> void:
 	picket.tick(dt)
 	council.tick(dt)
 	envoy.tick(dt)
+	courier.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
+	if Dispatch.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_dispatch_end()
 	if live: live.tick(dt)
 	if player.dead:
 		_dead_wait += dt
@@ -1499,7 +1505,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})
@@ -1792,6 +1798,9 @@ func _player_dies() -> void:
 	G.say("You fall.", Color.TOMATO)
 
 func _respawn() -> void:
+	if Dispatch.rec(world).get("stage", "") == "post":
+		_dead_wait = -9999.0
+		return G.dispatch_fall()
 	var h := player.hero
 	if live: live.release(true)
 	if dungeon: leave_dungeon()

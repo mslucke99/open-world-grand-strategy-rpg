@@ -575,6 +575,9 @@ func _hour() -> void:
 	Seats.tick(self)
 	Campaign.tick(self)
 	Menace.tick(self)
+	Letter.tick(self)
+	Satchel.tick(self)
+	Dispatch.tick(self)
 	_field_clashes()
 	Captains.tick(self)
 	if fmod(s.hour, 24.0) < 1.0: s["day_started"] = false
@@ -636,7 +639,7 @@ func _dawn() -> void:
 	Keys.dawn(self)
 	Strike.dawn(self)
 	for a in s.armies:
-		if a.get("patrol", false) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
+		if a.get("patrol", false) or Letter.bound(a) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue
 		var opts := options(a.nation, a, 0.0, a.target)
 		var old: int = a.target
@@ -943,7 +946,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 
 func _think(nat: int) -> void:
 	for a in s.armies:
-		if a.nation != nat or a.get("patrol", false) or a.state != "idle" or a.rest > 0.0 or a.men < ARMY_MAX * 0.58 or a.supply < 49.0 or Morale.heart(a) < 0.3: continue
+		if a.nation != nat or a.get("patrol", false) or Letter.bound(a) or a.state != "idle" or a.rest > 0.0 or a.men < ARMY_MAX * 0.58 or a.supply < 49.0 or Morale.heart(a) < 0.3: continue
 		var opts := options(nat, a, 9.0)
 		if Campaign.held(self, a): opts = opts.filter(func(o): return o.kind == "defend") # kept back for the day
 		if opts.is_empty() or opts[0].score < 6.0: continue
@@ -1185,7 +1188,7 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 		var a := army(id)
 		var attacker: bool = id in b.armies
 		if b.get("clash", false): a["clash_after"] = s.hour + 30.0
-		a.men *= (a_ratio if attacker else d_ratio) * (1.0 if attacker == atk_won or b.has("truce") else 0.8)
+		a.men *= (a_ratio if attacker else d_ratio) * (1.0 if attacker == atk_won or b.has("truce") or attacker and b.has("orderly") else 0.8)
 		if not b.has("truce"): Morale.lift(a, (0.12 if attacker == atk_won else -0.16) - (0.1 if attacker and b.sid >= 0 else 0.0) * (1.0 - a_ratio)) # a storm costs heart, whatever comes of it
 		if attacker != atk_won and not b.has("truce") and (a_ratio if attacker else d_ratio) < 0.5: Comrades.broken(self, a, " at " + t.name if not t.is_empty() else ", in the field")
 		if attacker == atk_won:

@@ -143,6 +143,38 @@ Do three things for a county seat of ours and the officer at its war table will 
 
 **You answer for it.** If the city trusts you, its defenders count for more in a storm (up to 12%), and every ten days it will send its own company out with one of our hosts. If a siege is lifted, the square fills with people. If the city falls, your name suffers. If its trust runs out, somebody comes for the keys.
 
+## Written orders
+
+You can put one host's orders in writing: take a place or hold one, when to give it up, and where to go then. It costs influence, less from captains who trust you, and until it is over the council's morning plans pass that host by.
+
+| "Give it up ..." | What the captain watches |
+|---|---|
+| if a third of you are down | the count, also on the ladders: whoever leads the assault calls it off in good order |
+| if the bread runs low | their own stores |
+| if more of them come than you can face | hostile hosts within about a day |
+| nothing said | nothing |
+
+A careful or soft-hearted captain gives up a little sooner than you wrote, a proud or bold one later. A friend does what it says.
+
+In their camp the captain reads it in front of you and says what is wrong with it: too many behind the wall, not enough bread for the road, a meeting place on the border itself. From a war table it goes by rider. That is quicker for you, but nobody warns you, and a rider who has to pass their soldiers may not arrive.
+
+In the hardest cases a host would agree to, "a third" was used by 4 of 17 and "more than you can face" by 7 of 18. Giving up costs places: 13 of the 17 attacks reached their goal, against 14 with nothing said. It saves fewer soldiers than it sounds, because most of them fall in the last hours of a storm. Leave the line empty when the place matters more.
+
+## Riders with orders
+
+About every other host that is sent against us waits for a rider from its capital. "What wants you now" says when one can still be met, if it is within reach. He rides the real road at the pace of a horse. He stops if he is badly hurt, or if you stand in his way with three of your own. Then you have the orders:
+
+| What you do | What happened in 25 test worlds each |
+|---|---|
+| nothing | 17 of the places were stormed |
+| keep them: the host waits two or three days for new ones | none stormed in the next eight days |
+| seal them again and warn the place: the bells ring, a good part of the county comes in, and up to two hosts of ours go there | 14 stormed, but 13 places lost instead of 20 |
+| change the name of the place: the host goes to guard somewhere quiet for eight days | 14 captains believed it, and none of those came. 11 looked twice and marched as planned |
+
+(Places lost also counts those that other hosts took.) A careful captain looks twice more often than a bold one, a good speaker writes a better letter, and it is harder if the rider is dead and one of yours has to wear his coat.
+
+It works the other way round too. A letter of ours that they catch, and that names a place of theirs, sends their nearest idle host there. From a war table you can do that on purpose, for half the influence: "Send it by the road they watch". Of 30 such letters 20 drew a host away, and 17 of those stood there for four days or more.
+
 ## Marching together
 
 While you lay a campaign, a realm that has a truce with us and none with the enemy can be asked to march on the same day. Their marshal stands in front of the hall of their capital, where a truce makes you a guest. If there is no such truce, you can bring one about at a table first.
@@ -237,4 +269,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-Orders with conditions, from [04](04-war.md): "hold until the bridge is down, then fall back".
+A caught letter that says "hold" tells them where we are weak. They do not act on that yet.

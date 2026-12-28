@@ -71,6 +71,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **The seat.** You need a sponsor who thinks well of you, a warrant in order and a vote. The Steward sends loads from a store the council has set aside. The Marshal sends one rested host at a time to relieve a place of the realm. Your voice counts once: in person, by letter if it arrives in time, or through your deputy.
 - **Orders.** An order rides at the speed of news. The keeper of the store or the captain can refuse it, and says why. If you lose the seal, an order still on the road counts only if it is read before word of that arrives.
 - **Losing it.** A term ends in a vote against your own deputy, who has more to show the more often they stood in for you. You can also resign, be recalled, be suspended by the Assize or change your pledge.
+- **The Last Dispatch.** A third way to begin: you are the Marshal at a beacon with one horse left, until you are not, and then you are whoever was on the horse. Test `dispatch`, plays `dispatch-SEED.seal`, `.letter`, `.flour` and `.idle`.
 - **A Seat at the Breach.** You begin on a real height overlooking a real siege. The Steward is dead, taken or cut off. Mend a relief wagon and walk it in, lead two families up the drove lane, or find the missing deputy. Five townspeople then vote on what they saw. You can take the emergency seat, which has two loads and an envoy who buys two days; take a season with a public account; or give it to somebody else. The old Steward may come back for it. Each job also puts more people on the wall.
 - **Left alone,** the siege and the vote settle themselves and nothing is put down to you.
 
@@ -90,6 +91,8 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
 - **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
 - **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Riders with orders.** Stop an enemy rider and keep, pass on or change what he carries; plant a letter of ours for them to find. Tests `satchel` and `feint`, play `satchel`.
+- **Written orders.** One host of ours takes or holds what you say, until the condition you wrote, and then goes where you wrote.
 - **Founding a village.** A hamlet of twelve houses becomes a real place on the war map, with a tradition and a building you choose.
 - **Casting as armour.** Spent mana hangs about a caster as a ward that matters, and frost and storm help each other from the first day.
 - **Marching together.** Ask a realm at truce with us to attack the same enemy on the day of your campaign.
@@ -107,7 +110,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Enemy campaigns against you.** They name one of your cities and a day, and you can undo five things they count on.
 - **Captains who know you.** Suppers, favours and fights side by side win the trust of our own captains, who then listen for less, storm sooner and join your campaigns. They can die.
 - **Being told.** The game says when a place held, fell or was relieved partly because of you, and the journal and map keep the list.
-- Tests: `seats`, `intrigue`, `warden`, `campaigns`, `comrades`, `menace`, `ring`, `charter`, `keys`, `summons`, `digest`, `strike`, `dissent`, `refusal`, `relief`, `growth`, `calls`, `accord`, `founding`, and `ringworth` run by hand; plays `comrade-SEED` and `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
+- Tests: `seats`, `intrigue`, `warden`, `campaigns`, `comrades`, `menace`, `ring`, `charter`, `keys`, `summons`, `digest`, `strike`, `dissent`, `refusal`, `relief`, `growth`, `calls`, `accord`, `founding`, `letters`, and `ringworth` run by hand; plays `comrade-SEED` and `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
 
 ## Measured
 
@@ -138,7 +141,7 @@ Known to be uneven:
 
 ## Left out, on purpose or for lack of time
 
-**[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) has its first two steps.** See [the council](#the-council-and-the-hill) above. Not built: the other six openings (the old fair and the hill are the two that exist), the intrigue of *A Seal Divided* and *The Broken Hearing*, any office but Steward and Marshal, formal sittings for councils you do not sit in, and charters for realms other than the first three. The fair is still played as an ordinary Freehand. After a town falls, its delegates vote in exile, but an occupied ward cannot yet bargain over its supply.
+**[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) has its first two steps.** See [the council](#the-council-and-the-hill) above. Not built: the other five openings (the old fair and the hill are the two that exist), the intrigue of *A Seal Divided* and *The Broken Hearing*, any office but Steward and Marshal, formal sittings for councils you do not sit in, and charters for realms other than the first three. The fair is still played as an ordinary Freehand. After a town falls, its delegates vote in exile, but an occupied ward cannot yet bargain over its supply.
 
 - **World.** A third, daily level of simulation. The Underways. Making your own maps, and false ones. More dungeon routes and consequences. The Hallowmark at full size: the largest world is Kingdom.
 - **War.** River convoys, sea battles, landings by the player, owning a ship.

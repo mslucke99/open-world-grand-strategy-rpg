@@ -67,6 +67,9 @@ static func calls(w: World, from: Vector2) -> Array:
 		if v.get("nation", -1) == me and Warden.level(w.s.setts[v.sid], v.what) < v.floor + 0.05: put.call("Keep your word about %s" % w.s.setts[v.sid].name, "It is close to being worse off than you said it would be.", w.s.setts[v.sid], v.until - w.s.hour)
 	var keys := Keys.mine(w)
 	if not keys.is_empty() and not keys.waiting.is_empty(): put.call("Hear the people waiting in %s" % w.s.setts[keys.sid].name, "You have the keys, and they are in front of your hall.", w.s.setts[keys.sid], 90.0)
+	var ride := Satchel.meet(w, from)
+	if not ride.is_empty() and ride.pos.distance_to(from) < w.far(1100.0):
+		put.call("Stop a rider of the %s" % w.nation(Satchel.now(w).nation).adj, "He has orders for a host of theirs in his satchel, and passes there in about %d hours." % ceili(ride.hours), {"pos": ride.pos, "name": "the road"}, ride.hours)
 	var plan := Campaign.now(w)
 	if Dissent.open(w): put.call("Settle the quarrel of two captains in %s" % w.s.setts[plan.from].name, "Both of them are marching on %s, and only one plan can be used." % w.s.setts[plan.sid].name, w.s.setts[plan.from], plan.day - w.s.hour)
 	elif Campaign.laying(w) and Campaign.ready(w) < Campaign.WORK.size(): put.call("Get ready for %s" % w.s.setts[plan.sid].name, "%d of 5 things are done. Every two of them are one more host." % Campaign.ready(w), w.s.setts[plan.sid], plan.day - w.s.hour)

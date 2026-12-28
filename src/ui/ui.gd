@@ -292,9 +292,10 @@ func _new_panel() -> void:
 	head("Where it begins", v)
 	var fr := row(v)
 	var start: String = ng.get("start", "")
-	for k in [["", "In the war, a week old"], ["fair", "At the fair, on the last day of peace"], ["breach", "On a hill, above a siege"], ["any", "Surprise me"]]: _pick(fr, k[1], start == k[0], func(): ng["start"] = k[0])
+	for k in [["", "In the war, a week old"], ["fair", "At the fair, on the last day of peace"], ["breach", "On a hill, above a siege"], ["dispatch", "At a beacon, with one horse left"], ["any", "Surprise me"]]: _pick(fr, k[1], start == k[0], func(): ng["start"] = k[0])
 	if start == "breach": text("About twenty minutes. A town of yours is under siege, its Steward is missing, and five people on a hill have to send somebody to the council. What you do that day decides whether it is you. You can leave them to it at any time from the pause menu.", v, 13)
-	elif start == "any": text("The seed decides: in the war, at the fair, or on the hill.", v, 13)
+	elif start == "dispatch": text("About fifteen minutes. You begin as the realm's Marshal, on a hill that cannot be held, and choose what goes on the last horse. You will not survive it. After that you are the one on the horse, with the name and the trade you chose here.", v, 13)
+	elif start == "any": text("The seed decides: in the war, at the fair, on the hill, or at the beacon.", v, 13)
 	if start == "fair": text("About twenty minutes: a fair, the first battle and the morning after. You choose your side when it is over, and can skip to that morning at any time from the pause menu.", v, 13)
 	head("Your side" if start != "fair" else "Whose town the fair is in", v)
 	var nr := row(v)
@@ -329,7 +330,7 @@ func _new_panel() -> void:
 		text("%s\n%s\n%s" % [bg.desc, ", ".join(bg.skills.keys().map(func(q): return "%s %d" % [skill(q), bg.skills[q]])), note], bx, 13)
 	var br := row()
 	button("Back", show_title, br, false, false)
-	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else _preview.nation(ng.nation).name, func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
+	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else "One horse" if start == "dispatch" else _preview.nation(ng.nation).name, func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _pick(p: Node, s: String, on: bool, f: Callable) -> void:
@@ -345,6 +346,7 @@ func pause_panel() -> void:
 	button("Controls", open_help, null, false, false)
 	if G.world.s.fair.stage in ["fair", "battle"]: button("Skip to the morning after" if G.field.live == null else "Skip to the morning after (not from inside the battle)", G.skip_fair, null, G.field.live != null, false)
 	if Breach.on(G.world): button("Leave the siege to them, and hear how it ended" if G.field.live == null else "Leave the siege to them (not from inside the battle)", G.skip_breach, null, G.field.live != null, false)
+	if Dispatch.on(G.world): button("Let somebody else carry it, and hear how it ended" if G.field.live == null else "Let somebody else carry it (not from inside a battle)", G.skip_dispatch, null, G.field.live != null, false)
 	var r := row()
 	text("Volume", r)
 	var s := HSlider.new()
@@ -399,7 +401,7 @@ What you do in towns decides the war as much as what you do on the wall. The map
 [b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
 [b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
 A Warden can say no, when one place in the province could not bear the order. Give your word for it, and then look after that place. And once a campaign is named, two of your captains may [b]disagree[/b] about it: from a hollow above the enemy's town you can see which of them is right. A realm that has a truce with us, and none with the enemy, can be asked to march on the same day.
-[b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof. One of twelve houses that counts you as its own can become a village, with a tradition and a building you choose.
+[b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Enemy riders[/b] carry orders too: J says where one will pass. Bring him down, or block the road with three of your own, and keep the orders, warn the place, or change its name. [b]Written orders[/b] go to one captain, from their camp or by rider from a war table: take a place or hold one, when to give it up, and where to go then. In the camp they will tell you what is wrong with it. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof. One of twelve houses that counts you as its own can become a village, with a tradition and a building you choose.
 [b]The keys of a city[/b] go to somebody who has done three things for it. Ask at its war table. You say what it works at and hear people out in front of its hall.
 [b]A charter[/b] is for a province whose three cities are all ours. Ask its Warden, then go and settle what the cities have against each other.
 [b]In a besieged town of ours[/b] the quartermaster by the hall has questions, and the nights bring tunnels and climbers. Each one you deal with makes the defenders count for more.
@@ -532,6 +534,15 @@ func _breach_seal(v: Node) -> void: # what an emergency seat has that no other h
 				Breach.envoy(w)
 				refresh(), v, why != "")
 			text(why if why != "" else "If there are %d food in the store when the two days are up, %s keeps its gate shut. If not, it opens. There are %d." % [Breach.bread(w), Breach.town(w).name, Breach.town(w).food], v, 13)
+func open_dispatch_end() -> void: open(_dispatch_end, Vector2(860, 600))
+func _dispatch_end() -> void:
+	var w: World = G.world
+	Dispatch.rec(w).stage = "done"
+	head("What was written down")
+	var v := scroll()
+	for l in Dispatch.account(w): text(l, v)
+	if not Chamber.seal(w).is_empty(): text("You still hold the seal. The council can be reached from any town hall, and from your journal.", v)
+	button("Go on", close, null, false, false)
 func open_breach_end() -> void: open(_breach_end, Vector2(860, 640))
 func _breach_end() -> void:
 	var w: World = G.world
@@ -1397,6 +1408,7 @@ func _journal_panel() -> void:
 	_menace(v)
 	_word(v)
 	_strike(v)
+	_letters(v)
 	_campaign(v)
 	_charters(v)
 	_keys(v)
@@ -1558,6 +1570,13 @@ func _charters(v: Node) -> void: # who will not sign, and why
 				text("%s  %s, over %s. %s" % [col("refuses", Color.SALMON), t.name, g.head, "Take back what you heard to the delegate by its hall." if x.heard else "Ask the delegate by its hall, or look for %s in %s." % [g.who, o.name]], v, 13)
 				button("Mark %s" % (t if x.heard else o).name, func(): marker = (t if x.heard else o).pos, v)
 		if Charter.ready(w, p.id): text("All three will sign. Tell the Warden in %s." % Warden.capital(w, p.id).name, v, 13)
+
+func _letters(v: Node) -> void: # what you have in writing, and with whom
+	var w: World = G.world
+	var list := Letter.out(w)
+	if list.is_empty(): return
+	head("Your letters", v)
+	for a in list: text("%s, of the %s: \"%s\" %s" % [col(a.commander, Color.WHEAT), a.name, Letter.text(w, a.letter), "On their way home, %d men." % a.men if a.letter.has("home") else "They have it, and %d men." % a.men if a.letter.has("got") else "The rider should be there by now." if a.letter.due <= w.s.hour else "The rider is still on the road."], v, 14)
 
 func _campaign(v: Node) -> void: # the one you laid, what is done for it and what is not
 	var w: World = G.world
@@ -2355,6 +2374,8 @@ func _camp_panel() -> void:
 		if not ready: text("Scout the approach or wait until the siege preparations are halfway done.", v, 13)
 		button("Leave", close, v, false, false)
 		return
+	if a.has("letter"): text("Your letter is inside %s's coat. \"%s\"" % [a.commander, Letter.text(w, a.letter)], v, 14)
+	else: button("Write their orders down: what, until when, and where to go then", G.field.writing.start.bind(a), v, a.state != "idle", false)
 	head("Talk them into marching", v)
 	text("Spend influence to choose this host's target. It musters in one day, then marches and lays siege.", v, 13)
 	var foes: Array = w.s.setts.filter(func(t): return w.at_war(t.owner, G.nation()) and t.battle < 0 and w.links[t.id].any(func(n): return w.s.setts[n].owner == G.nation()) and t.pos.distance_to(a.pos) < 1100.0 * w.land.scale)
