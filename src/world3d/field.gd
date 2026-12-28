@@ -55,6 +55,17 @@ var sentences := Sentences.new(self) # spells being spoken
 var terrace := Terrace.new(self) # the hill some campaigns begin on
 var strangers := Strangers.new(self) # boxes at the shelters, and what is buried by them
 var citywork := CityWork.new(self) # what there is to do in the quarters
+var wartable := WarTable.new(self) # the war as seen from a county seat
+var molehunt := MoleHunt.new(self) # somebody inside has been bought
+var chartering := Chartering.new(self) # what the cities of a province have against each other
+var picket := Picket.new(self) # a trade that has put down its tools
+var council := Council.new(self) # two captains who do not agree
+var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
+var runner := Runner.new(self) # somebody with a letter for you
+var bench := Bench.new(self) # the chair in front of the hall of a city that is yours to answer for
+var ringwork := RingWork.new(self) # a town of ours with tents all round it
+var surveyor := Surveyor.new(self) # somebody drawing your walls for the other side
+var moot := Moot.new(self) # where a province speaks to its Warden
 var fairground := Fairground.new(self) # one gathering a year, and the day it went wrong
 var destinies := Destinies.new(self) # who you meet because of a story bigger than the war
 
@@ -1055,6 +1066,17 @@ func _process(dt: float) -> void:
 	fairground.tick(dt)
 	terrace.tick(dt)
 	citywork.tick(dt)
+	wartable.tick(dt)
+	molehunt.tick(dt)
+	moot.tick(dt)
+	surveyor.tick(dt)
+	ringwork.tick(dt)
+	chartering.tick(dt)
+	bench.tick(dt)
+	runner.tick(dt)
+	picket.tick(dt)
+	council.tick(dt)
+	envoy.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if live: live.tick(dt)
 	if player.dead:
@@ -1218,7 +1240,7 @@ func burn_stores(a: Dictionary) -> void:
 	fx_ring(at(a.pos), 9.0, DB.COLORS.fire)
 	Sfx.play("boom")
 	G.hero.gain("shadow", 60.0, world)
-	G.say("The stores of the %s go up in flames. +%d influence" % [a.name, G.gain_influence(9.0)], Color.LIGHT_GREEN)
+	G.stores_burned(a)
 	if randf() > 0.25 + G.hero.lvl("shadow") * 0.012 + G.hero.st("stealth") * 0.4: begin_skirmish(a)
 
 ## Falling on an enemy column or camp. Friendly hosts nearby join in.
@@ -1477,7 +1499,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})
@@ -1540,6 +1562,7 @@ func has_flag(a: Actor, f: String) -> bool:
 	if a.side < 0 or a.side >= world.s.nations.size(): return false
 	return world.boons(a.side).mods.has(f) and randf() < Boons.ALLY_SHARE # soldiers get a share here too
 
+const CONDUCT := 1.25         # your frost and storm on somebody who is both chilled and shocked. The perk and the land's gift do more, and for every blow
 const STAFF_MANA := 3.0
 func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float:
 	if tgt.dead or (att and not hostile(att, tgt)): return 0.0
@@ -1574,7 +1597,9 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 		if o.has("shot"): amount *= (0.5 if tgt.cover or tgt.order == "shields" and tgt.leader else 1.0) * (0.55 if not tgt.perch.is_empty() else 1.0)
 	if tgt.status.has("mark"): amount *= 1.5
 	if tgt.status.has("shock"): amount *= 1.12
-	if att and tgt.status.has("shock") and tgt.chill > 0.0 and has_flag(att, "f_superconduct"): amount *= 1.4
+	if att and tgt.status.has("shock") and tgt.chill > 0.0:
+		if has_flag(att, "f_superconduct"): amount *= 1.4
+		elif by_me and skill in ["frost", "storm"]: amount *= CONDUCT
 	if tgt.side >= 0 and tgt.side != G.nation() and tgt.side < world.s.nations.size() and att and att.side == G.nation():
 		amount *= 1.0 - minf(world.boons(tgt.side).wards.get(skill, 0.0) * world.diff().ward, 0.6)
 	if not o.get("true", false): amount *= 100.0 / (100.0 + maxf(tgt.armor + (25.0 if tgt.cover else 0.0) + (0.0 if tgt.is_player else tgt.mod("armor")), 0.0))

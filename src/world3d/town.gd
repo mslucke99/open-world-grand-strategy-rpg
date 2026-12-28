@@ -118,6 +118,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		Building.lantern(_b, _square_lamps[i] + Vector3.UP * 2.7, 0.0)
 		Dressing.shine(_b, _square_lamps[i] + Vector3.UP * 0.115, 5.5)
 		f.add_obstacle([_org.x + q.x, _org.z + q.y, 0.14, t.id])
+	if t.seat and size > 0: plan.set_aside(Warden.is_capital(f.world, t))
 	Yards.town(self, size, rad, col, th)
 	_houses()
 	var mi := _b.node()
@@ -288,6 +289,20 @@ func _open_cell(c: Vector2i) -> Vector2i: # the nearest place to stand
 			var q := c + Vector2i(i, j)
 			if _nav.is_in_boundsv(q) and not _nav.is_point_solid(q): return q
 	return c
+
+## The nearest place to stand that the streets lead to, as measured from the middle of the town.
+func stand(q: Vector2) -> Vector2:
+	if _nav == null: _find_ways()
+	var half := plan.n / 2
+	var from := _open_cell(Vector2i(floori(plan.well.x) + half, floori(plan.well.y) + half))
+	var c := Vector2i(floori(q.x) + half, floori(q.y) + half)
+	for r in 18:
+		for i in range(-r, r + 1): for j in range(-r, r + 1):
+			if maxi(absi(i), absi(j)) != r: continue
+			var z := c + Vector2i(i, j)
+			if not _nav.is_in_boundsv(z) or _nav.is_point_solid(z) or _nav.get_id_path(from, z).is_empty(): continue
+			return q if r == 0 else Vector2(z.x - half + 0.5, z.y - half + 0.5)
+	return q
 
 func open_line(a: Vector3, z: Vector3) -> bool: # no house between them
 	var far := Vector2(z.x - a.x, z.z - a.z).length()

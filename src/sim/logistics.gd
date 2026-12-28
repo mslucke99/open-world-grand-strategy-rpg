@@ -249,7 +249,7 @@ func tick(blockaded: Dictionary) -> void:
 			local.food -= refill * 0.26
 		else:
 			var use := 0.19 if w.camped(a) else 0.38 if a.state in ["march", "retreat"] else 1.05
-			a.supply = maxf(a.supply - use / w.thrift(), 0.0)
+			a.supply = maxf(a.supply - use / w.thrift() * Strike.felt(w, a, "wagons", 1.12, 1.0), 0.0)
 			if a.state == "siege" or (a.state == "fight" and a.order == "attack" and a.target >= 0 and w.staged(w.battle(w.s.setts[a.target].battle))):
 				if a.supply < 57.0: _try_resupply(a.target, a.nation, "army", blockaded, a.id)
 				if a.state == "siege" and a.supply <= 0.0: a.men = maxf(a.men * 0.989, 60.0)
@@ -361,7 +361,7 @@ func _deliver(c: Dictionary, host: Dictionary) -> void:
 	if c.kind == "prize" and not helped:
 		w.log_event("prize", "%d captured food is unloaded at %s." % [c.food, destination(c)], {"to": c.nation, "sid": c.dest})
 	elif c.kind != "trade" or helped:
-		w.log_event("delivery", "%s reached %s with %d food%s." % [w.s.setts[c.source].name + " convoy", destination(c), c.food, " under your escort" if helped else ""],
+		w.log_event("delivery", "%s reached %s with %d food%s.%s" % [w.s.setts[c.source].name + " convoy", destination(c), c.food, " under your escort" if helped else "", Relief.came(w, c, helped)],
 			{"to": c.nation, "escorted": helped, "sid": c.dest, "kind": c.kind})
 
 ## Another realm takes the wagons and drives them to its own nearest storehouse. It is the same load on the same road: nothing

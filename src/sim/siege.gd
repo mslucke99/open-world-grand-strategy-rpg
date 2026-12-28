@@ -48,9 +48,15 @@ static func open(w: World, t: Dictionary, dir := Vector2.ZERO) -> Dictionary: # 
 	var will: float = 0.62 + 0.1 * t.type + (0.12 if t.home == t.owner else -0.1) + (0.1 if w.nation(t.owner).capital == t.id else 0.0)
 	will += (t.get("mood", 0.5) - 0.5) * 0.24 # a town that is looked after has people on the wall who would not have stood there otherwise
 	for a in w.defenders(t.id, t.owner): will += 0.03 * a.get("captain", {}).get("rank", 0)
+	if Seats.has(w, t, "lodge"): will += 0.08
+	if Warden.has(w, t, "walls"): will += 0.06
+	if Warden.shaken(w, t): will -= 0.12
+	for use in Seats.with_us(t): will -= 0.14 if use in ["temple", "chapel"] else 0.05 # some of those inside have already made up their minds
 	t["siege"] = {"since": w.s.hour, "front": facing(t, dir if dir != Vector2.ZERO else World.camp_offset(t)), "ring": 0.0, "will": minf(will, 1.0),
 		"works": {}, "job": "", "next": w.s.hour + 6.0, "terms": {}, "log": []}
 	if not f.has("oil"): f["oil"] = 1.0
+	Charter.called(w, t)
+	Keys.besieged(w, t)
 	return t.siege
 
 static func note(w: World, t: Dictionary, text: String, kind := "siege_news", data := {}) -> void: # told to whoever is near, remembered by the siege
@@ -80,7 +86,7 @@ static func parts(w: World, t: Dictionary, nat: int) -> Dictionary:
 		out["climb"] = 0.24 * maxf(0.5 * done(t, "ladders"), done(t, "tower"))
 		out["wards"] = 0.13 * (1.0 - f.lanterns[q])
 		if f.flaw == "postern" and known: out["postern"] = 0.2
-	if g.get("scouted", false): out["scouted"] = 0.1
+	if g.get("scouted", false) or nat in f.get("drawn", []): out["scouted"] = 0.1
 	return out
 
 static func readiness(w: World, t: Dictionary, nat: int) -> float:
@@ -90,7 +96,7 @@ static func readiness(w: World, t: Dictionary, nat: int) -> float:
 	return clampf(sum, 0.0, 1.0)
 
 ## How many attackers one defender is worth right now.
-static func wall(w: World, t: Dictionary, nat: int) -> float: return worth(t.type, readiness(w, t, nat))
+static func wall(w: World, t: Dictionary, nat: int) -> float: return worth(t.type, readiness(w, t, nat)) * (1.0 + 0.4 * t.get("siege", {}).get("stood", 0.0)) # and those who have somebody beside them are worth more: see Ring
 static func worth(type: int, ready: float) -> float: return BARE[type] * pow(READY[type] / BARE[type], ready)
 
 static func chance(force: float, stand: float) -> float: # of an assault, before anyone knows how the day goes
@@ -130,7 +136,7 @@ static func lift(_w: World, t: Dictionary) -> void:
 
 static func _mend(w: World, t: Dictionary, speed: float) -> void: # towns patch themselves up over a season; money makes it quicker
 	var f: Dictionary = t.fort
-	var rate: float = speed * (0.0009 + 0.0009 * t.trade) * (6.0 if f.get("funded", 0.0) > w.s.hour else 1.0)
+	var rate: float = speed * (0.0009 + 0.0009 * t.trade) * (6.0 if f.get("funded", 0.0) > w.s.hour else 1.0) * (3.0 if Seats.has(w, t, "lodge") else 1.0) * (2.0 if Warden.has(w, t, "walls") else 1.0)
 	for i in f.walls.size():
 		f.walls[i] = minf(f.walls[i] + rate, 1.0)
 		f.gates[i] = minf(f.gates[i] + rate * 3.0, 1.0)
@@ -169,6 +175,7 @@ static func _hour(w: World, t: Dictionary, list: Array) -> void:
 		g.next = w.s.hour + 6.0
 		_inside(w, t, list, men)
 		if t.has("siege"): _bargain(w, t, list)
+	Ring.hour(w, t)
 
 static func _next_work(w: World, t: Dictionary, lead: Dictionary) -> String:
 	var g: Dictionary = t.siege

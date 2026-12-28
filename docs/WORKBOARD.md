@@ -20,9 +20,24 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`bonus/towns`) | How villages, towns and cities are laid out: streets, quarters, market places, what a place lives from | `src/world3d/town.gd`, `ramparts.gd`, `yards.gd`, `src/gfx/regional_building.gd`, new `src/world3d/town_plan.gd`, `town_houses.gd` | joined |
 | Claude (`bonus/towns`) | Things to do inside towns: a speaker for every quarter, thieves, fires, errands | `src/sim/quarters.gd`, `src/world3d/citywork.gd` | joined |
 | Claude (`bonus/towns`) | Roadside landmarks you can use: strangers' boxes at shelters, and old pages that lead to buried things by description alone | `src/world3d/landmarks.gd`, new `src/sim/old_pages.gd`, `src/world3d/strangers.gd` | joined |
-| Claude (`bonus/towns`) | How your deeds move the war: a war table in every county seat, winning a city quarter by quarter, great works, and a record of what you changed | new `src/sim/seats.gd`, `src/world3d/wartable.gd`; hooks in `game.gd`, `siege.gd`, `world.gd`, the hall panel in `ui.gd` | started 27 Dec |
-| Claude (`bonus/towns`) | Traitors in our own cities, and provincial capitals: a Warden with one order for three counties, and a say in it for whoever helps those counties | new `src/sim/intrigue.gd`, `src/world3d/molehunt.gd`, `src/sim/warden.gd`, `src/world3d/moot.gd`; small hooks as above | started 27 Dec |
-| Claude (`bonus/towns`) | Campaigns you lay yourself at a provincial capital: name an enemy city and a day, prepare it, and the hosts march together | new `src/sim/campaign.gd`; hooks in `world.gd`, `moot.gd`, `seats.gd`, the map and the journal | started 28 Dec |
+| Claude (`bonus/towns`) | How your deeds move the war: a war table in every county seat, winning a city quarter by quarter, great works, and a record of what you changed | new `src/sim/seats.gd`, `src/world3d/wartable.gd`; hooks in `game.gd`, `siege.gd`, `world.gd`, the hall panel in `ui.gd` | joined |
+| Claude (`bonus/towns`) | Traitors in our own cities, and provincial capitals: a Warden with one order for three counties, and a say in it for whoever helps those counties | new `src/sim/intrigue.gd`, `src/world3d/molehunt.gd`, `src/sim/warden.gd`, `src/world3d/moot.gd`; small hooks as above | joined |
+| Claude (`bonus/towns`) | Campaigns you lay yourself at a provincial capital: name an enemy city and a day, prepare it, and the hosts march together | new `src/sim/campaign.gd`; hooks in `world.gd`, `moot.gd`, `seats.gd`, the map and the journal | joined |
+| Claude (`bonus/towns`) | Captains of our own hosts who come to know you: tempers, suppers, favours, loss | new `src/sim/comrades.gd`; hooks in the camp panel, `live_battle.gd`, `world.gd` | joined |
+| Claude (`bonus/towns`) | Enemy campaigns against one of your cities, which you can take apart beforehand | new `src/sim/menace.gd`, `src/world3d/surveyor.gd`; small hooks in `world.gd`, `seats.gd`, `game.gd`, the map and the journal | joined |
+| Claude (`bonus/towns`) | Inside a besieged town of ours: a hard question each morning, listening for tunnels, climbers at the gate by night | new `src/sim/ring.gd`, `src/world3d/ringwork.gd`; small hooks in `siege.gd`, `field.gd`, `ui.gd` | joined |
+| Claude (`bonus/towns`) | Province charters: three cities with grievances against each other, settled on foot, for a lasting effect on the war | new `src/sim/charter.gd`, `src/world3d/chartering.gd`; small hooks in `world.gd`, `warden.gd`, `moot.gd`, the map and the journal | joined |
+| Claude (`bonus/towns`) | The keys of a city: run one county seat yourself, hear cases before the hall, answer for it when it is besieged | new `src/sim/keys.gd`, `src/world3d/bench.gd`; small hooks in `world.gd`, `wartable.gd`, the map and the journal | joined |
+| Claude (`bonus/towns`) | A letter on the first day and one suggested next step at a time, so that new players find the war tables, Wardens and captains | new `src/sim/summons.gd`, `src/world3d/runner.gd`; small hooks in `field.gd`, the journal | joined |
+| Claude (`bonus/towns`) | Fewer messages: distant routine war news goes into the journal and one line each morning | `src/core/game.gd` (`_on_event`, `_riders`), new `src/core/digest.gd` | joined |
+| Claude (`bonus/towns`) | Strikes in our cities that slow the hosts nearby: three people know a part of why, and you choose how it ends | new `src/sim/strike.gd`, `src/world3d/picket.gd`; small hooks in `world.gd`, `game.gd`, the map and the journal | joined |
+| Claude (`bonus/towns`) | Two captains who disagree about how to take the place a campaign is aimed at, and a hollow above it from which you can see who is right | new `src/sim/dissent.gd`, `src/world3d/council.gd`; small hooks in `campaign.gd`, `world.gd`, `game.gd`, the journal and the map | joined |
+| Claude (`bonus/towns`) | A Warden who refuses an order that would hurt the province, and what it takes to give your word for it | `src/sim/warden.gd`, `src/world3d/moot.gd`; small hooks in `game.gd` and the journal | joined |
+| Claude (`bonus/towns`) | Bread wagons you can ask for at a war table or from a Warden, for one named hungry place, and what it means there if you ride in with them | new `src/sim/relief.gd`; small hooks in `logistics.gd`, `wartable.gd`, `moot.gd` and the journal | joined |
+| Claude (`bonus/towns`) | Hamlets that grow when they are left in peace and people without roofs are brought to them, and what a grown one does for its county | `src/sim/hamlets.gd`, `src/world3d/wayside.gd` (hamlet houses only); small hooks in `game.gd` and the map | joined |
+| Claude (`bonus/towns`) | Marching together: asking a realm we have a truce with to attack the same enemy on the day of your campaign | new `src/sim/accord.gd`, `src/world3d/envoy.gd`; small hooks in `campaign.gd`, `game.gd` and the journal | joined |
+| Claude (`bonus/towns`) | Class balance: Pyromancer and Stormfrost alone against towns | `src/data/db.gd` (mage classes and their spells), the two lines on chilled and shocked foes in `field.gd` | joined |
+| Claude (`bonus/towns`) | A hamlet of twelve houses becomes a village with a tradition you choose, and roads of its own | new `src/sim/founding.gd`; small hooks in `hamlets.gd`, `land.gd`, `game.gd` and the hamlet panel | joined |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 | Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/world3d/soundscape.gd`, `src/sim/land.gd`, new design chapter | joined |
@@ -30,11 +45,11 @@ Saves need not stay compatible with anything before this branch.
 | Codex (`bonus/delves`) | Wild animal behaviour and player observation | `src/world3d/critters.gd`, new wildlife design notes | joined |
 | Codex (`bonus/delves`) | Regional wildflowers and ground cover | `src/gfx/flora.gd`, `src/world3d/meadow.gd` | joined |
 | Codex (`bonus/delves`) | Ground signs left by marching hosts and caravans | new `src/world3d/tracks.gd`, small `field.gd` hooks, new tracking notes | joined |
-| Codex (`bonus/delves`) | Waterfall spray and nearby water ambience | new `src/world3d/waterfalls.gd`, small `field.gd` and sound hooks | started 28 Dec |
+| Codex (`bonus/delves`) | Waterfall spray and nearby water ambience | new `src/world3d/waterfalls.gd`, small `field.gd` and sound hooks | prototype in branch. Steep channels need a terrain fit pass before joining |
 
 ## Free to take
 
-Class balance (Pyromancer and Stormfrost are weak against towns alone), combat feel and abilities, bosses, monsters, the remaining openings in [16](design/16-council-seats-and-campaign-origins.md), the thirteen unbuilt stories in [07](design/07-destinies.md), river convoys and sea war, and menus.
+combat feel and abilities, bosses, monsters, the remaining openings in [16](design/16-council-seats-and-campaign-origins.md), the thirteen unbuilt stories in [07](design/07-destinies.md), river convoys and sea war, and menus.
 
 ## Ideas waiting
 

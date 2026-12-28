@@ -656,8 +656,10 @@ func _finish(atk_won: bool) -> void:
 			f.sync_retinue()
 	if raid(): b["hold"] = 24.0 + 12.0 * G.hero.h.retinue.size() # your people raise a militia from the townsfolk
 	if my_side in [0, 1]: _lessons(won, name_)
-	G.world.end_battle(b, atk_won)
 	var helped := not staged() or my_kills > 0 or _helped_hold >= 3.0
+	var friends := Comrades.beside(G.world, hosts(my_side), won) if helped and my_side >= 0 else []
+	if not friends.is_empty(): G.say("%s saw what you did, and %s." % [friends[0].name, Comrades.how(friends[0])], Color.KHAKI)
+	G.world.end_battle(b, atk_won)
 	if helped:
 		G.hero.h.battles += 1
 		var mine_: int = clampi(my_side, 0, 1)
@@ -674,6 +676,7 @@ func _finish(atk_won: bool) -> void:
 		G.hero.gain("command", 20.0 + my_kills * 3.0, G.world)
 		G.hero.gain_level_xp(40.0 + my_kills * 6.0)
 		G.say("Victory at %s! +%d influence, +%d gold" % [name_, inf, gold], Color.GOLD)
+		if Menace.now(G.world).get("nation", -1) in [b.atk, b.def]: G.spoil("people", "you beat them at %s" % name_)
 		Sfx.play("level")
 	elif third:
 		var inf := G.gain_influence(my_kills * 0.8)

@@ -211,10 +211,11 @@ func _draw() -> void:
 			var p := to_map(q.cut.at)
 			for s in [-1, 1]: draw_line(p + Vector2(-4 * s, -4), p + Vector2(4 * s, 4), Color.SALMON, 2.0, true)
 	for h in world.s.hamlets:
-		if not h.met and not Hamlets.home(h): continue
+		if h.has("village") or not h.met and not Hamlets.home(h): continue
 		var p := to_map(h.pos)
 		var c := Color.GRAY if h.empty > 0.0 else Color.GOLD if Hamlets.home(h) else Color.WHEAT
 		draw_rect(Rect2(p - Vector2(2.5, 2.5), Vector2(5, 5)), c)
+		if Hamlets.fenced(h): draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), c, false, 1.2)
 		if zoom > 1.8: draw_string(f, p + Vector2(6, 4), h.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
 	if mode in [3, 4]:
 		for q in world.land.bridges:
@@ -267,6 +268,24 @@ func _draw() -> void:
 		if t.id == sel or t.id == hover: draw_circle(p, r + 5, Color(1, 1, 1, 0.8))
 		Ornament.place(self, p, t.type, col, DB.COLORS[t.theme], 0.85 * pen)
 		if t.seat: draw_arc(p, r + 3.5, 0, TAU, 18, Color(1, 0.9, 0.5), 1.5)
+		if t.seat and Warden.is_capital(world, t): # a star for the city a province looks to
+			var d := p + Vector2(-r - 7.0, -r - 1.0)
+			var star := PackedVector2Array()
+			for i in 10: star.append(d + Vector2.from_angle(-PI / 2 + i * PI / 5) * (6.5 if i % 2 == 0 else 2.8))
+			draw_colored_polygon(star, Color("#f1d489"))
+			star.append(star[0])
+			draw_polyline(star, Color(0.12, 0.09, 0.05), 1.2, true)
+		var won := Seats.with_us(t)
+		if not won.is_empty(): for i in t.cause.of: # one bead for each quarter, bright where they are with you
+			var d := p + Vector2.from_angle(-PI / 2 + (i - (t.cause.of - 1) * 0.5) * 0.5) * (r + 9.0)
+			draw_circle(d, 3.6, Color(0, 0, 0, 0.7))
+			draw_circle(d, 2.6, Color("#8fe07a") if i < won.size() else Color(0.45, 0.45, 0.42))
+		var built := Seats.work(t)
+		if not built.is_empty() and (t.owner == G.nation() or t.visited): # a small tower, hollow until it is finished
+			var d := p + Vector2(r + 8.0, -r)
+			var shape := PackedVector2Array([d + Vector2(-4, 5), d + Vector2(-2.6, -5), d + Vector2(2.6, -5), d + Vector2(4, 5), d + Vector2(-4, 5)])
+			if built.state == "done": draw_colored_polygon(shape.slice(0, 4), Color("#f1d489"))
+			draw_polyline(shape, Color(0.12, 0.09, 0.05) if built.state == "done" else Color("#f1d489"), 1.3, true)
 		if mode == 4 and t.food < Logistics.STORAGE[t.type] * 0.30: draw_arc(p, r + 5, 0, TAU, 18, Color.SALMON, 2.0)
 		if mode == 2 and fits[t.id] > 0.22: draw_arc(p, r + 6, 0, TAU, 20, Color(1, 0.85, 0.2, clampf(fits[t.id], 0.3, 1.0)), 2.5)
 		if t.battle >= 0:
@@ -294,6 +313,46 @@ func _draw() -> void:
 		draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), col.lightened(0.2))
 		draw_string_outline(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, 4, Color(0, 0, 0, 0.8))
 		draw_string(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color.WHITE)
+	var bad := Menace.now(world)
+	if not bad.is_empty():
+		var q := to_map(world.s.setts[bad.sid].pos)
+		draw_arc(q, 19.0, 0, TAU, 28, Color("#e0633f"), 3.0, true)
+		var said := "they come in %d days" % ceili((bad.day - world.s.hour) / 24.0) if bad.state == "laying" else "they are coming"
+		draw_string_outline(serif, q + Vector2(-90, 36), said, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 5, Color(0, 0, 0, 0.8))
+		draw_string(serif, q + Vector2(-90, 36), said, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color("#f0a080"))
+	if not Keys.mine(world).is_empty(): # a key beside the city that is yours to answer for
+		var q := to_map(world.s.setts[world.s.keys.sid].pos) + Vector2(17, -15)
+		for pass_ in [[5.0, Color(0.12, 0.09, 0.05)], [2.4, Color("#f1d489")]]:
+			draw_arc(q, 4.5, 0, TAU, 16, pass_[1], pass_[0], true)
+			draw_line(q + Vector2(4.5, 0), q + Vector2(16, 0), pass_[1], pass_[0], true)
+			for x in [11.0, 15.0]: draw_line(q + Vector2(x, 0), q + Vector2(x, 5), pass_[1], pass_[0], true)
+	for p in world.s.provinces: # three cities under one charter
+		var q := Charter.of(world, p.id)
+		if q.is_empty() or q.nation != world.s.player_nation: continue
+		var at := Charter.seats(world, p.id).map(func(t): return to_map(t.pos))
+		for i in 3:
+			var signs: bool = q.state == "sworn" or q.parts[p.counties[i]].how != ""
+			if signs and q.state == "sworn": draw_line(at[i], at[(i + 1) % 3], Color("#b3312f", 0.75), 3.0, true)
+			else: draw_dashed_line(at[i], at[(i + 1) % 3], Color("#e6c56a" if signs else "#b3312f", 0.8), 2.0, 7.0)
+	var plan := Campaign.now(world)
+	if not plan.is_empty(): # the campaign, drawn the way generals draw them
+		var q := to_map(world.s.setts[plan.next].pos)
+		for a in world.s.armies: if a.id in plan.hosts and a.nation == plan.nation:
+			var p := to_map(a.pos)
+			if p.distance_to(q) < 24.0: continue
+			var side := (q - p).orthogonal() * 0.16
+			var line := PackedVector2Array()
+			for i in 15: line.append(p.bezier_interpolate(p + (q - p) * 0.3 + side, p + (q - p) * 0.7 + side, q, i / 16.0))
+			draw_polyline(line, Color(0.12, 0.09, 0.05, 0.8), 6.0, true)
+			draw_polyline(line, Color("#e6c56a"), 3.2, true)
+			var d := (q - line[-1]).normalized()
+			draw_colored_polygon([line[-1] + d * 13, line[-1] + d.orthogonal() * 7, line[-1] - d.orthogonal() * 7], Color("#e6c56a"))
+		if plan.next != plan.sid: # and from there to where it was all for
+			draw_dashed_line(q, to_map(world.s.setts[plan.sid].pos), Color("#e6c56a"), 3.0, 8.0)
+			q = to_map(world.s.setts[plan.sid].pos)
+		draw_arc(q, 17.0, 0, TAU, 28, Color("#e6c56a"), 2.5, true)
+		draw_string_outline(serif, q + Vector2(-90, -24), "in %d days" % ceili((plan.day - world.s.hour) / 24.0) if plan.state == "laying" else "under way", HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 5, Color(0, 0, 0, 0.8))
+		draw_string(serif, q + Vector2(-90, -24), "in %d days" % ceili((plan.day - world.s.hour) / 24.0) if plan.state == "laying" else "under way", HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color("#f1d489"))
 	Ornament.rose(self, Vector2(size.x - 62, size.y - 66), 34.0)
 	var km := 500.0 * _k() # a kilometre, and as many of them as fit in the corner
 	var many := 1

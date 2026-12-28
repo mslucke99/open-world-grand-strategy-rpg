@@ -393,6 +393,20 @@ At a settlement assault, fight for the marked position. The attackers advance by
 Hosts march by day and camp from 20:00 to 06:00. Each dawn their commanders weigh the plan again, but they rarely drop it. Small patrols roam the frontier and ride to meet whatever they spot.
 
 %s
+What you do in towns decides the war as much as what you do on the wall. The map lists the nearest places where you could tip it.
+[b]War tables[/b] stand outside the hall of every county seat you hold (a gold ring on the map). Their orders say in numbers what each job would change: burn a host's stores, raise a county, draw an enemy's walls, find a traitor, win over a city.
+[b]Enemy cities[/b] can open their own gates. Help the people who speak for its quarters until they trust you, and ask each for one thing. With enough of them, you need no siege.
+[b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
+[b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
+A Warden can say no, when one place in the province could not bear the order. Give your word for it, and then look after that place. And once a campaign is named, two of your captains may [b]disagree[/b] about it: from a hollow above the enemy's town you can see which of them is right. A realm that has a truce with us, and none with the enemy, can be asked to march on the same day.
+[b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof. One of twelve houses that counts you as its own can become a village, with a tradition and a building you choose.
+[b]The keys of a city[/b] go to somebody who has done three things for it. Ask at its war table. You say what it works at and hear people out in front of its hall.
+[b]A charter[/b] is for a province whose three cities are all ours. Ask its Warden, then go and settle what the cities have against each other.
+[b]In a besieged town of ours[/b] the quartermaster by the hall has questions, and the nights bring tunnels and climbers. Each one you deal with makes the defenders count for more.
+[b]Your own captains[/b] can come to know you. Fight beside them, eat with them at dusk, do what they ask, and they will march for less and join your campaigns.
+The journal keeps a list of what you did and what came of it.
+
+%s
 Every host has a named captain, who takes the field in your battles. Beat one down and win, and you choose: [i]ransom[/i] them for gold and make a stronger enemy with a grudge, [i]release[/i] them so they stand aside next time, or [i]win them over[/i] to your retinue. Captains who strike you down boast of it and rise. The journal ([b]J[/b]) keeps track of the famous ones.
 By night, walk ([b]Z[/b]) up to a sleeping enemy camp and you may get close enough to burn its stores. Attack before dawn and many of them never reach the line.
 
@@ -407,6 +421,7 @@ You may enter any settlement, even an enemy's, unless a battle is raging there. 
 
 %s
 [b]Archer towers[/b]: more range and force for shots, shelter from theirs; blades must climb up after you.
+[b]Casting[/b]: the mana you spend hangs about you as a ward and turns blows, so a caster in trouble should cast. Your frost and storm do more to anyone who is both chilled and shocked.
 [b]Ley circles[/b]: stronger spells and fast mana, most of all for the circle's own element.
 [b]Barricades[/b]: half damage from shots, more armour, and they stop a charge.   [b]War standards[/b]: harder melee blows and quick stamina.
 Soldiers use them too.
@@ -418,7 +433,7 @@ You can fight, shoot and cast from the saddle. Melee blows at the gallop hit muc
 [b]Beyond the war.[/b] The journal ([b]J[/b]) keeps what you have noticed about stories bigger than the war. Follow them, or another Freehand may settle them first. Harbour taverns sell passages, and past the last island there is a fog that turns ships back until you find a way through. When a war is over, the same world can go on sixty years later.
 In a battle, [b]Tab[/b] gives your company orders, and pressing it twice calls for a forlorn hope.
 
-Under gear you can keep three loadouts, each with its own equipment, ability bar and arrows. Swapping in a fight costs you a moment. Merchants stock plain weapons of every trade.""" % [col("THE LAND IS YOUR BUILD", Color.GOLD), col("THE WAR", Color.GOLD), col("CAPTAINS AND CAMPS", Color.GOLD), col("TOWNS", Color.GOLD), col("SOLO SIEGES", Color.GOLD), col("GOOD GROUND", Color.GOLD), col("HORSES", Color.GOLD), col("LOADOUTS", Color.GOLD)], v)
+Under gear you can keep three loadouts, each with its own equipment, ability bar and arrows. Swapping in a fight costs you a moment. Merchants stock plain weapons of every trade.""" % [col("THE LAND IS YOUR BUILD", Color.GOLD), col("THE WAR", Color.GOLD), col("YOUR HAND IN IT", Color.GOLD), col("CAPTAINS AND CAMPS", Color.GOLD), col("TOWNS", Color.GOLD), col("SOLO SIEGES", Color.GOLD), col("GOOD GROUND", Color.GOLD), col("HORSES", Color.GOLD), col("LOADOUTS", Color.GOLD)], v)
 	button("Close", close if G.field else show_title, null, false, false)
 
 func show_end() -> void: open(_end_panel, Vector2(640, 380))
@@ -787,13 +802,51 @@ func _war_info(v: Node) -> void:
 	text("A realm reduced to %d%% of the land, or with no city left, falls, and its neighbours divide the rest. The war ends when one is left, or when yours is gone." % roundi(Realms.BREAKING / G.world.s.nations.size() * 100), v, 13)
 	var b := G.best_target()
 	if b >= 0: text("The frontier prize for your build is %s. Click it for the reasons." % col(G.world.s.setts[b].name, Color.GOLD), v)
+	_menace(v)
+	_strike(v)
+	_campaign(v)
+	_tables(v)
 	head("Lately", v)
 	for l in G.world.s.log.slice(0, 14): text("Day %d: %s" % [int(l.h / 24) + 1, l.text], v, 13)
+
+func _tables(v: Node) -> void: # what the nearest war tables would like somebody to do
+	if G.outlaw() or G.field == null: return
+	var w: World = G.world
+	var me: Vector2 = w.s.get("fire", Vector2.ZERO)
+	var near: Array = w.s.setts.filter(func(t): return t.seat and t.type > 0 and t.owner == G.nation() and t.battle < 0)
+	near.sort_custom(func(a, b): return a.pos.distance_squared_to(me) < b.pos.distance_squared_to(me))
+	if near.is_empty(): return
+	head("Where you could tip it", v)
+	var said := []
+	for t in near.slice(0, 3):
+		var list: Array = Seats.orders(w, t.id).filter(func(o): return not o.text in said and not G.hero.h.contracts.any(func(c): return c.text == o.text))
+		if list.is_empty(): continue
+		var o: Dictionary = list[0] if list[0].type == "stores" else list[said.size() % list.size()]
+		said.append(o.text)
+		var r := row(v)
+		text("%s\n%s" % [o.text, col("Ask at the war table in %s" % t.name, Color.GRAY)], r, 14)
+		button("Mark", func(): marker = t.pos, r)
 
 func _standing(n: int) -> String: # how things stand between a realm and ours
 	if n == G.nation(): return "  (ours)"
 	if G.world.at_war(n, G.nation()): return col("  at war with us", Color.SALMON)
 	return col("  truce, %d days left" % ceili((Realms.truce_until(G.world, n, G.nation()) - G.world.s.hour) / 24.0), Color.AQUAMARINE)
+
+func _seat_info(v: Node, t: Dictionary, mine: bool) -> void: # what you have going on in this place
+	var w: World = G.world
+	var q := Seats.work(t)
+	if not q.is_empty(): text(col("%s, %s: across %s, %s" % [WarTable._big(Seats.WORKS[q.kind].name), "finished" if q.state == "done" else "%d%% built" % (q.part * 100.0), Seats.county(w, t).name, Seats.WORKS[q.kind].does], Color.KHAKI), v, 14)
+	elif mine and t.seat and t.type > 0: text("There is a war table outside the hall.", v, 13)
+	if t.seat and Warden.is_capital(w, t):
+		var e := Warden.order(w, t.province)
+		text(col("The city all of %s looks to. %s" % [w.s.provinces[t.province].name, "Its Warden's order: %s. Across the province, %s." % [Warden.EDICTS[e.kind].name.to_lower(), Warden.EDICTS[e.kind].does] if mine and not e.is_empty() else "If it falls, the rest of the province loses heart." if not mine else "There is no order on the board."], Color("#f1d489")), v, 14)
+		if mine and not G.outlaw(): text("%d of the %d counties you need would speak for you. War table work earns a county's voice." % [mini(Warden.voices(w, t.province, t.owner).size(), Warden.needed(w, t.province, t.owner)), Warden.needed(w, t.province, t.owner)], v, 13)
+	if Warden.shaken(w, t): text(col("They have not got over losing %s." % Warden.capital(w, t.province).name, Color.LIGHT_GREEN if not mine else Color.SALMON), v, 14)
+	if mine and t.has("mole"): text(col("Somebody inside has been bought by the %s." % w.nation(t.mole.nation).adj, Color.SALMON), v, 14)
+	var with := Seats.with_us(t)
+	if not with.is_empty(): text(col("%d of its %d quarters have promised you something. With %d, it can be opened from inside." % [with.size(), t.cause.of, Seats.enough(t.cause.of)], Color.LIGHT_GREEN), v, 14)
+	if not mine and t.type > 0 and w.at_war(t.owner, G.nation()): text("If our hosts within reach stormed it today: %s" % Seats.pct(Seats.storm(w, t.id, G.nation())), v, 13)
+	for x in Seats.hand(w, t.id).slice(0, 3): text(col("Day %d: %s." % [int(x.h / 24.0) + 1, x.text], Color.GOLD if x.came != "" else Color.WHEAT), v, 13)
 
 func _sett_info(v: Node, sid: int) -> void:
 	var w: World = G.world
@@ -806,6 +859,7 @@ func _sett_info(v: Node, sid: int) -> void:
 	head("%s%s" % [t.name, "  (capital)" if w.s.nations.any(func(n): return n.capital == sid and not n.has("fallen")) else ""], v)
 	for q in G.quest_spots():
 		if q.get("sid", -1) == sid: text(col("Quest %d: %s" % [q.n, q.c.text], MapView.QUEST), v, 14)
+	_seat_info(v, t, mine)
 	var known: bool = mine or t.visited
 	if _map_mode == 4 or t.battle >= 0 or not w.besiegers(sid).is_empty():
 		_settlement_logistics(v, t)
@@ -931,12 +985,24 @@ func _hamlet_panel() -> void:
 	else:
 		text("%s speaks for the %d houses here. They live by %s. %s" % [h.face, h.houses, Hamlets.KINDS[h.kind].trade, "Their barn is nearly empty." if h.stores < 20.0 else "The barn is full." if h.stores > 75.0 else "The barn is half full."], v)
 		text("\"%s\"" % ["We do not know you.", "You are the one who stops to talk.", "Sit down. You have earned a chair here."][0 if h.right < 15.0 else 1 if h.right < Hamlets.HOME else 2], v)
+		if Hamlets.fenced(h): text("There is a fence round it. Soldiers get less out of a place with a fence, and its bread and its young people go to %s." % G.world.s.setts[G.world.s.counties[h.county].seat].name, v)
 		text("You have hearthright here: %s, whoever rules the county." % DB.mods_text(Hamlets.KINDS[h.kind].mods) if Hamlets.home(h) else "Hearthright: %d of %d. It would give you %s, whoever rules the county." % [maxf(h.right, 0.0), Hamlets.HOME, DB.mods_text(Hamlets.KINDS[h.kind].mods)], v, 13)
 	for d in G.hamlet_deeds(h):
 		if d.note != "": text(d.note, v, 13)
 		button(d.text, d.do, v, d.block != "")
 		if d.block != "": text(d.block, v, 13)
 	button("Leave", close, null, false, false)
+
+var _writ := ""
+func open_writ(h: Dictionary) -> void:
+	_writ = ""
+	open_deeds("A writ for %s" % h.name, func(): return "\"What should we be known for?\" says %s. Behind the door the other eleven houses are pretending not to listen." % h.face if _writ == "" else "\"%s. Good. And what do we build first? We can afford one thing, and we would like it to have a roof.\"" % DB.SKILL_NAMES[_writ], func(): return _writ_deeds(h))
+func _writ_deeds(h: Dictionary) -> Array:
+	if _writ == "": return Founding.themes(G.world, h, G.hero.h.skills).map(func(k): return {"text": DB.SKILL_NAMES[k], "note": "The tradition of this county." if k == G.world.s.counties[h.county].theme else "", "block": "", "do": func():
+		_writ = k
+		open(_deeds_panel, Vector2(820, 560))})
+	var teach := ["It teaches %s." % DB.ABILITIES[DB.ability_of(_writ, DB.SITE_ABILITY)].name, "It makes wares of its own.", "It trains a soldier of its own: %s." % DB.TROOPS["t_" + _writ].name]
+	return range(3).map(func(i): return {"text": DB.SITES[_writ][i][0], "note": "%s %s, for as long as we hold it." % [teach[i], DB.mods_text(DB.SITES[_writ][i][1])], "block": "", "do": G.found_village.bind(h, _writ, i)})
 
 # ---------------------------------------------------------------- your company
 func open_company() -> void: open(_company_panel, Vector2(980, 740))
@@ -968,7 +1034,7 @@ func _company_panel() -> void:
 				Company.grant(G.world, h, m)
 				G.field.sync_retinue(), v)
 		if Company.can_send(h, m) and not h.h.contracts.is_empty():
-			for j in h.h.contracts.slice(0, 3): button("Send them, with three others: %s" % j.text, func():
+			for j in h.h.contracts.filter(func(c): return c.type in ["clear", "courier", "slay", "scout"]).slice(0, 3): button("Send them, with three others: %s" % j.text, func():
 				Company.send(G.world, h, m, j, 20.0 + 0.004 * G.world.s.setts[j.from].pos.distance_to(G.quest_spot(j).get("pos", G.world.s.setts[j.from].pos)))
 				G.field.sync_retinue(), v)
 	button("Close", close, null, false, false)
@@ -1327,6 +1393,14 @@ func _journal_panel() -> void:
 		button("Show on map", func(): show_quest(c), r)
 		button("Abandon", func(): G.hero.h.contracts.erase(c), r)
 	Strangers.panel(v, self)
+	_summons(v)
+	_menace(v)
+	_word(v)
+	_strike(v)
+	_campaign(v)
+	_charters(v)
+	_keys(v)
+	_hand(v)
 	_annals(v)
 	var crates: Array = Shore.home(G.world).get("crates", [])
 	if not crates.is_empty(): head("Sent over the sea", v)
@@ -1345,6 +1419,11 @@ func _journal_panel() -> void:
 			button("Mark", func(): marker = t.pos, r)
 	if not any: text("None you have heard of. Taverns hear first.", v)
 	if not G.world.s.get("captives", []).is_empty(): button("Decide the fate of %d captured commander%s" % [G.world.s.captives.size(), "" if G.world.s.captives.size() == 1 else "s"], open_captives, v)
+	var known: Array = Comrades.ours(G.world)
+	var lost: Array = G.world.s.get("comrades_lost", [])
+	if not known.is_empty() or not lost.is_empty(): head("Captains who know you", v)
+	for a in known.slice(0, 6): text("%s, of the %s (%d men). %s, and %s." % [col(Captains.title(a.captain), Color.WHEAT), a.name, a.men, Comrades.TEMPER[Comrades.temper(a.captain)].is.capitalize(), Comrades.how(a.captain)], v, 14)
+	for q in lost.slice(-4): text(col("%s died on day %d%s." % [q.name, int(q.h / 24.0) + 1, q.where], Color.GRAY), v, 13)
 	head("Enemy commanders of note", v)
 	var names: Array = G.world.s.armies.filter(func(a): return a.nation != G.nation() and (a.captain.met or a.captain.epithet != "")).map(func(a): return [a.captain, a])
 	names.sort_custom(func(x, y): return x[0].rank > y[0].rank)
@@ -1369,6 +1448,156 @@ func _journal_panel() -> void:
 	head("Chronicle", v)
 	for l in G.world.s.log.slice(0, 40): text("Day %d, %02d:00   %s" % [int(l.h / 24) + 1, int(l.h) % 24, l.text], v, 13)
 	button("Close", close, null, false, false)
+
+func _menace(v: Node) -> void: # what is coming for you, and what you have done about it
+	var w: World = G.world
+	var q := Menace.now(w)
+	if q.is_empty(): return
+	var t: Dictionary = w.s.setts[q.sid]
+	head("They are coming for %s" % t.name, v)
+	if q.state == "marching": text(col("%d hosts of the %s are on their way." % [q.hosts.size(), w.nation(q.nation).name], Color.SALMON), v, 14)
+	else: text("The %s march in %s. As things stand, %d host%s will come." % [w.nation(q.nation).name, _days(q.day - w.s.hour), Menace.want(w), "" if Menace.want(w) == 1 else "s"], v, 14)
+	for k in Menace.WORK:
+		var how: String = Menace.WORK[k].how
+		text("%s  %s" % [col("undone" if q.undone.has(k) else "ready", Color.LIGHT_GREEN if q.undone.has(k) else Color.SALMON), "%s. %s" % [Menace.WORK[k].text, how % t.name if "%s" in how else how] if not q.undone.has(k) else q.undone[k].left(1).to_upper() + q.undone[k].substr(1)], v, 13)
+	button("Show and mark %s" % t.name, func():
+		marker = t.pos
+		open_map(), v)
+
+func _calls(v: Node, from: Vector2) -> void: # what wants somebody just now, out of the world itself
+	var list := Summons.calls(G.world, from)
+	if list.is_empty(): return
+	head("What wants you now", v)
+	for c in list.slice(0, 4):
+		var r := row(v)
+		text("%s%s\n%s" % [c.text, col("  %s left" % _days(c.soon), Color.SALMON if c.soon < 72.0 else Color.GRAY) if c.soon < INF else "", col(c.why, Color.GRAY)], r, 14)
+		button("Mark", func(): marker = c.pos, r)
+
+func _summons(v: Node) -> void: # one suggestion, from somebody who has noticed you
+	var w: World = G.world
+	var q := Summons.of(w)
+	if not q.read: return
+	if q.off:
+		button("Ask the officers what you could do next", func():
+			q.off = false
+			refresh(), v)
+		return
+	var k := Summons.now(w)
+	var from: Vector2 = G.field.flat(G.field.player.position) if G.field else Vector2.ZERO
+	_calls(v, from)
+	if k == "": return
+	head("What you could do next", v)
+	text(Summons.text(w, k, from), v)
+	text(col(Summons.ABOUT[k].why, Color.GRAY), v, 13)
+	var at := Summons.where(w, k, from)
+	var r := row(v)
+	if not at.is_empty(): button("Show and mark %s" % at.name, func():
+		marker = at.pos
+		open_map(), r)
+	button("No more letters", func():
+		q.off = true
+		refresh(), r)
+
+func _word(v: Node) -> void: # what you answer for
+	for p in G.world.s.provinces:
+		var q: Dictionary = p.get("vouch", {})
+		if q.is_empty() or q.nation != G.nation(): continue
+		var t: Dictionary = G.world.s.setts[q.sid]
+		var at := Warden.level(t, q.what)
+		head("Your word in %s" % p.name, v)
+		text("You told the Warden that \"%s\" would do no harm. %s of %s stand at %s, and may not fall below %d in a hundred. %s left." % [Warden.EDICTS[q.kind].name, "The stores" if q.what == "bread" else "The hearts", t.name,
+			col("%d" % roundi(at * 100.0), Color.LIGHT_GREEN if at > q.floor + 0.03 else Color.SALMON), roundi(q.floor * 100.0), _days(q.until - G.world.s.hour)], v, 13)
+		var on := Relief.coming(G.world, t.id)
+		text("Wagons are on their way there with %d food." % on.food if not on.is_empty() else "%s A Warden or a war table will send wagons, and a sack of grain can be bought in any market." % ("Bread is what it wants." if q.what == "bread" else "Hearts follow bread, slowly, and jump when somebody is seen to bring it. Its people have other troubles as well, if you ask."), v, 13)
+		button("Mark %s" % t.name, func(): marker = t.pos, v)
+
+func _strike(v: Node) -> void:
+	var w: World = G.world
+	var q := Strike.now(w)
+	if q.is_empty():
+		var last: Dictionary = w.s.get("strike", {})
+		if last.get("work", 0.0) > w.s.hour: text(col("The %s of %s are working nights: %s, for %s." % [Strike.TRADES[last.trade].who, w.s.setts[last.sid].name, Strike.TRADES[last.trade].good, _days(last.work - w.s.hour)], Color.LIGHT_GREEN), v, 13)
+		return
+	var t: Dictionary = w.s.setts[q.sid]
+	head(Strike.TRADES[q.trade].head % t.name, v)
+	text("They have put down their tools, and %s. Left alone it will last %s." % [Strike.TRADES[q.trade].bad, _days(q.until - w.s.hour)], v, 13)
+	text(col("You know why: %s. Say so on the steps of the hall." % Strike.PARTS[q.why].found, Color.LIGHT_GREEN) if Strike.known(w) else "Somebody there knows why: a clerk, a woman in the poor quarter, or the loudest one at the fire. %d of 3 asked." % q.heard.size(), v, 13)
+	button("Mark %s" % t.name, func(): marker = t.pos, v)
+
+func _keys(v: Node) -> void:
+	var w: World = G.world
+	var q := Keys.mine(w)
+	if q.is_empty(): return
+	var t: Dictionary = w.s.setts[q.sid]
+	head("The keys of %s" % t.name, v)
+	text("%s %s. It works at %s." % [t.name, Keys.word(q.trust), Keys.RULES[q.rule].name.to_lower()], v, 13)
+	if t.has("siege"): text(col("It is besieged, and they are asking where you are.", Color.SALMON), v, 13)
+	elif not q.waiting.is_empty(): text(col("%d people are waiting to be heard. They go home in %s." % [q.waiting.size(), _days(q.next - w.s.hour)], Color.WHEAT), v, 13)
+	else: text("The next hearing is in %s." % _days(maxf(q.next - w.s.hour, 1.0)), v, 13)
+	button("Show and mark %s" % t.name, func():
+		marker = t.pos
+		open_map(), v)
+
+func _charters(v: Node) -> void: # who will not sign, and why
+	var w: World = G.world
+	for p in w.s.provinces:
+		var q := Charter.of(w, p.id)
+		if q.is_empty() or q.nation != G.nation(): continue
+		var k: Dictionary = Charter.KINDS[q.kind]
+		head("%s, %s" % [k.name, p.name], v)
+		if q.state == "sworn":
+			text("Sworn. %s%s." % [k.does.left(1).to_upper() + k.does.substr(1), ", for %s more" % _days(q.until - w.s.hour) if q.until < INF else ""], v, 13)
+			continue
+		for cid in q.parts:
+			var x: Dictionary = q.parts[cid]
+			var t: Dictionary = w.s.setts[w.s.counties[cid].seat]
+			var o: Dictionary = w.s.setts[x.against]
+			var g: Dictionary = Charter.GRIEVANCES[x.g]
+			if x.how != "": text("%s  %s" % [col("signs", Color.LIGHT_GREEN), t.name], v, 13)
+			else:
+				text("%s  %s, over %s. %s" % [col("refuses", Color.SALMON), t.name, g.head, "Take back what you heard to the delegate by its hall." if x.heard else "Ask the delegate by its hall, or look for %s in %s." % [g.who, o.name]], v, 13)
+				button("Mark %s" % (t if x.heard else o).name, func(): marker = (t if x.heard else o).pos, v)
+		if Charter.ready(w, p.id): text("All three will sign. Tell the Warden in %s." % Warden.capital(w, p.id).name, v, 13)
+
+func _campaign(v: Node) -> void: # the one you laid, what is done for it and what is not
+	var w: World = G.world
+	var q := Campaign.now(w)
+	if q.is_empty(): return
+	var t: Dictionary = w.s.setts[q.sid]
+	head("The campaign against %s" % t.name, v)
+	if q.state == "marching":
+		var on: Array = Campaign.marching(w)
+		text("%d hosts are at it: %s." % [on.size(), ", ".join(on.map(func(a): return "%s (%d, %s)" % [a.name, a.men, {"siege": "at the walls", "fight": "fighting", "march": "on the road"}.get(a.state, "making ready")]))] if not on.is_empty() else "The hosts are getting their breath back.", v, 14)
+		if q.next != q.sid: text("%s stands in the way, and comes first." % w.s.setts[q.next].name, v, 13)
+	else: text("The hosts march in %s. As things stand, %d will go." % [_days(q.day - w.s.hour), Campaign.want(w)], v, 14)
+	for k in Campaign.WORK:
+		var ok := Campaign.done(w, k)
+		text("%s  %s" % [col("done" if ok else "to do", Color.LIGHT_GREEN if ok else Color.SALMON), Campaign.WORK[k].text + (": " + Campaign.WORK[k].does if ok else ". " + (Campaign.WORK[k].how % t.name if "%s" in Campaign.WORK[k].how else Campaign.WORK[k].how))], v, 13)
+	var pact := Accord.now(w)
+	if not pact.is_empty(): text(col("The %s march on the same day%s." % [w.nation(pact.nation).adj, ", on %s" % w.s.setts[pact.aim].name if pact.aim >= 0 else ""], Color.LIGHT_GREEN), v, 13)
+	for n in Accord.willing(w):
+		text("The %s have a truce with us, and none with the %s. Their marshal is in %s, and could be asked to march on the same day." % [n.adj, w.nation(t.owner).adj, w.s.setts[n.capital].name], v, 13)
+		button("Mark %s" % w.s.setts[n.capital].name, func(): marker = w.s.setts[n.capital].pos, v)
+	var d := Dissent.now(w)
+	if not d.is_empty():
+		for s in d.sides:
+			var p: Dictionary = Dissent.PLANS[s.plan]
+			var seen: Dictionary = d.seen.get(s.plan, {})
+			text("%s wants: %s. It works if %s%s" % [s.name, p.name.left(1).to_lower() + p.name.substr(1), p.claim, "." if seen.is_empty() else col(", and it was so when you looked." if seen.so else ", and it was not so when you looked.", Color.LIGHT_GREEN if seen.so else Color.SALMON)], v, 13)
+		if d.pick == "":
+			text(col("They are waiting for you in front of the hall of %s. You can see for yourself from a hollow above %s." % [w.s.setts[q.from].name, t.name], Color.WHEAT), v, 13)
+			button("Mark the hollow", func(): marker = Council.place(w, t), v)
+		elif d.pick != "none": text("You said: %s." % Dissent.PLANS[d.pick].name, v, 13)
+	button("Show and mark", func():
+		marker = t.pos
+		open_map(), v)
+func _days(h: float) -> String: return "%d days" % ceili(h / 24.0) if h > 24.0 else "%d hours" % maxi(ceili(h), 1)
+
+func _hand(v: Node) -> void: # what you did, and what the war did with it
+	var all: Array = G.world.s.get("ledger", [])
+	head("Your hand in the war", v)
+	if all.is_empty(): text("Nothing yet that a general would notice. Every county seat has a war table outside its hall. Ask there.", v, 13)
+	for q in all.slice(0, 9): text("Day %d, %s: %s.%s" % [int(q.h / 24.0) + 1, G.world.s.setts[q.sid].name, q.text, col("  %s." % q.came, Color.GOLD) if q.came != "" else ""], v, 13)
 
 # ---------------------------------------------------------------- the thread board
 func _threads(v: Node) -> void:
@@ -1899,6 +2128,7 @@ func _tavern(v: Node, t: Dictionary, mine: bool) -> void:
 		var r := row(v)
 		text("%s   %s" % [o.text, col("%d gold, %d influence" % [o.gold, o.inf], Color.GRAY)], r)
 		button("Accept", func(): G.accept(o), r)
+		text(col(Seats.PROMISE[o.type], Color(0.62, 0.72, 0.58)), v, 13)
 	head("Swords for hire", v)
 	_hire(v)
 
@@ -1968,6 +2198,7 @@ func _hall(v: Node, t: Dictionary, mine: bool) -> void:
 	var w: World = G.world
 	if w.s.get("congress", {}).get("sid", -1) == t.id: button("Take your seat at the peace congress", open_congress, v, false, false)
 	if Custody.current(w).get("sid", -1) == t.id: button("The keys are on the table", open_custody, v, not Custody.due(w), false)
+	if t.has("founded"): text("Your writ hangs over the fire, in a frame somebody made for it. %s" % ("%s can say it by heart, and does." % t.reeve if mine else "The %s have not taken it down. Nobody here will tell them who signed it." % w.nation(t.owner).adj), v)
 	_clauses(v, t)
 	if t.type == 2 and w.s.warrant < 60.0: button("Answer the Assize: one day (%d%% they accept your account)" % (G.hearing_odds() * 100), func():
 		close()
@@ -2026,6 +2257,7 @@ func _hall(v: Node, t: Dictionary, mine: bool) -> void:
 	if G.outlaw():
 		text(col("The usher looks at your warrant, and then for the guard. No council will hear you.", Color.SALMON), v)
 		return
+	if t.seat: text("The war table of %s stands outside the door. Whoever runs it can tell you what is worth doing, and what it would change." % w.s.counties[t.county].name, v, 13)
 	_council(v)
 	head("The mood of the council", v)
 	text("What they lean toward now. Marshal %s listens to those with influence (yours: %d)." % [w.nation(G.nation()).marshal, G.hero.h.influence], v, 13)
@@ -2079,6 +2311,30 @@ var _army := {}
 func open_camp(a: Dictionary) -> void:
 	_army = a
 	open(_camp_panel, Vector2(900, 640))
+func _captain_deeds(v: Node, a: Dictionary) -> void: # who they are to you, and what you can do about it by their fire
+	var w: World = G.world
+	var c: Dictionary = a.captain
+	var k := Comrades.temper(c)
+	text("%s, of %s, is %s, and likes %s. %s %s." % [c.name, Comrades.home(w, c).name, Comrades.TEMPER[k].is, Comrades.TEMPER[k].likes, c.name.split(" ")[0], col(Comrades.how(c), Color.GOLD if Comrades.friend(a) else Color.WHEAT)], v, 14)
+	if Comrades.trust(c) >= 1.0: text("They will listen for %d%% less influence%s." % [roundi((1.0 - Comrades.price(a)) * 100.0), ", storm sooner on your word, and come on any campaign you lay" if Comrades.friend(a) else ""], v, 13)
+	var h := fmod(w.s.hour, 24.0)
+	var no := "They eat at dusk, from five until eleven" if h < 17.0 or h > 23.0 else "You have eaten with them" if w.s.hour < c.get("supped", -99.0) + 36.0 else ""
+	button("Sit down to supper with them", func():
+		var said := Comrades.supper(w, a)
+		G.pass_time(1.0)
+		G.did("speak", "supper" + c.name)
+		G.say(said, Color.WHEAT)
+		refresh(), v, no != "", false)
+	if no != "": text(no, v, 13)
+	if w.s.hour < c.get("supped", -99.0) + 5.0: text(col(c.said, Color.WHEAT), v, 15)
+	var q := Comrades.wish(w, a)
+	if q.is_empty() or G.hero.h.contracts.any(func(x): return x.get("cap", "") == c.name): return
+	text(q.says, v, 14)
+	button(q.text, func():
+		q.erase("says")
+		G.accept(q)
+		refresh(), v)
+
 func _camp_panel() -> void:
 	var w: World = G.world
 	var a := _army
@@ -2086,12 +2342,13 @@ func _camp_panel() -> void:
 	text("%d men. %s" % [a.men, {"idle": "Resting and refitting.", "muster": "Mustering to %s %s." % [a.order, w.s.setts[a.target].name if a.target >= 0 else ""], "siege": "Camped before %s." % (w.s.setts[a.target].name if a.target >= 0 else "")}.get(a.state, "On the move.")])
 	var v := scroll()
 	text("Rations %d%%" % a.supply, v)
+	_captain_deeds(v, a)
 	if G.hero.h.get("grain", 0) >= 20: button("Give 20 grain", func(): G.deliver_grain({}, a), v, a.supply > 76.0)
 	if a.state == "siege":
 		var t: Dictionary = w.s.setts[a.target]
 		text("The assault on %s is planned in about %d hours." % [t.name, G.eta_hours(a)], v)
 		_siege_operation(v, t)
-		var ready: bool = t.get("siege_plan", {}).get("scouted", false) or a.until - w.s.hour <= w.siege_hours(t.type) * 0.5
+		var ready: bool = t.get("siege_plan", {}).get("scouted", false) or a.until - w.s.hour <= w.siege_hours(t.type) * (0.8 if Comrades.friend(a) else 0.5)
 		button("Sound the assault now", func():
 			var b := w.start_assault(a)
 			if not b.is_empty(): G.field.join_siege(b.id), v, not ready or t.battle >= 0, false)
@@ -2104,7 +2361,7 @@ func _camp_panel() -> void:
 	foes.sort_custom(func(x, y): return x.pos.distance_to(a.pos) < y.pos.distance_to(a.pos))
 	for t in foes.slice(0, 8):
 		var ratio: float = a.men / maxf(w.defence(t.id), 1.0)
-		var c := int(G.petition_cost(t.id) * clampf(2.0 - ratio, 0.5, 2.5))
+		var c := int(G.petition_cost(t.id) * clampf(2.0 - ratio, 0.5, 2.5) * Comrades.price(a))
 		var sw := Boons.swing(w, t.id, G.nation(), G.hero.levels())
 		var bad: bool = ratio < 0.5
 		button("%s   %s%s   odds %.1f to 1   %s" % [t.name, "*".repeat(clampi(roundi(sw.value * 5), 0, 5)), DB.SKILL_NAMES[t.theme], ratio, "\"That is suicide.\"" if bad else "%d influence" % c], func():

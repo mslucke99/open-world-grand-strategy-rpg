@@ -55,6 +55,14 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.
 
+## Rivers, wildlife and tracking
+
+- Rivers respond to rain and sky colour and show ice when the campaign makes them walkable. Riverbanks grow reeds, woodlands grow bluebells, and marshes grow yellow irises. Flower tiles refresh when the season changes.
+- Herds warn their nearby companions and flee from passing armies. Nearby hosts and wagons leave readable signs. Rain and storms shorten the life of these marks, and an available company scout can help estimate a host's size. [Wildlife](wildlife-and-the-working-land.md) · [Tracking](tracks-on-the-roads.md)
+- River sound now follows the bank and flood height as the player rides. The game still uses its synthesized recordings. The voice plan covers casting, subtitles and lines grounded in the simulation. The next audio pass needs a usable source library and an in-game listening review. [Voices and sound](19-voices-and-sound.md)
+- Waterfall spray is a prototype on `bonus/delves`. Its rendered test confirmed flood height and winter shutoff. The same view showed a steep generated channel suspended above its bank. Fit the riverbed and water surface to the same terrain profile before joining the effect, then check ordinary crossings, flood heights and winter ice on several seeds.
+- The first dungeon pass added branched layouts, optional rites, recovered grain for besieged towns and two-way cave shafts. Held ridge watches send dated reports with terrain and weather limits. [Underground routes and objectives](17-delves-with-a-purpose.md) · [Ridge watches](18-what-the-watch-saw.md)
+
 ## The council and the hill
 
 A realm's council now votes on dated motions, and what it carries becomes an order that somebody has to ride with. Petitions work as before: they cost influence and weigh in a plan. A member brings business for nothing, one matter at a time.
@@ -73,6 +81,33 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Strangers' boxes and old pages.** Leave things for people you never meet; find buried things by description alone. [21](21-strangers-boxes-and-old-pages.md)
 - **Raids on towns were refitted**, because every defender now arrives: 61 of 64 test raids won, 62 of 64 before.
 - Tests: `layout`, `quarters`; plays `citywork`, `pages`, `plans`, `surveys`.
+
+## Your hand in the war
+
+- **War tables** outside the hall of every county seat of ours. Orders are read off the war as it stands and say what they would change. [22](22-your-hand-in-the-war.md)
+- **Cities that open themselves.** Quarters of an enemy town make promises, and enough of them turn it in a night.
+- **Great works** in county seats, for whoever holds them, on every side.
+- **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
+- **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
+- **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Founding a village.** A hamlet of twelve houses becomes a real place on the war map, with a tradition and a building you choose.
+- **Casting as armour.** Spent mana hangs about a caster as a ward that matters, and frost and storm help each other from the first day.
+- **Marching together.** Ask a realm at truce with us to attack the same enemy on the day of your campaign.
+- **What wants you now.** The journal lists what is really going on that you could change today, most pressing first.
+- **Hamlets that grow.** Left in peace they build. Bring them people without roofs and they become a place with a fence that feeds its county seat.
+- **Bread by name.** Ask for wagons to one hungry place, and ride in with them.
+- **A Warden who says no.** An order that one place could not bear is refused by name, and you can give your word for it.
+- **Captains who disagree.** Two plans for the same campaign, and a hollow above the enemy's town from which you can see which of them rests on something true.
+- **Strikes.** A trade in one of our cities stops work and the hosts nearby feel it, until somebody finds out why.
+- **Fewer messages.** Distant routine news waits for one line each morning.
+- **A first letter.** A runner brings it on the first day, and one suggestion at a time follows, so that nobody has to stumble on the war tables.
+- **The keys of a city.** Run one county seat: say what it works at, hear people out before its hall, and answer for it when it is besieged. Some of your answers come back then.
+- **Province charters.** Hold a province's three cities, settle what each has against the next, and they swear to something that lasts.
+- **Inside the ring.** In a besieged town of ours there is a hard question most days, and tunnels to find or a gate to hold by night.
+- **Enemy campaigns against you.** They name one of your cities and a day, and you can undo five things they count on.
+- **Captains who know you.** Suppers, favours and fights side by side win the trust of our own captains, who then listen for less, storm sooner and join your campaigns. They can die.
+- **Being told.** The game says when a place held, fell or was relieved partly because of you, and the journal and map keep the list.
+- Tests: `seats`, `intrigue`, `warden`, `campaigns`, `comrades`, `menace`, `ring`, `charter`, `keys`, `summons`, `digest`, `strike`, `dissent`, `refusal`, `relief`, `growth`, `calls`, `accord`, `founding`, and `ringworth` run by hand; plays `comrade-SEED` and `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
 
 ## Measured
 
@@ -96,7 +131,7 @@ Measured on 27 December 2026. "Scripted" means played by a simple program with o
 
 Known to be uneven:
 
-- **Classes against bosses.** Stormfrost won all five of its Adventurer fights and the Captain none of theirs. The Captain leans on a company, which these fights leave out. Pyromancers won none of four town raids.
+- **Classes against bosses.** Stormfrost won all five of its Adventurer fights and the Captain none of theirs. The Captain leans on a company, which these fights leave out. Over 48 town raids each, alone, the Pyromancer now wins 40 (33 before) and the Tempest Scholar 39 (29 before): the mana a caster spends turns twice as much damage. Cheaper spells, separate potion timers and harder hits did nothing measurable. The Nightblade is next: 9 of 12.
 - **Village raids** are too safe at the minimum level.
 - The boss and raid tables are one seed and four seeds deep, so single rows mean little.
 - No person has played any of this from start to finish yet.
@@ -105,7 +140,7 @@ Known to be uneven:
 
 **[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) has its first two steps.** See [the council](#the-council-and-the-hill) above. Not built: the other six openings (the old fair and the hill are the two that exist), the intrigue of *A Seal Divided* and *The Broken Hearing*, any office but Steward and Marshal, formal sittings for councils you do not sit in, and charters for realms other than the first three. The fair is still played as an ordinary Freehand. After a town falls, its delegates vote in exile, but an occupied ward cannot yet bargain over its supply.
 
-- **World.** A third, daily level of simulation. The Underways. Making your own maps, and false ones. A rework of dungeons. The Hallowmark at full size: the largest world is Kingdom.
+- **World.** A third, daily level of simulation. The Underways. Making your own maps, and false ones. More dungeon routes and consequences. The Hallowmark at full size: the largest world is Kingdom.
 - **War.** River convoys, sea battles, landings by the player, owning a ship.
 - **Hero.** About sixty weaves and twenty perks to a tradition, ties of origin, afflictions, a home, courtship, an heir, skills that rust.
 - **Living world.** Festivals other than the yearly fair, board and dice games as games, councils limited by what news has reached them, a central cast of three hundred.

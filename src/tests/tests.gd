@@ -1730,3 +1730,830 @@ func quarters() -> void:
 	assert(q.owed > 0.0)
 	Quarters.stormed(w, t)
 	assert(not q.stall and q.owed == 0.0)
+
+## What you do has to reach the war: every order changes the number it says it changes, and is remembered when the war turns on it.
+func seats() -> void:
+	var seen := {}
+	for sd in [700, 701, 702, 703]:
+		var w := World.create(sd, 0, 1)
+		var me: int = w.s.player_nation
+		for day in 40:
+			w.advance(24.0)
+			for t in w.s.setts: if t.seat and t.type > 0 and t.owner == me: for o in Seats.orders(w, t.id):
+				seen[o.type] = seen.get(o.type, 0) + 1
+				assert(o.text != "" and o.why != "" and o.gain != "" and o.from == t.id and Seats.stale(w, o) == "", o.text)
+		seen["works"] = seen.get("works", 0) + w.s.setts.filter(func(t): return t.has("work")).size()
+	print("orders on offer over 160 days: ", seen)
+	for k in ["raise", "walls", "cause", "stores"]: assert(seen.get(k, 0) > 0, k)
+	var w := World.create(700, 0, 1)
+	var me: int = w.s.player_nation
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 90000.0)
+	var city: Dictionary = w.s.setts.filter(func(t): return t.type == 2 and t.seat and w.at_war(t.owner, me))[0]
+	var home: Dictionary = w.s.setts.filter(func(t): return t.seat and t.type > 0 and t.owner == me)[0]
+	# drawings
+	var was := Seats.readiness_of(w, city.id, me)
+	Seats.drawn(w, city.id, me)
+	assert(Seats.readiness_of(w, city.id, me) > was)
+	# a siege with friends inside, and one without
+	var plain := Siege.open(w, city).will as float
+	city.erase("siege")
+	var uses := ["citadel", "merchants", "crafts", "temple", "poor"]
+	var men: float = city.garrison
+	var food: float = city.food
+	for use in uses:
+		Quarters.like(w, city.id, use, 60.0)
+		print("  %s: %s" % [use, Seats.pledge(w, city.id, use, 6)])
+	assert(city.garrison < men and city.food < food and me in city.fort.known and city.fort.opened > w.s.hour)
+	assert(Siege.open(w, city).will < plain - 0.2)
+	city.erase("siege")
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 47.0
+	assert(Seats.not_yet(w, city.id).begins_with("They will not rise alone"))
+	Seats.pledge(w, city.id, "gardens", 6)
+	assert(Seats.not_yet(w, city.id) == "", Seats.not_yet(w, city.id))
+	assert(w.s.armies.all(func(a): return a.nation != city.owner or a.known))
+	Seats.begin(w, city.id, "council")
+	city.work.state = "done"
+	food = city.food
+	Seats.turned(w, city.id, me)
+	assert(city.owner == me and is_equal_approx(city.food, food) and city.work.state == "done" and not city.has("cause") and city.garrison > 60.0)
+	var q := Seats.echo(w, "capture", {"sid": city.id, "to": me})
+	print("  ", q.text)
+	assert(q.n > 0 and Seats.echo(w, "capture", {"sid": city.id, "to": me}).is_empty(), "said once")
+	# the hamlets, and the promise
+	men = home.garrison
+	Seats.swear_in(w, home.id, 40, -1, 40)
+	assert(is_equal_approx(home.garrison, men + 40.0))
+	assert(not Seats.orders(w, home.id).any(func(o): return o.type == "raise"))
+	w.s.promised[0].due = w.s.hour
+	men = home.garrison
+	Seats.dawn(w)
+	assert(w.s.promised.is_empty() and home.garrison < men)
+	# a great work is built, helps, and can be burned
+	home.erase("work")
+	Seats.begin(w, home.id, "council")
+	for i in 7: Seats.dawn(w)
+	assert(home.work.state == "done" and Seats.has(w, home, home.work.kind))
+	Seats.hurt(w, home.id, 1.0)
+	for i in 10: Seats.dawn(w)
+	assert(home.work.state == "building" and home.work.part < 0.01)
+	print("seats ok")
+
+## A traitor can always be found from what the quarters say, never from less than all of it, and does what they were paid for if nobody looks.
+func intrigue() -> void:
+	var w := World.create(700, 0, 1)
+	var me: int = w.s.player_nation
+	var foe: int = w.s.nations.filter(func(n): return w.at_war(n.id, me))[0].id
+	var towns: Array = w.s.setts.filter(func(x): return x.owner == me and x.type > 0)
+	for i in 60:
+		var t: Dictionary = towns[i % towns.size()]
+		w.s.hour += 1.0
+		Intrigue.plant(w, t, foe)
+		var four := Intrigue.suspects(w, t)
+		assert(four.size() == 4 and four.filter(func(p): return p.guilty).size() == 1)
+		assert(four[0].name != four[1].name and four == Intrigue.suspects(w, t), "they change")
+		var truth := Intrigue.guilty(w, t)
+		for use in ["poor", "temple", "crafts"]:
+			assert(four.filter(func(p): return Intrigue.fits(t, p, truth)).size() == 4 - t.mole.heard.size())
+			assert(Intrigue.ask(t, use) != "" and Intrigue.ask(t, use) == "")
+		assert(four.filter(func(p): return Intrigue.fits(t, p, truth)) == [truth])
+		var mood: float = t.get("mood", 0.5)
+		assert(not Intrigue.accuse(w, t, four.filter(func(p): return not p.guilty)[0]) and t.mood < mood)
+		assert(Intrigue.accuse(w, t, truth))
+		assert(Intrigue.settle(w, t, ["turn", "assize", "home"][i % 3]) != "" and not t.has("mole"))
+	var t: Dictionary = towns[0]
+	var men: float = t.garrison
+	var food: float = t.food
+	t.erase("fort")
+	Intrigue.plant(w, t, foe)
+	for day in 11:
+		w.s.hour += 24.0
+		Intrigue.dawn(w)
+	assert(t.garrison < men and t.food < food and foe in t.fort.drawn and not t.has("mole"))
+	var n := 0
+	for sd in 3:
+		var x := World.create(710 + sd, 0, 1)
+		x.event.connect(func(k: String, text: String, _d: Dictionary) -> void: if k == "mole" and "signalling" in text: n += 0)
+		for day in 60:
+			x.advance(24.0)
+		n += int(x.s.has("mole_rest")) + int(not Intrigue.active(x).is_empty())
+	print("traitors in %d of 3 wars of sixty days" % mini(n, 3))
+	assert(n > 0)
+	print("intrigue ok")
+
+## Every province has one capital; counties lend their voices, an order does what it says, and losing the city shakes the rest.
+func warden() -> void:
+	var w := World.create(720, 0, 1)
+	var me: int = w.s.player_nation
+	for p in w.s.provinces:
+		var top := Warden.capital(w, p.id)
+		assert(top.province == p.id and top.seat and p.counties.all(func(cid): return w.s.setts[w.s.counties[cid].seat].type <= top.type))
+	var mine: Array = w.s.provinces.filter(func(p): return Warden.capital(w, p.id).owner == me and Warden.needed(w, p.id, me) == 2)
+	var p: Dictionary = mine[0]
+	var seats: Array = Warden.counties(w, p.id, me).map(func(cid): return w.s.counties[cid].seat)
+	assert(Warden.lend(w, seats[0]) != "" and Warden.voices(w, p.id, me).size() == 1)
+	Warden.lend(w, seats[0])
+	assert(Warden.voices(w, p.id, me).size() == 1, "one county cannot speak twice")
+	Warden.lend(w, seats[1])
+	assert(Warden.voices(w, p.id, me).size() == 2)
+	var t: Dictionary = w.s.setts[seats[0]]
+	var said := {}
+	for kind in Warden.EDICTS:
+		Warden.declare(w, p.id, kind, "you")
+		assert(Warden.has(w, t, kind) and Warden.voices(w, p.id, me).is_empty())
+		t.erase("siege")
+		var will: float = Siege.open(w, t).will
+		t.erase("siege")
+		t["mood"] = 0.5
+		t.food = 100.0
+		var a: Dictionary = w.s.armies.filter(func(x): return x.nation == me)[0]
+		a.merge({"pos": t.pos + Vector2(40, 0), "supply": 30.0, "state": "march"}, true)
+		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 24.0
+		Warden.dawn(w)
+		said[kind] = "will %.2f mood %.3f food %.0f host %.0f" % [will, t.mood, t.food, a.supply]
+		if kind == "granary": assert(t.mood > 0.5 and t.food < 100.0)
+		if kind == "carts": assert(a.supply > 30.0)
+		if kind == "levy": assert(t.mood < 0.5)
+	print(said)
+	var top := Warden.capital(w, p.id)
+	var foe: int = w.s.nations.filter(func(n): return w.at_war(n.id, me))[0].id
+	w.set_owner(top.id, foe)
+	assert(Warden.order(w, p.id).is_empty() and not Warden.shaken(w, top))
+	assert(w.s.setts.any(func(x): return x.province == p.id and Warden.shaken(w, x)))
+	var kinds := {}
+	var fell := 0
+	for sd in 2:
+		var x := World.create(730 + sd, 0, 1)
+		for day in 60:
+			x.advance(24.0)
+			for q in x.s.provinces:
+				var e := Warden.order(x, q.id)
+				kinds[e.get("kind", "none")] = kinds.get(e.get("kind", "none"), 0) + 1
+		for q in x.s.provinces: fell += int(q.has("shaken"))
+	print("province days under each order: %s; capitals lost: %d" % [kinds, fell])
+	assert(kinds.size() >= 4, "Wardens only ever have one idea")
+	print("warden ok")
+
+## A campaign laid by you: the more of its work is done, the more hosts march and the oftener the place falls.
+func campaigns() -> void:
+	var tally := {}
+	for i in 3:
+		for work in ["none", "all", "left"]: # left: nobody lays anything, to see what the council would have done by itself
+			var w := World.create(900 + shard * 10 + i, 0, 1)
+			w.advance(48.0)
+			var me: int = w.s.player_nation
+			var home: Dictionary = w.s.provinces.map(func(p): return Warden.capital(w, p.id)).filter(func(x): return x.owner == me)[0]
+			var list := Campaign.targets(w, me, home.id)
+			assert(not list.is_empty() and list.all(func(t): return w.at_war(t.owner, me)))
+			var t: Dictionary = list.reduce(func(a, b): return b if b.type > a.type or b.type == a.type and Seats.storm(w, b.id, me) < Seats.storm(w, a.id, me) else a)
+			if work != "left":
+				Campaign.lay(w, t.id, home.id)
+				assert(Campaign.laying(w) and Campaign.ready(w) <= 1)
+				assert(Campaign.done(w, "eyes") or Seats.orders(w, home.id).any(func(o): return o.type == "walls" and o.sid == t.id), "the tables do not know of it: %s %s owner %d me %d" % [Seats.orders(w, home.id).map(func(o): return o.text), t.name, home.owner, me])
+			if work == "all":
+				Seats.drawn(w, t.id, me)
+				Seats.pledge(w, t.id, "poor", 5)
+				w.s.counties[home.county]["raised"] = w.s.hour
+				w.s.campaign.bread = true
+				for p in w.s.posts: if p.pos.distance_to(t.pos) < w.far(900.0): p.merge({"owner": me, "until": w.s.hour + 24.0 * 12.0}, true)
+				assert(Campaign.ready(w) >= 4 and Campaign.want(w) >= 3)
+			var went := 0
+			var days := 0
+			while days < 42 and (work == "left" or not Campaign.now(w).is_empty()):
+				w.advance(24.0)
+				days += 1
+				went = maxi(went, Campaign.marching(w).size())
+				if t.owner == me: break
+			assert(work == "left" or w.s.campaign.state == "over" or t.owner == me, "it never ends")
+			var k: Dictionary = tally.get_or_add(work, {"laid": 0, "taken": 0, "hosts": 0, "days": 0})
+			k.laid += 1
+			k.taken += int(t.owner == me)
+			k.hosts += went
+			k.days += days
+			print("%s %s (%s): %s after %d days, %d hosts of %d wanted. %s" % [work, t.name, World.TYPE_NAMES[t.type], "taken" if t.owner == me else "not taken", days, went, w.s.get("campaign", {}).get("want", 0), w.s.get("campaign", {}).get("said", "")])
+	print(tally)
+	print("campaigns ok")
+
+## Captains of ours: trust is won, is worth something, and can be lost with them.
+func comrades() -> void:
+	var w := World.create(740, 0, 1)
+	var me: int = w.s.player_nation
+	var kinds := {}
+	var lost := 0
+	for a in w.s.armies: if a.nation == me and not a.get("patrol", false):
+		var c: Dictionary = a.captain
+		kinds[Comrades.temper(c)] = true
+		assert(Comrades.trust(c) == 0.0 and is_equal_approx(Comrades.price(a), 1.0) and Comrades.wish(w, a).is_empty())
+		assert(Comrades.supper(w, a) != "" and Comrades.supper(w, a) == "", "two suppers in one night")
+		Comrades.gain(c, 1.0)
+		var q := Comrades.wish(w, a)
+		assert(q.cap == c.name and q.says != "" and q.sid >= 0)
+		var was := Comrades.trust(c)
+		Comrades.kept(w, q)
+		assert(Comrades.trust(c) > was and Comrades.wish(w, a).is_empty())
+		Comrades.beside(w, [a.id], true)
+		Comrades.gain(c, 40.0)
+		assert(Comrades.friend(a) and Comrades.price(a) < 0.75)
+		var name_: String = c.name
+		Comrades.broken(w, a, " here")
+		if a.captain.name != name_:
+			lost += 1
+			assert(Comrades.trust(a.captain) == 0.0)
+			assert(Comrades.kept(w, {"cap": name_, "last": true}) != "")
+	print("tempers %s, lost %d: %s" % [kinds.keys(), lost, w.s.get("comrades_lost", []).map(func(q): return q.name)])
+	assert(kinds.size() >= 2)
+	var end := 0
+	for sd in 2: # and in a war where one of them knows you from the start
+		var x := World.create(750 + sd, 0, 1)
+		for a in x.s.armies: if a.nation == me and a.has("captain"): Comrades.gain(a.captain, 60.0)
+		for day in 60: x.advance(24.0)
+		end += x.s.get("comrades_lost", []).size()
+	print("friends lost in two wars of sixty days: %d" % end)
+	print("comrades ok")
+
+## A campaign against you: what you undo leaves hosts at home, and the city falls less often for it.
+func menace() -> void:
+	var tally := {}
+	for i in 3:
+		for work in ["nothing", "undone"]:
+			var w := World.create(1000 + shard * 10 + i, 0, 1)
+			w.advance(48.0)
+			var me: int = w.s.player_nation
+			var pick := []
+			for t in w.s.setts: if pick.is_empty() and t.seat and t.type > 0 and t.owner == me and t.battle < 0:
+				for n in w.s.nations:
+					var way := Campaign.way(w, t.id, n.id) if w.at_war(n.id, me) else -1
+					if way >= 0 and w.s.setts[way].pos.distance_to(t.pos) < w.far(900.0): pick = [t, n.id]
+			if pick.is_empty(): continue
+			var t: Dictionary = pick[0]
+			Menace.lay(w, pick[1], t.id)
+			assert(Menace.want(w) == 4 or not w.s.menace.undone.is_empty())
+			if work == "undone":
+				for k in Menace.WORK: Menace.undo(w, k, "you did it")
+				assert(Menace.want(w) == 1 and Menace.undo(w, "eyes", "again") == "")
+				t.erase("mole")
+			var days := 0
+			var most := 0
+			while days < 34 and not Menace.now(w).is_empty():
+				w.advance(24.0)
+				days += 1
+				most = maxi(most, w.s.menace.hosts.size())
+			assert(w.s.menace.state == "over", "it never ends")
+			var k: Dictionary = tally.get_or_add(work, {"laid": 0, "lost": 0, "came": 0})
+			k.laid += 1
+			k.lost += int(t.owner != me)
+			k.came += most
+	print("menace ", tally)
+	var n := 0
+	var x := World.create(1050 + shard, 0, 1)
+	var last := -1.0
+	for day in 90:
+		x.advance(24.0)
+		if x.s.has("menace") and x.s.menace.set != last:
+			last = x.s.menace.set
+			n += 1
+	print("campaigns against us in 90 days: %d" % n)
+	assert(n > 0 and n < 6)
+	print("menace ok")
+
+## A week inside the ring: somebody asks about once a day, every answer does what it says, and nothing happens to a town where nobody answers.
+func ring() -> void:
+	var w := World.create(77, 0, 1)
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == w.s.player_nation and x.type == 2)[0]
+	var a: Dictionary = w.s.armies.filter(func(x): return w.at_war(x.nation, t.owner))[0]
+	a.merge({"target": t.id, "state": "siege", "order": "attack", "loc": t.id, "pos": t.pos + World.camp_offset(t), "men": 600.0, "until": INF}, true)
+	Siege.open(w, t)
+	var asked := 0
+	var days := 0
+	var last := ""
+	while days < 6 * 24 and t.has("siege"): # nobody there to answer
+		w.s.hour += 1.0
+		days += 1
+		Ring.hour(w, t)
+		if t.siege.ask.now != last and t.siege.ask.now != "": asked += 1
+		last = t.siege.ask.now
+	print("asked %d times in six days, %d left to themselves" % [asked, t.siege.ask.said.size()])
+	assert(asked >= 5 and asked <= 8)
+	for k in Ring.ASKS:
+		for i in Ring.ASKS[k].say.size():
+			t.siege.ask.now = k
+			t.siege.will = 0.6
+			t.food = Logistics.STORAGE[t.type] * 0.4
+			t.fort.walls[t.siege.front] = 0.5
+			var e: Dictionary = Ring.ASKS[k].say[i][2]
+			var food: float = t.food
+			var r := Ring.answer(w, t, i)
+			assert(Ring.does(Ring.ASKS[k].say[i]) != "" and r.said != "" and t.siege.ask.now == "")
+			assert(is_equal_approx(t.food - food, (e.get("food", 0.0) - e.get("sick", 0.0)) * Logistics.STORAGE[t.type]), k)
+			assert(absf(t.siege.will - 0.6 - e.get("will", 0.0) - e.get("brave", 0.0)) < 0.001, k)
+			for use in e.get("like", {}): assert(use in Quarters.NEEDS, use)
+	var kinds := {}
+	t.siege.since = 0.0
+	for n in 30:
+		w.s.hour = (n + 3) * 24.0 + 23.0
+		t.siege.works = {"mine": 0.5} if n % 5 == 0 else {}
+		var what := Ring.night(w, t)
+		kinds[what] = kinds.get(what, 0) + 1
+		if what != "": Ring.begun(w, t)
+		assert(what == "" or Ring.night(w, t) == "", "twice in a night")
+	print("nights ", kinds)
+	assert(kinds.get("dig", 0) == 6 and kinds.get("climb", 0) > 8)
+	t.siege.works = {"mine": 0.5}
+	Ring.dug(w, t, false)
+	assert(t.siege.works.mine > 0.6)
+	Ring.dug(w, t, true)
+	assert(t.siege.works.mine == 0.0)
+	Ring.climbed(w, t, false)
+	assert(t.fort.gates[t.siege.front] <= 0.15)
+	print("ring ok")
+
+## What a week inside is worth: the same siege with nobody there, with somebody answering well, and with somebody awake at night as well.
+func ringworth() -> void:
+	for help in ["nobody", "answers", "answers and nights"]:
+		var held := 0.0
+		var fell := 0
+		var terms := 0
+		var n := 0
+		for i in 8:
+			var w := World.create(500 + i, 0, 1)
+			var t: Dictionary = w.s.setts.filter(func(x): return x.owner == w.s.player_nation and x.type == 2)[0]
+			for x in w.s.nations: x.think = INF
+			var a: Dictionary = w.s.armies.filter(func(x): return w.at_war(x.nation, t.owner))[0]
+			for x in w.s.armies: if x != a: w._idle(x, 90000.0)
+			var men: float = w.muster_of(t.id) * 1.9
+			a.merge({"target": t.id, "state": "siege", "order": "attack", "loc": t.id, "pos": t.pos + World.camp_offset(t), "men": men, "until": w.s.hour + w.siege_hours(2)}, true)
+			Siege.open(w, t)
+			var h := 0
+			while h < 24 * 25 and t.owner == w.s.player_nation and t.has("siege"):
+				w.advance(1.0)
+				h += 1
+				a.supply = maxf(a.supply, 60.0)
+				if help == "nobody" or not t.has("siege"): continue
+				var q := Ring.now(w, t)
+				if not q.is_empty():
+					var best := 0
+					var top := -9.0
+					for k in q.say.size():
+						var e: Dictionary = q.say[k][2]
+						var worth: float = e.get("will", 0.0) + e.get("food", 0.0) * 0.4 + e.get("wall", 0.0) * 0.3 + e.get("day", 0.0) * 0.004 + e.get("brave", 0.0) * (1.0 if t.siege.will > 0.5 else -1.0)
+						if worth > top:
+							top = worth
+							best = k
+					Ring.answer(w, t, best)
+				if help == "answers": continue
+				var what := Ring.night(w, t)
+				if what != "": Ring.begun(w, t)
+				if what == "dig": Ring.dug(w, t, true)
+				if what == "climb": Ring.climbed(w, t, true)
+			n += 1
+			held += h / 24.0
+			fell += int(t.owner != w.s.player_nation)
+		print("%s: held %.1f days on average, %d of %d fell" % [help, held / n, fell, n])
+
+## Three cities under one charter: every grievance has an end, each kind does what it says, and it is only paper once a city falls.
+func charter() -> void:
+	var w := World.create(77, 0, 1)
+	var me: int = w.s.player_nation
+	var pid: int = w.s.setts.filter(func(x): return x.owner == me and x.type == 2)[0].province
+	for t in Charter.seats(w, pid): if t.owner != me: w.set_owner(t.id, me)
+	var seats := Charter.seats(w, pid)
+	for how in ["truth", "told"]:
+		Charter.lay(w, pid, "arms", me)
+		var seen := []
+		for t in seats:
+			var q := Charter.part(w, t)
+			assert(q.against != t.id and not q.g in seen and w.s.setts[q.against].province == pid)
+			seen.append(q.g)
+			var there: Array = Charter.about(w, w.s.setts[q.against])
+			assert(there.size() == 1 and there[0].from == t.id)
+			there[0].part.heard = true
+			assert(not Charter.ready(w, pid))
+			Charter.settle(w, t, how)
+		assert(Charter.ready(w, pid))
+		Charter.swear(w, pid)
+		assert(Charter.has(w, pid, me, "arms") and (Charter.of(w, pid).until < INF) == (how == "told"))
+	for g in Charter.GRIEVANCES: assert(g.ward in Quarters.NEEDS and "%s" in g.say)
+	var t: Dictionary = seats[0]
+	var was: float = t.garrison
+	var all := func() -> float: return w.s.setts.filter(func(x): return x.province == pid and x.owner == me).reduce(func(s, x): return s + x.garrison, 0.0)
+	var sum: float = all.call()
+	Siege.open(w, t)
+	print("arms: %d in the garrison, then %d" % [was, t.garrison])
+	assert(t.garrison > was and absf(all.call() - sum) < 0.01)
+	t.erase("siege")
+	w.s.provinces[pid].charter.kind = "bread"
+	seats[1].food = 5.0
+	seats[2].food = Logistics.STORAGE[seats[2].type]
+	Charter.dawn(w)
+	assert(seats[1].food > 5.0 or w.s.setts.any(func(x): return x.province == pid and x.food < 5.0 + 16.0))
+	w.s.provinces[pid].charter.kind = "road"
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == me)[0]
+	a.loc = t.id
+	assert(Charter.pace(w, a) == 1.25)
+	w.s.hour += 24.0 * 30.0
+	Charter.dawn(w)
+	assert(Charter.of(w, pid).is_empty(), "told to sign, and still signed")
+	Charter.lay(w, pid, "watch", me)
+	Charter.swear(w, pid)
+	w.set_owner(seats[2].id, w.s.nations.filter(func(n): return n.id != me)[0].id)
+	Charter.dawn(w)
+	assert(Charter.of(w, pid).is_empty(), "sworn by a city that is not there")
+	var made := 0
+	for i in 4:
+		var x := World.create(900 + i, 0, 1)
+		x.advance(24.0 * 60.0)
+		made += x.s.provinces.filter(func(p): return p.has("charter")).size()
+	print("charters councils managed by themselves, standing after sixty days in 4 worlds: %d" % made)
+	print("charter ok")
+
+## A city of your own: what it works at, who is waiting, what an answer sows, and how the keys are lost.
+func keys() -> void:
+	var w := World.create(77, 0, 1)
+	var me: int = w.s.player_nation
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == me and x.type == 2 and x.seat)[0]
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 90000.0)
+	var sown := {}
+	for k in Keys.CASES:
+		for a in Keys.CASES[k].say:
+			assert(a[2].has("trust"), k)
+			if a[2].has("sow"):
+				assert(Keys.SOWN.has(a[2].sow), k)
+				sown[a[2].sow] = true
+			for use in a[2].get("like", {}): assert(use in Quarters.NEEDS, use)
+	assert(sown.size() == Keys.SOWN.size(), "something can never come up")
+	assert(Keys.short(w, t) == 3)
+	Keys.give(w, t)
+	var hearings := 0
+	for day in 40: # somebody who always gives the first answer
+		w.s.hour += 24.0
+		Keys.dawn(w)
+		if not Keys.mine(w).is_empty() and not Keys.mine(w).waiting.is_empty():
+			hearings += 1
+			while not Keys.mine(w).waiting.is_empty(): Keys.hear(w, 0)
+	print("%d hearings in 40 days, trust %.0f, garrison %d of %d" % [hearings, Keys.mine(w).trust, t.garrison, World.CAP[t.type]])
+	assert(hearings >= 6 and hearings <= 9)
+	Keys.mine(w).sown = ["wallhouse", "drain"]
+	t.food = 20.0
+	Siege.open(w, t)
+	assert(t.fort.walls[t.siege.front] < 0.8 and t.food > 40.0 and t.siege.stood > 0.1 and Keys.mine(w).sown.is_empty())
+	t.erase("siege")
+	var was: float = Keys.mine(w).trust
+	Keys.dawn(w)
+	assert(Keys.mine(w).trust >= minf(was + 10.0, 100.0))
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == me)[0]
+	a.men = 200.0
+	var all: float = a.men + t.garrison
+	Keys.company(w, a)
+	assert(absf(a.men + t.garrison - all) < 0.01 and a.men > 220.0)
+	Keys.mine(w).rule = "coin"
+	Keys.dawn(w)
+	assert(Keys.mine(w).purse > 5.0)
+	for day in 60: # and somebody who never comes
+		w.s.hour += 24.0
+		Keys.dawn(w)
+	assert(Keys.mine(w).is_empty(), "nobody ever takes them back")
+	Keys.give(w, t)
+	w.set_owner(t.id, w.s.nations.filter(func(n): return n.id != me)[0].id)
+	Keys.dawn(w)
+	assert(Keys.mine(w).is_empty())
+	print("keys ok")
+
+## One suggestion at a time: each has a place to go in every world, whatever is done already counts, and it can be turned off.
+func summons() -> void:
+	for seed_ in [77, 4242, 9, 1234]:
+		var w := World.create(seed_, 0, 1)
+		var at: Vector2 = w.s.setts.filter(func(x): return x.owner == 0)[0].pos
+		assert(Summons.now(w) == "")
+		Summons.of(w).read = true
+		for k in Summons.STEPS:
+			assert(not Summons.done(w, k), "%s is done before anybody did it" % k)
+			assert(not "%s" in Summons.text(w, k, at))
+			assert(k in ["hold", "captain"] or not Summons.where(w, k, at).is_empty(), k)
+		Seats.mark(w, "guard", 0, "x")
+		assert(Summons.turn(w).is_empty() and Summons.now(w) == "table")
+		Summons.seen(w, "table")
+		assert(Summons.turn(w) == ["table", "deed"] and Summons.now(w) == "quarter")
+		Summons.of(w).off = true
+		assert(Summons.now(w) == "")
+	print("summons ok")
+
+## What is said aloud and what waits for the morning.
+func digest() -> void:
+	var w := World.create(77, 0, 1)
+	var me: int = w.s.player_nation
+	var ours: Array = w.s.setts.filter(func(t): return t.owner == me)
+	var here: Vector2 = ours[0].pos
+	ours.sort_custom(func(a, b): return a.pos.distance_squared_to(here) > b.pos.distance_squared_to(here))
+	var far_v: Dictionary = ours.filter(func(t): return t.type == 0)[0]
+	var far_t: Dictionary = ours.filter(func(t): return t.type > 0)[0]
+	var h := {"contracts": []}
+	assert(far_v.pos.distance_to(here) > w.far(Digest.NEAR))
+	assert(Digest.matters(w, h, here, "siege", {"sid": ours[-1].id}), "next door")
+	assert(not Digest.matters(w, h, here, "siege", {"sid": far_v.id}))
+	assert(Digest.matters(w, h, here, "siege", {"sid": far_t.id}), "a town of ours")
+	assert(Digest.matters(w, h, here, "menace", {"sid": far_v.id}), "nothing that asks for you may wait")
+	h.contracts.append({"sid": far_v.id})
+	assert(Digest.matters(w, h, here, "siege", {"sid": far_v.id}), "you have a contract there")
+	var d := Digest.new()
+	assert(d.morning() == "")
+	d.note(w, "capture", {"sid": far_v.id, "from": me, "to": 1})
+	d.note(w, "convoy_lost", {"sid": far_v.id, "to": me})
+	var said := d.morning()
+	print(said)
+	assert(far_v.name in said and "wagon" in said and d.morning() == "")
+	print("digest ok")
+
+## A trade puts down its tools: hosts feel it, the reason ends it, breaking it costs a storehouse, and tents outside end it at once.
+func strike() -> void:
+	var w := World.create(77, 0, 1)
+	var me: int = w.s.player_nation
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == me and x.type == 2 and x.seat)[0]
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == me)[0]
+	a.pos = t.pos
+	for k in Strike.PARTS: assert(Strike.PARTS[k].at in Quarters.NEEDS)
+	for how in ["truth", "paid", "side", "broken"]:
+		Strike.begin(w, t, "boots", "dead")
+		assert(Strike.pace(w, a) == 0.9 and Strike.ranks(w, a) == 1.0)
+		assert(not Strike.hear(w, "short") and not Strike.known(w) and Strike.hear(w, "dead") and Strike.known(w))
+		assert(Strike.settle(w, how) != "" and Strike.now(w).is_empty())
+		assert(Strike.pace(w, a) == (1.1 if how in ["truth", "side"] else 1.0), how)
+	t.food = 100.0
+	w.s.hour += 24.0 * 6.0
+	Strike.dawn(w)
+	assert(t.food < 90.0, "nobody burned anything")
+	Strike.begin(w, t, "arms", "bought")
+	Siege.open(w, t)
+	Strike.dawn(w)
+	assert(w.s.strike.over == "war")
+	var n := 0
+	for i in 4:
+		var x := World.create(900 + i, 0, 1)
+		var last := -1.0
+		for day in 60:
+			x.advance(24.0)
+			if x.s.has("strike") and x.s.strike.since != last:
+				last = x.s.strike.since
+				n += 1
+	print("strikes in 4 wars of sixty days: %d" % n)
+	assert(n >= 4 and n <= 16)
+	print("strike ok")
+
+## Two captains who disagree: what they claim is so or not so in the world, and it matters when the hosts arrive.
+func dissent() -> void:
+	var n := {}
+	var total := 0
+	var quarrels := 0
+	for i in 6:
+		var w := World.create(700 + i, 0, 1)
+		var me: int = w.s.player_nation
+		var home: int = w.nation(me).capital
+		for day in 40:
+			w.advance(24.0)
+			if day % 10 != 9: continue
+			for t in Campaign.targets(w, me, home):
+				total += 1
+				for k in Dissent.PLANS: if Dissent.so(w, t, k): n[k] = n.get(k, 0) + 1
+			if Campaign.now(w).is_empty() and not Campaign.targets(w, me, home).is_empty():
+				Campaign.lay(w, Campaign.targets(w, me, home)[0].id, home)
+				w.advance(14.0)
+				if Dissent.open(w): quarrels += 1
+	print("of %d enemy towns, so: %s. quarrels %d" % [total, n, quarrels])
+	assert(quarrels > 5)
+	for k in Dissent.PLANS: assert(n.get(k, 0) > total * 0.08 and n.get(k, 0) < total * 0.92, k + " is no question at all")
+	for k in Dissent.PLANS: for good in [true, false]:
+		var w := World.create(77, 0, 1)
+		var me: int = w.s.player_nation
+		var home: int = w.nation(me).capital
+		var t: Dictionary = Campaign.targets(w, me, home)[0]
+		var hosts: Array = w.s.armies.filter(func(x): return x.nation == me and x.has("captain") and not x.get("patrol", false))
+		var a: Dictionary = hosts[0]
+		Campaign.lay(w, t.id, home)
+		w.s.campaign.state = "marching"
+		w.s.campaign.hosts = [a.id]
+		w.s.campaign["dissent"] = {"sides": [{"host": a.id, "name": a.captain.name, "plan": k}, {"host": hosts[1].id, "name": hosts[1].captain.name, "plan": "ring" if k != "ring" else "storm"}], "seen": {}, "pick": "", "came": ""}
+		for x in w.s.armies: if x.nation == t.owner: x.pos = t.pos + Vector2(200 if not good else 99999, 0)
+		t.garrison = World.CAP[t.type] * (0.2 if good else 1.1)
+		t.food = Logistics.STORAGE[t.type] * (0.2 if good else 0.9)
+		t["mood"] = 0.2 if good else 0.9
+		Dissent.pick(w, k)
+		var before: float = Siege.open(w, t).will
+		var men: float = a.men
+		Dissent.arrive(w, t, a)
+		assert(w.s.campaign.dissent.came == ("good" if good else "bad"), k)
+		assert(not good or t.siege.will < before or t.siege.ring >= 0.6, k)
+		assert(k != "storm" or good or a.men < men)
+		var will: float = t.siege.will
+		Dissent.arrive(w, t, a)
+		assert(t.siege.will == will, "only once")
+	print("dissent ok")
+
+## A Warden who says no: how often, and what becomes of your word.
+func refusal() -> void:
+	var said := {}
+	var n := 0
+	for i in 5:
+		var w := World.create(740 + i, 0, 1)
+		for day in 50:
+			w.advance(24.0)
+			if day % 10 != 9: continue
+			for p in w.s.provinces: if Warden.capital(w, p.id).owner == w.s.player_nation:
+				n += 1
+				for k in Warden.EDICTS: if Warden.refuses(w, p.id, k): said[k] = said.get(k, 0) + 1
+	print("of %d Wardens of ours, so many would refuse: %s" % [n, said])
+	for keep in [true, false]:
+		var w := World.create(720, 0, 1)
+		var me: int = w.s.player_nation
+		var p: Dictionary = w.s.provinces.filter(func(x): return Warden.capital(w, x.id).owner == me and Warden.needed(w, x.id, me) == 2)[0]
+		var folk: Array = w.s.setts.filter(func(t): return t.province == p.id and t.owner == me)
+		for t in folk: t["mood"] = 0.4
+		assert(Warden.refuses(w, p.id, "levy") and Warden.needed(w, p.id, me) == 2)
+		Warden.vouch(w, p.id, "levy")
+		Warden.dawn(w)
+		assert(p.has("vouch"), "too soon to say")
+		for t in folk: t["mood"] = 0.4 if keep else 0.25
+		if keep: w.s.hour += 24.0 * 21.0
+		Warden.dawn(w)
+		assert(not p.has("vouch") and Warden.ear(w, p.id) == (1 if keep else -1))
+		assert(Warden.needed(w, p.id, me) == (1 if keep else 2))
+		assert(keep or Warden.order(w, p.id).get("by", "") != "you")
+	print("refusal ok")
+
+## Bread for one named place: how often somewhere needs it, whether it can be had, and what it does.
+func relief() -> void:
+	var n := 0
+	var need := 0
+	var can := 0
+	for i in 5:
+		var w := World.create(740 + i, 0, 1)
+		for day in 50:
+			w.advance(24.0)
+			if day % 10 != 9: continue
+			for p in w.s.provinces: if Warden.capital(w, p.id).owner == w.s.player_nation:
+				n += 1
+				var t := Relief.hungriest(w, w.s.setts.filter(func(x): return x.province == p.id))
+				if t.is_empty(): continue
+				need += 1
+				if Relief.block(w, t, 999.0) == "": can += 1
+	print("of %d provinces, %d have a hungry place, and %d of those can be sent bread" % [n, need, can])
+	assert(can > n * 0.1)
+	for helped in [true, false]:
+		var w := World.create(720, 0, 1)
+		var ours: Array = w.s.setts.filter(func(x): return x.owner == w.s.player_nation)
+		for x in ours: x.food = Logistics.STORAGE[x.type]
+		var t: Dictionary = ours[2]
+		t.food = 10.0
+		t["mood"] = 0.4
+		assert(Relief.hungriest(w, ours).id == t.id and Relief.block(w, t, 10.0) != "" and Relief.block(w, t, 100.0) == "")
+		var c := Relief.send(w, t)
+		assert(c.asked and Relief.block(w, t, 100.0) != "")
+		if helped: c["escorted"] = 3.0
+		w.logistics._deliver(c, {})
+		assert(t.food > 90.0 and (t.mood > 0.45) == helped)
+	print("relief ok")
+
+## Hamlets: what a season of war makes of them, and what a grown one does.
+func growth() -> void:
+	var before := 0
+	var after := 0
+	var grown := 0
+	var fled := 0
+	var fences := 0
+	var n := 0
+	for i in 4:
+		var w := World.create(760 + i, 0, 1)
+		var tally := {"g": 0, "f": 0}
+		w.event.connect(func(k, _t, _d): if k == "hamlet_grown": tally.g += 1 elif k == "refugees": tally.f += 1)
+		for h in w.s.hamlets: before += h.houses
+		w.advance(24.0 * 90.0)
+		for h in w.s.hamlets:
+			after += h.houses
+			assert(h.houses >= 2 and h.houses <= Hamlets.MOST)
+			if Hamlets.fenced(h): fences += 1
+		n += w.s.hamlets.size()
+		grown += tally.g
+		fled += tally.f
+	print("%d hamlets in ninety days: %d houses, then %d. %d new roofs, %d emptied, %d fences without you" % [n, before, after, grown, fled, fences])
+	assert(grown > 0 and fences == 0)
+	var w := World.create(77, 0, 1)
+	var h: Dictionary = w.s.hamlets[0]
+	var seat: Dictionary = w.s.setts[w.s.counties[h.county].seat]
+	h.merge({"houses": 8, "base": 4, "trouble": "", "stores": 90.0}, true)
+	seat.refugees = 30.0
+	Hamlets.bring(w, h, seat)
+	assert(Hamlets.fenced(h) and seat.refugees == 24.0)
+	seat.food = 20.0
+	seat.garrison = 50.0
+	Hamlets._thrive(w, h)
+	assert(seat.food > 21.0 and seat.garrison > 50.0)
+	h["robbed"] = {"by": 1, "h": w.s.hour}
+	Hamlets._flee(w, h)
+	assert(h.houses == 7 and h.empty > 0.0)
+	for k in Hamlets.KINDS: for m in Hamlets.KINDS[k].mods: assert(DB.STATS.has(m), "%s gives %s, which is nothing" % [k, m])
+	print("growth ok")
+
+## What wants you now: it is read off the world, it is never empty of a place to go, and there is usually something.
+func calls() -> void:
+	var some := 0
+	var n := 0
+	var kinds := {}
+	for i in 4:
+		var w := World.create(780 + i, 0, 1)
+		var from: Vector2 = w.s.setts[w.nation(w.s.player_nation).capital].pos
+		for day in 60:
+			w.advance(24.0)
+			n += 1
+			var list := Summons.calls(w, from)
+			if not list.is_empty(): some += 1
+			for c in list:
+				assert(c.pos is Vector2 and c.name != "" and c.soon > -48.0, c.text)
+				var k: String = c.text.get_slice(" ", 0)
+				kinds[k] = kinds.get(k, 0) + 1
+	print("%d of %d days have something: %s" % [some, n, kinds])
+	var x := World.create(781, 0, 1)
+	x.advance(24.0 * 20.0)
+	var t0 := Time.get_ticks_usec()
+	for i in 200: Summons.calls(x, Vector2.ZERO)
+	print("%.2f ms a time" % ((Time.get_ticks_usec() - t0) / 200000.0))
+	assert(some > n / 3)
+	print("calls ok")
+
+## Marching together: whether they come, and what it is worth to us.
+func accord() -> void:
+	var out := {}
+	for with in [false, true]:
+		var won := 0
+		var early := 0
+		var came := 0
+		var drawn := 0
+		var n := 0
+		for i in (48 if shards > 1 else 4):
+			if i % shards != shard: continue
+			var w := World.create(820 + i, 0, 1)
+			var me: int = w.s.player_nation
+			w.advance(24.0 * 4.0)
+			var home: int = w.nation(me).capital
+			var list := Campaign.targets(w, me, home)
+			if list.is_empty(): continue
+			var other: Array = Realms.living(w).filter(func(x): return not x.id in [me, list[0].owner])
+			if other.is_empty(): continue
+			Realms.sign_truce(w, me, other[0].id, 40.0) # both ways, so that only the marching differs
+			Campaign.lay(w, list[0].id, home)
+			n += 1
+			if with and not Accord.willing(w).is_empty(): Accord.agree(w, other[0].id, "bread")
+			for day in 36:
+				if Campaign.now(w).is_empty(): break
+				w.advance(24.0)
+			if w.s.campaign.won: won += 1
+			elif "before the day" in w.s.campaign.said: early += 1
+			if w.s.campaign.get("accord", {}).get("aim", -1) >= 0: came += 1
+			drawn += w.s.campaign.get("accord", {}).get("drawn", 0)
+		out[with] = "%d of %d won, %d ours too soon, they came %d times and drew off %d" % [won, n, early, came, drawn]
+	print("alone: %s. together: %s" % [out[false], out[true]])
+	print("accord ok")
+
+## A hamlet with a founding writ: the rivers and bridges stay where they were, the roads reach it, and the war goes on round it.
+func founding() -> void:
+	var n := 0
+	var no := {}
+	var taken := 0
+	var fights := 0
+	var joined := []
+	for i in 6:
+		if i % shards != shard: continue
+		var w := World.create(840 + i, 0, 1)
+		var me: int = w.s.player_nation
+		for h in w.s.hamlets:
+			if not Founding.ours(w, h): continue
+			h.right = 80.0
+			h.trouble = ""
+			var why := Founding.block(w, h)
+			no[why] = no.get(why, 0) + 1
+		var fit: Array = w.s.hamlets.filter(func(h): return Founding.block(w, h) == "" and h.empty <= 0.0)
+		assert(not fit.is_empty(), "nowhere to found one")
+		var h: Dictionary = fit[i % fit.size()]
+		var rivers: Array = w.land.rivers.map(func(r): return r.anchor)
+		var bridges: Array = w.land.bridges.map(func(b): return b.pos)
+		var county: int = h.county
+		var t := Founding.found(w, h, "fire", 1)
+		joined.append(w.links[t.id].size())
+		assert(t.county == county and w.s.counties[county].setts.has(t.id))
+		var v := World.restore(w.to_save())
+		assert(v.land.rivers.map(func(r): return r.anchor) == rivers, "a river moved")
+		assert(v.land.bridges.slice(0, bridges.size()).map(func(b): return b.pos) == bridges, "a bridge moved")
+		v.land.bake(v)
+		assert(v.land.ground(t.pos.x, t.pos.y) > 1.5, "under water")
+		assert(Hamlets.home(v.s.hamlets[h.id]), "they forgot you")
+		var was: int = v.s.setts[t.id].owner
+		for day in 60:
+			v.advance(24.0)
+			var x: Dictionary = v.s.setts[t.id]
+			if x.battle >= 0: fights += 1
+			if x.owner != was: taken += 1
+			was = x.owner
+			assert(x.garrison >= 0.0 and x.food >= 0.0 and is_finite(x.food))
+		var again := World.restore(bytes_to_var(var_to_bytes(v.to_save())))
+		assert(again.s.setts.size() == v.s.setts.size() and again.links[t.id].size() == v.links[t.id].size())
+		n += 1
+	print("%d villages, roads each %s; in 60 days days under attack %d, changed hands %d. May it be founded: %s" % [n, joined, fights, taken, no])
+	print("founding ok")

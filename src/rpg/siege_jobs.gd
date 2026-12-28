@@ -92,6 +92,10 @@ static func act(t: Dictionary, j: Dictionary) -> bool:
 			G.say("Carts of stone go up to the wall as soon as it is dark.", Color.LIGHT_GREEN)
 		"watch":
 			g.will = minf(g.will + 0.06, 1.0)
+			if Ring.under(t) and G.field.ringwork.on() and G.field.ringwork.town.t.id == t.id: # it is not over yet: find where
+				G.ui.close()
+				G.field.ringwork.call_out()
+				return true
 			if g.works.get("mine", 0.0) > 0.0 and g.works.mine < 1.0:
 				g.works.mine = 0.0
 				Siege.note(w, t, "The defenders of %s break into a tunnel under the wall and fire it." % t.name)
@@ -126,6 +130,7 @@ static func act(t: Dictionary, j: Dictionary) -> bool:
 				g["asked"] = j.id.substr(4)
 				g.job = g.asked
 				G.say("\"Very well. We will try it your way.\"", Color.WHEAT)
+	if good and _side(t) == 1 and t.type > 0: Ring.stand(t, 0.06)
 	if j.hours > 0.0: G.pass_time(j.hours)
 	return good
 
@@ -142,6 +147,8 @@ static func report(t: Dictionary) -> Array:
 	var out := []
 	out.append("Ring: %s" % ("closed. Nothing gets in." if g.ring >= 0.99 else "%d%% closed. Food and riders still slip through." % (g.ring * 100)))
 	out.append("Inside: %s" % ("they mean to hold" if g.will > 0.65 else "they are tired, and holding" if g.will > 0.42 else "they are losing hope" if g.will > 0.2 else "they are close to opening the gates") + ("   (food %d of %d)" % [t.food, Logistics.STORAGE[t.type]] if inside else ""))
+	if inside and g.get("stood", 0.0) > 0.0: out.append("[color=#a8d8a0]You have been here with them. Each of them will count for %d%% more when the storm comes.[/color]" % (40.0 * g.stood))
+	if inside and not Ring.now(w, t).is_empty(): out.append("[color=#f1d489]They need an answer: %s. The quartermaster is by the hall.[/color]" % Ring.now(w, t).head.to_lower())
 	var made: Array = Siege.WORKS.keys().filter(func(k): return g.works.get(k, 0.0) >= 1.0).map(func(k): return Siege.WORKS[k].name)
 	if not made.is_empty(): out.append("Ready: " + ", ".join(made))
 	if g.job != "" and g.works.get(g.job, 0.0) < 1.0 and not (inside and g.job == "mine"): out.append("Building: %s, %d%% done" % [Siege.WORKS[g.job].name, 100 * g.works.get(g.job, 0.0)]) # nobody inside knows of a mine

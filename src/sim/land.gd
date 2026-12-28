@@ -381,7 +381,7 @@ func county_at(x: float, z: float) -> int:
 ## Builds streams from selected rural crossings, following rising ground upstream and valleys downstream.
 func make_waterways(w: World) -> void:
 	var choices := []
-	for e in w.s.edges:
+	for e in w.s.edges.slice(0, w.s.get("first_roads", w.s.edges.size())): # a road laid later moves no river
 		var a: Vector2 = w.s.setts[e[0]].pos
 		var b: Vector2 = w.s.setts[e[1]].pos
 		var p := road_point(a, b, 0.5)

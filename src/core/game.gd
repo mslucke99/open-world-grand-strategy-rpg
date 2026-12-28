@@ -142,6 +142,16 @@ func _begin() -> void:
 
 func say(text: String, color := Color.WHITE) -> void: toast.emit(text, color)
 
+var digest := Digest.new()
+func worth(kind: String, data: Dictionary) -> bool: # saying aloud, or only writing down
+	if field == null or field.player == null or Digest.matters(world, hero.h, field.flat(field.player.position), kind, data): return true
+	digest.note(world, kind, data)
+	return false
+
+func echo(kind: String, data: Dictionary) -> void: # the war has turned on something you did, and somebody says so
+	var q := Seats.echo(world, kind, data)
+	if not q.is_empty(): say("%s +%d influence" % [q.text, gain_influence(5.0 * q.n)], Color.GOLD)
+
 func _on_event(kind: String, text: String, data: Dictionary) -> void:
 	var mine: bool = data.get("to", -1) == world.s.player_nation
 	if kind in ["truce", "war", "fall"]:
@@ -149,7 +159,6 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		say(text, Color.AQUAMARINE if ours and kind == "truce" else Color.ORANGE if ours else Color.WHEAT)
 		if ours: ui.map_dirty = true
 		return
-	if kind == "convoy_lost" and data.get("by", -1) == world.s.player_nation and not "raiders" in text: say(text, Color.LIGHT_GREEN)
 	if kind == "delivery" and data.get("escorted", false) and mine:
 		var gold := earn(24 if data.kind == "trade" else 42, false)
 		var influence := gain_influence(3.0 if data.kind == "trade" else 6.0)
@@ -159,12 +168,15 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			if not q.has("you"): q.regard = minf(q.regard + 8.0, 100.0)
 		say("%s  +%d gold, +%.0f influence" % [text, gold, influence], Color.LIGHT_GREEN)
 		return
-	if kind in ["convoy", "convoy_lost", "delivery", "prize", "logistics"] and mine: say(text, Color.WHEAT)
 	if kind == "capture" and world.s.diff > 0 and field and data.has("sid"): # word of it has to ride to you
 		var at: Vector2 = world.s.setts[data.sid].pos
 		if News.due(world, at, world.s.get("fire", at)) > world.s.hour + 0.5:
 			News.add(world, "capture", text, at, data)
 			return
+	echo.call_deferred(kind, data)
+	if not worth(kind, data): return
+	if kind == "convoy_lost" and data.get("by", -1) == world.s.player_nation and not "raiders" in text: say(text, Color.LIGHT_GREEN)
+	if kind in ["convoy", "convoy_lost", "delivery", "prize", "logistics"] and mine: say(text, Color.WHEAT)
 	match kind:
 		"capture": say(text, Color.LIGHT_GREEN if mine else Color.SALMON)
 		"council": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.GRAY)
@@ -174,7 +186,60 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		"share":
 			if data.gold > 0.0: hero.h.gold += int(data.gold * (1.0 + 0.03 * craft("trade")))
 			say(text + (" +%d gold" % (data.gold * (1.0 + 0.03 * craft("trade"))) if data.gold > 0.0 else ""), Color.GOLD if data.gold > 0.0 else Color.SALMON)
-		"unrest": if mine: say(text, Color.WHEAT)
+		"edict": if mine and world.s.provinces[world.s.setts[data.sid].province].edict.by == "you" or field and field.citywork.town and field.citywork.town.t.id == data.sid: say(text, Color.KHAKI)
+		"campaign":
+			if mine:
+				say(text, Color.GOLD if data.good else Color.SALMON)
+				Sfx.play("command")
+				if data.get("early", false): gain_influence(Campaign.PRICE)
+				if data.get("won", false):
+					say("You named the place and the day, and it was so. +%d gold, +%d influence" % [earn(260.0), gain_influence(35.0)], Color.GOLD)
+					hero.gain_level_xp(150.0)
+				ui.map_dirty = true
+		"comrade":
+			say(text, Color.SALMON)
+			Sfx.play("command")
+			var h: Dictionary = world.s.setts[data.sid]
+			if hero.h.contracts.size() < 6 and not world.at_war(h.owner, nation()): accept({"type": "courier", "sid": h.id, "gold": 0, "inf": 10, "cap": data.name, "last": true, "text": "Take home what %s left, to %s" % [data.name, h.name]})
+		"accord":
+			if mine: say(text, Color.LIGHT_GREEN if data.good else Color.SALMON)
+			ui.map_dirty = true
+		"vouch":
+			if mine:
+				say(text, Color.GOLD if data.good else Color.SALMON)
+				if data.good:
+					say("+%d influence" % gain_influence(20.0), Color.GOLD)
+					hero.gain_level_xp(120.0)
+				else: hero.h["honour"] = hero.h.get("honour", 0.0) - 5.0
+			ui.map_dirty = true
+		"dissent":
+			if mine: say(text, Color.ORANGE if not data.has("good") else Color.LIGHT_GREEN if data.good else Color.SALMON)
+			ui.map_dirty = true
+		"strike":
+			if mine: say(text, Color.ORANGE)
+			ui.map_dirty = true
+		"keys":
+			say(text, Color.LIGHT_GREEN if data.get("held", false) else Color.ORANGE_RED if data.get("bad", false) else Color.ORANGE)
+			if data.get("bad", false): Sfx.play("command")
+			if data.get("lost", false): hero.h["honour"] = hero.h.get("honour", 0.0) - 6.0
+			if data.get("held", false):
+				say("The whole of %s is in the square. +%d influence" % [world.s.setts[data.sid].name, gain_influence(20.0)], Color.GOLD)
+				Seats.mark(world, "guard", data.sid, "you had its keys when they came")
+			ui.map_dirty = true
+		"charter":
+			if mine: say(text, Color.SALMON if data.has("over") else Color.GOLD)
+			ui.map_dirty = true
+		"ring": if field and field.flat(field.player.position).distance_to(world.s.setts[data.sid].pos) < World.radius(world.s.setts[data.sid]) + 60.0: say(text, Color.ORANGE)
+		"menace":
+			say(text, Color.LIGHT_GREEN if data.get("held", false) else Color.ORANGE_RED if data.has("over") else Color.ORANGE)
+			Sfx.play("command")
+			ui.map_dirty = true
+			if data.get("held", false) and data.n > 0: say("You took it apart before it came. +%d gold, +%d influence" % [earn(40.0 * data.n), gain_influence(6.0 * data.n)], Color.GOLD)
+		"shaken": say(text, Color.LIGHT_GREEN if mine else Color.SALMON)
+		"unrest", "work", "cause", "mole": if mine: say(text, Color.WHEAT)
+		"beacon", "promise":
+			if mine: say(text, Color.KHAKI)
+			ui.map_dirty = true
 		"fate", "art", "bell": say(text, Color.GOLD)
 		"fair", "fairday": say(text, Color.WHEAT)
 		"breach": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.WHEAT)
@@ -182,7 +247,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			if data.has("paid") and not Shore.here(world): hero.h.gold += data.paid
 			say(text, Color.GOLD if data.has("paid") else Color.SALMON)
 		"unmade", "oldhost", "reavers", "double": News.add(world, "omen", text, world.s.setts[data.sid].pos if data.has("sid") else Vector2.ZERO, data)
-		"flood", "bridge_lost", "bridge_built", "trail", "refugees", "hamlet_back", "fort_lost", "path_lost": # country news travels as far as a day's walk
+		"flood", "bridge_lost", "bridge_built", "trail", "refugees", "hamlet_back", "hamlet_grown", "fort_lost", "path_lost": # country news travels as far as a day's walk
 			ui.map_dirty = true
 			var at: Vector2 = data.get("pos", world.s.setts[data.sid].pos if data.has("sid") else Vector2.INF)
 			if field and at.distance_to(field.flat(field.player.position)) < world.far(900.0): say(text, Color.WHEAT)
@@ -206,11 +271,13 @@ var _rode := 0.0
 func _riders() -> void: # news that has caught up with you
 	if world.s.hour < _rode: return
 	_rode = world.s.hour + 0.5
+	settle_orders()
 	for q in world.s.get("news", []):
 		if q.told or world.s.hour < News.due(world, q.pos, world.s.get("fire", q.pos), q.h): continue
 		q.told = true
 		if q.kind == "capture":
-			say(q.text + ("" if world.s.hour - q.h < 24.0 else "  (%s)" % News.age(world, q.h)), Color.LIGHT_GREEN if q.data.get("to", -1) == nation() else Color.SALMON)
+			if worth(q.kind, q.data): say(q.text + ("" if world.s.hour - q.h < 24.0 else "  (%s)" % News.age(world, q.h)), Color.LIGHT_GREEN if q.data.get("to", -1) == nation() else Color.SALMON)
+			echo(q.kind, q.data)
 			ui.map_dirty = true
 		elif q.kind != "rumour" and q.pos.distance_to(world.s.get("fire", q.pos)) < world.far(500.0): say(q.text, Color.WHEAT)
 
@@ -226,6 +293,8 @@ func _company_dawn() -> void: # once a day, wherever the day came from
 		_oath()
 		_camp_talk()
 	hero.h.day = day
+	var word := digest.morning()
+	if word != "": say(word, Color(0.85, 0.8, 0.65))
 	if field and not field.live and (hero.h.retinue.size() != n or hero.h.retinue.filter(func(m): return m.has("away")).size() != out_): field.sync_retinue()
 
 func check_contracts_of_arms() -> void: # hired bands leave when their time is up, but never mid-fight
@@ -515,6 +584,21 @@ func escort_convoy(id: int) -> void:
 	ui.track_convoy = id
 	say("Escort pledged. Stay within 58 metres, especially at blockades.", Color.WHEAT)
 
+func ask_bread(sid: int) -> void: # a supply train for one named place, with you beside it if you like
+	var t: Dictionary = world.s.setts[sid]
+	if Relief.block(world, t, hero.h.gold) != "" or not pay(Relief.PRICE): return
+	var c := Relief.send(world, t)
+	if c.is_empty():
+		hero.h.gold += Relief.PRICE
+		return
+	c.pledged = true
+	ui.track_convoy = c.id
+	ui.map_dirty = true
+	did("speak", "bread")
+	Sfx.play("command")
+	say("The wagons leave %s for %s now, with %d food. They are marked on your map. Catch them up and stay within 58 metres" % [world.s.setts[c.source].name, t.name, c.food], Color.GOLD)
+	ui.close()
+
 func ride_with_convoy(id: int) -> void:
 	var c := world.logistics.convoy(id)
 	if c.is_empty() or c.nation != nation() or not c.pledged or not convoy_block(c).is_empty(): return
@@ -546,6 +630,9 @@ func claim_road_post(p: Dictionary) -> void:
 	if not logistics_block(p.pos, 12.0).is_empty(): return
 	if not world.logistics.claim(p, nation()): return
 	if p.kind == "watch": read_watch(p)
+	var bad := Menace.now(world)
+	if not bad.is_empty() and p.pos.distance_to(world.s.setts[bad.sid].pos) < world.far(900.0): spoil("road", "you took the road from them")
+	for c in hero.h.contracts.duplicate(): if c.get("post", -1) == p.id: finish(c, "The road is open. Wagons that were going round are turning back already.")
 	if world.s.hour - p.rewarded < 108.0: return
 	p.rewarded = world.s.hour
 	var influence := gain_influence(4.0)
@@ -582,6 +669,7 @@ func deliver_grain(t: Dictionary, a := {}) -> void:
 		if a.nation != nation() or a.supply > 76.0 or not logistics_block(a.pos, 30.0).is_empty(): return
 		a.supply += 24.0
 		say("You replenished the %s's rations." % a.name, Color.LIGHT_GREEN)
+		Comrades.gain(a.captain, 9.0 if Comrades.temper(a.captain) == "kind" else 6.0)
 	hero.h.grain -= 20
 
 func pass_time(hours: float) -> void:
@@ -1047,7 +1135,7 @@ func pledge(nat: int) -> void:
 	world.s.player_nation = nat
 	world.s.petitions = world.s.petitions.filter(func(p): return p.nation != old)
 	stain(12.0, "leaving a pledge before midwinter") if Country.season(world) != 3 else null
-	hero.h.contracts = hero.h.contracts.filter(func(c): return not c.type in ["slay", "scout"])
+	hero.h.contracts = hero.h.contracts.filter(func(c): return not c.type in ["slay", "scout", "stores", "raise", "walls", "cause", "wreck", "post", "master", "mole"])
 	world.s.version += 1
 	on_control_changed()
 	field.sync_retinue()
@@ -1583,9 +1671,28 @@ func break_bridge(b: Dictionary) -> void:
 	hero.practice("trailcraft", 6)
 
 ## What you can do in a hamlet: [{text, note, block, do}]
+func _levy_deeds(h: Dictionary, c: Dictionary) -> Array: # three ways to ask a hamlet for its people
+	var n := Seats.comers(h)
+	var some := ceili(n * 1.5)
+	var ask := func(men: int, home: int, like: float, said: String) -> void:
+		c.asked.append(h.id)
+		c.men += men
+		c["home"] = c.get("home", 0) + home
+		Hamlets.like(world, h, like)
+		did("speak", "levy%d" % h.id)
+		ui.map_dirty = true
+		var left: int = world.s.hamlets.filter(func(x): return x.county == h.county and x.empty <= 0.0 and not x.id in c.asked).size()
+		say(said + " %d so far. %s" % [c.men, "%d more to ask" % left if left > 0 else "Take them to the war table in %s" % world.s.setts[c.sid].name], Color.LIGHT_GREEN)
+	return [{"text": "\"One month. You will be home for your own harvest.\"  (%d come)" % n, "note": "You have been sent to ask %s for people." % h.name, "block": "", "do": ask.bind(n, n, 4.0, "They ask you to say it again, and somebody writes it down.")},
+		{"text": "\"Three gold a head, now.\"  (%d come, %d gold)" % [n, n * 3], "note": "They will stay until the war is over.", "block": "You have not got it" if hero.h.gold < n * 3 else "", "do": func(): if pay(n * 3): ask.call(n, 0, 0.0, "It is counted out on a barn door.")},
+		{"text": "Read them the order  (%d come)" % some, "note": "It has a seal on it. They cannot say no, and they will remember that they could not.", "block": "", "do": func():
+			hero.h["honour"] = hero.h.get("honour", 0.0) - 3.0
+			ask.call(some, 0, -22.0, "Nobody argues. Nobody looks at you, either.")}]
+
 func hamlet_deeds(h: Dictionary) -> Array:
 	var out := thread_deeds("hamlet", h.id)
 	var k: Dictionary = Hamlets.KINDS[h.kind]
+	for c in hero.h.contracts: if c.type == "raise" and h.empty <= 0.0 and h.county == world.s.setts[c.sid].county and not h.id in c.asked: out.append_array(_levy_deeds(h, c))
 	if h.empty > 0.0: return [{"text": "Leave 20 grain in the barn for when they come home", "note": "They have fled the war. Food brings them back sooner.", "block": "You carry no grain" if hero.h.get("grain", 0) < 20 else "", "do": func():
 		hero.h.grain -= 20
 		h.empty = maxf(h.empty - 12.0, 0.5)
@@ -1605,12 +1712,67 @@ func hamlet_deeds(h: Dictionary) -> Array:
 	if h.right >= 25.0 and not h.told: out.append({"text": "Ask what they do not tell strangers", "note": "Every place keeps something back.", "block": "", "do": hear_hamlet.bind(h)})
 	var wait: float = h.used + 96.0 - world.s.hour
 	out.append({"text": k.offer, "note": "", "block": "Come back in %d hours" % ceili(wait) if wait > 0.0 else "They do not know you well enough" if h.right < 15.0 else "", "do": use_hamlet.bind(h)})
+	var from := Hamlets.roofless(world, h)
+	if not from.is_empty() and h.houses < Hamlets.MOST:
+		var no := "They do not know you well enough" if h.right < 15.0 else "They have one lot to find room for already" if world.s.hour < h.get("came", -999.0) + 96.0 else "Their barn would not feed them" if h.stores < 30.0 else "They have enough to worry about just now" if h.trouble != "" else ""
+		out.append({"text": "\"There are people sleeping in the street in %s.\"" % from.name, "note": "%d people from the country have no roof there. Six of them could be here by tonight, and there would be a new house. It takes eight hours.%s" % [from.refugees, " With nine houses they would put up a fence, and send bread and people to the county seat." if h.houses < Hamlets.FENCED else ""], "block": no, "do": bring_home.bind(h, from)})
+	if h.houses >= Hamlets.MOST:
+		var no := Founding.block(world, h)
+		if no == "" and not thread_deeds("hamlet", h.id).is_empty(): no = "Something else here comes first"
+		if no == "" and hero.h.gold < Founding.COST: no = "You have not got %d gold" % Founding.COST
+		if no == "" and not can_save(): no = "Not now"
+		out.append({"text": "\"This is a village. Somebody ought to say so.\"  ·  %d gold" % Founding.COST, "note": "A founding writ: a palisade, %d soldiers, roads to %s, and one building of your choosing. It takes three days, and from then on the enemy can want it too." % [Founding.MEN, _and(Founding.roads(world, h).map(func(t): return t.name))] if no == "" else "", "block": no, "do": ui.open_writ.bind(h)})
 	if hero.h.get("grain", 0) >= 20: out.append({"text": "Share 20 grain", "note": "They will remember it.", "block": "", "do": func():
 		hero.h.grain -= 20
 		h.stores = minf(h.stores + 20.0, 100.0)
 		Hamlets.like(world, h, 14.0)
 		hero.refresh(world)})
 	return out
+
+func bring_home(h: Dictionary, from: Dictionary) -> void:
+	ui.close()
+	pass_time(8.0)
+	if h.empty > 0.0 or from.refugees < 1.0: return say("When you get there, they have gone", Color.SALMON)
+	Hamlets.bring(world, h, from)
+	Hamlets.like(world, h, 10.0)
+	did("speak", "roof%d" % h.id)
+	hero.gain_level_xp(60.0)
+	say("Six people from %s sleep under a roof in %s tonight. It is not finished, and nobody minds. +%d influence" % [from.name, h.name, gain_influence(7.0)], Color.LIGHT_GREEN)
+	hero.refresh(world)
+
+func _and(names: Array) -> String: return "nowhere" if names.is_empty() else names[0] if names.size() == 1 else ", ".join(names.slice(0, -1)) + " and " + str(names[-1])
+
+func found_village(h: Dictionary, theme: String, site: int) -> void:
+	if not can_save() or not pay(Founding.COST): return
+	ui.close()
+	pass_time(Founding.DAYS * 24.0)
+	if not can_save() or h.empty > 0.0 or Founding.block(world, h) != "":
+		hero.h.gold += Founding.COST
+		return say("The war came through before the ink was dry. They gave you your money back", Color.SALMON)
+	var t := Founding.found(world, h, theme, site)
+	_relay()
+	field.place_player(t.pos + Vector2(0, 7))
+	did("speak", "writ%d" % h.id)
+	hero.gain_level_xp(400.0)
+	say("%s of %s is reading the writ aloud for the third time. Nobody has told them to stop. +%d influence" % [t.reeve, t.name, gain_influence(40.0)], Color.GOLD)
+	save_game()
+
+func _relay() -> void: # the same world, with the ground made afresh: new roads are part of the land
+	hero.h["hp"] = hero.hp
+	hero.h["mp"] = hero.mp
+	finish_saving()
+	var w := world
+	var h: Dictionary = hero.h
+	field.process_mode = Node.PROCESS_MODE_DISABLED
+	field.queue_free()
+	field = null
+	w.land.finish()
+	for c in w.event.get_connections(): w.event.disconnect(c.callable)
+	world = World.restore(w.to_save())
+	hero = Hero.new()
+	hero.h = h
+	_begin()
+	ui.map_dirty = true
 
 func help_hamlet(h: Dictionary) -> void:
 	match h.trouble:
@@ -1715,6 +1877,7 @@ func plot(sid: int) -> void:
 		var f := Siege.fort(world, t)
 		f["opened"] = world.s.hour + 30.0
 		if t.has("siege"): f.gates[t.siege.front] = 0.0
+		Seats.mark(world, "gate", sid, "you bought one of its gates")
 		say("A groom, a key, a price. A gate of %s will stand unbarred until this time tomorrow." % t.name, Color.LIGHT_GREEN)
 		hero.gain("shadow", 80.0, world)
 	else:
@@ -1731,6 +1894,7 @@ func sabotage(sid: int) -> void: # the shadow build's lever on the war
 	if rng.randf() < sabotage_odds(sid):
 		var n: float = t.garrison * rng.randf_range(0.25, 0.45)
 		t.garrison -= n
+		Seats.mark(world, "sabotage", sid, "you put %d of its garrison out of the fight" % n)
 		say("The granary burns. %d of the garrison of %s will not fight. +%d influence" % [n, t.name, gain_influence(8 + t.type * 5)], Color.LIGHT_GREEN)
 		hero.gain("shadow", 60.0 + 30.0 * t.type, world)
 	else:
@@ -1757,6 +1921,7 @@ func aid(sid: int, kind: String) -> void: # faith heals, command drills, coin fe
 			n = 75.0
 	t["aid"] = world.s.hour
 	t.garrison = minf(t.garrison + n, World.CAP[t.type] * 1.7)
+	Seats.mark(world, "aid", sid, "you put %d more on its walls" % n)
 	say("%d more stand ready to defend %s. +%d influence" % [n, t.name, gain_influence(4.0 + n * 0.05)], Color.LIGHT_GREEN)
 	pass_time(3.0)
 
@@ -1876,6 +2041,12 @@ func offers(sid: int) -> Array:
 ## Where a contract is to be done. A head count has no one place, so it points at the nearest foe you know of.
 func quest_spot(c: Dictionary) -> Dictionary:
 	if c.type == "find": return search_spot(c)
+	if c.has("army"):
+		var a := world.army(c.army)
+		return {"pos": a.pos, "army": a.id, "name": a.name} if not a.is_empty() else {}
+	if c.has("post"): return {"pos": world.s.posts[c.post].pos, "name": world.logistics.post_name(world.s.posts[c.post])}
+	if c.type == "raise":
+		for h in world.s.hamlets: if h.county == world.s.setts[c.sid].county and h.empty <= 0.0 and not h.id in c.asked: return {"pos": h.pos, "name": h.name}
 	if c.has("poi"): return {"pos": world.s.pois[c.poi].pos, "poi": c.poi, "name": world.s.pois[c.poi].name}
 	if c.has("sid"): return {"pos": world.s.setts[c.sid].pos, "sid": c.sid, "name": world.s.setts[c.sid].name}
 	var from: Vector2 = world.s.setts[c.from].pos
@@ -1911,6 +2082,37 @@ func accept(c: Dictionary) -> void:
 	if c.has("poi"): world.s.pois[c.poi].found = true
 	ui.map_dirty = true
 
+## An order from the war table is carried out. `came` says what it did to the war, in numbers.
+func finish(c: Dictionary, came: String) -> void:
+	if not c in hero.h.contracts: return
+	hero.h.contracts.erase(c)
+	did("contract", c.text)
+	say("%s  +%d gold, +%d influence" % [came, earn(c.gold), gain_influence(c.inf)], Color.GOLD)
+	hero.gain_level_xp(60.0)
+	var voice := Warden.lend(world, c.get("from", -1)) if c.get("from", -1) >= 0 else ""
+	if voice != "": say(voice, Color.KHAKI)
+	if c.has("cap"): say(Comrades.kept(world, c), Color.LIGHT_GREEN)
+	ui.map_dirty = true
+	Sfx.play("level")
+func settle_orders() -> void: # some are done by other people, and some stop mattering
+	for c in hero.h.contracts.duplicate():
+		var why := Seats.stale(world, c)
+		if why != "":
+			hero.h.contracts.erase(c)
+			say("%s. (%s)" % [why, c.text], Color.GRAY)
+			ui.map_dirty = true
+		elif c.type == "cause" and world.s.setts[c.sid].owner == nation(): finish(c, "%s is ours, and most of it is glad." % world.s.setts[c.sid].name if world.s.setts[c.sid].get("mood", 0.5) > 0.6 else "%s is ours." % world.s.setts[c.sid].name)
+func spoil(what: String, how: String) -> void: # something the other side was counting on
+	var said := Menace.undo(world, what, how)
+	if said != "":
+		say(said, Color.GOLD)
+		ui.map_dirty = true
+func stores_burned(a: Dictionary) -> void:
+	if a.nation == Menace.now(world).get("nation", -1): spoil("bread", "you burned what they were going to eat")
+	say("The stores of the %s go up in flames. They have food for %.1f days now. +%d influence" % [a.name, Seats.stay(world, a), gain_influence(9.0)], Color.LIGHT_GREEN)
+	if a.target >= 0: Seats.mark(world, "stores", a.target, "you burned the wagons of the %s" % a.name)
+	for c in hero.h.contracts.duplicate(): if c.type == "stores" and c.army == a.id: finish(c, "%s will hear of this before breakfast." % world.s.setts[c.sid].name)
+
 func progress(type: String, key := -1) -> void:
 	for c in hero.h.contracts.duplicate():
 		if c.type != type: continue
@@ -1920,7 +2122,10 @@ func progress(type: String, key := -1) -> void:
 		elif c.get("poi", c.get("sid", -2)) != key: continue
 		hero.h.contracts.erase(c)
 		did("contract", str(c.get("sid", c.get("poi", 0))))
+		var came := Seats.felt(world, c)
 		say("Contract complete: %s.  +%d gold, +%d influence" % [c.text, earn(c.gold), gain_influence(c.inf)], Color.GOLD)
+		if came != "": say(came, Color.LIGHT_GREEN)
+		if c.has("cap"): say(Comrades.kept(world, c), Color.LIGHT_GREEN)
 		hero.gain_level_xp(40.0)
 		Sfx.play("level")
 

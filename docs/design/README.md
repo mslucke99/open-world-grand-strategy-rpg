@@ -29,6 +29,7 @@ This is the end goal, not a schedule. The current game is the rough draft: two n
 | [Tracks on the roads](tracks-on-the-roads.md) | physical signs of campaign movement and fieldcraft |
 | [20 Streets and quarters](20-streets-and-quarters.md) | how towns are laid out, who speaks for a quarter, and the work there is in one |
 | [21 Strangers' boxes and old pages](21-strangers-boxes-and-old-pages.md) | leaving things for people you never meet, and finding what is buried by description alone |
+| [22 Your hand in the war](22-your-hand-in-the-war.md) | the war table in every county seat, winning a city from inside, great works, and being told what you changed |
 
 Systems are tagged **[exists]**, **[extends]** (grows something already in the game) or **[new]**. Every number is a starting value to be tested, not a promise.
 

@@ -441,7 +441,7 @@ static func march_hours(dist: float, rate: float, hour: float) -> float:
 func _move_armies(dt: float) -> void:
 	for a in s.armies:
 		if not marching(a): continue
-		var left := SPEED * pace() * dt * logistics.road_factor(a.state == "march") * (1.4 if a.state == "retreat" else 1.0)
+		var left := SPEED * pace() * dt * logistics.road_factor(a.state == "march") * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a) * Strike.pace(self, a)
 		if a.has("chase"):
 			var prey := army(a.chase)
 			if a.state == "march" and not prey.is_empty() and prey.state == "march" and prey.pos.distance_squared_to(a.pos) < far(850.0) ** 2:
@@ -526,6 +526,7 @@ func _arrive(a: Dictionary) -> void:
 		log_event("field", "%s finds %s already camped before %s, and attacks." % [a.name, rival.name, t.name], {"battle": fight.id})
 		return
 	Siege.open(self, t)
+	Dissent.arrive(self, t, a)
 	a["waited"] = 0.0
 	log_event("siege", "The %s %s has camped before %s. The assault is planned in about %d hours." % [nation(a.nation).adj, a.name, t.name, siege_hours(t.type)], {"sid": t.id, "nation": a.nation})
 
@@ -571,6 +572,9 @@ func _hour() -> void:
 	Breach.tick(self)
 	logistics.tick(blockaded)
 	Siege.tick(self)
+	Seats.tick(self)
+	Campaign.tick(self)
+	Menace.tick(self)
 	_field_clashes()
 	Captains.tick(self)
 	if fmod(s.hour, 24.0) < 1.0: s["day_started"] = false
@@ -624,6 +628,13 @@ func _dawn() -> void:
 	School.dawn(self)
 	Sentences.dawn(self)
 	Law.dawn(self)
+	Seats.dawn(self)
+	Intrigue.dawn(self)
+	Warden.dawn(self)
+	Menace.dawn(self)
+	Charter.dawn(self)
+	Keys.dawn(self)
+	Strike.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue
@@ -795,7 +806,7 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 	for a in need:
 		var local: Dictionary = s.setts[a.loc]
 		if local.owner != nat or blockaded.has(local.id): continue
-		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local), cap)
+		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0) * (1.4 if Warden.has(self, local, "levy") else 1.0) * Strike.ranks(self, a), cap)
 	var weak: Array = s.setts.filter(func(t): return t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < CAP[t.type] * (1.4 if t.id == nation(nat).capital else 1.0))
 	for t in weak:
 		t.garrison += pool * 0.5 / weak.size() * weight(t) * logistics.settlement_strength(t)
@@ -896,7 +907,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 			if threat <= 0.0 and plea <= 0.0: continue
 			var covered: float = defence(t.id) if b.is_empty() else b.def_men * fortification(b)
 			covered += covers.get(t.id, 0.0)
-			var sc: float = VALUE[t.type] * 1.25 + clampf((threat - covered) * 0.04, -22.0, 16.0) - dist * 0.012 / far(1.0) + plea + (25.0 if t.id == nation(nat).capital else 0.0) + (LOYALTY if t.id == keep else 0.0)
+			var sc: float = VALUE[t.type] * 1.25 + clampf((threat - covered) * 0.04, -22.0, 16.0) - dist * 0.012 / far(1.0) + plea + (25.0 if t.id == nation(nat).capital else 6.0 if Warden.is_capital(self, t) else 0.0) + (LOYALTY if t.id == keep else 0.0)
 			if t.has("siege") and t.battle < 0: sc += 5.0 * t.type + 6.0 * (1.0 - t.siege.will) # they are asking for help, and louder every day
 			out.append({"kind": "defend", "sid": t.id, "score": sc + variation, "ratio": covered / maxf(threat, 1.0)})
 		elif at_war(t.owner, nat):
@@ -905,9 +916,10 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 				if s.setts[n].owner == nat: near = true
 			var fray := battle(t.battle) # two others already at each other's throats there: strike while they are busy
 			if not near or not fray.is_empty() and (not staged(fray) or not at_war(fray.atk, nat)): continue
+			if fray.is_empty() and t.id != keep and Campaign.awaits(self, nat, t.id) and petition_weight(nat, "attack", t.id) <= 0.0: continue
 			var joining: bool = joiners.has(t.id)
 			var force: float = men + joiners.get(t.id, 0.0)
-			var plea := petition_weight(nat, "attack", t.id)
+			var plea := petition_weight(nat, "attack", t.id) + (0.0 if a.is_empty() else Campaign.pull(self, lead, t.id) + Menace.pull(self, lead, t.id))
 			if t.type > 0: # walls call for several hosts: count on those free to follow, more so when pressed to
 				var trust := 0.75 if grand or plea > 0.0 else 0.5
 				var called := 0.0
@@ -933,6 +945,7 @@ func _think(nat: int) -> void:
 	for a in s.armies:
 		if a.nation != nat or a.get("patrol", false) or a.state != "idle" or a.rest > 0.0 or a.men < ARMY_MAX * 0.58 or a.supply < 49.0 or Morale.heart(a) < 0.3: continue
 		var opts := options(nat, a, 9.0)
+		if Campaign.held(self, a): opts = opts.filter(func(o): return o.kind == "defend") # kept back for the day
 		if opts.is_empty() or opts[0].score < 6.0: continue
 		_order(a, opts[0].kind, opts[0].sid)
 
@@ -1174,6 +1187,7 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 		if b.get("clash", false): a["clash_after"] = s.hour + 30.0
 		a.men *= (a_ratio if attacker else d_ratio) * (1.0 if attacker == atk_won or b.has("truce") else 0.8)
 		if not b.has("truce"): Morale.lift(a, (0.12 if attacker == atk_won else -0.16) - (0.1 if attacker and b.sid >= 0 else 0.0) * (1.0 - a_ratio)) # a storm costs heart, whatever comes of it
+		if attacker != atk_won and not b.has("truce") and (a_ratio if attacker else d_ratio) < 0.5: Comrades.broken(self, a, " at " + t.name if not t.is_empty() else ", in the field")
 		if attacker == atk_won:
 			if not b.get("raid", false): Captains.won(self, a, t, attacker)
 			if attacker and b.sid >= 0 and a.nation != win_n: a.state = "fight" # allies go home below, once the banner is up
@@ -1221,7 +1235,9 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 func set_owner(sid: int, nat: int) -> void:
 	s.setts[sid]["taken"] = s.hour
 	if nat == s.setts[sid].home and s.setts[sid].owner != nat: s.setts[sid]["retaken"] = s.hour
+	var was: int = s.setts[sid].owner
 	s.setts[sid].owner = nat
+	Warden.fallen(self, s.setts[sid], was)
 	if s.setts[sid].has("fort") and not nat in s.setts[sid].fort.known: s.setts[sid].fort.known.append(nat)
 	s.setts[sid].erase("siege_plan")
 	s.setts[sid].food *= 0.62

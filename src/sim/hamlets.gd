@@ -13,13 +13,19 @@ const KINDS := {
 	"smugglers": {"name": "Quiet cove", "trade": "fish, they say", "offer": "Sell without questions", "mods": {"dmg_shadow": 0.04}},
 	"mourners": {"name": "Mourners' village", "trade": "candles", "offer": "Hear what really happened on the nearest battlefield", "mods": {"dmg_faith": 0.04}},
 	"camp": {"name": "Travellers' camp", "trade": "letters between enemies", "offer": "Read the letters they carry", "mods": {"price": 0.02}},
-	"plain": {"name": "", "trade": "nothing much", "offer": "Stay to supper", "mods": {"max_sp": 5}}}
+	"plain": {"name": "", "trade": "nothing much", "offer": "Stay to supper", "mods": {"sp": 5}}}
 const TROUBLES := {
 	"wolves": {"text": "Wolves come down every night. We have stopped counting sheep and started counting children.", "do": "Wait for them tonight"},
 	"hunger": {"text": "The barn is empty and it is a long way to the harvest.", "do": "Give 20 grain"},
 	"debt": {"text": "The reeve wants 80 gold by the week's end or he takes the plough.", "do": "Pay 80 gold"},
 	"fever": {"text": "Four are sick in one house. We have run out of anything that helps.", "do": "Give 2 herbs"},
 	"tithe": {"text": "The quartermaster has us down for a second levy. He has miscounted, or he has not.", "do": "Speak for them: 8 influence"}}
+## Left in peace with a full barn, a hamlet builds. `base` is how many houses it began with, `thrive` the good days since the last roof.
+const GOOD := 16.0           # quiet days for one more house
+const ALONE := 8             # as far as it gets by itself. Beyond that somebody has to come
+const MOST := 12
+const FENCED := 9            # from here on it keeps a fence and a watch, sends bread to its county seat, and people for its walls
+const ROOM := 6.0            # people to a house
 const HOME := 70.0                                   # hearthright
 
 static func settle(w: World) -> void:
@@ -61,7 +67,7 @@ static func _suits(w: World, k: String, p: Vector2, hgt: float) -> bool:
 
 static func title(h: Dictionary) -> String: return h.name if KINDS[h.kind].name == "" else "%s, %s" % [h.name, KINDS[h.kind].name.to_lower()]
 static func holder(w: World, h: Dictionary) -> int: return w.s.setts[w.s.counties[h.county].seat].owner
-static func home(h: Dictionary) -> bool: return h.right >= HOME and h.empty <= 0.0
+static func home(h: Dictionary) -> bool: return h.right >= HOME and (h.empty <= 0.0 or h.has("village")) # a village does not forget either
 
 static func like(w: World, h: Dictionary, by: float) -> bool: # true the day they call it yours
 	var was := home(h)
@@ -76,6 +82,31 @@ static func mods(w: World) -> Dictionary: # what your hearths give you, whoever 
 	for h in w.s.get("hamlets", []): if home(h): DB.add_mods(m, KINDS[h.kind].mods)
 	return m
 
+static func fenced(h: Dictionary) -> bool: return h.houses >= FENCED
+static func build(w: World, h: Dictionary) -> void: # one more roof
+	h.get_or_add("base", h.houses)
+	h.houses += 1
+	h["thrive"] = 0.0
+	w.log_event("hamlet_grown", "%s has put up a fence, and somebody walks round it at night. There are nine houses inside." % h.name if h.houses == FENCED else "There is a new roof in %s. That makes %d." % [h.name, h.houses], {"hamlet": h.id, "pos": h.pos, "fence": h.houses == FENCED})
+## Where people from the country are sleeping in the street, near enough to walk here. {} if nobody is.
+static func roofless(w: World, h: Dictionary) -> Dictionary:
+	return w.nearest_sett(h.pos, func(t): return t.refugees >= ROOM and t.owner == holder(w, h) and t.battle < 0 and not t.has("siege") and t.pos.distance_to(h.pos) < w.far(1300.0))
+static func bring(w: World, h: Dictionary, t: Dictionary) -> void:
+	t.refugees = maxf(t.refugees - ROOM, 0.0)
+	t["mood"] = minf(t.get("mood", 0.5) + 0.02, 1.0)
+	h.stores = maxf(h.stores - 15.0, 0.0)
+	h["came"] = w.s.hour
+	build(w, h)
+static func _thrive(w: World, h: Dictionary) -> void:
+	if fenced(h):
+		var seat: Dictionary = w.s.setts[w.s.counties[h.county].seat]
+		if seat.battle < 0 and not seat.has("siege"):
+			seat.food = minf(seat.food + 1.2, Logistics.STORAGE[seat.type])
+			if seat.garrison < World.CAP[seat.type]: seat.garrison = minf(seat.garrison + 0.7, World.CAP[seat.type])
+	var well: bool = h.stores > 60.0 and h.trouble == "" and w.s.hour > h.get("robbed", {}).get("h", -999.0) + 240.0
+	h["thrive"] = maxf(h.get("thrive", 0.0) + (1.0 if well else -0.5), 0.0)
+	if h.thrive >= GOOD and h.houses < ALONE: build(w, h)
+
 static func dawn(w: World) -> void:
 	for h in w.s.hamlets:
 		if h.empty > 0.0:
@@ -88,19 +119,22 @@ static func dawn(w: World) -> void:
 		for a in w.s.armies:
 			if a.state == "fight" or a.pos.distance_squared_to(h.pos) > w.far(330.0) ** 2: continue
 			var kind_: bool = a.nation == holder(w, h) and a.supply > 55.0
-			var took := minf(a.men * (0.012 if kind_ else 0.05), h.stores)
+			var took := minf(a.men * (0.012 if kind_ else 0.05) * (0.4 if fenced(h) else 1.0), h.stores)
 			h.stores -= took
 			a.supply = minf(a.supply + took * 0.45, 100.0)
 			if took > 6.0: h["robbed"] = {"by": a.nation, "h": w.s.hour}
 		if h.stores < 3.0 and h.get("robbed", {}).get("h", -99.0) > w.s.hour - 30.0: _flee(w, h)
+		_thrive(w, h)
 		if h.trouble == "" and w.rng.randf() < 0.012: h.trouble = ["wolves", "wolves", "hunger", "debt", "fever", "tithe"][w.rng.randi() % 6] if Country.season(w) == 3 else TROUBLES.keys()[w.rng.randi() % 5]
 
 static func _flee(w: World, h: Dictionary) -> void:
-	h.empty = 18.0 + 4.0 * h.houses
+	h.empty = 18.0 + 4.0 * mini(h.houses, 6)
 	var by: int = h.robbed.by
 	var t := w.nearest_sett(h.pos, func(x): return x.battle < 0 and not x.has("siege") and x.owner != by)
 	if t.is_empty(): t = w.nearest_sett(h.pos)
-	t.refugees += h.houses * 6.0
+	t.refugees += h.houses * ROOM
+	h["thrive"] = 0.0
+	if h.houses > h.get("base", h.houses): h.houses = maxi(h.houses - 2, h.base) # not everybody comes home
 	w.log_event("refugees", "The %s have eaten %s empty. Its people are on the road to %s." % [w.nation(by).name, h.name, t.name], {"hamlet": h.id, "sid": t.id, "by": by, "pos": h.pos})
 
 ## What an old hand tells a friend. Knowing it is worth something in the war.

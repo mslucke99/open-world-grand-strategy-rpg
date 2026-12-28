@@ -3829,6 +3829,11 @@ func _boxes(home: Dictionary) -> void: # one at each kind of shelter, reached on
 	assert(kinds.size() == 7)
 	print("boxes ok")
 
+## The war table: wartable-SEED.table, .raid, .walls, .rise, .lost
+func wartable() -> void:
+	await preload("res://src/tests/war_playtest.gd").new(self).play(int(case.get_slice(".", 0)), case.get_slice(".", 1))
+	print("wartable ok")
+
 ## Herd alarms stay local to animals that belong together.
 func wildlife() -> void:
 	G.new_game(77, 0, 1, "ranger", "Test")
@@ -3895,3 +3900,8 @@ func meadow_seasons() -> void:
 	assert(not f.meadow._flowering and not f.meadow.tiles.has(key))
 	assert(old_tile.is_queued_for_deletion())
 	print("meadow ok: flowering ground cover refreshes for winter")
+
+## A captain of ours, at their own fire: comrade-SEED
+func comrade() -> void:
+	await preload("res://src/tests/comrade_playtest.gd").new(self).play(int(case))
+	print("comrade ok")
