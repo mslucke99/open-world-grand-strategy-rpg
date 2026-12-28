@@ -26,6 +26,7 @@ This is the end goal, not a schedule. The current game is the rough draft: two n
 | [18 What the watch saw](18-what-the-watch-saw.md) | ridge lookouts, sight lines and the route a military report takes |
 | [19 Voices and sound](19-voices-and-sound.md) | a consistent cast, world-grounded dialogue and an environmental audio production plan |
 | [Wildlife and the working land](wildlife-and-the-working-land.md) | herd behavior and a path toward fieldcraft, observation and local food |
+| [Tracks on the roads](tracks-on-the-roads.md) | physical signs of campaign movement and fieldcraft |
 | [20 Streets and quarters](20-streets-and-quarters.md) | how towns are laid out, who speaks for a quarter, and the work there is in one |
 | [21 Strangers' boxes and old pages](21-strangers-boxes-and-old-pages.md) | leaving things for people you never meet, and finding what is buried by description alone |
 
