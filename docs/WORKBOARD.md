@@ -23,8 +23,9 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`bonus/towns`) | How your deeds move the war: a war table in every county seat, winning a city quarter by quarter, great works, and a record of what you changed | new `src/sim/seats.gd`, `src/world3d/wartable.gd`; hooks in `game.gd`, `siege.gd`, `world.gd`, the hall panel in `ui.gd` | started 27 Dec |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
-| Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/gfx/tones.gd`, `src/world3d/soundscape.gd`, audio assets, new design chapter | started 27 Dec |
-| Codex (`bonus/delves`) | Water and natural vegetation detail | water shaders, `src/world3d/meadow.gd`, flora assets and small field hooks | planned 27 Dec |
+| Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/world3d/soundscape.gd`, `src/sim/land.gd`, new design chapter | joined |
+| Codex (`bonus/delves`) | Water and natural vegetation detail | water shaders, `src/world3d/meadow.gd`, small field hooks | joined |
+| Codex (`bonus/delves`) | Wild animal behaviour and player observation | `src/world3d/critters.gd`, new wildlife design notes | started 27 Dec |
 
 ## Free to take
 
