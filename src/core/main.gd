@@ -7,6 +7,12 @@ func _ready() -> void:
 			t.mode = a.get_slice("=", 1)
 			add_child(t)
 			return
+	if "--diagnostics" in args:
+		var report := OS.get_environment("BANNERS_PLAYTEST_DIR")
+		if report.is_empty():
+			var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+			report = ProjectSettings.globalize_path("user://playtest-reports/%s-%d" % [stamp, OS.get_process_id()])
+		add_child(preload("res://src/core/playtest_recorder.gd").new(report))
 	G.boot(self)
 	if get_child_count() == 0 and G.get_child_count() == 0: _could_not_start()
 

@@ -8,11 +8,35 @@ Give each recurring character a stable cast record containing a performer or lic
 
 Use a small set of approved voice profiles for incidental people. Assign one deterministically from the person's persistent identity and retain it across saves. Avoid placing the same voice on adjacent speakers where possible. Important characters get dedicated casts. Offer a setting for voice volume and complete subtitles, speaker names, and captions for meaningful non-speech cues.
 
+### Fixed and generated NPCs
+
+| NPC | Casting | What to record |
+|---|---|---|
+| Authored recurring characters | A dedicated cast ID for each person, shared across appearances. A second performer or profile needs an explicit recast. | Complete scenes, alternate decisions and short reactions. Record a neutral reference line and pronunciation samples for later sessions. |
+| Named people generated for a campaign | Assign a voice from a small regional pool the first time the person is created. Save the cast ID with the person. Promotion, travel and a change of pledge preserve it. | Reusable lines about their trade, duty and immediate condition. Keep variable names, prices and details in the full subtitles. |
+| Incidental crowds and unnamed troops | Sample from the local cast pool. Avoid audible repeats when several people speak close together. | Short calls, reactions and nonverbal efforts. Only play a call when the associated event happens. |
+
+For generated people, key the initial assignment by world seed and persistent person ID. Filter by language and the character's vocal age, then use region as a preference and balance the pool among nearby speakers. Freeze the assigned cast ID so changing the pool in a future release leaves past saves consistent. Voices and subtitles can use different languages. Supply a text-only setting as well as the independent voice level.
+
 ## Words grounded in the world
 
 The simulation supplies a structured encounter snapshot: who speaks, their knowledge and loyalties, the time of the report, current relationship, the choices available, and the facts the player is entitled to hear. Authored dialogue selects from this snapshot before an audio cue is chosen. A watch report can say a host was last seen near a ridge yesterday, for example, without claiming to know where the host is now. Secrets stay with the people who know them. If a situation has no suitable recorded line, show the authored text silently.
 
 Keep player choices, promises, costs, legal authority and consequences in authored or validated data. Do not let a generated performance invent an order, change a treaty or assert an unverified world fact. Optional generative dialogue, if explored later, needs a constrained fact sheet, explicit knowledge boundaries, a review and validation step, and a text fallback. Cache the approved text and voice together so a reload does not change a promise.
+
+### Line selection in-game
+
+Store a line ID, a subtitle key, a cast ID or eligible pool, delivery, trigger conditions, cooldown, priority and a reference to an approved recording. Resolve variants deterministically per encounter, then avoid repeating the same variant within earshot. A conversation gets priority over town barks. Nearby combat warnings may briefly interrupt barks, while a conversation interrupted by combat keeps its text and choices available. Stop playback when the speaker leaves the scene and reduce crowd chatter during dialogue. Important information remains readable in the journal or subtitles.
+
+Example pilot entries are scripted anchors for recording and review. They illustrate where the full text should carry a variable detail.
+
+| Line ID | Trigger | Spoken line |
+|---|---|---|
+| `breach.warden.reserve_refused` | An opening character confirms that the reserve is still sealed | “The reserve is sealed. We need a vote before I can open it.” |
+| `breach.resident.relief_arrived` | The same resident sees a completed relief delivery | “They made it past the ring. There will be bread tonight.” |
+| `watch.messenger.late_report` | An arriving messenger carries a dated report about a known host | “This is where they were when the watch sent me.” The subtitle and report retain the actual location and time. |
+| `guard.gate.flood_wait` | A generated guard knows that a crossing is closed by a flood | “The river has the road. The wagons will have to wait.” |
+| `merchant.market.low_stock` | A generated merchant has low usable stock | “We’re running short. I can tell you what’s left.” The trade panel shows the real goods and prices. |
 
 ## A practical first vertical slice
 
@@ -27,3 +51,5 @@ Keep player choices, promises, costs, legal authority and consequences in author
 The same location-aware soundscape can mix separately controlled layers for weather, water, wildlife, settlement activity, combat, music and speech. A stream is positioned at the water, a storm masks distant birds, and a wall or interior softens the outside. Develop a small library of long, clean recordings with varied one-shots and seamless transitions. Keep source recordings and licensing records, measure loudness, and audition loops on headphones and speakers. Mix speech above ambience without permanently muting the world. Audio settings should provide independent master, music, effects and voice levels.
 
 Begin with the market-to-highland route, then use the same tags and mixing rules across generated maps. Test a quiet bank, a bridge, woodland, an occupied village, bad weather and a siege. Add more recordings as a coherent library rather than tying the entire soundscape to a single location.
+
+The first audio pass includes field recordings for rain and flowing water. A separate waterfall emitter follows the flood level. Outdoor sound softens as the player crosses a threshold, while an occupied tavern has its own room ambience. The pause menu can set environmental volume independently. [Recording credits](../../assets/audio/CREDITS.md)

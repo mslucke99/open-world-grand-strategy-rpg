@@ -1,10 +1,12 @@
 # Banners & Boons
 
 An open-world 3D RPG inside a grand strategy war. The land your nation holds *is* the build you play.
-Made with Godot 4.8 and GDScript. Every mesh, sound and name is generated in code; there are no asset files.
+Made with Godot 4.8 and GDScript. The game generates its meshes and names and combines synthesized sound with field recordings. [Recording credits](assets/audio/CREDITS.md)
 
 **To play:** double-click `play.bat`. It looks for Godot in your Downloads folder, or at the path in the `GODOT` environment variable.
 To open the project in the editor, import `project.godot`.
+
+**Windows playtest build:** run `tools/playtest/Build.ps1 -GodotPath <path to the Godot console executable>` to package a local copy with screenshots and gameplay diagnostics. [Playtest controls and report files](tools/playtest/README.md)
 
 **Where it is going:** the plan for the second draft is in [docs/design](docs/design/README.md).
 

@@ -13,34 +13,46 @@ var _toll := 0.0
 var _hour := -1
 var _hoof := 0.0
 var _river_spot := Vector3.ZERO
-const PLACED := ["river", "fire"] # these come from somewhere
+var _falls_spot := Vector3.ZERO
+var _cover := 0.0
+var _want_cover := 0.0
+var _filter: AudioEffectLowPassFilter
+const OUTSIDE := &"Outdoor Ambience"
+const PLACED := ["river", "cascade", "fire"] # these come from somewhere
 
 func _init(field: Node3D) -> void: f = field
 
 func shift(d: Vector3) -> void:
 	if _loops.has("river"): _river_spot += d
+	if _loops.has("cascade"): _falls_spot += d
 
 func tick(dt: float) -> void:
 	if DisplayServer.get_name() == "headless": return
 	if not Tones.ready():
 		Tones.begin()
 		return
+	if _filter == null: _set_up_filter()
 	_wait -= dt
 	if _wait <= 0.0:
 		_wait = 0.5
 		_listen()
 	if _loops.has("river"):
 		_loops.river.position = _loops.river.position.lerp(_river_spot, 1.0 - exp(-dt * 5.0))
+	if _loops.has("cascade"):
+		_loops.cascade.position = _loops.cascade.position.lerp(_falls_spot, 1.0 - exp(-dt * 5.0))
+	_cover = move_toward(_cover, _want_cover, dt * 4.0)
+	_filter.cutoff_hz = lerpf(20500.0, 1100.0, _cover)
 	for nm: String in _want:
 		var now: float = move_toward(level.get(nm, 0.0), _want[nm], dt * 0.55)
 		level[nm] = now
 		var p: Node = _loops.get(nm)
-		if now * Sfx.volume < 0.004:
+		var gain := now * Sfx.volume * Sfx.ambience
+		if gain < 0.004:
 			if p and p.playing: p.stop()
 			continue
 		if p == null: p = _loop(nm)
-		if not p.playing: p.play(randf() * 3.0)
-		p.volume_db = linear_to_db(now * Sfx.volume)
+		p.volume_db = linear_to_db(gain)
+		if not p.playing: p.play(randf() * p.stream.get_length())
 	_voices(dt)
 	if f.player.mounted: _hooves(dt)
 
@@ -49,15 +61,34 @@ func _loop(nm: String) -> Node:
 	if nm in PLACED:
 		p.unit_size = 5.0
 		p.max_distance = 70.0
-	p.stream = Tones.made[nm]
+	if nm == "cascade":
+		p.unit_size = 11.0
+		p.max_distance = 105.0
+		p.pitch_scale = 0.69
+	p.stream = Tones.made[{"cascade": "river", "tavern": "bustle"}.get(nm, nm)]
+	if nm not in ["deep", "fire", "tavern"]: p.bus = OUTSIDE
 	f.add_child(p)
 	_loops[nm] = p
 	return p
 
+func _set_up_filter() -> void:
+	var index := AudioServer.get_bus_index(OUTSIDE)
+	if index < 0:
+		AudioServer.add_bus()
+		index = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, OUTSIDE)
+		_filter = AudioEffectLowPassFilter.new()
+		AudioServer.add_bus_effect(index, _filter)
+	else:
+		_filter = AudioServer.get_bus_effect(index, 0) as AudioEffectLowPassFilter
+
 func _listen() -> void:
 	for nm: String in Tones.LOOPS: _want[nm] = 0.0
+	_want.cascade = 0.0
+	_want.tavern = 0.0
 	var me: Vector3 = f.player.position
 	if f.dungeon:
+		_want_cover = 1.0
 		_want.deep = 0.55
 		_fires(me)
 		return
@@ -68,8 +99,11 @@ func _listen() -> void:
 	var hour := fmod(w.s.hour, 24.0)
 	var s := Flora.season(Country.day(w) / Country.YEAR)
 	var sky: int = w.logistics.weather()
-	var room: bool = f.in_room(me)
-	var out := 0.30 if room else 1.0 # walls keep most of it out
+	var room: Dictionary = f.room_at(me)
+	_want_cover = 0.0 if room.is_empty() else smoothstep(0.0, 3.0, me.distance_to(room.dout))
+	var out := lerpf(1.0, 0.36, _want_cover)
+	if room.get("id", "").ends_with("tavern"):
+		_want.tavern = (0.12 + 0.16 * smoothstep(15.0, 19.0, hour)) * smoothstep(7.0, 9.0, hour) * (1.0 - smoothstep(23.0, 24.0, hour))
 	var high := clampf((h - 25.0) / 90.0, 0.0, 1.0)
 	_want.wind = ([0.10, 0.20, 0.05, 0.50][sky] + high * 0.35 + (0.08 if biome in [Land.Biome.MOOR, Land.Biome.COAST, Land.Biome.SNOW] else 0.0)) * out
 	if sky in [1, 3] and s.snow < 0.5 and biome != Land.Biome.SNOW: _want.rain = (0.32 if sky == 1 else 0.55) * (0.45 if room else 1.0)
@@ -82,8 +116,7 @@ func _listen() -> void:
 		var rad := maxf(t.wall_r, 40.0)
 		var awake := smoothstep(5.5, 8.0, hour) * (1.0 - smoothstep(18.5, 21.0, hour))
 		var size: int = w.s.setts[sid].type
-		_want.bustle = maxf(_want.bustle, (0.10 + size * 0.05) * awake * (0.4 if sky == 3 else 1.0) * (1.0 - smoothstep(rad * 0.35, rad * 1.1, far)))
-		if room and far < rad and hour > 8.0: _want.bustle = maxf(_want.bustle, 0.14) # an inn is never empty
+		_want.bustle = maxf(_want.bustle, (0.10 + size * 0.05) * awake * out * (0.4 if sky == 3 else 1.0) * (1.0 - smoothstep(rad * 0.35, rad * 1.1, far)))
 	if f.in_danger or f.live:
 		var fighting := 0
 		for a in f.actors: if not a.dead and a.target != null and a.position.distance_squared_to(me) < 8100.0: fighting += 1
@@ -103,11 +136,15 @@ func _water(me: Vector3, at: Vector2, out: float) -> void:
 		var offset := at - center
 		var spot := center + offset.limit_length(river.width)
 		var water_level: float = river.level + f.world.s.water[river.river] * Land.RISE
-		var falls: Dictionary = f.waterfalls.nearest(at, 60.0)
-		var rush := 0.0 if falls.is_empty() else 0.20 * (1.0 - smoothstep(10.0, 60.0, at.distance_to(falls.pos)))
-		_want.river = (0.75 + rush) * out
+		_want.river = 0.75 * out
 		_river_spot = f.scene(spot, water_level)
 		if not _loops.has("river"): _loop("river").position = _river_spot
+	if Country.frozen(f.world): return
+	var falls: Dictionary = f.waterfalls.nearest(at, 100.0)
+	if falls.is_empty(): return
+	_want.cascade = (0.26 + f.world.s.water[falls.river] * 0.22) * out
+	_falls_spot = f.scene(falls.pos, falls.height + f.world.s.water[falls.river] * Land.RISE)
+	if not _loops.has("cascade"): _loop("cascade").position = _falls_spot
 
 func _fires(me: Vector3) -> void:
 	var best := 400.0
@@ -126,7 +163,8 @@ func _fires(me: Vector3) -> void:
 
 ## One sound from one place.
 func call_out(nm: String, at: Vector3, loud := 1.0, reach := 120.0) -> void:
-	if Sfx.volume < 0.01 or not Tones.made.has(nm): return
+	var gain := loud * Sfx.volume * Sfx.ambience
+	if gain < 0.004 or not Tones.made.has(nm): return
 	heard.append(nm)
 	if heard.size() > 60: heard.pop_front()
 	var p := AudioStreamPlayer3D.new()
@@ -135,7 +173,8 @@ func call_out(nm: String, at: Vector3, loud := 1.0, reach := 120.0) -> void:
 	p.unit_size = 12.0
 	p.max_distance = reach
 	p.pitch_scale = randf_range(0.93, 1.07) if nm != "bell" else 1.0
-	p.volume_db = linear_to_db(loud * Sfx.volume)
+	p.volume_db = linear_to_db(gain)
+	if nm != "drip": p.bus = OUTSIDE
 	p.finished.connect(p.queue_free)
 	f.add_child(p)
 	p.play()

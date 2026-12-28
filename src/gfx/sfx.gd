@@ -7,8 +7,14 @@ static var streams := {}
 static var pool: Array[AudioStreamPlayer] = []
 static var next := 0
 static var volume := 0.8
+static var ambience := 0.85
+const SETTINGS := "user://audio.cfg"
 
 static func setup(owner: Node) -> void:
+	var saved := ConfigFile.new()
+	if saved.load(SETTINGS) == OK:
+		volume = clampf(saved.get_value("audio", "volume", volume), 0.0, 1.0)
+		ambience = clampf(saved.get_value("audio", "ambience", ambience), 0.0, 1.0)
 	var holder := Node.new()
 	holder.process_mode = Node.PROCESS_MODE_ALWAYS
 	owner.add_child(holder)
@@ -34,6 +40,12 @@ static func setup(owner: Node) -> void:
 		s.mix_rate = 22050
 		s.data = data
 		streams[k] = s
+
+static func save_levels() -> void:
+	var saved := ConfigFile.new()
+	saved.set_value("audio", "volume", volume)
+	saved.set_value("audio", "ambience", ambience)
+	saved.save(SETTINGS)
 
 static func play(k: String, dist := 0.0) -> void:
 	if dist > 70.0 or pool.is_empty() or volume <= 0.01: return
