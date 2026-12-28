@@ -168,6 +168,19 @@ func drop(owner: int) -> void:
 	for q in herd: if q.owner == owner: q.node.queue_free()
 	herd = herd.filter(func(q): return q.owner != owner)
 
+## A startled animal carries its alarm to its own nearby group.
+func _warn_herd(first: Dictionary, threat: Vector3) -> void:
+	if first.kind not in ["deer", "sheep", "goat", "cow", "hen", "rabbit"]: return
+	var start: Vector3 = first.node.position
+	for other in herd:
+		if other == first or other.owner != first.owner or other.kind != first.kind or other.scare > 0.0: continue
+		if other.home.distance_squared_to(first.home) > 900.0 or other.node.position.distance_squared_to(start) > 324.0: continue
+		var away := Vector2(other.node.position.x - threat.x, other.node.position.z - threat.z)
+		if away.length_squared() < 0.01: away = Vector2.from_angle(randf() * TAU)
+		other.scare = randf_range(1.4, 3.0)
+		other.goal = f.flat(other.node.position) + away.normalized().rotated(randf_range(-0.35, 0.35)) * KINDS[other.kind].run * 2.0
+		other.wait = 0.0
+
 func tick(dt: float) -> void:
 	if f.dungeon: return
 	var me: Vector3 = f.player.position
@@ -180,6 +193,7 @@ func tick(dt: float) -> void:
 		if far > 200.0: continue
 		var here: Vector2 = f.flat(n.position)
 		if (far < k.near * loud and f.player.moving > 0.4) or f.live != null and far < 60.0:
+			if q.scare <= 0.0: _warn_herd(q, me)
 			q.scare = randf_range(1.4, 3.0)
 			q.goal = here + off.normalized().rotated(randf_range(-0.6, 0.6)) * k.run * 2.6
 			q.wait = 0.0

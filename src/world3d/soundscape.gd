@@ -17,6 +17,9 @@ const PLACED := ["river", "fire"] # these come from somewhere
 
 func _init(field: Node3D) -> void: f = field
 
+func shift(d: Vector3) -> void:
+	if _loops.has("river"): _river_spot += d
+
 func tick(dt: float) -> void:
 	if DisplayServer.get_name() == "headless": return
 	if not Tones.ready():

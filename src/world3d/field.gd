@@ -552,6 +552,7 @@ func _shift(d: Vector3) -> void:
 	_field_pos += d
 	wayside.shift(d)
 	ambience.shift(d)
+	soundscape.shift(d)
 	var seen := []
 	for w in works: _slide(w, d, seen)
 	for k in _herbs: for patch in _herbs[k]: patch.pos += d

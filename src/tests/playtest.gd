@@ -3821,3 +3821,39 @@ func _boxes(home: Dictionary) -> void: # one at each kind of shelter, reached on
 	for q in kinds: if q != "nothing": f.strangers._take(m, {"kind": q, "h": 3})
 	assert(kinds.size() == 7)
 	print("boxes ok")
+
+## Herd alarms stay local to animals that belong together.
+func wildlife() -> void:
+	G.new_game(77, 0, 1, "ranger", "Test")
+	var f := G.field
+	var origin: Vector2 = f.flat(f.player.position)
+	var animals: Critters = f.critters
+	var first: Dictionary = animals.add("deer", origin + Vector2(20, 0), 80001)
+	var companion: Dictionary = animals.add("deer", origin + Vector2(34, 0), 80001)
+	var stranger: Dictionary = animals.add("deer", origin + Vector2(34, 1), 80002)
+	var sheep: Dictionary = animals.add("sheep", origin + Vector2(34, -1), 80001)
+	f.player.mounted = false
+	f.player.moving = 5.0
+	animals.tick(0.05)
+	assert(first.scare > 0.0 and companion.scare > 0.0)
+	assert(stranger.scare <= 0.0 and sheep.scare <= 0.0)
+	assert((companion.goal - origin).length() > 34.0)
+	print("wildlife ok: an alarm reaches the nearby herd, but not another herd or species")
+
+## A spatial sound remains in place when the world changes its local origin.
+func river_sound_shift() -> void:
+	G.new_game(77, 0, 1, "ranger", "Test")
+	var f := G.field
+	Tones.begin()
+	Tones.finish()
+	var at: Vector2 = f.land.bridges[0].pos
+	f.soundscape._water(f.at(at), at, 1.0)
+	assert(f.soundscape._loops.has("river"))
+	var spot: Vector3 = f.soundscape._river_spot
+	var source: Vector3 = f.soundscape._loops.river.position
+	var before: Vector2 = f.origin
+	f._recentre(before + Vector2(160, 0))
+	var shift := Vector3(before.x - f.origin.x, 0, before.y - f.origin.y)
+	assert(f.soundscape._river_spot.is_equal_approx(spot + shift))
+	assert(f.soundscape._loops.river.position.is_equal_approx(source + shift))
+	print("river sound ok: source and target move together when the world recentres")
