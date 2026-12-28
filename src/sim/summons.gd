@@ -81,5 +81,9 @@ static func calls(w: World, from: Vector2) -> Array:
 		if full.is_empty(): continue
 		put.call("Find a roof in %s for six people" % h.name, "They are sleeping in the street in %s, and %s has bread to spare." % [full.name, h.name], h)
 		break
+	for h in w.s.get("hamlets", []):
+		if h.houses < Hamlets.MOST or h.empty > 0.0 or Founding.block(w, h) != "": continue
+		put.call("Give %s a founding writ" % h.name, "Twelve houses and a fence. It could be a village, known for whatever you choose.", h)
+		break
 	out.sort_custom(func(a, b): return a.soon < b.soon)
 	return out

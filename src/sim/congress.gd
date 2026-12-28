@@ -77,7 +77,7 @@ static func settle(w: World, o: Dictionary, clauses: Array) -> void:
 			"grain": for t in w.s.setts: t.food = maxf(t.food, Logistics.STORAGE[t.type] * 0.5)
 			"return":
 				for t in w.s.setts: t.refugees = 0.0
-				for h in w.s.hamlets: if h.empty > 0.0: h.empty = 1.0
+				for h in w.s.hamlets: if h.empty > 0.0 and not h.has("village"): h.empty = 1.0
 				for sid in w.s.get("folk", {}): for p in w.s.folk[sid].people: if p.state in ["taken", "jailed", "hurt"]: Folk.home(w, p, "with the peace")
 			"hands": w.s["warrant"] = 100.0
 	w.s["peace"] = {"kind": o.kind, "leader": top.id, "clauses": clauses, "h": w.s.hour, "map": w.s.setts.map(func(t): return t.owner)}

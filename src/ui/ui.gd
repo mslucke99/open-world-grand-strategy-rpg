@@ -399,7 +399,7 @@ What you do in towns decides the war as much as what you do on the wall. The map
 [b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
 [b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
 A Warden can say no, when one place in the province could not bear the order. Give your word for it, and then look after that place. And once a campaign is named, two of your captains may [b]disagree[/b] about it: from a hollow above the enemy's town you can see which of them is right. A realm that has a truce with us, and none with the enemy, can be asked to march on the same day.
-[b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof.
+[b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof. One of twelve houses that counts you as its own can become a village, with a tradition and a building you choose.
 [b]The keys of a city[/b] go to somebody who has done three things for it. Ask at its war table. You say what it works at and hear people out in front of its hall.
 [b]A charter[/b] is for a province whose three cities are all ours. Ask its Warden, then go and settle what the cities have against each other.
 [b]In a besieged town of ours[/b] the quartermaster by the hall has questions, and the nights bring tunnels and climbers. Each one you deal with makes the defenders count for more.
@@ -992,6 +992,17 @@ func _hamlet_panel() -> void:
 		button(d.text, d.do, v, d.block != "")
 		if d.block != "": text(d.block, v, 13)
 	button("Leave", close, null, false, false)
+
+var _writ := ""
+func open_writ(h: Dictionary) -> void:
+	_writ = ""
+	open_deeds("A writ for %s" % h.name, func(): return "\"What should we be known for?\" says %s. Behind the door the other eleven houses are pretending not to listen." % h.face if _writ == "" else "\"%s. Good. And what do we build first? We can afford one thing, and we would like it to have a roof.\"" % DB.SKILL_NAMES[_writ], func(): return _writ_deeds(h))
+func _writ_deeds(h: Dictionary) -> Array:
+	if _writ == "": return Founding.themes(G.world, h, G.hero.h.skills).map(func(k): return {"text": DB.SKILL_NAMES[k], "note": "The tradition of this county." if k == G.world.s.counties[h.county].theme else "", "block": "", "do": func():
+		_writ = k
+		open(_deeds_panel, Vector2(820, 560))})
+	var teach := ["It teaches %s." % DB.ABILITIES[DB.ability_of(_writ, DB.SITE_ABILITY)].name, "It makes wares of its own.", "It trains a soldier of its own: %s." % DB.TROOPS["t_" + _writ].name]
+	return range(3).map(func(i): return {"text": DB.SITES[_writ][i][0], "note": "%s %s, for as long as we hold it." % [teach[i], DB.mods_text(DB.SITES[_writ][i][1])], "block": "", "do": G.found_village.bind(h, _writ, i)})
 
 # ---------------------------------------------------------------- your company
 func open_company() -> void: open(_company_panel, Vector2(980, 740))
@@ -2187,6 +2198,7 @@ func _hall(v: Node, t: Dictionary, mine: bool) -> void:
 	var w: World = G.world
 	if w.s.get("congress", {}).get("sid", -1) == t.id: button("Take your seat at the peace congress", open_congress, v, false, false)
 	if Custody.current(w).get("sid", -1) == t.id: button("The keys are on the table", open_custody, v, not Custody.due(w), false)
+	if t.has("founded"): text("Your writ hangs over the fire, in a frame somebody made for it. %s" % ("%s can say it by heart, and does." % t.reeve if mine else "The %s have not taken it down. Nobody here will tell them who signed it." % w.nation(t.owner).adj), v)
 	_clauses(v, t)
 	if t.type == 2 and w.s.warrant < 60.0: button("Answer the Assize: one day (%d%% they accept your account)" % (G.hearing_odds() * 100), func():
 		close()

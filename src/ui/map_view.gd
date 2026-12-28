@@ -211,7 +211,7 @@ func _draw() -> void:
 			var p := to_map(q.cut.at)
 			for s in [-1, 1]: draw_line(p + Vector2(-4 * s, -4), p + Vector2(4 * s, 4), Color.SALMON, 2.0, true)
 	for h in world.s.hamlets:
-		if not h.met and not Hamlets.home(h): continue
+		if h.has("village") or not h.met and not Hamlets.home(h): continue
 		var p := to_map(h.pos)
 		var c := Color.GRAY if h.empty > 0.0 else Color.GOLD if Hamlets.home(h) else Color.WHEAT
 		draw_rect(Rect2(p - Vector2(2.5, 2.5), Vector2(5, 5)), c)

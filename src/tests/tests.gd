@@ -2511,3 +2511,49 @@ func accord() -> void:
 		out[with] = "%d of %d won, %d ours too soon, they came %d times and drew off %d" % [won, n, early, came, drawn]
 	print("alone: %s. together: %s" % [out[false], out[true]])
 	print("accord ok")
+
+## A hamlet with a founding writ: the rivers and bridges stay where they were, the roads reach it, and the war goes on round it.
+func founding() -> void:
+	var n := 0
+	var no := {}
+	var taken := 0
+	var fights := 0
+	var joined := []
+	for i in 6:
+		if i % shards != shard: continue
+		var w := World.create(840 + i, 0, 1)
+		var me: int = w.s.player_nation
+		for h in w.s.hamlets:
+			if not Founding.ours(w, h): continue
+			h.right = 80.0
+			h.trouble = ""
+			var why := Founding.block(w, h)
+			no[why] = no.get(why, 0) + 1
+		var fit: Array = w.s.hamlets.filter(func(h): return Founding.block(w, h) == "" and h.empty <= 0.0)
+		assert(not fit.is_empty(), "nowhere to found one")
+		var h: Dictionary = fit[i % fit.size()]
+		var rivers: Array = w.land.rivers.map(func(r): return r.anchor)
+		var bridges: Array = w.land.bridges.map(func(b): return b.pos)
+		var county: int = h.county
+		var t := Founding.found(w, h, "fire", 1)
+		joined.append(w.links[t.id].size())
+		assert(t.county == county and w.s.counties[county].setts.has(t.id))
+		var v := World.restore(w.to_save())
+		assert(v.land.rivers.map(func(r): return r.anchor) == rivers, "a river moved")
+		assert(v.land.bridges.slice(0, bridges.size()).map(func(b): return b.pos) == bridges, "a bridge moved")
+		v.land.bake(v)
+		assert(v.land.ground(t.pos.x, t.pos.y) > 1.5, "under water")
+		assert(Hamlets.home(v.s.hamlets[h.id]), "they forgot you")
+		var was: int = v.s.setts[t.id].owner
+		for day in 60:
+			v.advance(24.0)
+			var x: Dictionary = v.s.setts[t.id]
+			if x.battle >= 0: fights += 1
+			if x.owner != was: taken += 1
+			was = x.owner
+			assert(x.garrison >= 0.0 and x.food >= 0.0 and is_finite(x.food))
+		var again := World.restore(bytes_to_var(var_to_bytes(v.to_save())))
+		assert(again.s.setts.size() == v.s.setts.size() and again.links[t.id].size() == v.links[t.id].size())
+		n += 1
+	print("%d villages, roads each %s; in 60 days days under attack %d, changed hands %d. May it be founded: %s" % [n, joined, fights, taken, no])
+	print("founding ok")

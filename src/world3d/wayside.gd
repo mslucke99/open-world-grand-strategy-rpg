@@ -14,7 +14,7 @@ func shift(d: Vector3) -> void: # hamlet people live by their doors; everything 
 
 func update(p: Vector2) -> void:
 	var w: World = f.world
-	for h in w.s.hamlets: _hamlet(h, h.pos.distance_to(p))
+	for h in w.s.hamlets: if not h.has("village"): _hamlet(h, h.pos.distance_to(p))
 	for e in w.s.ways: _way(e, w.s.ways[e], p)
 	for i in bridges.size():
 		var b: Dictionary = w.land.bridges[i]

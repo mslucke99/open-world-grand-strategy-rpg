@@ -1716,6 +1716,12 @@ func hamlet_deeds(h: Dictionary) -> Array:
 	if not from.is_empty() and h.houses < Hamlets.MOST:
 		var no := "They do not know you well enough" if h.right < 15.0 else "They have one lot to find room for already" if world.s.hour < h.get("came", -999.0) + 96.0 else "Their barn would not feed them" if h.stores < 30.0 else "They have enough to worry about just now" if h.trouble != "" else ""
 		out.append({"text": "\"There are people sleeping in the street in %s.\"" % from.name, "note": "%d people from the country have no roof there. Six of them could be here by tonight, and there would be a new house. It takes eight hours.%s" % [from.refugees, " With nine houses they would put up a fence, and send bread and people to the county seat." if h.houses < Hamlets.FENCED else ""], "block": no, "do": bring_home.bind(h, from)})
+	if h.houses >= Hamlets.MOST:
+		var no := Founding.block(world, h)
+		if no == "" and not thread_deeds("hamlet", h.id).is_empty(): no = "Something else here comes first"
+		if no == "" and hero.h.gold < Founding.COST: no = "You have not got %d gold" % Founding.COST
+		if no == "" and not can_save(): no = "Not now"
+		out.append({"text": "\"This is a village. Somebody ought to say so.\"  ·  %d gold" % Founding.COST, "note": "A founding writ: a palisade, %d soldiers, roads to %s, and one building of your choosing. It takes three days, and from then on the enemy can want it too." % [Founding.MEN, _and(Founding.roads(world, h).map(func(t): return t.name))] if no == "" else "", "block": no, "do": ui.open_writ.bind(h)})
 	if hero.h.get("grain", 0) >= 20: out.append({"text": "Share 20 grain", "note": "They will remember it.", "block": "", "do": func():
 		hero.h.grain -= 20
 		h.stores = minf(h.stores + 20.0, 100.0)
@@ -1733,6 +1739,40 @@ func bring_home(h: Dictionary, from: Dictionary) -> void:
 	hero.gain_level_xp(60.0)
 	say("Six people from %s sleep under a roof in %s tonight. It is not finished, and nobody minds. +%d influence" % [from.name, h.name, gain_influence(7.0)], Color.LIGHT_GREEN)
 	hero.refresh(world)
+
+func _and(names: Array) -> String: return "nowhere" if names.is_empty() else names[0] if names.size() == 1 else ", ".join(names.slice(0, -1)) + " and " + str(names[-1])
+
+func found_village(h: Dictionary, theme: String, site: int) -> void:
+	if not can_save() or not pay(Founding.COST): return
+	ui.close()
+	pass_time(Founding.DAYS * 24.0)
+	if not can_save() or h.empty > 0.0 or Founding.block(world, h) != "":
+		hero.h.gold += Founding.COST
+		return say("The war came through before the ink was dry. They gave you your money back", Color.SALMON)
+	var t := Founding.found(world, h, theme, site)
+	_relay()
+	field.place_player(t.pos + Vector2(0, 7))
+	did("speak", "writ%d" % h.id)
+	hero.gain_level_xp(400.0)
+	say("%s of %s is reading the writ aloud for the third time. Nobody has told them to stop. +%d influence" % [t.reeve, t.name, gain_influence(40.0)], Color.GOLD)
+	save_game()
+
+func _relay() -> void: # the same world, with the ground made afresh: new roads are part of the land
+	hero.h["hp"] = hero.hp
+	hero.h["mp"] = hero.mp
+	finish_saving()
+	var w := world
+	var h: Dictionary = hero.h
+	field.process_mode = Node.PROCESS_MODE_DISABLED
+	field.queue_free()
+	field = null
+	w.land.finish()
+	for c in w.event.get_connections(): w.event.disconnect(c.callable)
+	world = World.restore(w.to_save())
+	hero = Hero.new()
+	hero.h = h
+	_begin()
+	ui.map_dirty = true
 
 func help_hamlet(h: Dictionary) -> void:
 	match h.trouble:

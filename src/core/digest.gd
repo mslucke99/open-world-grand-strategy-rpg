@@ -11,6 +11,7 @@ var wagons := 0
 static func yours(w: World, h: Dictionary) -> Array: # places you have something to do with just now
 	var out := [Keys.mine(w).get("sid", -1), Menace.now(w).get("sid", -1), Campaign.now(w).get("sid", -1), Campaign.now(w).get("next", -1)]
 	for c in h.get("contracts", []): for k in ["sid", "dest", "seat"]: if c.has(k): out.append(c[k])
+	for t in Founding.made(w): out.append(t.id) # whoever founded a place wants to know
 	return out.filter(func(x): return x >= 0)
 
 static func matters(w: World, h: Dictionary, here: Vector2, kind: String, data: Dictionary) -> bool:

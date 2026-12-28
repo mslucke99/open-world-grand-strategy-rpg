@@ -67,7 +67,7 @@ static func _suits(w: World, k: String, p: Vector2, hgt: float) -> bool:
 
 static func title(h: Dictionary) -> String: return h.name if KINDS[h.kind].name == "" else "%s, %s" % [h.name, KINDS[h.kind].name.to_lower()]
 static func holder(w: World, h: Dictionary) -> int: return w.s.setts[w.s.counties[h.county].seat].owner
-static func home(h: Dictionary) -> bool: return h.right >= HOME and h.empty <= 0.0
+static func home(h: Dictionary) -> bool: return h.right >= HOME and (h.empty <= 0.0 or h.has("village")) # a village does not forget either
 
 static func like(w: World, h: Dictionary, by: float) -> bool: # true the day they call it yours
 	var was := home(h)

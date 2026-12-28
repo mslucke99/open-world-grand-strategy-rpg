@@ -611,6 +611,50 @@ func play(seed_: int, only: String) -> void:
 					at = on
 				var left: float = f.flat(at).distance_to(h.pos)
 				assert(left < 37.0 if way.y == 0.0 else left > 40.0, "%s: %.1f m from the well" % [way, left])
+		"founding":
+			var me := G.nation()
+			var h: Dictionary = w.s.hamlets.filter(func(x): return Hamlets.holder(w, x) == me and x.empty <= 0.0 and Founding.block(w, x) in ["", "They have trouble enough for the moment", "They would want it from one of their own. You have not got hearthright here"])[0]
+			h.merge({"trouble": "", "right": 85.0, "stores": 90.0, "houses": 12, "base": 5, "secret": "", "told": true}, true)
+			assert(Founding.block(w, h) == "", Founding.block(w, h))
+			f.place_player(h.pos + Vector2(0, 58))
+			await p.wait(1.5)
+			await p.shot("war-found-before")
+			G.ui.open_hamlet(h)
+			await p.wait(0.2)
+			await p.shot("war-found-hamlet")
+			var d: Array = G.hamlet_deeds(h).filter(func(x): return "This is a village" in x.text)
+			assert(d.size() == 1 and d[0].block == "", "cannot ask: %s" % [d])
+			d[0].do.call()
+			await p.wait(0.2)
+			await p.shot("war-found-tradition")
+			G.ui._writ_deeds(h)[0].do.call()
+			await p.wait(0.2)
+			await p.shot("war-found-building")
+			var hour: float = w.s.hour
+			var gold: int = G.hero.h.gold
+			G.ui._writ_deeds(h)[2].do.call()
+			await p.wait(3.0)
+			var v: World = G.world
+			var t: Dictionary = v.s.setts[-1]
+			assert(t.get("founded", -1.0) > hour and t.owner == me and t.site == 2 and gold - G.hero.h.gold == Founding.COST, "not founded")
+			assert(not is_same(G.field, f) and G.field.player.position.is_finite())
+			v.s.hour = floorf(v.s.hour / 24.0) * 24.0 + 34.0
+			G.field.place_player(t.pos + Vector2(0, World.radius(t) + 26.0))
+			await p.wait(3.0)
+			var to: Vector3 = G.field.at(t.pos) - G.field.player.position
+			G.field.player.yaw = atan2(-to.x, -to.z)
+			await p.wait(0.6)
+			await p.shot("war-found-village")
+			assert(G.field.towns.has(t.id), "no village stands there")
+			G.ui.open_map()
+			await p.wait(0.5)
+			await p.shot("war-found-map")
+			G.ui.close()
+			assert(G.save_game(true), "cannot save")
+			assert(G.load_game(), "cannot load")
+			await p.wait(2.0)
+			assert(G.world.s.setts[-1].name == t.name and G.world.links[t.id].size() > 0)
+			print("%s, roads to %s" % [t.name, G.world.links[t.id].map(func(i): return G.world.s.setts[i].name)])
 		"accord":
 			var top := Warden.capital(w, w.s.setts[w.nation(G.nation()).capital].province)
 			var to: Dictionary = Campaign.targets(w, G.nation(), top.id)[0]

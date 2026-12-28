@@ -165,6 +165,10 @@ Nine needs you. Whenever people from the country are sleeping in the streets of 
 
 At nine houses it puts up a fence and keeps a watch. Hosts get two fifths of what they used to out of it, and every day it sends bread and people to its county seat.
 
+At twelve houses, if you have hearthright there and our realm holds the county, you can bring it a founding writ. It costs 250 gold and three days. You choose the tradition, from the county's own and the three you know best, and one building: a sanctum that teaches, a workshop, or a barracks. The hamlet then becomes a village like any other, with sixty soldiers and roads to its two or three nearest neighbours. It counts in the war, it gives its gifts to whoever holds it, and somebody will want it. The person who spoke for the hamlet is its reeve.
+
+In six test worlds every quiet hamlet of ours had ground and roads for it, no river or bridge moved, and two of the six villages were taken within sixty days.
+
 ## Two captains who do not agree
 
 Half a day after you name a campaign, two of the captains who might march on it are arguing in front of the hall. Each has a plan that goes with their temper, and each plan stands on something that is either so or not so in the world at that hour. None of it is rolled for.
@@ -233,4 +237,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-A hamlet of twelve houses that becomes a village somebody will want to conquer.
+Orders with conditions, from [04](04-war.md): "hold until the bridge is down, then fall back".
