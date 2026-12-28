@@ -67,7 +67,7 @@ static func orders(w: World, sid: int) -> Array:
 		less.supply = maxf(a.supply - 40.0, 0.0)
 		out.append({"type": "stores", "army": a.id, "sid": x.id, "gold": 90, "inf": 12, "text": "Burn the stores of the %s, %s %s" % [a.name, "outside" if a.state == "siege" else "bound for", x.name],
 			"why": "%d men are %s %s. An army goes home when its wagons are empty. Their fires burn low after dark, and so do their sentries." % [a.men, "camped outside" if a.state == "siege" else "on the road to", x.name],
-			"gain": "They have food for %.0f days. One good fire leaves them %.0f." % [stay(w, a), stay(w, less)]})
+			"gain": "They have food for %.1f days. One good fire leaves them %.1f." % [stay(w, a), stay(w, less)]})
 	var c := county(w, t)
 	var near: Array = w.s.get("hamlets", []).filter(func(h): return h.county == c.id and h.empty <= 0.0)
 	var room: float = World.CAP[t.type] * 1.3 - t.garrison

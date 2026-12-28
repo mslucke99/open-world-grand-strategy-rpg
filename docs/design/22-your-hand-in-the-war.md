@@ -8,7 +8,7 @@ Every county seat of ours has a table outside its hall, with a map on it and an 
 
 | Order | What you do | What it changes |
 |---|---|---|
-| Burn the stores | Reach a besieging host's camp by night | Days of food left. Below twelve, the host goes home |
+| Burn the stores | Reach a besieging host's camp by night | Days of food left. A host with empty wagons goes home |
 | Raise the county | Ask each hamlet for people: promise a month, pay, or read them the order | Men for the walls or for a host. Those promised a month do go home |
 | Draw the walls | Stand at each gate of an enemy town and draw it | The flaw becomes known, and the chance of storming rises |
 | Win over the people | See below | A city changes hands without a storm |

@@ -137,6 +137,8 @@ func play(seed_: int, only: String) -> void:
 			q = G.hero.h.contracts.back()
 			post = w.s.posts[q.post]
 			for x in w.s.armies: if w.at_war(x.nation, G.nation()): x.pos = Vector2(90000, 90000)
+			f.place_player(post.pos + Vector2(2, 1))
+			await p.wait(1.0)
 			G.claim_road_post(post)
 			assert(not q in G.hero.h.contracts and post.owner == G.nation(), "the road is not ours")
 			# their great work, after dark
