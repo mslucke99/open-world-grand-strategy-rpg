@@ -2671,3 +2671,42 @@ func feint() -> void:
 		if days >= 4: stood += 1
 	print("F %d sent, %d drew a host, %d of those stood there four days or more" % [n, went, stood])
 	print("feint ok")
+
+## The beacon: what each of the three is worth, and that it ends by itself.
+func dispatch() -> void:
+	var out := {}
+	for i in 36:
+		if i % shards != shard: continue
+		var size := 0 if i < 30 else 1 + i % 2
+		var start := {}
+		for what in ["alone", "letter", "seal", "flour", "back"]:
+			var w: World
+			if start.is_empty():
+				w = World.create(700 + i, i % 2, 1, true, World.realms_of(size), size)
+				if Dispatch.begin(w).is_empty():
+					print("D none n 1 held 0 fell 0 forged 0")
+					break
+				start = bytes_to_var(var_to_bytes(w.to_save()))
+			else: w = World.restore(bytes_to_var(var_to_bytes(start)))
+			var q := Dispatch.rec(w)
+			var long := Satchel.length(q.line)
+			assert(q.at.distance_to(Satchel.along(q.line, q.from)) < 330.0 and long - q.from > 250.0, "the road is not there: %.0f of %.0f" % [q.from, long])
+			assert(w.army(q.host).target == q.sid)
+			if what == "flour" and q.hamlet < 0: continue
+			if what != "alone":
+				w.advance(0.5)
+				q.sent = "letter" if what == "back" else what
+				Dispatch.fall(w, 45.0)
+				assert(q.hunters == 2 and Court.seat(w, q.nation, "Marshal").has("vacant"))
+				if what == "back": Dispatch.fetch(w)
+				w.advance(4.0)
+				for k in q.have.duplicate(): assert(Dispatch.deliver(w, k) != "")
+				assert(Dispatch.may(w) == (what in ["seal", "back"]))
+				Dispatch.take(w, "emergency", "Wren")
+				assert(Chamber.holds(w, "Marshal") == (what in ["seal", "back"]))
+			Dispatch.skip(w)
+			assert(q.stage == "telling" and Dispatch.account(w).size() >= 6, "%s" % [q])
+			if what == "alone": assert(q.acts.is_empty() and q.office == "other" and not w.s.has("seal"))
+			print("D %s n 1 held %d fell %d forged %d" % [what, int(q.end == "held"), int(q.end == "fell"), int("seal" in q.taken)])
+			if i < 2 and what in ["alone", "back"]: print("\n".join(Dispatch.account(w)))
+	print("dispatch ok")

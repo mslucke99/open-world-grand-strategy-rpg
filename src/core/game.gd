@@ -34,7 +34,7 @@ func boot(r: Node) -> void:
 	ui.show_title()
 
 func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, regional_route := false, size := 0, start := "") -> void: # start: "" in the war, "fair", "breach", or "any" to let the world choose
-	if start == "any": start = ["", "fair", "breach"][posmod(hash([seed_, "origin"]), 3)] # not the roll that hides its Destinies
+	if start == "any": start = ["", "fair", "breach", "dispatch"][posmod(hash([seed_, "origin"]), 4)] # not the roll that hides its Destinies
 	var at_fair := start == "fair"
 	world = World.create(seed_, nation, diff, not at_fair, World.realms_of(size), size)
 	hero = Hero.create(bg, nm, rng)
@@ -56,6 +56,18 @@ func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, region
 			field.player.yaw = atan2(-toward.x, -toward.y)
 			say("%s, from the terrace. You have worked this hill since spring. This morning there is an army in front of it." % world.s.setts[q.sid].name, Color.GOLD)
 			say("Two people by the fire know more than you do  [E]", Color.WHEAT)
+			save_game()
+			return
+	if start == "dispatch":
+		var q := Dispatch.begin(world, bg, nm)
+		if not q.is_empty():
+			hero.h = _marshal(q.marshal)
+			_begin()
+			field.place_player(q.at + (world.s.setts[q.sid].pos - q.at).normalized() * 8.0 + (world.s.setts[q.sid].pos - q.at).normalized().orthogonal() * 6.5) # with the fire at your left hand
+			var toward: Vector2 = q.at.direction_to(world.s.setts[q.sid].pos)
+			field.player.yaw = atan2(-toward.x, -toward.y)
+			say("The beacon above %s. You are %s, Marshal of the %s, and you have been awake for two days." % [world.s.setts[q.sid].name, q.marshal, world.nation(nation).name], Color.GOLD)
+			say("There is an army on the road below, and one horse. The strongbox is behind you  [E]", Color.WHEAT)
 			save_game()
 			return
 	if regional_route:
@@ -248,7 +260,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			ui.map_dirty = true
 		"fate", "art", "bell": say(text, Color.GOLD)
 		"fair", "fairday": say(text, Color.WHEAT)
-		"breach": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.WHEAT)
+		"breach", "dispatch": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.WHEAT)
 		"crate":
 			if data.has("paid") and not Shore.here(world): hero.h.gold += data.paid
 			say(text, Color.GOLD if data.has("paid") else Color.SALMON)
@@ -265,7 +277,7 @@ func _process(dt: float) -> void:
 	if world == null or field == null or get_tree().paused: return
 	var here: Vector2 = field.flat(field.player.position) if field.dungeon == null and not field.player.dead else Vector2.INF
 	if here != Vector2.INF: world.s["fire"] = here # where you are is where news has to reach
-	world.advance(dt * world.hours_per_second() * (0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling") and not world.wide() else 1.0), here) # the last day of peace is a long one
+	world.advance(dt * world.hours_per_second() * (0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling" or Dispatch.on(world) and Dispatch.rec(world).office == "") and not world.wide() else 1.0), here) # the last day of peace is a long one
 	_riders()
 	if here != Vector2.INF and world.s.has("regional_route"): _visit_route(here)
 	if world.s.version != _ver: on_control_changed()
@@ -2313,6 +2325,59 @@ func origin_hint() -> String: # what you took to at the fair
 		for q in DB.BACKGROUNDS[k].skills: v += taste.get(q, 0.0) * DB.BACKGROUNDS[k].skills[q]
 		return v
 	return DB.BACKGROUNDS.keys().reduce(func(a, b): return b if worth.call(b) > worth.call(a) else a)
+func _marshal(nm: String) -> Dictionary: # whoever holds that hill has held others
+	var x := Hero.create("knight", nm, rng)
+	x.h.level = 12
+	for k in ["blade", "bulwark", "command"]: x.h.skills[k].lvl = 42
+	for k in ["might", "vigor"]: x.h.attrs[k] += 6
+	x.h.potions = {"health": 4, "mana": 2}
+	for i in 3: x.h.retinue.append(Company.sign_on(world, {"type": ["spearman", "militia", "spearman"][i], "name": world.person()}))
+	return x.h
+func dispatch_fall() -> void:
+	Dispatch.fall(world, field.beacon.stood)
+	dispatch_swap()
+var _swapping := false
+func dispatch_swap(then := Callable()) -> void: # from here on you are the one on the horse
+	if _swapping: return
+	_swapping = true
+	ui.close()
+	Curtain.over(ui, "Whoever was on the horse", func():
+		var q := Dispatch.rec(world)
+		q["swapped"] = true
+		hero.h = Hero.create(q.you.bg, q.you.name, rng).h
+		hero.refresh(world)
+		hero.hp = hero.st("max_hp")
+		hero.mp = hero.st("max_mp")
+		_relay()
+		_swapping = false
+		if q.stage != "ride": return field.place_player(world.s.setts[q.town].pos + Vector2(0, 7))
+		var p := Satchel.along(q.line, q.from + 70.0)
+		var toward := p.direction_to(Satchel.along(q.line, q.from + 110.0))
+		field.place_player(p)
+		field.player.yaw = atan2(-toward.x, -toward.y)
+		field.player.rotation.y = field.player.yaw
+		field.player.set_mounted(true)
+		say("You are %s. You kept the beacon's goats until this morning. Now you have a horse that is not yours, and %s." % [q.you.name, Dispatch.THINGS[q.sent].what], Color.GOLD)
+		say("The road goes to %s" % world.s.setts[q.town].name if q.sent != "flour" else "%s is over the hill. It is on your compass" % Dispatch.hamlet(world).name, Color.WHEAT)
+		if then.is_valid(): then.call()
+		else: save_game())
+func skip_dispatch() -> void: # somebody else carries it, and you hear about it in the town
+	ui.close()
+	if field.live: return
+	if Dispatch.rec(world).has("swapped"): return _dispatch_over()
+	Dispatch.fall(world)
+	dispatch_swap(_dispatch_over)
+func _dispatch_over() -> void:
+	var q := Dispatch.rec(world)
+	field.player.set_mounted(false)
+	Dispatch.skip(world)
+	field.beacon.clear()
+	world.advance(fposmod(7.0 - world.s.hour, 24.0))
+	field.after_time_skip()
+	if world.s.version != _ver: on_control_changed()
+	var home := world.nearest_sett(world.s.setts[q.town].pos, func(x): return not world.at_war(x.owner, nation()) and x.battle < 0)
+	if not home.is_empty(): field.place_player(home.pos + Vector2(0, 7))
+	ui.open_dispatch_end()
 func breach_answer(how: String) -> void:
 	Breach.take(world, how, hero.h.name)
 	hero.gain("command", 14.0, world)

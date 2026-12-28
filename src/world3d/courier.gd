@@ -64,7 +64,7 @@ func deeds() -> Array:
 	if Satchel.host(w).is_empty(): return []
 	var t: Dictionary = w.s.setts[Satchel.now(w).sid]
 	var coat: bool = not is_instance_valid(a) or a.dead
-	var help := Satchel.helpers(w).map(func(o): return "the " + o.name)
+	var help := Satchel.helpers(w, t.id).map(func(o): return "the " + o.name)
 	var odds := Satchel.doubt(w, G.craft("speech"), coat)
 	return [
 		{"text": "Keep it", "note": "Nobody marches on orders that did not come. They will wait two or three days, and then somebody will write them again.", "block": "", "do": use.bind("keep")},
