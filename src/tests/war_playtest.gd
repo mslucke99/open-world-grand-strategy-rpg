@@ -240,6 +240,67 @@ func play(seed_: int, only: String) -> void:
 			G.pass_time(3.0)
 			assert(w.s.menace.state in ["marching", "over"])
 			print("they came with %d of %d" % [w.s.menace.hosts.size(), w.s.menace.want])
+		"ring", "dig", "climb":
+			var them: Dictionary = w.s.nations.filter(func(n): return w.at_war(n.id, G.nation()))[0]
+			var a: Dictionary = w.s.armies.filter(func(x): return x.nation == them.id and not x.has("patrol"))[0]
+			a.merge({"target": home.id, "state": "siege", "order": "attack", "loc": home.id, "pos": home.pos + World.camp_offset(home), "men": 600.0, "until": w.s.hour + 900.0}, true)
+			Siege.open(w, home)
+			w.s.hour = 32.0
+			home.siege.since = w.s.hour
+			w.advance(8.0)
+			assert(not Ring.now(w, home).is_empty(), "nobody asks")
+			await _enter(home)
+			for i in 40:
+				if is_instance_valid(f.ringwork.who) or only != "ring": break
+				await p.wait(0.1)
+			if only == "ring":
+				f.player.position = f.resolve(f.ringwork.who.position + Vector3(5, 0, 5), 0.5)
+				assert(await _go(func(): return f.ringwork.who.position, 2.6, true, 25.0), "cannot reach the quartermaster")
+				await p.shot("war-ring")
+				assert(f.ringwork.spots().size() == 1)
+				f.ringwork.hear()
+				await p.wait(0.2)
+				await p.shot("war-ring-ask")
+				f.ringwork.reply(0)
+				assert(Ring.now(w, home).is_empty() and home.siege.ask.said.size() == 1)
+				G.ui.open_siege(home)
+				await p.wait(0.2)
+				await p.shot("war-ring-siege")
+			elif only == "dig":
+				home.siege.works["mine"] = 0.5
+				home.siege.erase("night")
+				w.s.hour = 48.0 - 2.0
+				await p.wait(1.2)
+				assert(f.ringwork.job.get("kind", "") == "dig", "no bowls")
+				var best: Dictionary = f.ringwork.job.bowls.reduce(func(x, y): return y if y.far < x.far else x)
+				for b in f.ringwork.job.bowls:
+					var goal: Vector3 = f.citywork.at(b.q)
+					assert(await _go(func(): return goal, 1.9, true, 30.0), "cannot reach a bowl")
+					f.ringwork.listen(b)
+					if b == best: await p.shot("war-bowl")
+				var back: Vector3 = f.citywork.at(best.q)
+				assert(await _go(func(): return back, 1.9, true, 30.0))
+				f.ringwork.dig(best)
+				assert(not f.ringwork.job.foes.is_empty())
+				await p.wait(0.8)
+				await p.shot("war-dig")
+				await _hold(70.0)
+				assert(home.siege.works.mine == 0.0, "the tunnel is still there")
+			else:
+				home.siege.erase("night")
+				for i in 12:
+					w.s.hour = 24.0 * (2 + i) - 2.0
+					if Ring.night(w, home) == "climb": break
+				await p.wait(1.2)
+				assert(f.ringwork.job.get("kind", "") == "climb", "nobody climbs")
+				var gate: Vector3 = f.citywork.at(f.ringwork.job.at)
+				print("the gate is %.0f m away" % f.player.position.distance_to(gate))
+				await _go(func(): return gate, 7.0, true, 40.0)
+				await p.shot("war-climb")
+				print("the bar is %.0f%% off when we get there" % (f.ringwork.job.get("bar", 1.0) * 100))
+				await _hold(70.0)
+				print("gate %.2f, %s" % [home.fort.gates[home.siege.front], home.siege.log[0].text])
+				assert(home.fort.gates[home.siege.front] > 0.3, "they got it open")
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]
@@ -351,6 +412,16 @@ func play(seed_: int, only: String) -> void:
 			assert(foe.food > food * 0.95 and G.hero.h.contracts.all(func(x): return x.type != "cause"))
 			await p.wait(0.6)
 			await p.shot("war-turned")
+
+func _hold(most: float) -> void: # the same, for whatever the night brought
+	var t := 0.0
+	while t < most and not f.ringwork.job.is_empty() and not f.player.dead:
+		p.bot(int(t * 10.0))
+		await p.wait(0.1)
+		t += 0.1
+	f.player.script_input = {"none": true}
+	print("  over after %.0f s, health %.0f%%" % [t, 100.0 * G.hero.hp / G.hero.st("max_hp")])
+	await p.wait(0.4)
 
 func _fight(most: float) -> void: # as the raid tests play it: no better than somebody holding the button
 	var t := 0.0

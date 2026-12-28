@@ -194,6 +194,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			Sfx.play("command")
 			var h: Dictionary = world.s.setts[data.sid]
 			if hero.h.contracts.size() < 6 and not world.at_war(h.owner, nation()): accept({"type": "courier", "sid": h.id, "gold": 0, "inf": 10, "cap": data.name, "last": true, "text": "Take home what %s left, to %s" % [data.name, h.name]})
+		"ring": if field and field.flat(field.player.position).distance_to(world.s.setts[data.sid].pos) < World.radius(world.s.setts[data.sid]) + 60.0: say(text, Color.ORANGE)
 		"menace":
 			say(text, Color.LIGHT_GREEN if data.get("held", false) else Color.ORANGE_RED if data.has("over") else Color.ORANGE)
 			Sfx.play("command")

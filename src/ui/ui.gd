@@ -398,6 +398,7 @@ What you do in towns decides the war as much as what you do on the wall. The map
 [b]Enemy cities[/b] can open their own gates. Help the people who speak for its quarters until they trust you, and ask each for one thing. With enough of them, you need no siege.
 [b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
 [b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
+[b]In a besieged town of ours[/b] the quartermaster by the hall has questions, and the nights bring tunnels and climbers. Each one you deal with makes the defenders count for more.
 [b]Your own captains[/b] can come to know you. Fight beside them, eat with them at dusk, do what they ask, and they will march for less and join your campaigns.
 The journal keeps a list of what you did and what came of it.
 

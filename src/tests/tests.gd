@@ -2015,3 +2015,97 @@ func menace() -> void:
 	print("campaigns against us in 90 days: %d" % n)
 	assert(n > 0 and n < 6)
 	print("menace ok")
+
+## A week inside the ring: somebody asks about once a day, every answer does what it says, and nothing happens to a town where nobody answers.
+func ring() -> void:
+	var w := World.create(77, 0, 1)
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == w.s.player_nation and x.type == 2)[0]
+	var a: Dictionary = w.s.armies.filter(func(x): return w.at_war(x.nation, t.owner))[0]
+	a.merge({"target": t.id, "state": "siege", "order": "attack", "loc": t.id, "pos": t.pos + World.camp_offset(t), "men": 600.0, "until": INF}, true)
+	Siege.open(w, t)
+	var asked := 0
+	var days := 0
+	var last := ""
+	while days < 6 * 24 and t.has("siege"): # nobody there to answer
+		w.s.hour += 1.0
+		days += 1
+		Ring.hour(w, t)
+		if t.siege.ask.now != last and t.siege.ask.now != "": asked += 1
+		last = t.siege.ask.now
+	print("asked %d times in six days, %d left to themselves" % [asked, t.siege.ask.said.size()])
+	assert(asked >= 5 and asked <= 8)
+	for k in Ring.ASKS:
+		for i in Ring.ASKS[k].say.size():
+			t.siege.ask.now = k
+			t.siege.will = 0.6
+			t.food = Logistics.STORAGE[t.type] * 0.4
+			t.fort.walls[t.siege.front] = 0.5
+			var e: Dictionary = Ring.ASKS[k].say[i][2]
+			var food: float = t.food
+			var r := Ring.answer(w, t, i)
+			assert(Ring.does(Ring.ASKS[k].say[i]) != "" and r.said != "" and t.siege.ask.now == "")
+			assert(is_equal_approx(t.food - food, (e.get("food", 0.0) - e.get("sick", 0.0)) * Logistics.STORAGE[t.type]), k)
+			assert(absf(t.siege.will - 0.6 - e.get("will", 0.0) - e.get("brave", 0.0)) < 0.001, k)
+			for use in e.get("like", {}): assert(use in Quarters.NEEDS, use)
+	var kinds := {}
+	t.siege.since = 0.0
+	for n in 30:
+		w.s.hour = (n + 3) * 24.0 + 23.0
+		t.siege.works = {"mine": 0.5} if n % 5 == 0 else {}
+		var what := Ring.night(w, t)
+		kinds[what] = kinds.get(what, 0) + 1
+		if what != "": Ring.begun(w, t)
+		assert(what == "" or Ring.night(w, t) == "", "twice in a night")
+	print("nights ", kinds)
+	assert(kinds.get("dig", 0) == 6 and kinds.get("climb", 0) > 8)
+	t.siege.works = {"mine": 0.5}
+	Ring.dug(w, t, false)
+	assert(t.siege.works.mine > 0.6)
+	Ring.dug(w, t, true)
+	assert(t.siege.works.mine == 0.0)
+	Ring.climbed(w, t, false)
+	assert(t.fort.gates[t.siege.front] <= 0.15)
+	print("ring ok")
+
+## What a week inside is worth: the same siege with nobody there, with somebody answering well, and with somebody awake at night as well.
+func ringworth() -> void:
+	for help in ["nobody", "answers", "answers and nights"]:
+		var held := 0.0
+		var fell := 0
+		var terms := 0
+		var n := 0
+		for i in 8:
+			var w := World.create(500 + i, 0, 1)
+			var t: Dictionary = w.s.setts.filter(func(x): return x.owner == w.s.player_nation and x.type == 2)[0]
+			for x in w.s.nations: x.think = INF
+			var a: Dictionary = w.s.armies.filter(func(x): return w.at_war(x.nation, t.owner))[0]
+			for x in w.s.armies: if x != a: w._idle(x, 90000.0)
+			var men: float = w.muster_of(t.id) * 1.9
+			a.merge({"target": t.id, "state": "siege", "order": "attack", "loc": t.id, "pos": t.pos + World.camp_offset(t), "men": men, "until": w.s.hour + w.siege_hours(2)}, true)
+			Siege.open(w, t)
+			var h := 0
+			while h < 24 * 25 and t.owner == w.s.player_nation and t.has("siege"):
+				w.advance(1.0)
+				h += 1
+				a.supply = maxf(a.supply, 60.0)
+				if help == "nobody" or not t.has("siege"): continue
+				var q := Ring.now(w, t)
+				if not q.is_empty():
+					var best := 0
+					var top := -9.0
+					for k in q.say.size():
+						var e: Dictionary = q.say[k][2]
+						var worth: float = e.get("will", 0.0) + e.get("food", 0.0) * 0.4 + e.get("wall", 0.0) * 0.3 + e.get("day", 0.0) * 0.004 + e.get("brave", 0.0) * (1.0 if t.siege.will > 0.5 else -1.0)
+						if worth > top:
+							top = worth
+							best = k
+					Ring.answer(w, t, best)
+				if help == "answers": continue
+				var what := Ring.night(w, t)
+				if what != "": Ring.begun(w, t)
+				if what == "dig": Ring.dug(w, t, true)
+				if what == "climb": Ring.climbed(w, t, true)
+			n += 1
+			held += h / 24.0
+			fell += int(t.owner != w.s.player_nation)
+		print("%s: held %.1f days on average, %d of %d fell" % [help, held / n, fell, n])

@@ -94,7 +94,7 @@ static func readiness(w: World, t: Dictionary, nat: int) -> float:
 	return clampf(sum, 0.0, 1.0)
 
 ## How many attackers one defender is worth right now.
-static func wall(w: World, t: Dictionary, nat: int) -> float: return worth(t.type, readiness(w, t, nat))
+static func wall(w: World, t: Dictionary, nat: int) -> float: return worth(t.type, readiness(w, t, nat)) * (1.0 + 0.4 * t.get("siege", {}).get("stood", 0.0)) # and those who have somebody beside them are worth more: see Ring
 static func worth(type: int, ready: float) -> float: return BARE[type] * pow(READY[type] / BARE[type], ready)
 
 static func chance(force: float, stand: float) -> float: # of an assault, before anyone knows how the day goes
@@ -173,6 +173,7 @@ static func _hour(w: World, t: Dictionary, list: Array) -> void:
 		g.next = w.s.hour + 6.0
 		_inside(w, t, list, men)
 		if t.has("siege"): _bargain(w, t, list)
+	Ring.hour(w, t)
 
 static func _next_work(w: World, t: Dictionary, lead: Dictionary) -> String:
 	var g: Dictionary = t.siege

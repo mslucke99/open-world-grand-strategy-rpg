@@ -110,6 +110,16 @@ The other side lays campaigns as well. From the tenth day, and then about once a
 
 With all five undone, one host comes. The map marks the city and the day, the journal keeps the list, and officers at every war table talk about it. In twelve test wars the city fell seven times when nothing was undone and four times when everything was. That is too few wars to call a rate.
 
+## Inside the ring
+
+When one of our towns or cities is besieged, being inside it is worth something.
+
+**By day** a quartermaster waits by the hall with a question about once a day: the horses that eat oats while people queue, the villagers in the square, a letter that came over the wall on an arrow, thirty boys who want spears, the temple's bells, flour under a chandler's floor, a truce to bury the dead, a watchman asleep for the second time. Each has two or three answers, and what each one does is written above it. There is seldom a good one. If nobody answers, nothing is gained or lost.
+
+**By night** there are two things to run to. If they are digging, bowls of water stand along the wall that faces the camp. Kneel by them, find the one that shakes most, and dig there to meet them underground. Two wrong holes and they are through. On most other nights climbers come over at the gate and start lifting its bar. The bar only moves while they are free to work on it. If it comes off, that gate is broken when the storm comes.
+
+Every answer and every night won makes each defender count for more in the storm, up to 40%. In eight test sieges, all by a host nearly twice the size of the garrison, the city fell six times with nobody there, six times with only the questions answered, and twice when the nights were won as well.
+
 ## Being told
 
 What you do is written down with the place it touched. When that place holds, falls to us or sees a siege given up, you are told which of your deeds had a part in it, and it earns influence. The journal keeps the list, and so does the map when you select the place.
