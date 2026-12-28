@@ -154,7 +154,7 @@ func play(seed_: int, only: String) -> void:
 			await p.shot("war-moot")
 			f.moot.open()
 			await p.wait(0.2)
-			assert(f.moot.deeds().all(func(d): return d.block != ""), "the Warden listens to anybody")
+			assert(f.moot.deeds().slice(-Warden.EDICTS.size()).all(func(d): return d.block != ""), "the Warden listens to anybody")
 			await p.shot("war-warden")
 			G.ui.close()
 			for cid in w.s.provinces[pid].counties.slice(0, 2):

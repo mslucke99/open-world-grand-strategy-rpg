@@ -1391,6 +1391,11 @@ func _journal_panel() -> void:
 			button("Mark", func(): marker = t.pos, r)
 	if not any: text("None you have heard of. Taverns hear first.", v)
 	if not G.world.s.get("captives", []).is_empty(): button("Decide the fate of %d captured commander%s" % [G.world.s.captives.size(), "" if G.world.s.captives.size() == 1 else "s"], open_captives, v)
+	var known: Array = Comrades.ours(G.world)
+	var lost: Array = G.world.s.get("comrades_lost", [])
+	if not known.is_empty() or not lost.is_empty(): head("Captains who know you", v)
+	for a in known.slice(0, 6): text("%s, of the %s (%d men). %s, and %s." % [col(Captains.title(a.captain), Color.WHEAT), a.name, a.men, Comrades.TEMPER[Comrades.temper(a.captain)].is.capitalize(), Comrades.how(a.captain)], v, 14)
+	for q in lost.slice(-4): text(col("%s died on day %d%s." % [q.name, int(q.h / 24.0) + 1, q.where], Color.GRAY), v, 13)
 	head("Enemy commanders of note", v)
 	var names: Array = G.world.s.armies.filter(func(a): return a.nation != G.nation() and (a.captain.met or a.captain.epithet != "")).map(func(a): return [a.captain, a])
 	names.sort_custom(func(x, y): return x[0].rank > y[0].rank)
@@ -2152,6 +2157,30 @@ var _army := {}
 func open_camp(a: Dictionary) -> void:
 	_army = a
 	open(_camp_panel, Vector2(900, 640))
+func _captain_deeds(v: Node, a: Dictionary) -> void: # who they are to you, and what you can do about it by their fire
+	var w: World = G.world
+	var c: Dictionary = a.captain
+	var k := Comrades.temper(c)
+	text("%s, of %s, is %s, and likes %s. %s %s." % [c.name, Comrades.home(w, c).name, Comrades.TEMPER[k].is, Comrades.TEMPER[k].likes, c.name.split(" ")[0], col(Comrades.how(c), Color.GOLD if Comrades.friend(a) else Color.WHEAT)], v, 14)
+	if Comrades.trust(c) >= 1.0: text("They will listen for %d%% less influence%s." % [roundi((1.0 - Comrades.price(a)) * 100.0), ", storm sooner on your word, and come on any campaign you lay" if Comrades.friend(a) else ""], v, 13)
+	var h := fmod(w.s.hour, 24.0)
+	var no := "They eat at dusk, from five until eleven" if h < 17.0 or h > 23.0 else "You have eaten with them" if w.s.hour < c.get("supped", -99.0) + 36.0 else ""
+	button("Sit down to supper with them", func():
+		var said := Comrades.supper(w, a)
+		G.pass_time(1.0)
+		G.did("speak", "supper" + c.name)
+		G.say(said, Color.WHEAT)
+		refresh(), v, no != "", false)
+	if no != "": text(no, v, 13)
+	if w.s.hour < c.get("supped", -99.0) + 5.0: text(col(c.said, Color.WHEAT), v, 15)
+	var q := Comrades.wish(w, a)
+	if q.is_empty() or G.hero.h.contracts.any(func(x): return x.get("cap", "") == c.name): return
+	text(q.says, v, 14)
+	button(q.text, func():
+		q.erase("says")
+		G.accept(q)
+		refresh(), v)
+
 func _camp_panel() -> void:
 	var w: World = G.world
 	var a := _army
@@ -2159,12 +2188,13 @@ func _camp_panel() -> void:
 	text("%d men. %s" % [a.men, {"idle": "Resting and refitting.", "muster": "Mustering to %s %s." % [a.order, w.s.setts[a.target].name if a.target >= 0 else ""], "siege": "Camped before %s." % (w.s.setts[a.target].name if a.target >= 0 else "")}.get(a.state, "On the move.")])
 	var v := scroll()
 	text("Rations %d%%" % a.supply, v)
+	_captain_deeds(v, a)
 	if G.hero.h.get("grain", 0) >= 20: button("Give 20 grain", func(): G.deliver_grain({}, a), v, a.supply > 76.0)
 	if a.state == "siege":
 		var t: Dictionary = w.s.setts[a.target]
 		text("The assault on %s is planned in about %d hours." % [t.name, G.eta_hours(a)], v)
 		_siege_operation(v, t)
-		var ready: bool = t.get("siege_plan", {}).get("scouted", false) or a.until - w.s.hour <= w.siege_hours(t.type) * 0.5
+		var ready: bool = t.get("siege_plan", {}).get("scouted", false) or a.until - w.s.hour <= w.siege_hours(t.type) * (0.8 if Comrades.friend(a) else 0.5)
 		button("Sound the assault now", func():
 			var b := w.start_assault(a)
 			if not b.is_empty(): G.field.join_siege(b.id), v, not ready or t.battle >= 0, false)
@@ -2177,7 +2207,7 @@ func _camp_panel() -> void:
 	foes.sort_custom(func(x, y): return x.pos.distance_to(a.pos) < y.pos.distance_to(a.pos))
 	for t in foes.slice(0, 8):
 		var ratio: float = a.men / maxf(w.defence(t.id), 1.0)
-		var c := int(G.petition_cost(t.id) * clampf(2.0 - ratio, 0.5, 2.5))
+		var c := int(G.petition_cost(t.id) * clampf(2.0 - ratio, 0.5, 2.5) * Comrades.price(a))
 		var sw := Boons.swing(w, t.id, G.nation(), G.hero.levels())
 		var bad: bool = ratio < 0.5
 		button("%s   %s%s   odds %.1f to 1   %s" % [t.name, "*".repeat(clampi(roundi(sw.value * 5), 0, 5)), DB.SKILL_NAMES[t.theme], ratio, "\"That is suicide.\"" if bad else "%d influence" % c], func():

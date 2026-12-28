@@ -48,7 +48,7 @@ func _leave(next: Town) -> void:
 
 func _open(q: Vector2) -> Vector2: # somewhere to stand near there
 	var p: Vector3 = f.resolve(at(q), 0.5) - town._org
-	return Vector2(p.x, p.z)
+	return town.stand(Vector2(p.x, p.z))
 
 func _drop(a: Variant) -> void: if is_instance_valid(a) and not a.dead: f.remove(a)
 func _end() -> void:
@@ -97,7 +97,7 @@ func _speakers() -> void:
 		if not up: continue
 		var p := voice(w.use)
 		if p.is_empty(): continue
-		var who := _somebody(court(w), p.id, Color.from_hsv(fposmod(p.id * 0.137, 1.0), 0.36, 0.50))
+		var who := _somebody(_open(court(w)), p.id, Color.from_hsv(fposmod(p.id * 0.137, 1.0), 0.36, 0.50))
 		who.set_meta("pid", p.id)
 		who.title = p.name
 		who.rotation.y = atan2(-w.dir.x, -w.dir.y)

@@ -1180,6 +1180,7 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 		if b.get("clash", false): a["clash_after"] = s.hour + 30.0
 		a.men *= (a_ratio if attacker else d_ratio) * (1.0 if attacker == atk_won or b.has("truce") else 0.8)
 		if not b.has("truce"): Morale.lift(a, (0.12 if attacker == atk_won else -0.16) - (0.1 if attacker and b.sid >= 0 else 0.0) * (1.0 - a_ratio)) # a storm costs heart, whatever comes of it
+		if attacker != atk_won and not b.has("truce") and (a_ratio if attacker else d_ratio) < 0.5: Comrades.broken(self, a, " at " + t.name if not t.is_empty() else ", in the field")
 		if attacker == atk_won:
 			if not b.get("raid", false): Captains.won(self, a, t, attacker)
 			if attacker and b.sid >= 0 and a.nation != win_n: a.state = "fight" # allies go home below, once the banner is up

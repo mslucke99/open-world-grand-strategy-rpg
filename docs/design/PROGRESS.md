@@ -82,8 +82,9 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
 - **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
 - **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Captains who know you.** Suppers, favours and fights side by side win the trust of our own captains, who then listen for less, storm sooner and join your campaigns. They can die.
 - **Being told.** The game says when a place held, fell or was relieved partly because of you, and the journal and map keep the list.
-- Tests: `seats`, `intrigue`, `warden`, `campaigns`; plays `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
+- Tests: `seats`, `intrigue`, `warden`, `campaigns`, `comrades`; plays `comrade-SEED` and `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
 
 ## Measured
 

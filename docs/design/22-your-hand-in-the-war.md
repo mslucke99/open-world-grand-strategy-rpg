@@ -88,6 +88,14 @@ Measured on the hardest of the nearest towns in 36 worlds, leaving out those tha
 
 The map shows arrows from the hosts to the town, and the journal keeps the list. If the town falls you are told that you named the place and the day. If the hosts come home without it, you are told what was not done.
 
+## The captains on your side
+
+Every host of ours has a captain, and now they can come to know you. Each has a temper (careful, bold, soft-hearted or proud) and a place they come from. You win their trust by fighting beside them, feeding their host, sitting down to supper at their fire at dusk, and doing the one thing they would like done: a drawing of a wall, a fire in somebody's wagons, a letter home.
+
+Trust is worth something in the war. They march on your word for up to 60% less influence. From halfway up they storm sooner if you ask, and up to two of them come on any campaign you lay without being counted against it.
+
+They can die. When a host is badly beaten, a captain you know has about one chance in three of being killed. You are told where, a stranger takes over the host, and somebody has to take what they left to the place they came from.
+
 ## Being told
 
 What you do is written down with the place it touched. When that place holds, falls to us or sees a siege given up, you are told which of your deeds had a part in it, and it earns influence. The journal keeps the list, and so does the map when you select the place.

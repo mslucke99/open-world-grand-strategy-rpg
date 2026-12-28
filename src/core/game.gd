@@ -189,6 +189,11 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 					say("You named the place and the day, and it was so. +%d gold, +%d influence" % [earn(260.0), gain_influence(35.0)], Color.GOLD)
 					hero.gain_level_xp(150.0)
 				ui.map_dirty = true
+		"comrade":
+			say(text, Color.SALMON)
+			Sfx.play("command")
+			var h: Dictionary = world.s.setts[data.sid]
+			if hero.h.contracts.size() < 6 and not world.at_war(h.owner, nation()): accept({"type": "courier", "sid": h.id, "gold": 0, "inf": 10, "cap": data.name, "last": true, "text": "Take home what %s left, to %s" % [data.name, h.name]})
 		"shaken": say(text, Color.LIGHT_GREEN if mine else Color.SALMON)
 		"unrest", "work", "cause", "mole": if mine: say(text, Color.WHEAT)
 		"beacon", "promise":
@@ -604,6 +609,7 @@ func deliver_grain(t: Dictionary, a := {}) -> void:
 		if a.nation != nation() or a.supply > 76.0 or not logistics_block(a.pos, 30.0).is_empty(): return
 		a.supply += 24.0
 		say("You replenished the %s's rations." % a.name, Color.LIGHT_GREEN)
+		Comrades.gain(a.captain, 9.0 if Comrades.temper(a.captain) == "kind" else 6.0)
 	hero.h.grain -= 20
 
 func pass_time(hours: float) -> void:
@@ -1970,6 +1976,7 @@ func finish(c: Dictionary, came: String) -> void:
 	hero.gain_level_xp(60.0)
 	var voice := Warden.lend(world, c.get("from", -1)) if c.get("from", -1) >= 0 else ""
 	if voice != "": say(voice, Color.KHAKI)
+	if c.has("cap"): say(Comrades.kept(world, c), Color.LIGHT_GREEN)
 	ui.map_dirty = true
 	Sfx.play("level")
 func settle_orders() -> void: # some are done by other people, and some stop mattering
@@ -1997,6 +2004,7 @@ func progress(type: String, key := -1) -> void:
 		var came := Seats.felt(world, c)
 		say("Contract complete: %s.  +%d gold, +%d influence" % [c.text, earn(c.gold), gain_influence(c.inf)], Color.GOLD)
 		if came != "": say(came, Color.LIGHT_GREEN)
+		if c.has("cap"): say(Comrades.kept(world, c), Color.LIGHT_GREEN)
 		hero.gain_level_xp(40.0)
 		Sfx.play("level")
 

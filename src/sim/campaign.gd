@@ -40,7 +40,8 @@ static func done(w: World, k: String) -> bool:
 		"bread": return q.bread
 	return false
 static func ready(w: World) -> int: return WORK.keys().filter(func(k): return done(w, k)).size()
-static func want(w: World) -> int: return 1 + ceili(ready(w) / 2.0) # how many hosts the council will risk on it: one, up to four
+static func want(w: World) -> int: return 1 + ceili(ready(w) / 2.0) + friends(w) # how many hosts the council will risk on it: one, up to four, and friends besides
+static func friends(w: World) -> int: return mini(Comrades.ours(w).filter(func(a): return Comrades.friend(a)).size(), 2)
 
 ## Where the hosts have to go first: the town itself, or whatever of the enemy's stands between it and us.
 static func way(w: World, sid: int, nat: int) -> int:
@@ -57,7 +58,7 @@ static func way(w: World, sid: int, nat: int) -> int:
 static func fit(w: World, sid: int, nat: int) -> Array: # who could go, nearest first
 	var t: Dictionary = w.s.setts[sid]
 	var out: Array = w.s.armies.filter(func(a): return a.nation == nat and not a.get("patrol", false) and a.state == "idle" and a.men >= World.ARMY_MAX * 0.5 and not w.path_to(a.loc, sid, nat).is_empty() and a.pos.distance_to(t.pos) < w.far(3600.0))
-	out.sort_custom(func(a, b): return a.pos.distance_squared_to(t.pos) < b.pos.distance_squared_to(t.pos))
+	out.sort_custom(func(a, b): return a.pos.distance_squared_to(t.pos) < b.pos.distance_squared_to(t.pos) if Comrades.friend(a) == Comrades.friend(b) else Comrades.friend(a))
 	return out
 
 static func held(w: World, a: Dictionary) -> bool: # kept back for the day: it will defend, and take no other errand

@@ -3897,3 +3897,8 @@ func meadow_seasons() -> void:
 	assert(not f.meadow._flowering and not f.meadow.tiles.has(key))
 	assert(old_tile.is_queued_for_deletion())
 	print("meadow ok: flowering ground cover refreshes for winter")
+
+## A captain of ours, at their own fire: comrade-SEED
+func comrade() -> void:
+	await preload("res://src/tests/comrade_playtest.gd").new(self).play(int(case))
+	print("comrade ok")

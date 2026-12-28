@@ -1933,3 +1933,40 @@ func campaigns() -> void:
 			print("%s %s (%s): %s after %d days, %d hosts of %d wanted. %s" % [work, t.name, World.TYPE_NAMES[t.type], "taken" if t.owner == me else "not taken", days, went, w.s.get("campaign", {}).get("want", 0), w.s.get("campaign", {}).get("said", "")])
 	print(tally)
 	print("campaigns ok")
+
+## Captains of ours: trust is won, is worth something, and can be lost with them.
+func comrades() -> void:
+	var w := World.create(740, 0, 1)
+	var me: int = w.s.player_nation
+	var kinds := {}
+	var lost := 0
+	for a in w.s.armies: if a.nation == me and not a.get("patrol", false):
+		var c: Dictionary = a.captain
+		kinds[Comrades.temper(c)] = true
+		assert(Comrades.trust(c) == 0.0 and is_equal_approx(Comrades.price(a), 1.0) and Comrades.wish(w, a).is_empty())
+		assert(Comrades.supper(w, a) != "" and Comrades.supper(w, a) == "", "two suppers in one night")
+		Comrades.gain(c, 1.0)
+		var q := Comrades.wish(w, a)
+		assert(q.cap == c.name and q.says != "" and q.sid >= 0)
+		var was := Comrades.trust(c)
+		Comrades.kept(w, q)
+		assert(Comrades.trust(c) > was and Comrades.wish(w, a).is_empty())
+		Comrades.beside(w, [a.id], true)
+		Comrades.gain(c, 40.0)
+		assert(Comrades.friend(a) and Comrades.price(a) < 0.75)
+		var name_: String = c.name
+		Comrades.broken(w, a, " here")
+		if a.captain.name != name_:
+			lost += 1
+			assert(Comrades.trust(a.captain) == 0.0)
+			assert(Comrades.kept(w, {"cap": name_, "last": true}) != "")
+	print("tempers %s, lost %d: %s" % [kinds.keys(), lost, w.s.get("comrades_lost", []).map(func(q): return q.name)])
+	assert(kinds.size() >= 2)
+	var end := 0
+	for sd in 2: # and in a war where one of them knows you from the start
+		var x := World.create(750 + sd, 0, 1)
+		for a in x.s.armies: if a.nation == me and a.has("captain"): Comrades.gain(a.captain, 60.0)
+		for day in 60: x.advance(24.0)
+		end += x.s.get("comrades_lost", []).size()
+	print("friends lost in two wars of sixty days: %d" % end)
+	print("comrades ok")
