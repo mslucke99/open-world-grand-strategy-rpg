@@ -442,12 +442,20 @@ func _fire(q: Dictionary) -> void:
 	f.ambience.blaze(root, Vector3.UP * (top + 0.8), 0.9)
 	var soot := MB.new()
 	var front: float = town.paint.face(p)
+	var tongues := []
 	for i in 3:
-		var x: float = (i - 1) * p.w * 0.3
-		var h: float = top * (0.45 + 0.12 * (i % 2))
-		for k in 3: soot.box(side * Vector3(x + (k - 1) * 0.12, h + 0.4 + k * 0.5, front + 0.14 + k * 0.012), Vector3(1.7 - k * 0.35, 1.5, 0.03), Color(0.07, 0.055, 0.05), Vector3(0, p.rot, 0))
-		f.ambience.flame(root, side * Vector3(x, h - 0.2, front + 0.4), 3.4, false)
-		f.ambience.flame(root, side * Vector3((i - 1) * p.w * 0.22, top + 0.5, (i - 1) * p.d * 0.2), 4.2, false)
+		var x: float = (i - 1) * p.w * 0.31
+		var h: float = top * (0.52 + 0.08 * (i % 2))
+		var c := side * Vector3(x, h, front + 0.16)
+		var last := []
+		for k in 9: # what the smoke has done to the wall: wide at the window, ragged above
+			var a: float = PI * k / 8.0
+			var e := c + side * Vector3(cos(a) * 0.95, sin(a) * (2.0 if k % 2 else 1.45), 0.0)
+			if not last.is_empty(): soot.tri(c, last[0], e, c - side * Vector3(0, 0, 1), Color(0.10, 0.08, 0.075))
+			last = [e]
+		tongues.append(_tongue(root, c + side * Vector3(0, -0.2, 0.12), p.rot, 1.0))
+		tongues.append(_tongue(root, side * Vector3((i - 1) * p.w * 0.24, top + 0.2 - absi(i - 1) * 0.5, (i - 1) * p.d * 0.22 + 0.4), p.rot + i, 1.35))
+		f.ambience.flame(root, c + side * Vector3(0, 0.2, 0.3), 2.2, false)
 	f.ambience.smoke(root, side * Vector3(0, top * 0.8, p.d * 0.5 + 0.5), 2.2, 0.8)
 	root.add_child(soot.node())
 	var light := OmniLight3D.new()
@@ -460,7 +468,7 @@ func _fire(q: Dictionary) -> void:
 	var well: Vector2 = town.plan.well
 	_sign("Fire", p.pos, top + 5.0)
 	_sign("Water", well, 3.0)
-	job = {"kind": "fire", "use": w.use, "need": {"kind": "fire", "seed": q.seed, "use": w.use, "sid": town.t.id, "period": Quarters.rec(town.t, w.use).last}, "heat": 0.6, "line": false, "wet": false, "root": root, "light": light, "door": door, "tick": _burn, "spots": _fire_spots}
+	job = {"kind": "fire", "use": w.use, "need": {"kind": "fire", "seed": q.seed, "use": w.use, "sid": town.t.id, "period": Quarters.rec(town.t, w.use).last}, "heat": 0.6, "line": false, "wet": false, "root": root, "tongues": tongues, "light": light, "door": door, "tick": _burn, "spots": _fire_spots}
 	for i in 4:
 		var a := _somebody(well.lerp(door, i * 0.3), q.seed + i, Color.from_hsv(i * 0.23, 0.3, 0.5), 1.0, false)
 		a.stride = 5.2
@@ -468,6 +476,38 @@ func _fire(q: Dictionary) -> void:
 		_cast.append(a)
 	Sfx.play("command")
 	G.say("Bells. Fire in %s! Bring water from the well" % w.name, Color.ORANGE)
+
+static var _flames: ArrayMesh
+func _tongue(root: Node3D, q: Vector3, yaw: float, size: float) -> Node3D: # a flame cut from three colours
+	if _flames == null:
+		var b := MB.new()
+		var glow := StandardMaterial3D.new()
+		glow.vertex_color_use_as_albedo = true
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var m := b.surface(glow)
+		for k in 3:
+			var c: Color = [Color(0.93, 0.27, 0.07), Color(1.0, 0.56, 0.12), Color(1.0, 0.88, 0.42)][k]
+			var w: float = [0.78, 0.52, 0.28][k]
+			for turn in 3:
+				var out := Vector3(cos(turn * PI / 3.0), 0, sin(turn * PI / 3.0))
+				var z := Vector3(0, 0, k * 0.10)
+				for peak in [[-0.62, 1.15], [0.12, 1.95], [0.68, 0.95]]:
+					var tip: Vector3 = out * peak[0] * w + Vector3.UP * peak[1] * (1.0 - k * 0.24) + z
+					m.tri(out * (peak[0] - 0.42) * w + z, out * (peak[0] + 0.42) * w + z, tip, Vector3(0, 0, -9), c)
+		_flames = b.mesh()
+	var n := MeshInstance3D.new()
+	n.mesh = _flames
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.position = q
+	n.rotation.y = yaw
+	var hold := Node3D.new()
+	hold.scale = Vector3.ONE * size
+	hold.position = q
+	n.position = Vector3.ZERO
+	hold.add_child(n)
+	root.add_child(hold)
+	return n
 
 func _fire_spots() -> Array:
 	var out := []
@@ -496,6 +536,10 @@ func _douse(k: float) -> void:
 func _burn(dt: float) -> void:
 	job.heat += dt * (0.0065 - (0.009 if job.line else 0.002) - (0.006 if f.world.logistics.weather() in [1, 3] else 0.0))
 	if is_instance_valid(job.root): for n in job.root.get_children(): if n is GPUParticles3D: n.amount_ratio = clampf(job.heat * 1.2, 0.1, 1.0)
+	var now := Time.get_ticks_msec() * 0.001
+	for i in job.tongues.size(): # they jump, and shrink as the water tells
+		var k: float = clampf(job.heat * 1.5, 0.15, 1.3)
+		job.tongues[i].scale = Vector3(k * (1.0 + 0.10 * sin(now * 9.0 + i * 2.0)), k * (1.0 + 0.24 * sin(now * 13.0 + i * 1.7)), k)
 	job.light.light_energy = (2.0 + 0.8 * sin(Time.get_ticks_msec() * 0.013)) * clampf(job.heat * 1.5, 0.2, 1.4)
 	for a in _cast:
 		if not is_instance_valid(a): continue
