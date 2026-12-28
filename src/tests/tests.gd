@@ -2603,3 +2603,71 @@ func letters() -> void:
 			if i < 2 and not ends.is_empty(): print("  %s: %s" % [k, ends[-1][1]])
 	for k in sum: print("L %s | n %d ours %d gone %d men %.2f good %d open %d left %d low %.2f" % [k, sum[k][0], sum[k][1], sum[k][2], sum[k][3] / maxf(sum[k][0] - sum[k][2], 1), sum[k][4], sum[k][5], sum[k][6], sum[k][7] / maxf(sum[k][0], 1)])
 	print("letters ok")
+
+## Their orders in your hands: what becomes of the place they were sent against.
+func satchel() -> void:
+	var out := {}
+	var rode := 0
+	for what in ["nothing", "keep", "warn", "place", "fooled"]: out[what] = [0, 0, 0, 0]
+	for i in 32:
+		if i % shards != shard: continue
+		for what in ["nothing", "keep", "warn", "place"]:
+			var w := World.create(900 + i, 0, 1)
+			for h in 24 * 12:
+				if not Satchel.now(w).is_empty(): break
+				w.advance(1.0)
+			var q := Satchel.now(w).duplicate()
+			if q.is_empty(): continue
+			if what == "nothing": rode += 1
+			for h in 4: w.advance(1.0)
+			if Satchel.now(w).is_empty(): continue
+			assert(Satchel.at(w).distance_to(q.line[0]) > 100.0 and Satchel.at(w).is_finite())
+			Satchel.meet(w, w.s.setts[q.sid].pos)
+			Satchel.stop(w, Satchel.at(w))
+			var ok := true
+			if what != "nothing": ok = Satchel.use(w, what)
+			else: w.s.rider = {}
+			var k: String = "fooled" if what == "place" and ok else what # those who believed it, apart
+			out[k][0] += 1
+			if ok: out[k][1] += 1
+			var hit := false
+			for h in 24 * 8:
+				w.advance(1.0)
+				hit = hit or w.army(q.host).get("state", "") == "fight" and w.army(q.host).target == q.sid
+			if hit: out[k][2] += 1
+			if w.s.setts[q.sid].owner != w.s.player_nation: out[k][3] += 1
+	print("riders in %d worlds" % rode)
+	assert(out.keep[2] == 0 and out.fooled[2] == 0, "they came without orders")
+	for k in out: print("Q %s | n %d believed %d stormed %d lost %d" % [k, out[k][0], out[k][1], out[k][2], out[k][3]])
+	print("satchel ok")
+
+## A letter meant to be caught: does a host really go and stand where nothing will happen?
+func feint() -> void:
+	var n := 0
+	var went := 0
+	var stood := 0
+	for i in 32:
+		if i % shards != shard: continue
+		var w := World.create(940 + i, 0, 1)
+		w.advance(24.0 * 4)
+		var a: Array = Letter.hosts(w, w.s.setts[w.nation(w.s.player_nation).capital].pos).filter(func(x): return not Letter.places(w, x, "take").is_empty())
+		if a.is_empty(): continue
+		var sid: int = Letter.places(w, a[0], "take")[0].id
+		n += 1
+		Letter.send(w, a[0], {"task": "take", "sid": sid, "stop": "never", "back": a[0].loc}, w.s.setts[w.nation(w.s.player_nation).capital].pos, true)
+		for h in 40:
+			w.advance(1.0)
+			if not a[0].has("letter"): break
+		assert(not a[0].has("letter"), "the letter is still on the road")
+		var led: Array = w.s.armies.filter(func(o): return o.get("letter", {}).has("forged"))
+		if led.is_empty(): continue
+		went += 1
+		var id: int = led[0].id
+		var days := 0
+		for d in 14:
+			w.advance(24.0)
+			if w.army(id).get("letter", {}).has("at") and w.army(id).loc == sid: days += 1
+		assert(not w.army(id).get("letter", {}).has("forged") or days < 9, "it guards the place for ever")
+		if days >= 4: stood += 1
+	print("F %d sent, %d drew a host, %d of those stood there four days or more" % [n, went, stood])
+	print("feint ok")

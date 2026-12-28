@@ -611,6 +611,78 @@ func play(seed_: int, only: String) -> void:
 					at = on
 				var left: float = f.flat(at).distance_to(h.pos)
 				assert(left < 37.0 if way.y == 0.0 else left > 40.0, "%s: %.1f m from the well" % [way, left])
+		"satchel":
+			for a in w.s.armies: # nobody in these scenes thinks for themselves
+				if not Satchel.now(w).is_empty(): break
+				if a.nation == G.nation() or a.get("patrol", false) or a.state != "idle": continue
+				for t in w.s.setts:
+					if t.owner != G.nation() or not w.at_war(a.nation, t.owner) or t.battle >= 0 or not w._order(a, "attack", t.id): continue
+					Satchel.tick(w)
+					if not Satchel.now(w).is_empty(): break
+					w._idle(a, 0.0)
+			assert(not Satchel.now(w).is_empty(), "nobody rides")
+			w.advance(2.0)
+			var q := Satchel.now(w)
+			var ahead := Satchel.along(q.line, (w.s.hour - q.left) * Satchel.pace(w) + 110.0)
+			f.place_player(ahead)
+			await p.wait(0.6)
+			print("calls: %s" % [Summons.calls(w, ahead).map(func(c): return c.text)])
+			for i in 40:
+				if is_instance_valid(f.courier.a): break
+				await p.wait(0.1)
+			assert(is_instance_valid(f.courier.a), "no rider: gap %.0f, live %s" % [Satchel.at(w).distance_to(f.flat(f.player.position)), f.live])
+			var to: Vector3 = f.courier.a.position - f.player.position
+			f.player.yaw = atan2(-to.x, -to.z)
+			await p.wait(1.0)
+			var was: Vector3 = f.courier.a.position
+			await p.wait(1.5)
+			var fast: float = f.courier.a.position.distance_to(was) / 1.5
+			await p.shot("war-satchel-rider")
+			assert(fast > 5.0 and fast < 16.0, "he rides at %.1f m/s" % fast)
+			print("he rides at %.1f m/s, %d with me" % [fast, f.courier._pals()])
+			for i in 160: # stand in the road, wherever that is now
+				if q.get("stopped", false): break
+				f.player.position = f.at(Satchel.along(q.line, (w.s.hour - q.left) * Satchel.pace(w) + 7.0))
+				if i > 60 and is_instance_valid(f.courier.a): f.courier.a.hp = f.courier.a.max_hp * 0.3 # too few of us: bring him down
+				await p.wait(0.1)
+			assert(q.get("stopped", false), "he never stopped")
+			print("stopped, alive %s" % (is_instance_valid(f.courier.a) and not f.courier.a.dead))
+			assert(f.courier.spots().size() == 1)
+			await p.wait(0.4)
+			var look: Vector3 = f.at(q.at) - f.player.position
+			f.player.yaw = atan2(-look.x, -look.z)
+			await p.wait(0.5)
+			await p.shot("war-satchel-stopped")
+			f.courier.open()
+			await p.wait(0.2)
+			await p.shot("war-satchel-words")
+			var host: Dictionary = Satchel.host(w)
+			var pick: String = {77: "Change the name", 9: "Seal it again"}.get(w.s.seed, "Keep it")
+			var sid: int = q.sid
+			var back: Dictionary = bytes_to_var(var_to_bytes(w.to_save()))
+			assert(back.rider.line == q.line and back.rider.stopped, "the rider is not in the save")
+			assert(not host.is_empty() and _pick(pick), "no such choice: " + pick)
+			await p.wait(0.3)
+			await p.shot("war-satchel-%d" % w.s.seed)
+			print("%s: host %s, target %d (was %d), letter %s" % [pick, host.state, host.target, sid, host.get("letter", {})])
+			assert(Satchel.now(w).is_empty() and f.courier.spots().is_empty())
+			if pick == "Keep it": assert(host.state == "idle", "it marches all the same")
+			elif pick == "Seal it again": assert(host.target == sid and host.state == "muster")
+			else: assert(host.has("letter") != (host.target == sid), "neither fooled nor marching")
+			f.writing.start({}, w.s.setts[w.nation(G.nation()).capital].pos) # and one of ours, for them to find
+			var one: Dictionary = {}
+			for x in Letter.hosts(w, f.writing.from): if one.is_empty() and not Letter.places(w, x, "take").is_empty(): one = x
+			assert(not one.is_empty(), "nobody to write to")
+			for o in w.s.armies: if w.at_war(o.nation, G.nation()) and o.state == "idle" and not o.get("patrol", false): o.pos = one.pos + Vector2(30, 0) # so that somebody is there to catch it
+			f.writing._host(one)
+			f.writing._put("task", "take")
+			f.writing._put("sid", Letter.places(w, one, "take")[0].id)
+			f.writing._put("stop", "never")
+			await p.wait(0.2)
+			await p.shot("war-feint")
+			var had: float = G.hero.h.influence
+			assert(_pick("Send it by the road they watch"), "no such road")
+			assert(one.letter.has("feint") and one.state == "idle" and G.hero.h.influence < had)
 		"writing":
 			var cap: Dictionary = w.s.setts[w.nation(G.nation()).capital]
 			var pick := func(i: int) -> void:

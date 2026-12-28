@@ -58,15 +58,21 @@ func deeds() -> Array:
 	else:
 		var c := price()
 		put.call("%s  ·  %d influence" % ["Give it to the rider" if from != Vector2.INF else "\"Those are your orders.\"", c], _seal, "", "You need %d influence" % c if G.hero.h.influence < c else "They already have their orders" if host.state != "idle" or host.has("letter") else "")
+		if from != Vector2.INF and q.task == "take":
+			var half := ceili(c * 0.5)
+			put.call("Send it by the road they watch  ·  %d influence" % half, _feint, "It is meant to be caught. If they believe it, the nearest host of theirs goes to guard %s for eight days. The %s stays where it is." % [w.s.setts[q.sid].name, host.name],
+				"You need %d influence" % half if G.hero.h.influence < half else "Nobody of theirs is near that road to catch it" if Letter.risk(w, from, host) < 0.1 else "")
 	if not q.is_empty(): put.call("Begin again", start.bind(host if from == Vector2.INF else {}, from))
 	return out
 
-func _seal() -> void:
-	G.hero.h.influence -= price()
-	Letter.send(f.world, host, q, from)
+func _feint() -> void: _seal(true)
+func _seal(feint := false) -> void:
+	G.hero.h.influence -= ceili(price() * 0.5) if feint else price()
+	Letter.send(f.world, host, q, from, feint)
 	G.did("table", "letter%d" % int(f.world.s.hour))
 	G.hero.gain("command", 25.0, f.world)
 	Sfx.play("command")
 	G.ui.close()
 	G.ui.map_dirty = true
-	if from != Vector2.INF: G.say("The boy has it inside his shirt. You will hear, one way or the other", Color.KHAKI)
+	if feint: G.say("The boy knows which road, and when to drop it", Color.KHAKI)
+	elif from != Vector2.INF: G.say("The boy has it inside his shirt. You will hear, one way or the other", Color.KHAKI)

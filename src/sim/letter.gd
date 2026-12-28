@@ -59,12 +59,14 @@ static func near(w: World, at: Vector2, me: int) -> float: # hostile soldiers in
 	for o in w.s.armies: if w.at_war(o.nation, me) and not o.get("patrol", false) and o.state != "retreat" and o.pos.distance_to(at) < w.far(420.0) and w.s.setts[o.loc].pos.distance_to(o.pos) > 1.0: men += o.men
 	return men
 
-static func send(w: World, a: Dictionary, q: Dictionary, from := Vector2.INF) -> void: # with no `from` you put it in their hand
+static func send(w: World, a: Dictionary, q: Dictionary, from := Vector2.INF, feint := false) -> void: # with no `from` you put it in their hand
 	var far_ := from != Vector2.INF
 	a["letter"] = {"task": q.task, "sid": q.sid, "stop": q.stop, "back": q.back, "due": w.s.hour + (ride(w, from, a) if far_ else 0.0), "caught": far_ and Chamber.roll(w, ["letter", a.id, int(w.s.hour)]).randf() < risk(w, from, a)}
+	if feint: a.letter.merge({"feint": true, "caught": true}, true)
 	if not far_: _read(w, a)
 
 static func _say(w: World, a: Dictionary, text: String, good: Variant = null) -> void:
+	if a.get("letter", {}).has("forged"): return # you wrote it, and they would hardly write back
 	w.log_event("letter", text, {"nation": a.nation, "sid": a.get("letter", {}).get("sid", a.loc), "good": good})
 static func _read(w: World, a: Dictionary) -> void:
 	var q: Dictionary = a.letter
@@ -87,11 +89,13 @@ static func tick(w: World) -> void:
 	for a in w.s.armies:
 		if not a.has("letter"): continue
 		var q: Dictionary = a.letter
-		if a.nation != w.s.player_nation: a.erase("letter")
+		if a.nation != w.s.player_nation and not q.has("forged"): a.erase("letter")
 		elif q.has("got"): _mind(w, a, q)
 		elif q.due <= w.s.hour and not q.caught: _read(w, a)
-		elif q.due + 24.0 <= w.s.hour and q.caught:
-			_say(w, a, "Your rider never came to the %s. Somebody else is reading what you wrote to %s." % [a.name, a.commander], false)
+		elif q.due + (4.0 if q.has("feint") else 24.0) <= w.s.hour and q.caught:
+			var gone := Satchel.lure(w, a, q)
+			if q.has("feint"): _say(w, a, "They have your letter, as you meant them to. %s" % (gone if gone != "" else "Nobody has moved. Either they do not believe it, or there was nobody to send."), gone != "")
+			else: _say(w, a, "Your rider never came to the %s. Somebody else is reading what you wrote to %s. %s" % [a.name, a.commander, gone], false)
 			a.erase("letter")
 
 ## The orders are read. Every hour they look about them and ask whether this is the hour you meant.
@@ -122,7 +126,7 @@ static func _mind(w: World, a: Dictionary, q: Dictionary) -> void:
 static func _drop(a: Dictionary) -> void: a.erase("letter")
 static func _done(w: World, a: Dictionary, text: String) -> void:
 	_say(w, a, text, true)
-	Comrades.gain(a.captain, 8.0)
+	if not a.letter.has("forged"): Comrades.gain(a.captain, 8.0)
 	a.erase("letter")
 
 static func _third(a: Dictionary) -> float: return 0.33 if Comrades.friend(a) else LOSS[Comrades.temper(a.captain)]
