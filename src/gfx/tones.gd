@@ -2,6 +2,7 @@ class_name Tones extends RefCounted
 ## The sounds of the country, worked out from noise and sines. Made once, away from the main thread, then kept.
 const RATE := 22050
 const LOOPS := ["wind", "rain", "river", "surf", "crickets", "bustle", "fire", "deep", "fray"]
+const FIELD_RECORDINGS := {"river": "res://assets/audio/flowing-water-loop.wav", "rain": "res://assets/audio/rain-loop.wav"}
 static var made := {}        # name -> AudioStreamWAV
 static var _raw := {}
 static var _task := -1
@@ -20,6 +21,14 @@ static func finish() -> void: # waits for the work if it is still going
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
 	for k: String in _raw: made[k] = _wav(_raw[k], k in LOOPS)
+	for k in FIELD_RECORDINGS:
+		var path: String = FIELD_RECORDINGS[k]
+		if not ResourceLoader.exists(path): continue
+		var clip := ResourceLoader.load(path) as AudioStreamWAV
+		if clip == null or clip.format != AudioStreamWAV.FORMAT_16_BITS or clip.stereo: continue
+		clip.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		clip.loop_end = clip.data.size() / 2 # the field loops are mono PCM16
+		made[k] = clip
 	_raw = {}
 
 static func _wav(x: PackedFloat32Array, loop: bool) -> AudioStreamWAV:

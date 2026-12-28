@@ -8,7 +8,7 @@ func _ready() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
 		if a == "--say": G.toast.connect(func(said, _c = null, _d = null): print("  \"%s\"" % said))
-	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode == "tracks" else 75.0
+	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds"] else 75.0
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func(): # long battle runs watch the wall clock themselves
 		print("PLAYTEST TIMEOUT")
 		get_tree().quit(1))
@@ -485,6 +485,15 @@ func tracks() -> void:
 
 func waterfall() -> void:
 	await preload("res://src/tests/waterfall_playtest.gd").run(self)
+
+func diagnostics() -> void:
+	G.new_game(G.ROUTE_SEED, G.route_nation(), 1, "ranger", "Tester", true)
+	await wait(0.8)
+	await key(KEY_F8)
+	await wait(0.8)
+	await key(KEY_F9)
+	await wait(12.0)
+	print("diagnostics smoke test exercised both report hotkeys and the automatic capture")
 
 func explore() -> void:
 	G.new_game(77, 1, 2, "reaver", "Tester")
@@ -3443,7 +3452,11 @@ func sounds() -> void:
 	var find := func(kind: int) -> Vector2:
 		for i in 6000:
 			var p := Vector2(randf_range(-0.8, 0.8) * f.land.hx, randf_range(-0.8, 0.8) * f.land.hz)
-			if f.land.biome_at(p.x, p.y) == kind and f.land.river_at(p, 40.0).is_empty() and (kind != Land.Biome.COAST or range(8).any(func(k): return f.land.ground(p.x + cos(k * 0.785) * 30.0, p.y + sin(k * 0.785) * 30.0) < -0.6)): return p
+			if f.land.biome_at(p.x, p.y) != kind or not f.land.river_at(p, 40.0).is_empty(): continue
+			if kind != Land.Biome.COAST: return p
+			for k in 8:
+				var coast := p + Vector2.from_angle(k * TAU / 8.0) * 36.0
+				if f.land.ground(coast.x, coast.y) < -0.6 and f.land.river_at(coast, 3.0).is_empty(): return p
 		return town.pos
 	var bank: Vector2 = town.pos
 	for i in 5000:
@@ -3470,6 +3483,16 @@ func sounds() -> void:
 		for k in f.soundscape.level: if f.soundscape.level[k] > 0.01: on[k] = snappedf(f.soundscape.level[k], 0.01)
 		print("%s (%s, underfoot %s): %s; single sounds %s; loudest %.2f" % [q[0], Land.BIOME_NAMES[f.land.biome_at(q[1].x, q[1].y)], f.soundscape.footing(f.player.position), on, f.soundscape.heard, top])
 		assert(on.has(q[4]) and not on.has(q[5]) and top < 1.0)
+	f.place_player(town.pos)
+	await wait(0.5)
+	var tavern: Dictionary = f.towns[town.id].rooms.filter(func(room): return room.id.ends_with("tavern"))[0]
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 20.0
+	f.place_player(f.flat(tavern.c))
+	await wait(1.6)
+	assert(f.soundscape.level.get("tavern", 0.0) > 0.15 and f.soundscape._filter.cutoff_hz < 5000.0)
+	f.place_player(f.flat(tavern.dout))
+	await wait(1.6)
+	assert(f.soundscape.level.get("tavern", 0.0) < 0.02 and f.soundscape._filter.cutoff_hz > 12000.0)
 	f.place_player(find.call(Land.Biome.MEADOW)) # crows over a field where people fell
 	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 12.0
 	for k in 12:

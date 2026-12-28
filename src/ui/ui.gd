@@ -347,15 +347,8 @@ func pause_panel() -> void:
 	if G.world.s.fair.stage in ["fair", "battle"]: button("Skip to the morning after" if G.field.live == null else "Skip to the morning after (not from inside the battle)", G.skip_fair, null, G.field.live != null, false)
 	if Breach.on(G.world): button("Leave the siege to them, and hear how it ended" if G.field.live == null else "Leave the siege to them (not from inside the battle)", G.skip_breach, null, G.field.live != null, false)
 	if Dispatch.on(G.world): button("Let somebody else carry it, and hear how it ended" if G.field.live == null else "Let somebody else carry it (not from inside a battle)", G.skip_dispatch, null, G.field.live != null, false)
-	var r := row()
-	text("Volume", r)
-	var s := HSlider.new()
-	s.max_value = 1.0
-	s.step = 0.05
-	s.value = Sfx.volume
-	s.custom_minimum_size.x = 220
-	s.value_changed.connect(func(x): Sfx.volume = x)
-	r.add_child(s)
+	_volume_slider("Overall volume", Sfx.volume, func(x): Sfx.volume = x)
+	_volume_slider("Environmental volume", Sfx.ambience, func(x): Sfx.ambience = x)
 	var g := row()
 	text("Graphics", g)
 	for i in Look.NAMES.size(): _pick(g, Look.NAMES[i], Look.level == i, func(): Look.choose(i, G.field))
@@ -367,6 +360,19 @@ func pause_panel() -> void:
 	button("Save and quit", func():
 		G.save_and_leave()
 		get_tree().quit(), null, false, false)
+
+func _volume_slider(label: String, current: float, set_level: Callable) -> void:
+	var r := row()
+	text(label, r)
+	var slider := HSlider.new()
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = current
+	slider.custom_minimum_size.x = 220
+	slider.value_changed.connect(func(value: float):
+		set_level.call(value)
+		Sfx.save_levels())
+	r.add_child(slider)
 
 func open_help() -> void: open(help_panel, Vector2(900, 740))
 func help_panel() -> void:

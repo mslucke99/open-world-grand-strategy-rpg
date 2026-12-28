@@ -52,8 +52,8 @@ Saves need not stay compatible with anything before this branch.
 | Codex (`bonus/delves`) | Regional wildflowers and ground cover | `src/gfx/flora.gd`, `src/world3d/meadow.gd` | joined |
 | Codex (`bonus/delves`) | Ground signs left by marching hosts and caravans | new `src/world3d/tracks.gd`, small `field.gd` hooks, new tracking notes | joined |
 | Codex (`bonus/delves`) | Waterfall spray and nearby water ambience | `src/world3d/waterfalls.gd`, `src/sim/land.gd`, small `field.gd` and sound hooks | joined |
-| Codex (`bonus/delves`) | Environmental mix and fixed and generic NPC voice production | `src/world3d/soundscape.gd`, `src/gfx/tones.gd`, voice plan | in progress |
-| Codex (`bonus/delves`) | Playtest build with local diagnostics | new diagnostics node, a small boot hook, Windows packaging | in progress |
+| Codex (`bonus/delves`) | Environmental mix and fixed and generic NPC voice production | `src/world3d/soundscape.gd`, `src/gfx/tones.gd`, voice plan | joined |
+| Codex (`bonus/delves`) | Playtest build with local diagnostics | new diagnostics node, a small boot hook, Windows packaging | joined |
 
 ## Free to take
 
