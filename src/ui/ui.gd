@@ -787,8 +787,27 @@ func _war_info(v: Node) -> void:
 	text("A realm reduced to %d%% of the land, or with no city left, falls, and its neighbours divide the rest. The war ends when one is left, or when yours is gone." % roundi(Realms.BREAKING / G.world.s.nations.size() * 100), v, 13)
 	var b := G.best_target()
 	if b >= 0: text("The frontier prize for your build is %s. Click it for the reasons." % col(G.world.s.setts[b].name, Color.GOLD), v)
+	_tables(v)
 	head("Lately", v)
 	for l in G.world.s.log.slice(0, 14): text("Day %d: %s" % [int(l.h / 24) + 1, l.text], v, 13)
+
+func _tables(v: Node) -> void: # what the nearest war tables would like somebody to do
+	if G.outlaw() or G.field == null: return
+	var w: World = G.world
+	var me: Vector2 = w.s.get("fire", Vector2.ZERO)
+	var near: Array = w.s.setts.filter(func(t): return t.seat and t.type > 0 and t.owner == G.nation() and t.battle < 0)
+	near.sort_custom(func(a, b): return a.pos.distance_squared_to(me) < b.pos.distance_squared_to(me))
+	if near.is_empty(): return
+	head("Where you could tip it", v)
+	var said := []
+	for t in near.slice(0, 3):
+		var list: Array = Seats.orders(w, t.id).filter(func(o): return not o.text in said and not G.hero.h.contracts.any(func(c): return c.text == o.text))
+		if list.is_empty(): continue
+		var o: Dictionary = list[0] if list[0].type == "stores" else list[said.size() % list.size()]
+		said.append(o.text)
+		var r := row(v)
+		text("%s\n%s" % [o.text, col("Ask at the war table in %s" % t.name, Color.GRAY)], r, 14)
+		button("Mark", func(): marker = t.pos, r)
 
 func _standing(n: int) -> String: # how things stand between a realm and ours
 	if n == G.nation(): return "  (ours)"

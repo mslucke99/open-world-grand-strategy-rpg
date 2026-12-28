@@ -154,8 +154,14 @@ func play(seed_: int, only: String) -> void:
 			await p.shot("war-wreck")
 			assert(_press("Set fire"))
 			assert(foe.work.state == "building" and foe.work.part < 0.01)
-			G.ui.open_map() if G.ui.has_method("open_map") else null
-			await p.wait(0.3)
+			Seats.pledge(w, foe.id, "poor", 5)
+			Seats.pledge(w, foe.id, "gardens", 5)
+			Seats.begin(w, home.id, "council")
+			home.work.state = "done"
+			G.ui.open_map()
+			await p.wait(0.4)
+			await p.shot("war-map")
+			G.ui.close()
 		"walls", "rise", "lost":
 			await _enter(home)
 			var o: Array = Seats.orders(w, home.id)

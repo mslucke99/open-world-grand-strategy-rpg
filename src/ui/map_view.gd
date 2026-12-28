@@ -267,6 +267,17 @@ func _draw() -> void:
 		if t.id == sel or t.id == hover: draw_circle(p, r + 5, Color(1, 1, 1, 0.8))
 		Ornament.place(self, p, t.type, col, DB.COLORS[t.theme], 0.85 * pen)
 		if t.seat: draw_arc(p, r + 3.5, 0, TAU, 18, Color(1, 0.9, 0.5), 1.5)
+		var won := Seats.with_us(t)
+		if not won.is_empty(): for i in t.cause.of: # one bead for each quarter, bright where they are with you
+			var d := p + Vector2.from_angle(-PI / 2 + (i - (t.cause.of - 1) * 0.5) * 0.5) * (r + 9.0)
+			draw_circle(d, 3.6, Color(0, 0, 0, 0.7))
+			draw_circle(d, 2.6, Color("#8fe07a") if i < won.size() else Color(0.45, 0.45, 0.42))
+		var built := Seats.work(t)
+		if not built.is_empty() and (t.owner == G.nation() or t.visited): # a small tower, hollow until it is finished
+			var d := p + Vector2(r + 8.0, -r)
+			var shape := PackedVector2Array([d + Vector2(-4, 5), d + Vector2(-2.6, -5), d + Vector2(2.6, -5), d + Vector2(4, 5), d + Vector2(-4, 5)])
+			if built.state == "done": draw_colored_polygon(shape.slice(0, 4), Color("#f1d489"))
+			draw_polyline(shape, Color(0.12, 0.09, 0.05) if built.state == "done" else Color("#f1d489"), 1.3, true)
 		if mode == 4 and t.food < Logistics.STORAGE[t.type] * 0.30: draw_arc(p, r + 5, 0, TAU, 18, Color.SALMON, 2.0)
 		if mode == 2 and fits[t.id] > 0.22: draw_arc(p, r + 6, 0, TAU, 20, Color(1, 0.85, 0.2, clampf(fits[t.id], 0.3, 1.0)), 2.5)
 		if t.battle >= 0:
