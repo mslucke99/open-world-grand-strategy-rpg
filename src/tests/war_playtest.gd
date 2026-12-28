@@ -273,6 +273,7 @@ func play(seed_: int, only: String) -> void:
 				await p.wait(1.2)
 				assert(f.ringwork.job.get("kind", "") == "dig", "no bowls")
 				var best: Dictionary = f.ringwork.job.bowls.reduce(func(x, y): return y if y.far < x.far else x)
+				f.player.position = f.resolve(f.citywork.at(f.ringwork.job.bowls[0].q * 0.8), 0.5) # the big cities are a long walk
 				for b in f.ringwork.job.bowls:
 					var goal: Vector3 = f.citywork.at(b.q)
 					assert(await _go(func(): return goal, 1.9, true, 30.0), "cannot reach a bowl")
