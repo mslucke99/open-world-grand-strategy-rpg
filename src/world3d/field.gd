@@ -51,6 +51,7 @@ var _wagons := {}
 var _post_nodes := {}
 var wayside := Wayside.new(self) # hamlets, trails, bridges lost, rivers in flood
 var sentences := Sentences.new(self) # spells being spoken
+var streetfight := StreetFight.new(self) # a storm that is over the wall, quarter by quarter
 var alley := Alley.new(self) # who runs the lanes, after dark
 var beacon := Beacon.new(self) # and the other hill
 var terrace := Terrace.new(self) # the hill some campaigns begin on
@@ -1069,6 +1070,7 @@ func _process(dt: float) -> void:
 	terrace.tick(dt)
 	beacon.tick(dt)
 	alley.tick(dt)
+	streetfight.tick(dt)
 	citywork.tick(dt)
 	wartable.tick(dt)
 	molehunt.tick(dt)

@@ -49,6 +49,20 @@ They come out between eight in the evening and four in the morning. In the last 
 
 **What it changes.** Each quarter they hold takes 0.03 from the will of a town on the day a siege begins, and sours it slowly before that. Over 24 worlds of 90 days as many towns fell with them as without.
 
+## Street by street
+
+A storm that is over the wall is not over. From the moment the gate falls until the square does, every quarter but the citadel is somebody's, and has a flag to show it.
+
+| | If you attack | If you defend |
+|---|---|---|
+| What happens | Each quarter has two to five guards. Stand under the flag for five seconds with nobody left to stop you, and it is yours | About every half minute a party with torches comes through the gate and goes for the nearest quarter. Left alone for thirteen seconds, it burns |
+| What it is worth now | Their hold on the square loosens, by a quarter if you have them all, and each quarter cuts off 3 % of their men | The same, against you. A quarter that has burned can be taken back |
+| What it is worth afterwards | Where you were, nobody loots: friends, better mood, some of the stores saved. Where you were not, the soldiers did as soldiers do | A quarter you stood in remembers it, even if the town fell |
+
+**What you did there before counts.** A quarter that likes you has fewer guards in it, and tells you so in peacetime. One that promised you something has lamps in its windows and nobody in your way.
+
+Only storms you stand in are fought like this. The rest go as they always did, and pledges count there through the siege.
+
 ## Next
 
 Guilds that hold streets against each other; the last week of a starving city; signposts; market days.

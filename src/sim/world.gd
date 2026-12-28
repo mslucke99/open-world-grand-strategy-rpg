@@ -1128,7 +1128,7 @@ func fortification(b: Dictionary) -> float:
 
 ## The same for a fight you stand in, where walls are walls and need no such help.
 func hold(b: Dictionary) -> float:
-	return maxf(sqrt(Siege.wall(self, s.setts[b.sid], b.atk)) * HOLD[s.setts[b.sid].type][b.get("phase", 0)], 0.8)
+	return maxf(sqrt(Siege.wall(self, s.setts[b.sid], b.atk)) * HOLD[s.setts[b.sid].type][b.get("phase", 0)], 0.8) * StreetWar.worth(b)
 
 ## Returns true when the final position falls. The same objective survives entering and leaving live play.
 func push_front(b: Dictionary, amount: float) -> bool:
