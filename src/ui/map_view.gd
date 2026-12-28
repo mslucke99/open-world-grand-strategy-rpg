@@ -215,6 +215,7 @@ func _draw() -> void:
 		var p := to_map(h.pos)
 		var c := Color.GRAY if h.empty > 0.0 else Color.GOLD if Hamlets.home(h) else Color.WHEAT
 		draw_rect(Rect2(p - Vector2(2.5, 2.5), Vector2(5, 5)), c)
+		if Hamlets.fenced(h): draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), c, false, 1.2)
 		if zoom > 1.8: draw_string(f, p + Vector2(6, 4), h.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
 	if mode in [3, 4]:
 		for q in world.land.bridges:

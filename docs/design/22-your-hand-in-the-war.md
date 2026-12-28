@@ -143,6 +143,14 @@ Do three things for a county seat of ours and the officer at its war table will 
 
 **You answer for it.** If the city trusts you, its defenders count for more in a storm (up to 12%), and every ten days it will send its own company out with one of our hosts. If a siege is lifted, the square fills with people. If the city falls, your name suffers. If its trust runs out, somebody comes for the keys.
 
+## Hamlets that grow
+
+A hamlet with a full barn, no trouble and no soldiers in it for ten days puts up a new roof about every sixteen days, up to eight houses. One that is eaten empty loses two of the houses it had gained, because not everybody comes home. In ninety days of war, 240 hamlets went from 954 houses to 1008, with 63 new roofs and 169 emptied, and none reached nine without help.
+
+Nine needs you. Whenever people from the country are sleeping in the streets of a city nearby, you can walk six of them to a hamlet that knows you and has bread to spare. The city breathes easier, and the hamlet gains a house.
+
+At nine houses it puts up a fence and keeps a watch. Hosts get two fifths of what they used to out of it, and every day it sends bread and people to its county seat.
+
 ## Two captains who do not agree
 
 Half a day after you name a campaign, two of the captains who might march on it are arguing in front of the hall. Each has a plan that goes with their temper, and each plan stands on something that is either so or not so in the world at that hour. None of it is rolled for.
@@ -176,7 +184,7 @@ If nobody does anything for the place, your word holds about three times in five
 
 About three times in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a tenth slower, without armourers they fill their ranks a quarter slower, without wheelwrights they go through their stores faster. Left alone it lasts eight days. The other realms have strikes as often and for as long, and nobody comes to settle theirs.
 
-Across 48 test wars each way, our average share of the land was 0.427 with strikes and 0.405 without, which is within the noise. A first, harsher version left three times as many wars undecided, so it was softened.
+Across 96 test wars each way, our average share of the land was 0.426 with strikes and 0.414 without, and 19 and 15 wars ended undecided. Both differences are within the noise. A first, harsher version was tried on 48 wars and left 15 of them undecided, so it was softened.
 
 There is a fire in a barrel, a banner and a crowd in the crafts quarter, and the head of the house stands on the steps of the hall. Three people each know a part of it: a clerk in the merchants' streets, a woman in the poor quarter, and whoever is loudest at the fire. One part is the reason. They have been paid short, or two people died at the works and nobody said so, or somebody across the border is paying for it.
 
@@ -207,4 +215,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-Campaigns that involve a friend among the other realms. Hamlets that grow or empty with what the war does to them.
+Campaigns that involve a friend among the other realms. A hamlet of twelve houses that becomes a village somebody will want to conquer.

@@ -2411,3 +2411,43 @@ func relief() -> void:
 		w.logistics._deliver(c, {})
 		assert(t.food > 90.0 and (t.mood > 0.45) == helped)
 	print("relief ok")
+
+## Hamlets: what a season of war makes of them, and what a grown one does.
+func growth() -> void:
+	var before := 0
+	var after := 0
+	var grown := 0
+	var fled := 0
+	var fences := 0
+	var n := 0
+	for i in 4:
+		var w := World.create(760 + i, 0, 1)
+		var tally := {"g": 0, "f": 0}
+		w.event.connect(func(k, _t, _d): if k == "hamlet_grown": tally.g += 1 elif k == "refugees": tally.f += 1)
+		for h in w.s.hamlets: before += h.houses
+		w.advance(24.0 * 90.0)
+		for h in w.s.hamlets:
+			after += h.houses
+			assert(h.houses >= 2 and h.houses <= Hamlets.MOST)
+			if Hamlets.fenced(h): fences += 1
+		n += w.s.hamlets.size()
+		grown += tally.g
+		fled += tally.f
+	print("%d hamlets in ninety days: %d houses, then %d. %d new roofs, %d emptied, %d fences without you" % [n, before, after, grown, fled, fences])
+	assert(grown > 0 and fences == 0)
+	var w := World.create(77, 0, 1)
+	var h: Dictionary = w.s.hamlets[0]
+	var seat: Dictionary = w.s.setts[w.s.counties[h.county].seat]
+	h.merge({"houses": 8, "base": 4, "trouble": "", "stores": 90.0}, true)
+	seat.refugees = 30.0
+	Hamlets.bring(w, h, seat)
+	assert(Hamlets.fenced(h) and seat.refugees == 24.0)
+	seat.food = 20.0
+	seat.garrison = 50.0
+	Hamlets._thrive(w, h)
+	assert(seat.food > 21.0 and seat.garrison > 50.0)
+	h["robbed"] = {"by": 1, "h": w.s.hour}
+	Hamlets._flee(w, h)
+	assert(h.houses == 7 and h.empty > 0.0)
+	for k in Hamlets.KINDS: for m in Hamlets.KINDS[k].mods: assert(DB.STATS.has(m), "%s gives %s, which is nothing" % [k, m])
+	print("growth ok")

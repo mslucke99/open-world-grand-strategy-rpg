@@ -563,6 +563,47 @@ func play(seed_: int, only: String) -> void:
 			print("bread %.0f, heart %.2f, day %.1f %s" % [thin.food, thin.mood, w.s.hour / 24.0, [left.get("leg"), left.get("progress"), left.get("wait"), left.get("path")] if not left.is_empty() else c.story.map(func(x): return x.text)])
 			assert(thin.food > 60.0 and thin.mood > 0.48, "nobody noticed")
 			await p.shot("war-bread-in")
+		"growth":
+			var h: Dictionary = w.s.hamlets.filter(func(x): return Hamlets.holder(w, x) == G.nation() and x.empty <= 0.0).reduce(func(a, b): return b if b.pos.distance_to(home.pos) < a.pos.distance_to(home.pos) else a)
+			home.refugees = 60.0
+			h.merge({"trouble": "", "right": 40.0, "stores": 90.0, "houses": 4, "base": 4}, true)
+			f.place_player(h.pos + Vector2(0, 46))
+			await p.wait(2.0)
+			var see := func(nm: String) -> void:
+				var to: Vector3 = f.at(h.pos) - f.player.position
+				f.player.yaw = atan2(-to.x, -to.z)
+				await p.wait(0.6)
+				await p.shot(nm)
+			await see.call("war-growth-four")
+			assert(Hamlets.roofless(w, h).size() > 0, "nobody needs a roof")
+			G.ui.open_hamlet(h)
+			await p.wait(0.2)
+			await p.shot("war-growth-ask")
+			G.ui.close()
+			for i in 6:
+				w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 9.0
+				h["came"] = -999.0
+				h.stores = 90.0
+				h.trouble = ""
+				home.refugees = 60.0
+				var d: Array = G.hamlet_deeds(h).filter(func(x): return "sleeping in the street" in x.text)
+				assert(d.size() == 1 and d[0].block == "", "cannot ask")
+				var was: int = h.houses
+				d[0].do.call()
+				await p.wait(0.2)
+				assert(h.houses == was + 1, "no roof")
+			w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 11.0
+			f.place_player(h.pos + Vector2(0, 58))
+			await p.wait(1.5)
+			await see.call("war-growth-ten")
+			assert(Hamlets.fenced(h) and f.wayside.hamlets[h.id].houses == 10)
+			for way in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]: # in by either gap, and not through the logs
+				var at: Vector3 = f.at(h.pos + way * 47.0)
+				for i in 50:
+					var on: Vector3 = f.resolve(at - Vector3(way.x, 0, way.y) * 0.25, 0.45)
+					at = on
+				var left: float = f.flat(at).distance_to(h.pos)
+				assert(left < 37.0 if way.y == 0.0 else left > 40.0, "%s: %.1f m from the well" % [way, left])
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

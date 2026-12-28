@@ -26,7 +26,7 @@ func update(p: Vector2) -> void:
 
 func _hamlet(h: Dictionary, dist: float) -> void:
 	if dist > 300.0: f.critters.drop(600000 + h.id)
-	if hamlets.has(h.id) and (dist > 560.0 or hamlets[h.id].empty != (h.empty > 0.0)):
+	if hamlets.has(h.id) and (dist > 560.0 or hamlets[h.id].empty != (h.empty > 0.0) or hamlets[h.id].houses != h.houses and G.field == f and not f.live):
 		for a in hamlets[h.id].people: if is_instance_valid(a) and not a.dead: f.remove(a)
 		f.clear_obstacles(-600000 - h.id)
 		hamlets[h.id].node.queue_free()
@@ -66,9 +66,11 @@ func _build(h: Dictionary) -> void:
 	var o: Vector3 = f.at(h.pos)
 	var doors := []
 	var built := []
+	var base: int = h.get("base", h.houses)
 	for i in h.houses:
-		var dir := Vector2.from_angle(i * TAU / h.houses + r.randf() * 0.5)
-		var at: Vector3 = f.at(h.pos + dir * r.randf_range(11.0, 17.0)) - o
+		if i == base: r.seed = hash([f.world.s.seed, h.id, "newcomers"]) # those who came first stay where they were
+		var dir := Vector2.from_angle(i * TAU / base + r.randf() * 0.5) if i < base else Vector2.from_angle(0.75 + (i - base) * (TAU - 1.5) / 9.0 + r.randf() * 0.12)
+		var at: Vector3 = f.at(h.pos + dir * (r.randf_range(11.0, 17.0) if i < base else r.randf_range(29.0, 32.0))) - o
 		var rot := atan2(-dir.x, -dir.y)
 		var s := Vector3(r.randf_range(5.0, 6.6), 2.7, r.randf_range(5.4, 7.4))
 		var wall: Color = RegionalArt.WALLS[style].darkened(r.randf() * 0.12)
@@ -87,6 +89,7 @@ func _build(h: Dictionary) -> void:
 		"weavers": for i in 4: b.box(f.at(h.pos + Vector2(-6 + i * 4, 6)) - o + Vector3(0, 1.7, 0), Vector3(1.8, 1.7, 0.06), DB.COLORS.values()[(h.id + i) % DB.COLORS.size()])
 		"mourners": for i in 9: b.box(f.at(h.pos + Vector2(22 + i % 3 * 2.4, i / 3 * 3.2)) - o + Vector3(0, 0.4, 0), Vector3(0.7, 0.9, 0.2), Color(0.55, 0.55, 0.53))
 		"camp": for i in 3: b.box(f.at(h.pos + Vector2(20, i * 6 - 6)) - o + Vector3(0, 1.0, 0), Vector3(2.0, 1.5, 3.4), Color.from_hsv(i * 0.28, 0.5, 0.5))
+	if Hamlets.fenced(h): _fence(b, h, o)
 	var n := b.node()
 	n.position = o
 	n.visibility_range_end = 620
@@ -100,7 +103,23 @@ func _build(h: Dictionary) -> void:
 		l.light_color = Color(1, 0.66, 0.36)
 		l.omni_range = 16
 		n.add_child(l)
-	hamlets[h.id] = {"node": n, "people": [], "doors": doors, "empty": h.empty > 0.0}
+	hamlets[h.id] = {"node": n, "people": [], "doors": doors, "empty": h.empty > 0.0, "houses": h.houses}
+
+func _fence(b: MB, h: Dictionary, o: Vector3) -> void: # split logs, with a gap at each end of the lane
+	for i in 72:
+		if i % 36 in [0, 1, 35]: continue
+		var way := Vector2.from_angle(i * TAU / 72.0)
+		var p := h.pos + way * 41.0 as Vector2
+		var at: Vector3 = f.at(p) - o
+		if f.land.ground(p.x, p.y) < 0.6: continue
+		var rot := atan2(-way.x, -way.y)
+		f.add_obstacle([o.x + at.x + way.orthogonal().x * 1.8, o.z + at.z + way.orthogonal().y * 1.8, 1.9, 0.14, cos(rot), sin(rot), 1.3, -600000 - h.id])
+		b.box(at + Vector3.UP * 0.6, Vector3(0.16, 1.7, 0.16), Dressing.WOOD, Vector3(0, rot, 0.04 * sin(i * 2.1)))
+		for y in [0.55, 1.05]: b.box(at + Vector3(way.orthogonal().x * 1.8, y, way.orthogonal().y * 1.8), Vector3(3.6, 0.13, 0.09), Dressing.WOOD.lightened(0.06), Vector3(0, rot, 0.03 * cos(i * 1.3)))
+	for s in [-1, 1]: # a lantern at either way in
+		var q: Vector2 = h.pos + Vector2(41.0 * s, 5.2)
+		Town.Building.lantern(b, f.at(q) - o + Vector3.UP * 1.9, 0.0)
+		b.box(f.at(q) - o + Vector3.UP * 0.9, Vector3(0.14, 2.0, 0.14), Dressing.WOOD)
 
 ## A trail is drawn as wide as it is worn, over whatever ground it crosses.
 func _way(e: Vector2i, q: Dictionary, p: Vector2) -> void:

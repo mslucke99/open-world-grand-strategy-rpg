@@ -244,7 +244,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			if data.has("paid") and not Shore.here(world): hero.h.gold += data.paid
 			say(text, Color.GOLD if data.has("paid") else Color.SALMON)
 		"unmade", "oldhost", "reavers", "double": News.add(world, "omen", text, world.s.setts[data.sid].pos if data.has("sid") else Vector2.ZERO, data)
-		"flood", "bridge_lost", "bridge_built", "trail", "refugees", "hamlet_back", "fort_lost", "path_lost": # country news travels as far as a day's walk
+		"flood", "bridge_lost", "bridge_built", "trail", "refugees", "hamlet_back", "hamlet_grown", "fort_lost", "path_lost": # country news travels as far as a day's walk
 			ui.map_dirty = true
 			var at: Vector2 = data.get("pos", world.s.setts[data.sid].pos if data.has("sid") else Vector2.INF)
 			if field and at.distance_to(field.flat(field.player.position)) < world.far(900.0): say(text, Color.WHEAT)
@@ -1709,12 +1709,27 @@ func hamlet_deeds(h: Dictionary) -> Array:
 	if h.right >= 25.0 and not h.told: out.append({"text": "Ask what they do not tell strangers", "note": "Every place keeps something back.", "block": "", "do": hear_hamlet.bind(h)})
 	var wait: float = h.used + 96.0 - world.s.hour
 	out.append({"text": k.offer, "note": "", "block": "Come back in %d hours" % ceili(wait) if wait > 0.0 else "They do not know you well enough" if h.right < 15.0 else "", "do": use_hamlet.bind(h)})
+	var from := Hamlets.roofless(world, h)
+	if not from.is_empty() and h.houses < Hamlets.MOST:
+		var no := "They do not know you well enough" if h.right < 15.0 else "They have one lot to find room for already" if world.s.hour < h.get("came", -999.0) + 96.0 else "Their barn would not feed them" if h.stores < 30.0 else "They have enough to worry about just now" if h.trouble != "" else ""
+		out.append({"text": "\"There are people sleeping in the street in %s.\"" % from.name, "note": "%d people from the country have no roof there. Six of them could be here by tonight, and there would be a new house. It takes eight hours.%s" % [from.refugees, " With nine houses they would put up a fence, and send bread and people to the county seat." if h.houses < Hamlets.FENCED else ""], "block": no, "do": bring_home.bind(h, from)})
 	if hero.h.get("grain", 0) >= 20: out.append({"text": "Share 20 grain", "note": "They will remember it.", "block": "", "do": func():
 		hero.h.grain -= 20
 		h.stores = minf(h.stores + 20.0, 100.0)
 		Hamlets.like(world, h, 14.0)
 		hero.refresh(world)})
 	return out
+
+func bring_home(h: Dictionary, from: Dictionary) -> void:
+	ui.close()
+	pass_time(8.0)
+	if h.empty > 0.0 or from.refugees < 1.0: return say("When you get there, they have gone", Color.SALMON)
+	Hamlets.bring(world, h, from)
+	Hamlets.like(world, h, 10.0)
+	did("speak", "roof%d" % h.id)
+	hero.gain_level_xp(60.0)
+	say("Six people from %s sleep under a roof in %s tonight. It is not finished, and nobody minds. +%d influence" % [from.name, h.name, gain_influence(7.0)], Color.LIGHT_GREEN)
+	hero.refresh(world)
 
 func help_hamlet(h: Dictionary) -> void:
 	match h.trouble:

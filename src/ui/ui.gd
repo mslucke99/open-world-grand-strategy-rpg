@@ -982,6 +982,7 @@ func _hamlet_panel() -> void:
 	else:
 		text("%s speaks for the %d houses here. They live by %s. %s" % [h.face, h.houses, Hamlets.KINDS[h.kind].trade, "Their barn is nearly empty." if h.stores < 20.0 else "The barn is full." if h.stores > 75.0 else "The barn is half full."], v)
 		text("\"%s\"" % ["We do not know you.", "You are the one who stops to talk.", "Sit down. You have earned a chair here."][0 if h.right < 15.0 else 1 if h.right < Hamlets.HOME else 2], v)
+		if Hamlets.fenced(h): text("There is a fence round it. Soldiers get less out of a place with a fence, and its bread and its young people go to %s." % G.world.s.setts[G.world.s.counties[h.county].seat].name, v)
 		text("You have hearthright here: %s, whoever rules the county." % DB.mods_text(Hamlets.KINDS[h.kind].mods) if Hamlets.home(h) else "Hearthright: %d of %d. It would give you %s, whoever rules the county." % [maxf(h.right, 0.0), Hamlets.HOME, DB.mods_text(Hamlets.KINDS[h.kind].mods)], v, 13)
 	for d in G.hamlet_deeds(h):
 		if d.note != "": text(d.note, v, 13)
