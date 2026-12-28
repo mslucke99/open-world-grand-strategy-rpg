@@ -483,6 +483,9 @@ func delves() -> void:
 func tracks() -> void:
 	await preload("res://src/tests/tracks_playtest.gd").run(self)
 
+func waterfall() -> void:
+	await preload("res://src/tests/waterfall_playtest.gd").run(self)
+
 func explore() -> void:
 	G.new_game(77, 1, 2, "reaver", "Tester")
 	await wait(1.0)

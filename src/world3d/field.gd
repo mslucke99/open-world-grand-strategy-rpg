@@ -42,6 +42,7 @@ var soundscape := Soundscape.new(self) # what you hear
 var ambience := Ambience.new(self) # what drifts, flies and glimmers
 var critters := Critters.new(self) # beasts that are nobody's enemy
 var trail_signs := TrailSigns.new(self)
+var waterfalls := Waterfalls.new(self)
 var landmarks := Landmarks.new(self) # what stands beside the roads and belongs to nobody
 var _terrain_weather := -1
 var _dead_wait := 0.0
@@ -1033,6 +1034,7 @@ func _process(dt: float) -> void:
 			if a != player and not a.dead and not a.calm: a.seen = a.position.distance_to(player.position) < (26.0 if world.logistics.weather() == 2 and dungeon == null else 50.0) and clear_line(player.cam.position, a.chest())
 	soundscape.tick(dt)
 	trail_signs.tick(dt)
+	waterfalls.tick(dt)
 	if dungeon == null:
 		meadow.update()
 		ambience.tick(dt)
@@ -1984,6 +1986,8 @@ func _make_waterways() -> void:
 				var lip_r := a_right.lerp(b_right, 0.49) + Vector3.UP * minf(drop * 0.36, 3.0)
 				var foot_l := a_left.lerp(b_left, 0.65)
 				var foot_r := a_right.lerp(b_right, 0.65)
+				var foot := (foot_l + foot_r) * 0.5
+				waterfalls.add(wayside.flows.size(), river.anchor + Vector2(foot.x, foot.z), foot.y, river.width, drop, offset.normalized())
 				_water_quad(water, a_left, a_right, lip_l, lip_r, tint, distance, distance + length_m * 0.49)
 				_water_quad(water, lip_l, lip_r, foot_l, foot_r, Color("#a1c5c9"), distance + length_m * 0.49, distance + length_m * 0.65)
 				_water_quad(water, foot_l, foot_r, b_left, b_right, tint.lightened(0.13), distance + length_m * 0.65, distance + length_m)

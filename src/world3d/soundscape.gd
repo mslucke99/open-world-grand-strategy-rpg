@@ -103,7 +103,9 @@ func _water(me: Vector3, at: Vector2, out: float) -> void:
 		var offset := at - center
 		var spot := center + offset.limit_length(river.width)
 		var water_level: float = river.level + f.world.s.water[river.river] * Land.RISE
-		_want.river = 0.75 * out
+		var falls: Dictionary = f.waterfalls.nearest(at, 60.0)
+		var rush := 0.0 if falls.is_empty() else 0.20 * (1.0 - smoothstep(10.0, 60.0, at.distance_to(falls.pos)))
+		_want.river = (0.75 + rush) * out
 		_river_spot = f.scene(spot, water_level)
 		if not _loops.has("river"): _loop("river").position = _river_spot
 
