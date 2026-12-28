@@ -302,6 +302,61 @@ func play(seed_: int, only: String) -> void:
 				await _hold(70.0)
 				print("gate %.2f, %s" % [home.fort.gates[home.siege.front], home.siege.log[0].text])
 				assert(home.fort.gates[home.siege.front] > 0.3, "they got it open")
+		"charter":
+			var pid: int = home.province
+			for t in Charter.seats(w, pid): if t.owner != G.nation(): w.set_owner(t.id, G.nation())
+			G.on_control_changed()
+			G.hero.h.influence = 200.0
+			var top := Warden.capital(w, pid)
+			await _enter(top)
+			f.moot._t = 0.0
+			await p.wait(0.8)
+			f.moot.open()
+			assert(_pick("Has anybody ever"))
+			await p.wait(0.2)
+			await p.shot("war-charter-kinds")
+			assert(_pick("The Common Road"))
+			var q := Charter.of(w, pid)
+			assert(q.state == "talking" and q.parts.size() == 3)
+			var how := ["truth", "paid", "truth"]
+			var n := 0
+			for t in Charter.seats(w, pid):
+				var part := Charter.part(w, t)
+				if how[n] == "truth":
+					await _enter(w.s.setts[part.against])
+					await p.wait(1.0)
+					var k: Dictionary = f.chartering.knows.filter(func(x): return x.from == t.id)[0]
+					f.player.position = f.resolve(k.a.position + Vector3(6, 0, 4), 0.5)
+					assert(await _go(func(): return k.a.position, 2.4, true, 20.0), "cannot reach whoever knows")
+					f.chartering.ask(k)
+					await p.wait(0.2)
+					await p.shot("war-charter-knows")
+					assert(_pick("May I tell"))
+				await _enter(t)
+				await p.wait(1.0)
+				assert(is_instance_valid(f.chartering.delegate), "nobody by the hall of " + t.name)
+				f.player.position = f.resolve(f.chartering.delegate.position + Vector3(4, 0, 5), 0.5)
+				assert(await _go(func(): return f.chartering.delegate.position, 2.6, true, 20.0), "cannot reach the delegate")
+				f.chartering.speak()
+				await p.wait(0.2)
+				if n == 0: await p.shot("war-charter-delegate")
+				assert(_pick("Tell them what" if how[n] == "truth" else "What would it cost"))
+				n += 1
+				print("%s: %s, %d gold left" % [t.name, part.how, G.hero.h.gold])
+			assert(Charter.ready(w, pid))
+			await _enter(top)
+			f.moot.open()
+			assert(_pick("They will sign"))
+			assert(Charter.has(w, pid, G.nation(), "road"))
+			await p.wait(1.0)
+			var at: Vector3 = f.citywork.at(f.moot._at())
+			f.player.position = f.resolve(at + Vector3(f.moot._toward().x, 0, f.moot._toward().y) * 7.0, 0.5)
+			f.player.yaw = atan2(f.moot._toward().x, f.moot._toward().y)
+			await p.wait(0.5)
+			await p.shot("war-charter-sworn")
+			G.ui.open_map()
+			await p.wait(0.4)
+			await p.shot("war-charter-map")
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

@@ -70,6 +70,21 @@ Outside the hall stand the banners of the three counties, a lamp lit under each 
 
 When a capital falls, the order falls with it. Every other place in the province still under the old flag loses heart for eight days, and any of them under siege is closer to giving in. That makes a capital worth more than its walls, and worth more again if its own people open it.
 
+## Three cities, one paper
+
+When all three county seats of a province are ours, its Warden can have a charter drawn up, for 25 influence. It holds for as long as we hold all three.
+
+| Charter | Across the province |
+|---|---|
+| Oath of Arms | when one of its places is besieged, the others send it men the same day |
+| Common Road | hosts of ours march a quarter faster |
+| Shared Granary | each day the fullest store sends bread to the emptiest |
+| Joined Watches | hosts of theirs that come near are seen, and nobody can be bought |
+
+Nobody signs at first. Each city holds something against the next: a bell that was never sent back, a carter who was hanged, a toll nobody else pays. A delegate by the hall tells you their side. Somebody in the other city remembers it differently, and if you carry that back, the two are reconciled. You can also pay 110 gold to have it forgotten, or simply tell them to sign. If anybody was told, the charter lasts only 24 days.
+
+A red ribbon through the three county banners shows that it is sworn, and red lines join the cities on the map. Councils on every side now and then manage one by themselves.
+
 ## A campaign of your own
 
 At any provincial capital of ours you can ask the Warden for the other map, name an enemy town and lay a campaign against it for 25 influence. The hosts march in ten days. Until then there are five things to do, and each of them is something the game already lets you do with your own hands:
@@ -126,4 +141,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-Officers at the table who disagree. A great work of the whole province once all three counties are held. A Warden who refuses an order, with reasons.
+Officers at the table who disagree. A Warden who refuses an order, with reasons.

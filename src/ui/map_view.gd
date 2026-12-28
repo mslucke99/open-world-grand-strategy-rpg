@@ -319,6 +319,14 @@ func _draw() -> void:
 		var said := "they come in %d days" % ceili((bad.day - world.s.hour) / 24.0) if bad.state == "laying" else "they are coming"
 		draw_string_outline(serif, q + Vector2(-90, 36), said, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 5, Color(0, 0, 0, 0.8))
 		draw_string(serif, q + Vector2(-90, 36), said, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color("#f0a080"))
+	for p in world.s.provinces: # three cities under one charter
+		var q := Charter.of(world, p.id)
+		if q.is_empty() or q.nation != world.s.player_nation: continue
+		var at := Charter.seats(world, p.id).map(func(t): return to_map(t.pos))
+		for i in 3:
+			var signs: bool = q.state == "sworn" or q.parts[p.counties[i]].how != ""
+			if signs and q.state == "sworn": draw_line(at[i], at[(i + 1) % 3], Color("#b3312f", 0.75), 3.0, true)
+			else: draw_dashed_line(at[i], at[(i + 1) % 3], Color("#e6c56a" if signs else "#b3312f", 0.8), 2.0, 7.0)
 	var plan := Campaign.now(world)
 	if not plan.is_empty(): # the campaign, drawn the way generals draw them
 		var q := to_map(world.s.setts[plan.next].pos)

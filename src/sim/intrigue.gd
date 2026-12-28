@@ -61,7 +61,7 @@ static func dawn(w: World) -> void:
 		if w.s.hour < w.s.get("mole_rest", 24.0 * 5.0) or r.randf() > 1.0 / EVERY: return
 		var foes: Array = w.s.setts.filter(func(x): return x.type > 0 and w.at_war(x.owner, me))
 		if foes.is_empty(): return
-		var ours: Array = w.s.setts.filter(func(x): return x.type > 0 and x.owner == me and x.battle < 0 and not x.has("siege") and not Warden.has(w, x, "bell"))
+		var ours: Array = w.s.setts.filter(func(x): return x.type > 0 and x.owner == me and x.battle < 0 and not x.has("siege") and not Warden.has(w, x, "bell") and not Charter.has(w, x.province, me, "watch"))
 		if ours.is_empty(): return
 		var near := func(x: Dictionary) -> Dictionary: return foes.reduce(func(a, b): return a if a.pos.distance_squared_to(x.pos) < b.pos.distance_squared_to(x.pos) else b)
 		ours.sort_custom(func(a, b): return near.call(a).pos.distance_squared_to(a.pos) < near.call(b).pos.distance_squared_to(b.pos))
@@ -70,7 +70,7 @@ static func dawn(w: World) -> void:
 		return
 	var q := mole(t)
 	if t.owner != me or not w.at_war(q.nation, me): return end(w, t)
-	if Warden.has(w, t, "bell"): return # nobody can get a letter out
+	if Warden.has(w, t, "bell") or Charter.has(w, t.province, me, "watch"): return # nobody can get a letter out
 	if q.step >= STEPS.size() or w.s.hour < q.since + STEPS[q.step] * 24.0: return
 	q.step += 1
 	match int(q.step):

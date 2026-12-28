@@ -2109,3 +2109,59 @@ func ringworth() -> void:
 			held += h / 24.0
 			fell += int(t.owner != w.s.player_nation)
 		print("%s: held %.1f days on average, %d of %d fell" % [help, held / n, fell, n])
+
+## Three cities under one charter: every grievance has an end, each kind does what it says, and it is only paper once a city falls.
+func charter() -> void:
+	var w := World.create(77, 0, 1)
+	var me: int = w.s.player_nation
+	var pid: int = w.s.setts.filter(func(x): return x.owner == me and x.type == 2)[0].province
+	for t in Charter.seats(w, pid): if t.owner != me: w.set_owner(t.id, me)
+	var seats := Charter.seats(w, pid)
+	for how in ["truth", "told"]:
+		Charter.lay(w, pid, "arms", me)
+		var seen := []
+		for t in seats:
+			var q := Charter.part(w, t)
+			assert(q.against != t.id and not q.g in seen and w.s.setts[q.against].province == pid)
+			seen.append(q.g)
+			var there: Array = Charter.about(w, w.s.setts[q.against])
+			assert(there.size() == 1 and there[0].from == t.id)
+			there[0].part.heard = true
+			assert(not Charter.ready(w, pid))
+			Charter.settle(w, t, how)
+		assert(Charter.ready(w, pid))
+		Charter.swear(w, pid)
+		assert(Charter.has(w, pid, me, "arms") and (Charter.of(w, pid).until < INF) == (how == "told"))
+	for g in Charter.GRIEVANCES: assert(g.ward in Quarters.NEEDS and "%s" in g.say)
+	var t: Dictionary = seats[0]
+	var was: float = t.garrison
+	var all := func() -> float: return w.s.setts.filter(func(x): return x.province == pid and x.owner == me).reduce(func(s, x): return s + x.garrison, 0.0)
+	var sum: float = all.call()
+	Siege.open(w, t)
+	print("arms: %d in the garrison, then %d" % [was, t.garrison])
+	assert(t.garrison > was and absf(all.call() - sum) < 0.01)
+	t.erase("siege")
+	w.s.provinces[pid].charter.kind = "bread"
+	seats[1].food = 5.0
+	seats[2].food = Logistics.STORAGE[seats[2].type]
+	Charter.dawn(w)
+	assert(seats[1].food > 5.0 or w.s.setts.any(func(x): return x.province == pid and x.food < 5.0 + 16.0))
+	w.s.provinces[pid].charter.kind = "road"
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == me)[0]
+	a.loc = t.id
+	assert(Charter.pace(w, a) == 1.25)
+	w.s.hour += 24.0 * 30.0
+	Charter.dawn(w)
+	assert(Charter.of(w, pid).is_empty(), "told to sign, and still signed")
+	Charter.lay(w, pid, "watch", me)
+	Charter.swear(w, pid)
+	w.set_owner(seats[2].id, w.s.nations.filter(func(n): return n.id != me)[0].id)
+	Charter.dawn(w)
+	assert(Charter.of(w, pid).is_empty(), "sworn by a city that is not there")
+	var made := 0
+	for i in 4:
+		var x := World.create(900 + i, 0, 1)
+		x.advance(24.0 * 60.0)
+		made += x.s.provinces.filter(func(p): return p.has("charter")).size()
+	print("charters councils managed by themselves, standing after sixty days in 4 worlds: %d" % made)
+	print("charter ok")

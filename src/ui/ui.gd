@@ -398,6 +398,7 @@ What you do in towns decides the war as much as what you do on the wall. The map
 [b]Enemy cities[/b] can open their own gates. Help the people who speak for its quarters until they trust you, and ask each for one thing. With enough of them, you need no siege.
 [b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
 [b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
+[b]A charter[/b] is for a province whose three cities are all ours. Ask its Warden, then go and settle what the cities have against each other.
 [b]In a besieged town of ours[/b] the quartermaster by the hall has questions, and the nights bring tunnels and climbers. Each one you deal with makes the defenders count for more.
 [b]Your own captains[/b] can come to know you. Fight beside them, eat with them at dusk, do what they ask, and they will march for less and join your campaigns.
 The journal keeps a list of what you did and what came of it.
@@ -1377,6 +1378,7 @@ func _journal_panel() -> void:
 	Strangers.panel(v, self)
 	_menace(v)
 	_campaign(v)
+	_charters(v)
 	_hand(v)
 	_annals(v)
 	var crates: Array = Shore.home(G.world).get("crates", [])
@@ -1440,6 +1442,27 @@ func _menace(v: Node) -> void: # what is coming for you, and what you have done 
 	button("Show and mark %s" % t.name, func():
 		marker = t.pos
 		open_map(), v)
+
+func _charters(v: Node) -> void: # who will not sign, and why
+	var w: World = G.world
+	for p in w.s.provinces:
+		var q := Charter.of(w, p.id)
+		if q.is_empty() or q.nation != G.nation(): continue
+		var k: Dictionary = Charter.KINDS[q.kind]
+		head("%s, %s" % [k.name, p.name], v)
+		if q.state == "sworn":
+			text("Sworn. %s%s." % [k.does.left(1).to_upper() + k.does.substr(1), ", for %s more" % _days(q.until - w.s.hour) if q.until < INF else ""], v, 13)
+			continue
+		for cid in q.parts:
+			var x: Dictionary = q.parts[cid]
+			var t: Dictionary = w.s.setts[w.s.counties[cid].seat]
+			var o: Dictionary = w.s.setts[x.against]
+			var g: Dictionary = Charter.GRIEVANCES[x.g]
+			if x.how != "": text("%s  %s" % [col("signs", Color.LIGHT_GREEN), t.name], v, 13)
+			else:
+				text("%s  %s, over %s. %s" % [col("refuses", Color.SALMON), t.name, g.head, "Take back what you heard to the delegate by its hall." if x.heard else "Ask the delegate by its hall, or look for %s in %s." % [g.who, o.name]], v, 13)
+				button("Mark %s" % (t if x.heard else o).name, func(): marker = (t if x.heard else o).pos, v)
+		if Charter.ready(w, p.id): text("All three will sign. Tell the Warden in %s." % Warden.capital(w, p.id).name, v, 13)
 
 func _campaign(v: Node) -> void: # the one you laid, what is done for it and what is not
 	var w: World = G.world

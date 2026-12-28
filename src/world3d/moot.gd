@@ -31,7 +31,7 @@ func tick(dt: float) -> void:
 		town = cw.town
 	if not on(): return
 	var pid: int = town.t.province
-	var look := "%d %s %s" % [town.t.owner, Warden.order(f.world, pid).get("kind", ""), Warden.voices(f.world, pid, G.nation())]
+	var look := "%s %d %s %s" % [Charter.of(f.world, pid).get("state", ""), town.t.owner, Warden.order(f.world, pid).get("kind", ""), Warden.voices(f.world, pid, G.nation())]
 	if look != _drawn:
 		_drawn = look
 		_draw()
@@ -72,6 +72,16 @@ func _draw() -> void:
 		b.box(lamp + bs * Vector3(0, 0.32, -0.14), Vector3(0.05, 0.05, 0.34), Dressing.WOOD, bs.get_euler())
 		if list[i] in with: Building.lantern(b, lamp, 0.0)
 		else: b.box(lamp, Vector3(0.2, 0.3, 0.2), Color("#3b3733"), bs.get_euler())
+	if Charter.of(w, town.t.province).get("state", "") == "sworn": # one ribbon through all three, and a seal where it is tied
+		var cloth := Color("#b3312f")
+		var pts := []
+		for i in 13:
+			var x := i / 6.0 - 1.0
+			pts.append(p + bs * Vector3(x * 1.7, 4.15 - 0.34 * sin(absf(x) * PI) + 0.25 * (1.0 - absf(x)), -1.42 - 0.5 * (1.0 - absf(x))))
+		for i in 12:
+			var way: Vector3 = pts[i + 1] - pts[i]
+			b.box((pts[i] + pts[i + 1]) * 0.5, Vector3(way.length() * 1.04, 0.17, 0.03), cloth, Vector3(0, atan2(-way.z, way.x), 0))
+		b.cyl(p + bs * Vector3(0, 4.12, -1.86), 0.2, 0.2, 0.12, Color("#d9a93f"), 12)
 	var e := Warden.order(w, town.t.province)
 	var board := p + bs * Vector3(2.0, 0, 0.7)
 	for x in [-0.75, 0.75]: b.box(board + bs * Vector3(x, 0.95, 0), Vector3(0.10, 1.9, 0.10), Dressing.WOOD, bs.get_euler())
@@ -171,11 +181,38 @@ func deeds() -> Array:
 	elif plan.state == "laying":
 		out.append({"text": "Pay for the bread: %d gold" % Campaign.BREAD, "note": "Every host sets out with full wagons.", "block": "It is paid for" if plan.bread else "You have not got %d gold" % Campaign.BREAD if G.hero.h.gold < Campaign.BREAD else "", "do": bread})
 		out.append({"text": "Call off the campaign", "note": "", "block": "", "do": call_off})
+	out.append(_charter())
 	for k in Warden.EDICTS:
 		var q: Dictionary = Warden.EDICTS[k]
 		var no := "It is on the board already" if e.get("kind", "") == k else "%d more %s would have to speak for you" % [short, "county" if short == 1 else "counties"] if short > 0 else ""
 		out.append({"text": q.name, "note": "Across %s, %s." % [w.s.provinces[pid].name, q.does], "block": no, "do": ask.bind(k)})
 	return out
+
+func _charter() -> Dictionary: # what can be done about one today
+	var w: World = f.world
+	var pid: int = town.t.province
+	var q := Charter.of(w, pid)
+	if Charter.ready(w, pid): return {"text": "\"They will sign. All three of them.\"", "note": "%s: %s, for %s." % [Charter.KINDS[q.kind].name, Charter.KINDS[q.kind].does, "%d days" % Charter.GRUDGED if q.parts.values().any(func(p): return p.how == "told") else "as long as all three cities are ours"], "block": "", "do": swear}
+	var no := "The three cities would have to be ours" if not Charter.whole(w, pid, G.nation()) else "It is sworn already: %s" % Charter.KINDS[q.kind].name if not q.is_empty() and q.state == "sworn" else "%d of the three will not sign yet. Your journal says why" % q.parts.values().filter(func(p): return p.how == "").size() if not q.is_empty() else ""
+	return {"text": "\"Has anybody ever got the three cities to agree on something?\"", "note": "A charter between them, for as long as we hold all three. Each has something against another, and somebody will have to go and see about it.", "block": no, "do": func(): G.ui.open_deeds("A charter for %s" % w.s.provinces[pid].name, func() -> String: return "\"Once,\" says the Warden. \"It lasted until lunch. What would you have them swear?\"", kinds)}
+func kinds() -> Array:
+	return Charter.KINDS.keys().map(func(k): return {"text": "%s  ·  %d influence" % [Charter.KINDS[k].name, Charter.PRICE], "note": Charter.KINDS[k].does.left(1).to_upper() + Charter.KINDS[k].does.substr(1) + ".", "block": "Your name does not carry that far yet" if G.hero.h.influence < Charter.PRICE else "", "do": draw_up.bind(k)})
+func draw_up(kind: String) -> void:
+	G.hero.h.influence -= Charter.PRICE
+	Charter.lay(f.world, town.t.province, kind, G.nation())
+	Sfx.play("command")
+	G.say("It is written out three times, and nobody signs it. A delegate stands by the hall of each city", Color.GOLD)
+	G.ui.map_dirty = true
+	G.ui.close()
+func swear() -> void:
+	var pid: int = town.t.province
+	Charter.swear(f.world, pid)
+	G.did("speak", "charter")
+	Sfx.play("level")
+	G.hero.gain_level_xp(200.0)
+	G.say("Three hands on one piece of paper. +%d gold, +%d influence" % [G.earn(180.0), G.gain_influence(30.0)], Color.GOLD)
+	G.ui.map_dirty = true
+	G.ui.close()
 
 func ask(kind: String) -> void:
 	Warden.declare(f.world, town.t.province, kind, "you")
