@@ -403,6 +403,30 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 			for i in 11:
 				var o := Vector2.from_angle(i * 2.4) * (0.03 + i * 0.022)
 				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4), 0.44 + (i % 3) * 0.15, 0.028, of(Color(0.70, 0.70, 0.64), BLADE), of(Color(1.0, 0.97, 0.80), BLADE))
+		"bluebells":
+			for i in 7:
+				var o := Vector2.from_angle(i * 2.4) * (0.05 + i * 0.065)
+				var foot := Vector3(o.x, 0, o.y)
+				var h := 0.34 + (i % 3) * 0.08
+				var stem := of(Color(0.28, 0.42, 0.18), BLADE)
+				blade(b, foot, Vector2.from_angle(i * 1.8), h * 0.8, 0.027, stem, of(Color(0.46, 0.57, 0.27), BLADE))
+				limb(b, foot, foot + Vector3(0, h, 0), 0.012, 0.008, stem, 3)
+				for j in 3:
+					var side := Vector2.from_angle(i * 1.7 + j * 2.2) * 0.045
+					var bell := foot + Vector3(side.x, h - j * 0.075, side.y)
+					b.cyl(bell, 0.043, 0.022, 0.085, of(Color(0.35, 0.39, 0.76).lightened(j * 0.04), PETAL), 5)
+		"irises":
+			for i in 5:
+				var o := Vector2.from_angle(i * 2.4) * (0.04 + i * 0.09)
+				var foot := Vector3(o.x, 0, o.y)
+				var h := 0.54 + (i % 3) * 0.12
+				var stem := of(Color(0.30, 0.42, 0.16), REED)
+				blade(b, foot, Vector2.from_angle(i * 1.6), h * 0.9, 0.045, stem, of(Color(0.50, 0.56, 0.24), REED))
+				limb(b, foot, foot + Vector3(0, h, 0), 0.016, 0.01, stem, 4)
+				for j in 3:
+					var d := Vector2.from_angle(j * TAU / 3.0 + i) * 0.10
+					var side := Vector2(-d.y, d.x) * 0.5
+					b.tri(foot + Vector3(0, h, 0), foot + Vector3(d.x + side.x, h + 0.06, d.y + side.y), foot + Vector3(d.x - side.x, h + 0.06, d.y - side.y), foot, of(Color(0.93, 0.75, 0.20), PETAL))
 		"flowers": # white petals, coloured one by one
 			for i in 6:
 				var o := Vector2.from_angle(i * 2.4) * (0.06 + i * 0.075)

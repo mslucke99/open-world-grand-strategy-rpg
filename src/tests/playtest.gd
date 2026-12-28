@@ -3871,3 +3871,20 @@ func river_sound_shift() -> void:
 	assert(f.soundscape._river_spot.is_equal_approx(spot + shift))
 	assert(f.soundscape._loops.river.position.is_equal_approx(source + shift))
 	print("river sound ok: source and target move together when the world recentres")
+
+## Flowering tiles are rebuilt when the season changes even if the player stays put.
+func meadow_seasons() -> void:
+	G.new_game(77, 0, 1, "ranger", "Test")
+	var f := G.field
+	f.world.s.hour = 20.0 * 24.0 + 12.0
+	f.meadow.update()
+	assert(f.meadow._flowering)
+	var old_tile := Node3D.new()
+	f.outdoors.add_child(old_tile)
+	var key := Vector2i(-999, -999)
+	f.meadow.tiles[key] = old_tile
+	f.world.s.hour = 80.0 * 24.0 + 12.0
+	f.meadow.update()
+	assert(not f.meadow._flowering and not f.meadow.tiles.has(key))
+	assert(old_tile.is_queued_for_deletion())
+	print("meadow ok: flowering ground cover refreshes for winter")
