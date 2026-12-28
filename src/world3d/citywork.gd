@@ -190,6 +190,7 @@ func deeds(use: String) -> Array:
 				G.say("%s after eight. Go quietly." % ward(use).name, Color.KHAKI)
 				G.ui.close())
 	if w.at_war(town.t.owner, G.nation()): _cause_deeds(use, q, put)
+	f.molehunt.deeds(use, put)
 	if q.owed >= 1.0: put.call("Collect what your stall has made: %d gold" % q.owed, func():
 		var mine := Quarters.own(town.t, use)
 		G.say("+%d gold" % G.earn(mine.owed, false), Color.GOLD)

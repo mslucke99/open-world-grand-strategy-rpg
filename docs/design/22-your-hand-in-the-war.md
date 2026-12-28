@@ -44,10 +44,18 @@ One to a county seat, by the county's tradition. They work for whoever holds the
 
 You pay, fetch the master builder from another town, and wait six days. One night somebody comes to burn it. Councils build them too, on every side.
 
+## Somebody has been bought
+
+The enemy does the same to us. Every couple of weeks one of our towns near the front has a traitor in it, and the war table says so. Left alone, they do what they were paid for: on the third day a tenth of the garrison deserts, on the sixth a quarter of the stores is sand, and on the tenth the enemy has drawings of the walls.
+
+Four people in the town could have done it. Each quarter has noticed one thing about whoever it was: the hands, the boots or the purse. Each thing rules out one person, so it takes three quarters to be sure, and anybody who points sooner is guessing. A wrong guess costs the town's goodwill and hurries the real one.
+
+What you do with them is a choice: have them go on writing, so that the nearest enemy host is sent hungry down the wrong road; hand them to the Assize; or send them home with a letter, which counts when there is next talk of peace.
+
 ## Being told
 
 What you do is written down with the place it touched. When that place holds, falls to us or sees a siege given up, you are told which of your deeds had a part in it, and it earns influence. The journal keeps the list, and so does the map when you select the place.
 
 ## Next
 
-Officers at the table who disagree. Enemy cities that do the same to ours, with a spy to find. A great work of the whole province once all three counties are held.
+Officers at the table who disagree. A great work of the whole province once all three counties are held.

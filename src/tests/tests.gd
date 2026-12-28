@@ -1798,3 +1798,45 @@ func seats() -> void:
 	for i in 10: Seats.dawn(w)
 	assert(home.work.state == "building" and home.work.part < 0.01)
 	print("seats ok")
+
+## A traitor can always be found from what the quarters say, never from less than all of it, and does what they were paid for if nobody looks.
+func intrigue() -> void:
+	var w := World.create(700, 0, 1)
+	var me: int = w.s.player_nation
+	var foe: int = w.s.nations.filter(func(n): return w.at_war(n.id, me))[0].id
+	var towns: Array = w.s.setts.filter(func(x): return x.owner == me and x.type > 0)
+	for i in 60:
+		var t: Dictionary = towns[i % towns.size()]
+		w.s.hour += 1.0
+		Intrigue.plant(w, t, foe)
+		var four := Intrigue.suspects(w, t)
+		assert(four.size() == 4 and four.filter(func(p): return p.guilty).size() == 1)
+		assert(four[0].name != four[1].name and four == Intrigue.suspects(w, t), "they change")
+		var truth := Intrigue.guilty(w, t)
+		for use in ["poor", "temple", "crafts"]:
+			assert(four.filter(func(p): return Intrigue.fits(t, p, truth)).size() == 4 - t.mole.heard.size())
+			assert(Intrigue.ask(t, use) != "" and Intrigue.ask(t, use) == "")
+		assert(four.filter(func(p): return Intrigue.fits(t, p, truth)) == [truth])
+		var mood: float = t.get("mood", 0.5)
+		assert(not Intrigue.accuse(w, t, four.filter(func(p): return not p.guilty)[0]) and t.mood < mood)
+		assert(Intrigue.accuse(w, t, truth))
+		assert(Intrigue.settle(w, t, ["turn", "assize", "home"][i % 3]) != "" and not t.has("mole"))
+	var t: Dictionary = towns[0]
+	var men: float = t.garrison
+	var food: float = t.food
+	t.erase("fort")
+	Intrigue.plant(w, t, foe)
+	for day in 11:
+		w.s.hour += 24.0
+		Intrigue.dawn(w)
+	assert(t.garrison < men and t.food < food and foe in t.fort.drawn and not t.has("mole"))
+	var n := 0
+	for sd in 3:
+		var x := World.create(710 + sd, 0, 1)
+		x.event.connect(func(k: String, text: String, _d: Dictionary) -> void: if k == "mole" and "signalling" in text: n += 0)
+		for day in 60:
+			x.advance(24.0)
+		n += int(x.s.has("mole_rest")) + int(not Intrigue.active(x).is_empty())
+	print("traitors in %d of 3 wars of sixty days" % mini(n, 3))
+	assert(n > 0)
+	print("intrigue ok")

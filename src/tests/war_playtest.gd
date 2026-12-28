@@ -108,6 +108,35 @@ func play(seed_: int, only: String) -> void:
 			p.aim(cw.at(wt.site) + Vector3.UP * 2.5)
 			await p.wait(0.4)
 			await p.shot("war-work-done-" + home.work.kind)
+		"mole":
+			Intrigue.plant(w, home, w.s.nations.filter(func(n): return w.at_war(n.id, G.nation()))[0].id)
+			var o: Dictionary = Seats.orders(w, home.id).filter(func(x): return x.type == "mole")[0]
+			print(o.gain)
+			G.accept(o)
+			await _enter(home)
+			for use in cw.folk.keys().slice(0, 3):
+				cw.speak(use)
+				await p.wait(0.15)
+				if use == cw.folk.keys()[0]: await p.shot("war-mole-ask")
+				assert(_pick("Who has been out"))
+				G.ui.close()
+			for i in 20:
+				if f.molehunt.cast.size() == 4: break
+				await p.wait(0.1)
+			assert(f.molehunt.cast.size() == 4, "nobody to look at")
+			var truth := Intrigue.guilty(w, home)
+			var c: Dictionary = f.molehunt.cast.filter(func(x): return x.who.name == truth.name)[0]
+			f.player.position = f.resolve(c.a.position + Vector3(10, 0, 3), 0.5)
+			assert(await _go(func(): return c.a.position, 2.4, true, 30.0), "cannot reach them")
+			var s: Array = f.molehunt.spots().filter(func(x): return truth.name in x.label)
+			s[0].do.call()
+			await p.wait(0.2)
+			await p.shot("war-mole-look")
+			assert(_pick("It was you"))
+			await p.wait(0.2)
+			await p.shot("war-mole-caught")
+			assert(_pick("keep writing"))
+			assert(not home.has("mole") and not o in G.hero.h.contracts and G.hero.h.contracts.all(func(x): return x.type != "mole"))
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

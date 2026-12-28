@@ -68,6 +68,13 @@ static func orders(w: World, sid: int) -> Array:
 		out.append({"type": "stores", "army": a.id, "sid": x.id, "gold": 90, "inf": 12, "text": "Burn the stores of the %s, %s %s" % [a.name, "outside" if a.state == "siege" else "bound for", x.name],
 			"why": "%d men are %s %s. An army goes home when its wagons are empty. Their fires burn low after dark, and so do their sentries." % [a.men, "camped outside" if a.state == "siege" else "on the road to", x.name],
 			"gain": "They have food for %.1f days. One good fire leaves them %.1f." % [stay(w, a), stay(w, less)]})
+	var sold := Intrigue.active(w)
+	if not sold.is_empty() and sold.owner == nat and sold.pos.distance_to(t.pos) < w.far(3400.0):
+		var q := Intrigue.mole(sold)
+		var next: float = q.since + Intrigue.STEPS[mini(q.step, 2)] * 24.0 - w.s.hour
+		out.append({"type": "mole", "sid": sold.id, "gold": 120, "inf": 16, "text": "Find who has sold %s" % sold.name,
+			"why": "Somebody inside %s is in the pay of the %s. Ask those who speak for the quarters what they have seen, and then look at people's hands." % [sold.name, w.nation(q.nation).adj],
+			"gain": "Unless they are found, in about %d days %s" % [maxi(ceili(next / 24.0), 1), ["a tenth of the garrison will desert.", "a quarter of the stores will be sand.", "the enemy will have drawings of the walls."][mini(q.step, 2)]]})
 	var c := county(w, t)
 	var near: Array = w.s.get("hamlets", []).filter(func(h): return h.county == c.id and h.empty <= 0.0)
 	var room: float = World.CAP[t.type] * 1.3 - t.garrison
@@ -129,6 +136,7 @@ static func stale(w: World, c: Dictionary) -> String:
 			if not w.at_war(w.s.setts[c.sid].owner, w.s.player_nation): return "%s is not an enemy town any more" % w.s.setts[c.sid].name
 			if c.type == "wreck" and w.s.setts[c.sid].get("work", {}).get("state", "") != "done": return "Somebody got there before you"
 		"raise", "master": if w.s.setts[c.sid if c.type == "raise" else c.seat].owner != w.s.player_nation: return "%s is not ours any more" % w.s.setts[c.sid if c.type == "raise" else c.seat].name
+		"mole": if not w.s.setts[c.sid].has("mole"): return "Whoever it was has left %s" % w.s.setts[c.sid].name
 		"post": if w.s.posts[c.post].owner < 0 and w.s.hour > w.s.posts[c.post].until + 24.0: return "They have left the road of their own accord"
 	return ""
 

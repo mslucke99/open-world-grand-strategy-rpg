@@ -179,7 +179,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		"share":
 			if data.gold > 0.0: hero.h.gold += int(data.gold * (1.0 + 0.03 * craft("trade")))
 			say(text + (" +%d gold" % (data.gold * (1.0 + 0.03 * craft("trade"))) if data.gold > 0.0 else ""), Color.GOLD if data.gold > 0.0 else Color.SALMON)
-		"unrest", "work", "cause": if mine: say(text, Color.WHEAT)
+		"unrest", "work", "cause", "mole": if mine: say(text, Color.WHEAT)
 		"beacon", "promise":
 			if mine: say(text, Color.KHAKI)
 			ui.map_dirty = true
@@ -1058,7 +1058,7 @@ func pledge(nat: int) -> void:
 	world.s.player_nation = nat
 	world.s.petitions = world.s.petitions.filter(func(p): return p.nation != old)
 	stain(12.0, "leaving a pledge before midwinter") if Country.season(world) != 3 else null
-	hero.h.contracts = hero.h.contracts.filter(func(c): return not c.type in ["slay", "scout", "stores", "raise", "walls", "cause", "wreck", "post", "master"])
+	hero.h.contracts = hero.h.contracts.filter(func(c): return not c.type in ["slay", "scout", "stores", "raise", "walls", "cause", "wreck", "post", "master", "mole"])
 	world.s.version += 1
 	on_control_changed()
 	field.sync_retinue()
