@@ -36,6 +36,7 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`bonus/towns`) | Bread wagons you can ask for at a war table or from a Warden, for one named hungry place, and what it means there if you ride in with them | new `src/sim/relief.gd`; small hooks in `logistics.gd`, `wartable.gd`, `moot.gd` and the journal | joined |
 | Claude (`bonus/towns`) | Hamlets that grow when they are left in peace and people without roofs are brought to them, and what a grown one does for its county | `src/sim/hamlets.gd`, `src/world3d/wayside.gd` (hamlet houses only); small hooks in `game.gd` and the map | joined |
 | Claude (`bonus/towns`) | Marching together: asking a realm we have a truce with to attack the same enemy on the day of your campaign | new `src/sim/accord.gd`, `src/world3d/envoy.gd`; small hooks in `campaign.gd`, `game.gd` and the journal | joined |
+| Claude (`bonus/towns`) | Class balance: Pyromancer and Stormfrost alone against towns | `src/data/db.gd` (fire, frost and storm abilities only) | started 28 Dec |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 | Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/world3d/soundscape.gd`, `src/sim/land.gd`, new design chapter | joined |
@@ -47,7 +48,7 @@ Saves need not stay compatible with anything before this branch.
 
 ## Free to take
 
-Class balance (Pyromancer and Stormfrost are weak against towns alone), combat feel and abilities, bosses, monsters, the remaining openings in [16](design/16-council-seats-and-campaign-origins.md), the thirteen unbuilt stories in [07](design/07-destinies.md), river convoys and sea war, and menus.
+combat feel and abilities, bosses, monsters, the remaining openings in [16](design/16-council-seats-and-campaign-origins.md), the thirteen unbuilt stories in [07](design/07-destinies.md), river convoys and sea war, and menus.
 
 ## Ideas waiting
 
