@@ -1970,3 +1970,48 @@ func comrades() -> void:
 		end += x.s.get("comrades_lost", []).size()
 	print("friends lost in two wars of sixty days: %d" % end)
 	print("comrades ok")
+
+## A campaign against you: what you undo leaves hosts at home, and the city falls less often for it.
+func menace() -> void:
+	var tally := {}
+	for i in 3:
+		for work in ["nothing", "undone"]:
+			var w := World.create(1000 + shard * 10 + i, 0, 1)
+			w.advance(48.0)
+			var me: int = w.s.player_nation
+			var pick := []
+			for t in w.s.setts: if pick.is_empty() and t.seat and t.type > 0 and t.owner == me and t.battle < 0:
+				for n in w.s.nations:
+					var way := Campaign.way(w, t.id, n.id) if w.at_war(n.id, me) else -1
+					if way >= 0 and w.s.setts[way].pos.distance_to(t.pos) < w.far(900.0): pick = [t, n.id]
+			if pick.is_empty(): continue
+			var t: Dictionary = pick[0]
+			Menace.lay(w, pick[1], t.id)
+			assert(Menace.want(w) == 4 or not w.s.menace.undone.is_empty())
+			if work == "undone":
+				for k in Menace.WORK: Menace.undo(w, k, "you did it")
+				assert(Menace.want(w) == 1 and Menace.undo(w, "eyes", "again") == "")
+				t.erase("mole")
+			var days := 0
+			var most := 0
+			while days < 34 and not Menace.now(w).is_empty():
+				w.advance(24.0)
+				days += 1
+				most = maxi(most, w.s.menace.hosts.size())
+			assert(w.s.menace.state == "over", "it never ends")
+			var k: Dictionary = tally.get_or_add(work, {"laid": 0, "lost": 0, "came": 0})
+			k.laid += 1
+			k.lost += int(t.owner != me)
+			k.came += most
+	print("menace ", tally)
+	var n := 0
+	var x := World.create(1050 + shard, 0, 1)
+	var last := -1.0
+	for day in 90:
+		x.advance(24.0)
+		if x.s.has("menace") and x.s.menace.set != last:
+			last = x.s.menace.set
+			n += 1
+	print("campaigns against us in 90 days: %d" % n)
+	assert(n > 0 and n < 6)
+	print("menace ok")

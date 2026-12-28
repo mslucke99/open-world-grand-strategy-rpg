@@ -221,6 +221,8 @@ func words() -> String:
 	if not q.is_empty(): out.append("[color=#d8c9a3]%s: %s. Across %s, %s.[/color]" % [_big(Seats.WORKS[q.kind].name), "finished" if q.state == "done" else "%d%% built" % (q.part * 100.0), c.name, Seats.WORKS[q.kind].does])
 	var mine := Seats.hand(w, t.id).filter(func(x): return x.came != "")
 	if not mine.is_empty(): out.append("[color=#9fc79a]They have not forgotten: %s. %s.[/color]" % [mine[0].text, mine[0].came])
+	var bad := Menace.now(w)
+	if not bad.is_empty(): out.append("[color=#e8a07a]\"They are coming for %s%s. %s\"[/color]" % [w.s.setts[bad.sid].name, " in %s" % G.ui._days(bad.day - w.s.hour) if bad.state == "laying" else ", and they have set out", "%d hosts, unless somebody spoils it. What they still count on is in your journal." % Menace.want(w) if bad.state == "laying" else "Be there."])
 	out.append("\"This is what I would do, if there were six of me.\"")
 	return "\n\n".join(out)
 static func _big(x: String) -> String: return x.left(1).to_upper() + x.substr(1)

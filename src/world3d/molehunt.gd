@@ -83,6 +83,7 @@ func _accuse(c: Dictionary) -> void:
 func _settle(how: String) -> void:
 	var t := town.t
 	var came := Intrigue.settle(f.world, t, how)
+	if Menace.now(f.world).get("sid", -1) == t.id: G.spoil("inside", "you found the one they had bought")
 	var c: Dictionary = f.wartable.orders_of("mole", t.id)
 	if not c.is_empty(): G.finish(c, came)
 	else: G.say("%s +%d influence" % [came, G.gain_influence(14.0)], Color.GOLD)

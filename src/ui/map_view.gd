@@ -312,6 +312,13 @@ func _draw() -> void:
 		draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), col.lightened(0.2))
 		draw_string_outline(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, 4, Color(0, 0, 0, 0.8))
 		draw_string(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color.WHITE)
+	var bad := Menace.now(world)
+	if not bad.is_empty():
+		var q := to_map(world.s.setts[bad.sid].pos)
+		draw_arc(q, 19.0, 0, TAU, 28, Color("#e0633f"), 3.0, true)
+		var said := "they come in %d days" % ceili((bad.day - world.s.hour) / 24.0) if bad.state == "laying" else "they are coming"
+		draw_string_outline(serif, q + Vector2(-90, 36), said, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 5, Color(0, 0, 0, 0.8))
+		draw_string(serif, q + Vector2(-90, 36), said, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color("#f0a080"))
 	var plan := Campaign.now(world)
 	if not plan.is_empty(): # the campaign, drawn the way generals draw them
 		var q := to_map(world.s.setts[plan.next].pos)

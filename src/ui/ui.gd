@@ -794,6 +794,7 @@ func _war_info(v: Node) -> void:
 	text("A realm reduced to %d%% of the land, or with no city left, falls, and its neighbours divide the rest. The war ends when one is left, or when yours is gone." % roundi(Realms.BREAKING / G.world.s.nations.size() * 100), v, 13)
 	var b := G.best_target()
 	if b >= 0: text("The frontier prize for your build is %s. Click it for the reasons." % col(G.world.s.setts[b].name, Color.GOLD), v)
+	_menace(v)
 	_campaign(v)
 	_tables(v)
 	head("Lately", v)
@@ -1371,6 +1372,7 @@ func _journal_panel() -> void:
 		button("Show on map", func(): show_quest(c), r)
 		button("Abandon", func(): G.hero.h.contracts.erase(c), r)
 	Strangers.panel(v, self)
+	_menace(v)
 	_campaign(v)
 	_hand(v)
 	_annals(v)
@@ -1420,6 +1422,21 @@ func _journal_panel() -> void:
 	head("Chronicle", v)
 	for l in G.world.s.log.slice(0, 40): text("Day %d, %02d:00   %s" % [int(l.h / 24) + 1, int(l.h) % 24, l.text], v, 13)
 	button("Close", close, null, false, false)
+
+func _menace(v: Node) -> void: # what is coming for you, and what you have done about it
+	var w: World = G.world
+	var q := Menace.now(w)
+	if q.is_empty(): return
+	var t: Dictionary = w.s.setts[q.sid]
+	head("They are coming for %s" % t.name, v)
+	if q.state == "marching": text(col("%d hosts of the %s are on their way." % [q.hosts.size(), w.nation(q.nation).name], Color.SALMON), v, 14)
+	else: text("The %s march in %s. As things stand, %d host%s will come." % [w.nation(q.nation).name, _days(q.day - w.s.hour), Menace.want(w), "" if Menace.want(w) == 1 else "s"], v, 14)
+	for k in Menace.WORK:
+		var how: String = Menace.WORK[k].how
+		text("%s  %s" % [col("undone" if q.undone.has(k) else "ready", Color.LIGHT_GREEN if q.undone.has(k) else Color.SALMON), "%s. %s" % [Menace.WORK[k].text, how % t.name if "%s" in how else how] if not q.undone.has(k) else q.undone[k].left(1).to_upper() + q.undone[k].substr(1)], v, 13)
+	button("Show and mark %s" % t.name, func():
+		marker = t.pos
+		open_map(), v)
 
 func _campaign(v: Node) -> void: # the one you laid, what is done for it and what is not
 	var w: World = G.world

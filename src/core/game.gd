@@ -194,6 +194,11 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			Sfx.play("command")
 			var h: Dictionary = world.s.setts[data.sid]
 			if hero.h.contracts.size() < 6 and not world.at_war(h.owner, nation()): accept({"type": "courier", "sid": h.id, "gold": 0, "inf": 10, "cap": data.name, "last": true, "text": "Take home what %s left, to %s" % [data.name, h.name]})
+		"menace":
+			say(text, Color.LIGHT_GREEN if data.get("held", false) else Color.ORANGE_RED if data.has("over") else Color.ORANGE)
+			Sfx.play("command")
+			ui.map_dirty = true
+			if data.get("held", false) and data.n > 0: say("You took it apart before it came. +%d gold, +%d influence" % [earn(40.0 * data.n), gain_influence(6.0 * data.n)], Color.GOLD)
 		"shaken": say(text, Color.LIGHT_GREEN if mine else Color.SALMON)
 		"unrest", "work", "cause", "mole": if mine: say(text, Color.WHEAT)
 		"beacon", "promise":
@@ -572,6 +577,8 @@ func claim_road_post(p: Dictionary) -> void:
 	if not logistics_block(p.pos, 12.0).is_empty(): return
 	if not world.logistics.claim(p, nation()): return
 	if p.kind == "watch": read_watch(p)
+	var bad := Menace.now(world)
+	if not bad.is_empty() and p.pos.distance_to(world.s.setts[bad.sid].pos) < world.far(900.0): spoil("road", "you took the road from them")
 	for c in hero.h.contracts.duplicate(): if c.get("post", -1) == p.id: finish(c, "The road is open. Wagons that were going round are turning back already.")
 	if world.s.hour - p.rewarded < 108.0: return
 	p.rewarded = world.s.hour
@@ -1987,7 +1994,13 @@ func settle_orders() -> void: # some are done by other people, and some stop mat
 			say("%s. (%s)" % [why, c.text], Color.GRAY)
 			ui.map_dirty = true
 		elif c.type == "cause" and world.s.setts[c.sid].owner == nation(): finish(c, "%s is ours, and most of it is glad." % world.s.setts[c.sid].name if world.s.setts[c.sid].get("mood", 0.5) > 0.6 else "%s is ours." % world.s.setts[c.sid].name)
+func spoil(what: String, how: String) -> void: # something the other side was counting on
+	var said := Menace.undo(world, what, how)
+	if said != "":
+		say(said, Color.GOLD)
+		ui.map_dirty = true
 func stores_burned(a: Dictionary) -> void:
+	if a.nation == Menace.now(world).get("nation", -1): spoil("bread", "you burned what they were going to eat")
 	say("The stores of the %s go up in flames. They have food for %.1f days now. +%d influence" % [a.name, Seats.stay(world, a), gain_influence(9.0)], Color.LIGHT_GREEN)
 	if a.target >= 0: Seats.mark(world, "stores", a.target, "you burned the wagons of the %s" % a.name)
 	for c in hero.h.contracts.duplicate(): if c.type == "stores" and c.army == a.id: finish(c, "%s will hear of this before breakfast." % world.s.setts[c.sid].name)

@@ -96,6 +96,20 @@ Trust is worth something in the war. They march on your word for up to 60% less 
 
 They can die. When a host is badly beaten, a captain you know has about one chance in three of being killed. You are told where, a stranger takes over the host, and somebody has to take what they left to the place they came from.
 
+## When they come for you
+
+The other side lays campaigns as well. From the tenth day, and then about once a month, an enemy council names one of our county seats and a day twelve days off, and you hear of it. Four hosts will come if nothing goes wrong for them. Five things can go wrong, and you can bring about every one:
+
+| They count on | You undo it by |
+|---|---|
+| somebody drawing the walls | finding the one with the sketchbook, by a different gate each day, and taking the book or correcting it |
+| somebody inside | finding the traitor |
+| a road for their wagons | taking a road post near the city |
+| well-fed hosts | burning the stores of any host of theirs |
+| their confidence | beating them in any fight |
+
+With all five undone, one host comes. The map marks the city and the day, the journal keeps the list, and officers at every war table talk about it. In twelve test wars the city fell seven times when nothing was undone and four times when everything was. That is too few wars to call a rate.
+
 ## Being told
 
 What you do is written down with the place it touched. When that place holds, falls to us or sees a siege given up, you are told which of your deeds had a part in it, and it earns influence. The journal keeps the list, and so does the map when you select the place.

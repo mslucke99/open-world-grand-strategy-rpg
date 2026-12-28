@@ -212,6 +212,34 @@ func play(seed_: int, only: String) -> void:
 			G.pass_time(1.0)
 			await p.wait(0.2)
 			assert(w.s.campaign.won and G.hero.h.influence > inf)
+		"menace":
+			Menace.lay(w, w.s.nations.filter(func(n): return w.at_war(n.id, G.nation()))[0].id, home.id)
+			await _enter(home)
+			for i in 30:
+				if is_instance_valid(f.surveyor.who): break
+				await p.wait(0.1)
+			var who: Actor = f.surveyor.who
+			assert(is_instance_valid(who), "nobody is drawing")
+			f.player.position = f.resolve(who.position + Vector3(6, 0, 3), 0.5)
+			assert(await _go(func(): return who.position, 2.4, true, 30.0), "cannot reach them")
+			await p.shot("war-surveyor")
+			f.surveyor.spots()[0].do.call()
+			await p.wait(0.2)
+			await p.shot("war-surveyor-talk")
+			assert(_pick("Take the book"))
+			assert(w.s.menace.undone.has("eyes") and Menace.want(w) < 5)
+			G.stores_burned(w.s.armies.filter(func(a): return a.nation == w.s.menace.nation)[0])
+			assert(w.s.menace.undone.has("bread"))
+			Intrigue.settle(w, home, "assize")
+			G.spoil("inside", "you found the one they had bought")
+			G.ui.open_map()
+			await p.wait(0.4)
+			await p.shot("war-menace-map")
+			G.ui.close()
+			w.s.menace.day = w.s.hour + 2.0
+			G.pass_time(3.0)
+			assert(w.s.menace.state in ["marching", "over"])
+			print("they came with %d of %d" % [w.s.menace.hosts.size(), w.s.menace.want])
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]
