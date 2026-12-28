@@ -183,6 +183,8 @@ func deeds() -> Array:
 		out.append({"text": "Pay for the bread: %d gold" % Campaign.BREAD, "note": "Every host sets out with full wagons.", "block": "It is paid for" if plan.bread else "You have not got %d gold" % Campaign.BREAD if G.hero.h.gold < Campaign.BREAD else "", "do": bread})
 		out.append({"text": "Call off the campaign", "note": "", "block": "", "do": call_off})
 	out.append(_charter())
+	var thin := Relief.hungriest(w, w.s.setts.filter(func(t): return t.province == pid))
+	if not thin.is_empty(): out.append({"text": "\"Send bread to %s.\"  ·  %d gold" % [thin.name, Relief.PRICE], "note": "Its stores stand at %d in a hundred, the lowest in %s. Ride in beside the wagons, and people there will know who brought them." % [roundi(Warden.level(thin, "bread") * 100.0), w.s.provinces[pid].name], "block": Relief.block(w, thin, G.hero.h.gold), "do": G.ask_bread.bind(thin.id)})
 	for k in Warden.EDICTS:
 		var q: Dictionary = Warden.EDICTS[k]
 		var no := "It is on the board already" if e.get("kind", "") == k else "%d more %s would have to speak for you" % [short, "county" if short == 1 else "counties"] if short > 0 else ""

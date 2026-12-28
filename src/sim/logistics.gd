@@ -361,7 +361,7 @@ func _deliver(c: Dictionary, host: Dictionary) -> void:
 	if c.kind == "prize" and not helped:
 		w.log_event("prize", "%d captured food is unloaded at %s." % [c.food, destination(c)], {"to": c.nation, "sid": c.dest})
 	elif c.kind != "trade" or helped:
-		w.log_event("delivery", "%s reached %s with %d food%s." % [w.s.setts[c.source].name + " convoy", destination(c), c.food, " under your escort" if helped else ""],
+		w.log_event("delivery", "%s reached %s with %d food%s.%s" % [w.s.setts[c.source].name + " convoy", destination(c), c.food, " under your escort" if helped else "", Relief.came(w, c, helped)],
 			{"to": c.nation, "escorted": helped, "sid": c.dest, "kind": c.kind})
 
 ## Another realm takes the wagons and drives them to its own nearest storehouse. It is the same load on the same road: nothing

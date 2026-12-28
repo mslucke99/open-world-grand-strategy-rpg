@@ -11,7 +11,7 @@ static func mark(w: World, kind: String, sid: int, text: String) -> void:
 	if all.size() > 60: all.pop_back()
 
 const ECHO := { # which deeds a turn of the war can be put down to, and for how many days
-	"hunger": [["stores"], 14.0], "held": [["stores", "raise", "aid", "mend", "guard", "grain"], 20.0], "won": [["walls", "sabotage", "gate", "pledge", "stores", "wreck", "campaign"], 30.0]}
+	"hunger": [["stores"], 14.0], "held": [["stores", "raise", "aid", "mend", "guard", "grain", "bread"], 20.0], "won": [["walls", "sabotage", "gate", "pledge", "stores", "wreck", "campaign"], 30.0]}
 static func echo(w: World, kind: String, data: Dictionary) -> Dictionary: # {text, n} when you had a hand in this, or {}
 	var sid: int = data.get("sid", -1)
 	var me: int = w.s.player_nation

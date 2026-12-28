@@ -2378,3 +2378,36 @@ func refusal() -> void:
 		assert(Warden.needed(w, p.id, me) == (1 if keep else 2))
 		assert(keep or Warden.order(w, p.id).get("by", "") != "you")
 	print("refusal ok")
+
+## Bread for one named place: how often somewhere needs it, whether it can be had, and what it does.
+func relief() -> void:
+	var n := 0
+	var need := 0
+	var can := 0
+	for i in 5:
+		var w := World.create(740 + i, 0, 1)
+		for day in 50:
+			w.advance(24.0)
+			if day % 10 != 9: continue
+			for p in w.s.provinces: if Warden.capital(w, p.id).owner == w.s.player_nation:
+				n += 1
+				var t := Relief.hungriest(w, w.s.setts.filter(func(x): return x.province == p.id))
+				if t.is_empty(): continue
+				need += 1
+				if Relief.block(w, t, 999.0) == "": can += 1
+	print("of %d provinces, %d have a hungry place, and %d of those can be sent bread" % [n, need, can])
+	assert(can > n * 0.1)
+	for helped in [true, false]:
+		var w := World.create(720, 0, 1)
+		var ours: Array = w.s.setts.filter(func(x): return x.owner == w.s.player_nation)
+		for x in ours: x.food = Logistics.STORAGE[x.type]
+		var t: Dictionary = ours[2]
+		t.food = 10.0
+		t["mood"] = 0.4
+		assert(Relief.hungriest(w, ours).id == t.id and Relief.block(w, t, 10.0) != "" and Relief.block(w, t, 100.0) == "")
+		var c := Relief.send(w, t)
+		assert(c.asked and Relief.block(w, t, 100.0) != "")
+		if helped: c["escorted"] = 3.0
+		w.logistics._deliver(c, {})
+		assert(t.food > 90.0 and (t.mood > 0.45) == helped)
+	print("relief ok")

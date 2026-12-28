@@ -581,6 +581,21 @@ func escort_convoy(id: int) -> void:
 	ui.track_convoy = id
 	say("Escort pledged. Stay within 58 metres, especially at blockades.", Color.WHEAT)
 
+func ask_bread(sid: int) -> void: # a supply train for one named place, with you beside it if you like
+	var t: Dictionary = world.s.setts[sid]
+	if Relief.block(world, t, hero.h.gold) != "" or not pay(Relief.PRICE): return
+	var c := Relief.send(world, t)
+	if c.is_empty():
+		hero.h.gold += Relief.PRICE
+		return
+	c.pledged = true
+	ui.track_convoy = c.id
+	ui.map_dirty = true
+	did("speak", "bread")
+	Sfx.play("command")
+	say("The wagons leave %s for %s now, with %d food. They are marked on your map. Catch them up and stay within 58 metres" % [world.s.setts[c.source].name, t.name, c.food], Color.GOLD)
+	ui.close()
+
 func ride_with_convoy(id: int) -> void:
 	var c := world.logistics.convoy(id)
 	if c.is_empty() or c.nation != nation() or not c.pledged or not convoy_block(c).is_empty(): return

@@ -170,6 +170,8 @@ With counties speaking for you the Warden has to listen, but does not have to ag
 
 If nobody does anything for the place, your word holds about three times in five. So it is worth riding there.
 
+**Bread by name.** A war table (for its county) and a Warden (for the province) will send wagons to the hungriest place for 60 gold, when its stores are below half. They leave at once from the nearest storehouse that can spare 92 food, on an ordinary road, and can be lost like any others. Ride in beside them and the place's heart rises by ten in a hundred, because people saw who brought it. In test wars half of our provinces had such a place, and nearly all of those could be sent bread.
+
 ## A trade puts down its tools
 
 About three times in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a tenth slower, without armourers they fill their ranks a quarter slower, without wheelwrights they go through their stores faster. Left alone it lasts eight days. The other realms have strikes as often and for as long, and nobody comes to settle theirs.
@@ -205,4 +207,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-More ways to help one named place: bringing it bread yourself, and giving its people something to be glad of.
+Campaigns that involve a friend among the other realms. Hamlets that grow or empty with what the war does to them.

@@ -242,6 +242,8 @@ func deeds() -> Array:
 	for o in Seats.orders(w, t.id):
 		var got: bool = h.contracts.any(func(c): return c.text == o.text)
 		put.call("%s  ·  %d gold, %d influence" % [o.text, o.gold, o.inf] if not got else "%s  ·  you are on it" % o.text, take.bind(o), "" if not got else "It is on your map", "\n%s\n[color=#e6c56a]%s[/color]" % [o.why, o.gain])
+	var thin := Relief.hungriest(w, c_setts())
+	if not thin.is_empty(): put.call("Ask for bread wagons to %s: %d gold" % [thin.name, Relief.PRICE], bread.bind(thin.id), Relief.block(w, thin, h.gold), "Its stores stand at %d in a hundred. Ride in beside the wagons, and people there will know who brought them." % roundi(Warden.level(thin, "bread") * 100.0))
 	if not Keys.holds(w, t.id):
 		var left := Keys.short(w, t)
 		var no := "You have the keys of %s already" % w.s.setts[Keys.mine(w).sid].name if not Keys.mine(w).is_empty() else "%d more %s for %s first" % [left, "deed" if left == 1 else "deeds", t.name] if left > 0 else "Ask again when the tents are gone" if t.has("siege") else "Your name does not carry that far yet" if h.influence < Keys.PRICE else ""
@@ -253,6 +255,8 @@ func deeds() -> Array:
 		var no := "There is nobody left who knows how" if who.is_empty() else "You have not got %d gold" % Seats.PRICE if h.gold < Seats.PRICE else "The town has other things on its mind" if t.has("siege") else ""
 		put.call("Build %s: %d gold" % [k.name, Seats.PRICE], commission.bind(who), no, "The great work of %s. Finished, it means that across the county %s, for whoever holds the town.%s" % [Seats.county(w, t).name, k.does, " The master who can build it lives in %s." % who.name if not who.is_empty() else ""])
 	return out
+func c_setts() -> Array: return Seats.county(f.world, town.t).setts.map(func(s): return f.world.s.setts[s])
+func bread(sid: int) -> void: G.ask_bread(sid)
 func orders_of_seat(sid: int) -> Dictionary:
 	for c in G.hero.h.contracts: if c.type == "master" and c.seat == sid: return c
 	return {}

@@ -538,6 +538,31 @@ func play(seed_: int, only: String) -> void:
 			for x in w.s.setts: if x.province == pid: x["mood"] = 0.2
 			G.pass_time(25.0)
 			assert(Warden.ear(w, pid) == -1 and Warden.order(w, pid).get("by", "") != "you", "they forgot")
+		"bread":
+			var list: Array = w.s.counties[home.county].setts.map(func(s): return w.s.setts[s]).filter(func(t): return t.owner == G.nation() and t.id != home.id)
+			var thin: Dictionary = list[0]
+			for t in w.s.setts: if t.owner == G.nation(): t.food = Logistics.STORAGE[t.type]
+			thin.food = 12.0
+			thin["mood"] = 0.4
+			await _enter(home)
+			f.wartable.open()
+			await p.wait(0.2)
+			await p.shot("war-bread")
+			assert(_pick("Ask for bread wagons to " + thin.name))
+			var c := Relief.coming(w, thin.id)
+			assert(not c.is_empty() and c.pledged and G.ui.track_convoy == c.id)
+			G.pass_time(0.5)
+			f.place_player(c.pos + Vector2(12, 0))
+			await p.wait(1.5)
+			await p.shot("war-bread-road")
+			for i in 90:
+				if w.logistics.convoy(c.id).is_empty(): break
+				w.advance(0.5, c.pos)
+			await p.wait(0.3)
+			var left: Dictionary = w.logistics.convoy(c.id)
+			print("bread %.0f, heart %.2f, day %.1f %s" % [thin.food, thin.mood, w.s.hour / 24.0, [left.get("leg"), left.get("progress"), left.get("wait"), left.get("path")] if not left.is_empty() else c.story.map(func(x): return x.text)])
+			assert(thin.food > 60.0 and thin.mood > 0.48, "nobody noticed")
+			await p.shot("war-bread-in")
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

@@ -1482,6 +1482,8 @@ func _word(v: Node) -> void: # what you answer for
 		head("Your word in %s" % p.name, v)
 		text("You told the Warden that \"%s\" would do no harm. %s of %s stand at %s, and may not fall below %d in a hundred. %s left." % [Warden.EDICTS[q.kind].name, "The stores" if q.what == "bread" else "The hearts", t.name,
 			col("%d" % roundi(at * 100.0), Color.LIGHT_GREEN if at > q.floor + 0.03 else Color.SALMON), roundi(q.floor * 100.0), _days(q.until - G.world.s.hour)], v, 13)
+		var on := Relief.coming(G.world, t.id)
+		text("Wagons are on their way there with %d food." % on.food if not on.is_empty() else "%s A Warden or a war table will send wagons, and a sack of grain can be bought in any market." % ("Bread is what it wants." if q.what == "bread" else "Hearts follow bread, slowly, and jump when somebody is seen to bring it. Its people have other troubles as well, if you ask."), v, 13)
 		button("Mark %s" % t.name, func(): marker = t.pos, v)
 
 func _strike(v: Node) -> void:
