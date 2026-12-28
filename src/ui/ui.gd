@@ -1266,6 +1266,9 @@ func _inv_panel() -> void:
 	if h.two_handed(): text(col("A two-handed weapon leaves no hand for a shield; the off-hand's bonuses still count.", Color.GRAY), v, 12)
 	head("Bag", v)
 	text("Grain  %d / 60" % h.h.get("grain", 0), v, 14)
+	var recovered: Dictionary = h.h.get("recovered_grain", {})
+	if not recovered.is_empty():
+		text("Relief grain  %d sacks from %s. Unload at a friendly town square." % [ceili(recovered.food), recovered.name], v, 14)
 	if h.h.bag.is_empty(): text("Nothing. Clear sites, win battles or visit merchants.", v)
 	for it in h.h.bag.duplicate():
 		var r := row(v)

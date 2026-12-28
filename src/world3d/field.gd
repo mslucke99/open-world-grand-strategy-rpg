@@ -1410,6 +1410,8 @@ func interact_spot() -> Dictionary:
 	if dungeon == null: list.append_array(fairground.gate_spots())
 	if dungeon == null and live == null:
 		if not in_danger:
+			var handover := DelveCache.handover_spot(self)
+			if not handover.is_empty(): list.append(handover)
 			for g in world.s.get("graves", []):
 				if g.left > 0.0 and graves.has(g.id): list.append({"pos": at(g.pos), "r": 14.0, "label": "Bury the dead: %d still lie here (4 hours)" % g.left, "do": G.bury.bind(g)})
 				elif g.has("place") and graves.has(g.id): list.append({"pos": at(g.pos), "r": 6.0, "label": g.place, "do": G.say.bind("%d people lie here." % g.n, Color.LIGHT_GRAY)})

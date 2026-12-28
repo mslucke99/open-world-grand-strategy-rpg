@@ -241,6 +241,7 @@ static func draw(d: Node3D, rooms: Array, air: Object) -> void:
 		var rc: Rect2i = rooms[i]
 		var c: Vector3 = d._c(rc.get_center().x, rc.get_center().y)
 		var last := i == rooms.size() - 1
+		_room_feature(d, b, stone, c, d.plan.roles[i])
 		var glow: Color = theme if last else Color(1, 0.62, 0.32)
 		if cave and not last and i % 2 == 1: glow = Color(0.35, 0.85, 0.72)
 		d.lamp(c + Vector3(0, 3.3, 0), glow, 17.0, 3.8 if last else 3.4, true)
@@ -271,6 +272,40 @@ static func draw(d: Node3D, rooms: Array, air: Object) -> void:
 	d.lamp(e + Vector3(0, 2.6, 0), Color(0.80, 0.90, 1.0), 7.0, 1.5, false)
 	d.add_child(b.node())
 	for q in fires: air.flame(d, q[0], q[1], false)
+
+static func _room_feature(d: Node3D, b: MB, stone: MB, c: Vector3, role: String) -> void:
+	var beam_color := Color("#715747")
+	match role:
+		"cart_bay":
+			var cart := c + Vector3(2.8, 0, -2.6)
+			Dressing.cart(b, cart, -PI / 2, 0)
+			Dressing.wheel(b, cart + Vector3(1.2, 0.56, 1.5), -0.24, 0.56)
+			d.props.append([cart.x, cart.z, 1.05])
+		"workings":
+			var axis: Vector2i = d.plan.rooms[2].get_center() - d.plan.rooms[1].get_center()
+			var turn := atan2(axis.x, axis.y)
+			var frame := Basis(Vector3.UP, turn)
+			var rot := Vector3(0, turn, 0)
+			var timber := b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER, false))
+			for i in [-3, 0, 3]:
+				var p := c + frame * Vector3(0, 0, i)
+				timber.box(p + Vector3.UP * 4.2, Vector3(5.3, 0.32, 0.32), beam_color, rot)
+				for sign_ in [-1, 1]:
+					var foot := p + frame * Vector3(sign_ * 2.6, 0, 0)
+					timber.box(foot + Vector3.UP * 2.1, Vector3(0.32, 4.2, 0.32), beam_color, rot)
+					d.props.append([foot.x, foot.z, 0.22])
+			for i in range(-5, 6):
+				timber.box(c + frame * Vector3(0, 0.035, i), Vector3(2.25, 0.07, 0.26), beam_color, rot)
+			for sign_ in [-1, 1]:
+				b.box(c + frame * Vector3(sign_ * 0.7, 0.07, 0), Vector3(0.08, 0.09, 11.0), IRON, rot)
+		"pool":
+			var pool := c + Vector3(2.8, 0, -2.4)
+			stone.cyl(pool - Vector3.UP * 0.07, 2.55, 2.50, 0.11, Color("#3d4e49"), 13)
+			var water := b.surface(glowing(Color("#336b70"), 0.54))
+			water.cyl(pool, 2.24, 2.20, 0.025, Color("#98b3b0"), 13)
+			for i in 5:
+				water.box(pool + Vector3(0.42 * i - 1.0, 0.032, sin(i * 2.3)), Vector3(0.58, 0.003, 0.017), Color("#9ac8c6"))
+			d.lamp(pool + Vector3.UP * 2.0, Color("#508d9a"), 7.8, 2.3, false)
 
 static func _furnish(d: Node3D, b: MB, stone: MB, plants: MB, kind: String, room: int, rooms: Array, here: Vector2i, mid: Vector3, out: Vector3, along: Vector3, tint: Color, theme: Color, r: RandomNumberGenerator, fires: Array) -> void:
 	var yaw := atan2(-out.x, -out.z) # facing into the room
