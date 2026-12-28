@@ -39,6 +39,7 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`bonus/towns`) | Class balance: Pyromancer and Stormfrost alone against towns | `src/data/db.gd` (mage classes and their spells), the two lines on chilled and shocked foes in `field.gd` | joined |
 | Claude (`bonus/towns`) | A hamlet of twelve houses becomes a village with a tradition you choose, and roads of its own | new `src/sim/founding.gd`; small hooks in `hamlets.gd`, `land.gd`, `game.gd` and the hamlet panel | joined |
 | Claude (`bonus/towns`) | Written orders with conditions for one host of ours | new `src/sim/letter.gd`, `src/world3d/writing.gd`; small hooks in `world.gd`, the camp panel and the war table | joined |
+| Claude (`bonus/towns`) | Riders with orders: stop theirs and change a line, and what they do with ours | new `src/sim/satchel.gd`, `src/world3d/courier.gd`; small hooks in `letter.gd`, `writing.gd`, `summons.gd`, `world.gd`, `field.gd` | started 28 Dec |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 | Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/world3d/soundscape.gd`, `src/sim/land.gd`, new design chapter | joined |
