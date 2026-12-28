@@ -2274,7 +2274,7 @@ func strike() -> void:
 	for k in Strike.PARTS: assert(Strike.PARTS[k].at in Quarters.NEEDS)
 	for how in ["truth", "paid", "side", "broken"]:
 		Strike.begin(w, t, "boots", "dead")
-		assert(Strike.pace(w, a) == 0.8 and Strike.ranks(w, a) == 1.0)
+		assert(Strike.pace(w, a) == 0.9 and Strike.ranks(w, a) == 1.0)
 		assert(not Strike.hear(w, "short") and not Strike.known(w) and Strike.hear(w, "dead") and Strike.known(w))
 		assert(Strike.settle(w, how) != "" and Strike.now(w).is_empty())
 		assert(Strike.pace(w, a) == (1.1 if how in ["truth", "side"] else 1.0), how)

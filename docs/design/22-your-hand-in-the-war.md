@@ -145,7 +145,9 @@ Do three things for a county seat of ours and the officer at its war table will 
 
 ## A trade puts down its tools
 
-About three times in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a fifth slower, without armourers they fill their ranks at half the pace, without wheelwrights they go through their stores faster. Left alone it lasts eleven days.
+About three times in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a tenth slower, without armourers they fill their ranks a quarter slower, without wheelwrights they go through their stores faster. Left alone it lasts eight days. The other realms have strikes as often and for as long, and nobody comes to settle theirs.
+
+Across 48 test wars each way, our average share of the land was 0.427 with strikes and 0.405 without, which is within the noise. A first, harsher version left three times as many wars undecided, so it was softened.
 
 There is a fire in a barrel, a banner and a crowd in the crafts quarter, and the head of the house stands on the steps of the hall. Three people each know a part of it: a clerk in the merchants' streets, a woman in the poor quarter, and whoever is loudest at the fire. One part is the reason. They have been paid short, or two people died at the works and nobody said so, or somebody across the border is paying for it.
 

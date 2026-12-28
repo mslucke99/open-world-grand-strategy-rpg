@@ -1,15 +1,16 @@
 class_name Strike extends RefCounted
 ## A trade in one of our cities puts down its tools, and hosts of ours nearby feel it within days. Three people each know a part of why. One of those parts is
 ## the reason, and whoever brings that one to the steps of the hall can end it for nothing.
+## The other realms have the same trouble, as often and for as long: w.s.strikes = {nation: {sid, trade, until}}. Nobody comes to settle theirs.
 ## w.s.strike = {sid, trade, since, until, why: "short", "dead" or "bought", heard: [what you know], over: how, work: hour until which they work nights for us}
-const EVERY := 14.0
+const EVERY := 18.0
 const FIRST := 8.0
-const LASTS := 11.0          # days, if nobody does anything
+const LASTS := 8.0          # days, if nobody does anything
 const THANKS := 14.0         # days of working nights
 const REACH := 3400.0
 const TRADES := {
-	"boots": {"who": "bootmakers", "head": "The bootmakers of %s", "bad": "hosts of ours nearby march a fifth slower", "good": "hosts of ours nearby march a tenth faster"},
-	"arms": {"who": "armourers", "head": "The armourers of %s", "bad": "hosts of ours nearby fill their ranks at half the pace", "good": "hosts of ours nearby fill their ranks a third faster"},
+	"boots": {"who": "bootmakers", "head": "The bootmakers of %s", "bad": "hosts of ours nearby march a tenth slower", "good": "hosts of ours nearby march a tenth faster"},
+	"arms": {"who": "armourers", "head": "The armourers of %s", "bad": "hosts of ours nearby fill their ranks a quarter slower", "good": "hosts of ours nearby fill their ranks a third faster"},
 	"wagons": {"who": "wheelwrights", "head": "The wheelwrights of %s", "bad": "hosts of ours nearby go through their stores faster", "good": "hosts of ours nearby are sent a little food every day"}}
 ## at: where somebody can tell you. real and not: what they say when it is the reason, and when it is only a grievance.
 const PARTS := {
@@ -32,13 +33,16 @@ static func begin(w: World, t: Dictionary, trade: String, why: String) -> void:
 
 ## What it does to a host of ours: 1 is nothing.
 static func felt(w: World, a: Dictionary, trade: String, bad: float, good: float) -> float:
+	if a.nation != w.s.player_nation:
+		var x: Dictionary = w.s.get("strikes", {}).get(a.nation, {})
+		return bad if not x.is_empty() and x.trade == trade and w.s.hour < x.until and w.s.setts[x.sid].owner == a.nation and w.s.setts[x.sid].pos.distance_to(a.pos) <= w.far(REACH) else 1.0
 	var q: Dictionary = w.s.get("strike", {})
-	if q.is_empty() or q.trade != trade or a.nation != w.s.player_nation: return 1.0
+	if q.is_empty() or q.trade != trade: return 1.0
 	var on: bool = q.over == ""
 	if not on and w.s.hour > q.work or w.s.setts[q.sid].pos.distance_to(a.pos) > w.far(REACH): return 1.0
 	return bad if on else good
-static func pace(w: World, a: Dictionary) -> float: return felt(w, a, "boots", 0.8, 1.1)
-static func ranks(w: World, a: Dictionary) -> float: return felt(w, a, "arms", 0.5, 1.33)
+static func pace(w: World, a: Dictionary) -> float: return felt(w, a, "boots", 0.9, 1.1)
+static func ranks(w: World, a: Dictionary) -> float: return felt(w, a, "arms", 0.75, 1.33)
 
 static func hear(w: World, part: String) -> bool: # true if this is the reason
 	var q := now(w)
@@ -80,7 +84,22 @@ static func settle(w: World, how: String) -> String:
 	mood.call(-0.05)
 	return ""
 
+static func _city(w: World, nat: int, r: RandomNumberGenerator) -> Dictionary: # one of theirs with a host near enough to feel it
+	var list: Array = w.s.setts.filter(func(t): return t.seat and t.type > 0 and t.owner == nat and t.battle < 0 and not t.has("siege") and w.s.armies.any(func(a): return a.nation == nat and not a.get("patrol", false) and a.pos.distance_to(t.pos) < w.far(REACH)))
+	return list[r.randi() % list.size()] if not list.is_empty() else {}
+static func _elsewhere(w: World) -> void:
+	if w.s.hour < 24.0 * FIRST: return
+	var all: Dictionary = w.s.get_or_add("strikes", {})
+	for n in w.s.nations:
+		if n.id == w.s.player_nation or n.has("fallen") or w.s.hour < all.get(n.id, {}).get("until", -999.0) + 24.0 * 6.0: continue
+		var r := Chamber.roll(w, ["strike", n.id, int(w.s.hour / 24.0)])
+		if r.randf() > 1.0 / (EVERY * 0.5): continue
+		var t := _city(w, n.id, r)
+		if t.is_empty(): continue
+		all[n.id] = {"sid": t.id, "trade": TRADES.keys()[r.randi() % 3], "until": w.s.hour + 24.0 * LASTS}
+
 static func dawn(w: World) -> void:
+	_elsewhere(w)
 	var me: int = w.s.player_nation
 	var q: Dictionary = w.s.get("strike", {})
 	if not q.is_empty() and q.over == "broken" and w.s.hour > q.get("fire", INF): # some people do not put it down with their tools
@@ -101,6 +120,6 @@ static func dawn(w: World) -> void:
 	if w.s.hour < 24.0 * FIRST or w.s.hour < q.get("until", 0.0) + 24.0 * 6.0: return
 	var r := Chamber.roll(w, ["strike", int(w.s.hour / 24.0)])
 	if r.randf() > 1.0 / (EVERY * 0.5): return
-	var ours: Array = w.s.setts.filter(func(t): return t.seat and t.type > 0 and t.owner == me and t.battle < 0 and not t.has("siege") and w.s.armies.any(func(a): return a.nation == me and not a.get("patrol", false) and a.pos.distance_to(t.pos) < w.far(REACH)))
+	var ours := _city(w, me, r)
 	if ours.is_empty(): return
-	begin(w, ours[r.randi() % ours.size()], TRADES.keys()[r.randi() % 3], PARTS.keys()[r.randi() % 3])
+	begin(w, ours, TRADES.keys()[r.randi() % 3], PARTS.keys()[r.randi() % 3])
