@@ -399,7 +399,7 @@ What you do in towns decides the war as much as what you do on the wall. The map
 [b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
 [b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
 A Warden can say no, when one place in the province could not bear the order. Give your word for it, and then look after that place. And once a campaign is named, two of your captains may [b]disagree[/b] about it: from a hollow above the enemy's town you can see which of them is right. A realm that has a truce with us, and none with the enemy, can be asked to march on the same day.
-[b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof. One of twelve houses that counts you as its own can become a village, with a tradition and a building you choose.
+[b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Written orders[/b] go to one captain, from their camp or by rider from a war table: take a place or hold one, when to give it up, and where to go then. In the camp they will tell you what is wrong with it. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof. One of twelve houses that counts you as its own can become a village, with a tradition and a building you choose.
 [b]The keys of a city[/b] go to somebody who has done three things for it. Ask at its war table. You say what it works at and hear people out in front of its hall.
 [b]A charter[/b] is for a province whose three cities are all ours. Ask its Warden, then go and settle what the cities have against each other.
 [b]In a besieged town of ours[/b] the quartermaster by the hall has questions, and the nights bring tunnels and climbers. Each one you deal with makes the defenders count for more.
@@ -1397,6 +1397,7 @@ func _journal_panel() -> void:
 	_menace(v)
 	_word(v)
 	_strike(v)
+	_letters(v)
 	_campaign(v)
 	_charters(v)
 	_keys(v)
@@ -1558,6 +1559,13 @@ func _charters(v: Node) -> void: # who will not sign, and why
 				text("%s  %s, over %s. %s" % [col("refuses", Color.SALMON), t.name, g.head, "Take back what you heard to the delegate by its hall." if x.heard else "Ask the delegate by its hall, or look for %s in %s." % [g.who, o.name]], v, 13)
 				button("Mark %s" % (t if x.heard else o).name, func(): marker = (t if x.heard else o).pos, v)
 		if Charter.ready(w, p.id): text("All three will sign. Tell the Warden in %s." % Warden.capital(w, p.id).name, v, 13)
+
+func _letters(v: Node) -> void: # what you have in writing, and with whom
+	var w: World = G.world
+	var list := Letter.out(w)
+	if list.is_empty(): return
+	head("Your letters", v)
+	for a in list: text("%s, of the %s: \"%s\" %s" % [col(a.commander, Color.WHEAT), a.name, Letter.text(w, a.letter), "On their way home, %d men." % a.men if a.letter.has("home") else "They have it, and %d men." % a.men if a.letter.has("got") else "The rider should be there by now." if a.letter.due <= w.s.hour else "The rider is still on the road."], v, 14)
 
 func _campaign(v: Node) -> void: # the one you laid, what is done for it and what is not
 	var w: World = G.world
@@ -2355,6 +2363,8 @@ func _camp_panel() -> void:
 		if not ready: text("Scout the approach or wait until the siege preparations are halfway done.", v, 13)
 		button("Leave", close, v, false, false)
 		return
+	if a.has("letter"): text("Your letter is inside %s's coat. \"%s\"" % [a.commander, Letter.text(w, a.letter)], v, 14)
+	else: button("Write their orders down: what, until when, and where to go then", G.field.writing.start.bind(a), v, a.state != "idle", false)
 	head("Talk them into marching", v)
 	text("Spend influence to choose this host's target. It musters in one day, then marches and lays siege.", v, 13)
 	var foes: Array = w.s.setts.filter(func(t): return w.at_war(t.owner, G.nation()) and t.battle < 0 and w.links[t.id].any(func(n): return w.s.setts[n].owner == G.nation()) and t.pos.distance_to(a.pos) < 1100.0 * w.land.scale)

@@ -244,6 +244,7 @@ func deeds() -> Array:
 		put.call("%s  ·  %d gold, %d influence" % [o.text, o.gold, o.inf] if not got else "%s  ·  you are on it" % o.text, take.bind(o), "" if not got else "It is on your map", "\n%s\n[color=#e6c56a]%s[/color]" % [o.why, o.gain])
 	var thin := Relief.hungriest(w, c_setts())
 	if not thin.is_empty(): put.call("Ask for bread wagons to %s: %d gold" % [thin.name, Relief.PRICE], bread.bind(thin.id), Relief.block(w, thin, h.gold), "Its stores stand at %d in a hundred. Ride in beside the wagons, and people there will know who brought them." % roundi(Warden.level(thin, "bread") * 100.0))
+	put.call("Write to a captain", f.writing.start.bind({}, w.s.setts[t.id].pos), "" if not Letter.hosts(w, t.pos).is_empty() else "Every host of ours has its orders", "Take a place or hold one, when to give it up, and where to go then. It goes by rider.")
 	if not Keys.holds(w, t.id):
 		var left := Keys.short(w, t)
 		var no := "You have the keys of %s already" % w.s.setts[Keys.mine(w).sid].name if not Keys.mine(w).is_empty() else "%d more %s for %s first" % [left, "deed" if left == 1 else "deeds", t.name] if left > 0 else "Ask again when the tents are gone" if t.has("siege") else "Your name does not carry that far yet" if h.influence < Keys.PRICE else ""

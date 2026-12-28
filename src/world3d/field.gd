@@ -59,6 +59,7 @@ var molehunt := MoleHunt.new(self) # somebody inside has been bought
 var chartering := Chartering.new(self) # what the cities of a province have against each other
 var picket := Picket.new(self) # a trade that has put down its tools
 var council := Council.new(self) # two captains who do not agree
+var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
 var runner := Runner.new(self) # somebody with a letter for you
 var bench := Bench.new(self) # the chair in front of the hall of a city that is yours to answer for

@@ -57,7 +57,7 @@ static func way(w: World, sid: int, nat: int) -> int:
 
 static func fit(w: World, sid: int, nat: int) -> Array: # who could go, nearest first
 	var t: Dictionary = w.s.setts[sid]
-	var out: Array = w.s.armies.filter(func(a): return a.nation == nat and not a.get("patrol", false) and a.state == "idle" and a.men >= World.ARMY_MAX * 0.5 and not w.path_to(a.loc, sid, nat).is_empty() and a.pos.distance_to(t.pos) < w.far(3600.0))
+	var out: Array = w.s.armies.filter(func(a): return a.nation == nat and not a.get("patrol", false) and not a.has("letter") and a.state == "idle" and a.men >= World.ARMY_MAX * 0.5 and not w.path_to(a.loc, sid, nat).is_empty() and a.pos.distance_to(t.pos) < w.far(3600.0))
 	out.sort_custom(func(a, b): return a.pos.distance_squared_to(t.pos) < b.pos.distance_squared_to(t.pos) if Comrades.friend(a) == Comrades.friend(b) else Comrades.friend(a))
 	return out
 

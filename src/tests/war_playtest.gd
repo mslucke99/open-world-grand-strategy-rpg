@@ -611,6 +611,60 @@ func play(seed_: int, only: String) -> void:
 					at = on
 				var left: float = f.flat(at).distance_to(h.pos)
 				assert(left < 37.0 if way.y == 0.0 else left > 40.0, "%s: %.1f m from the well" % [way, left])
+		"writing":
+			var cap: Dictionary = w.s.setts[w.nation(G.nation()).capital]
+			var pick := func(i: int) -> void:
+				var d: Array = f.writing.deeds()
+				assert(d.size() > i and d[i].block == "", "cannot choose %d of %s" % [i, d.map(func(x): return [x.text, x.block])])
+				d[i].do.call()
+				await p.wait(0.15)
+			var open_ := func() -> int: # the first one that can be chosen
+				var d: Array = f.writing.deeds()
+				for i in d.size(): if d[i].block == "": return i
+				return -1
+			var a: Dictionary = Letter.hosts(w, cap.pos).filter(func(x): return Letter.near(w, x.pos, G.nation()) <= 0.0)[0] # nobody is about to attack this camp
+			f.place_player(a.pos + Vector2(0, 5))
+			await p.wait(1.5)
+			G.ui.open_camp(a)
+			await p.wait(0.2)
+			await p.shot("war-writing-camp")
+			G.ui.close()
+			f.writing.start(a)
+			await pick.call(1)
+			await p.shot("war-writing-where")
+			await pick.call(open_.call())
+			await p.shot("war-writing-stop")
+			await pick.call(2)
+			await pick.call(0)
+			await p.shot("war-writing-said")
+			await pick.call(0)
+			assert(Letter.bound(a) and a.letter.task == "hold" and a.letter.stop == "many", "not read: %s" % [a.get("letter")])
+			var b: Dictionary = Letter.hosts(w, cap.pos)[0]
+			assert(b.id != a.id)
+			f.writing.start({}, cap.pos)
+			await p.wait(0.2)
+			await p.shot("war-writing-who")
+			await pick.call(0)
+			await pick.call(0)
+			await pick.call(open_.call())
+			await pick.call(0)
+			await pick.call(0)
+			await p.shot("war-writing-rider")
+			var had: float = G.hero.h.influence
+			await pick.call(0)
+			var sent: Array = Letter.out(w).filter(func(x): return x.id != a.id)
+			assert(sent.size() == 1 and not Letter.bound(sent[0]) and G.hero.h.influence < had, "no rider")
+			sent[0].letter.caught = false
+			G.ui.open_journal()
+			await p.wait(0.2)
+			await p.shot("war-writing-journal")
+			G.ui.close()
+			G.pass_time(ceilf(sent[0].letter.due - w.s.hour) + 1.0)
+			await p.wait(0.3)
+			assert(Letter.bound(sent[0]) and sent[0].order == "attack", "the rider got there and nothing happened: %s" % [sent[0].get("letter")])
+			assert(G.save_game(true) and G.load_game(), "cannot save it")
+			await p.wait(1.0)
+			assert(Letter.out(G.world).size() == 2, "the letters were lost")
 		"founding":
 			var me := G.nation()
 			var h: Dictionary = w.s.hamlets.filter(func(x): return Hamlets.holder(w, x) == me and x.empty <= 0.0 and Founding.block(w, x) in ["", "They have trouble enough for the moment", "They would want it from one of their own. You have not got hearthright here"])[0]

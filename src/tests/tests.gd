@@ -2557,3 +2557,49 @@ func founding() -> void:
 		n += 1
 	print("%d villages, roads each %s; in 60 days days under attack %d, changed hands %d. May it be founded: %s" % [n, joined, fights, taken, no])
 	print("founding ok")
+
+## Written orders: what becomes of a host under each of them, and whether every letter comes to an end.
+func letters() -> void:
+	var sum := {}
+	for i in 24:
+		if i % shards != shard: continue
+		for task in ["take", "hold"]: for stop in ["none", "third", "bread", "many", "never"]:
+			var w := World.create(860 + i, 0, 1)
+			w.advance(24.0 * 3.0)
+			var a: Dictionary = {}
+			for x in Letter.hosts(w, w.s.setts[w.nation(w.s.player_nation).capital].pos): if not Letter.places(w, x, task).is_empty() and (task == "hold" or x.men / w.defence(Letter.places(w, x, task)[0].id) > 0.5):
+				a = x
+				break
+			if a.is_empty(): continue
+			var at: Array = Letter.places(w, a, task)
+			if task == "take":
+				at = at.filter(func(x): return a.men / w.defence(x.id) > 0.5)
+				at.sort_custom(func(x, y): return w.defence(x.id) > w.defence(y.id)) # the hardest they would agree to
+			var sid: int = at[0].id
+			var q := {"task": task, "sid": sid, "stop": stop, "back": Letter.homes(w, a, sid)[0].id}
+			var ends := []
+			w.event.connect(func(k, text, d): if k == "letter": ends.append([d.good == true, text]))
+			if stop != "none":
+				Letter.flaw(w, a, q)
+				Letter.text(w, q)
+				Letter.send(w, a, q)
+			var id: int = a.id
+			var men: float = a.men
+			var low := 1.0
+			for h in 24 * 22:
+				w.advance(1.0)
+				low = minf(low, w.army(id).get("men", 0.0) / men)
+			var b := w.army(id)
+			var k := "%s %s" % [task, stop]
+			var s: Array = sum.get_or_add(k, [0, 0, 0, 0.0, 0, 0, 0, 0.0])
+			if ends.any(func(e): return "done as you wrote" in e[1]): s[6] += 1
+			s[7] += low
+			s[0] += 1
+			if w.s.setts[sid].owner == w.s.player_nation: s[1] += 1
+			if b.is_empty(): s[2] += 1
+			else: s[3] += b.men / men
+			if ends.any(func(e): return e[0]): s[4] += 1
+			if not b.is_empty() and b.has("letter"): s[5] += 1
+			if i < 2 and not ends.is_empty(): print("  %s: %s" % [k, ends[-1][1]])
+	for k in sum: print("L %s | n %d ours %d gone %d men %.2f good %d open %d left %d low %.2f" % [k, sum[k][0], sum[k][1], sum[k][2], sum[k][3] / maxf(sum[k][0] - sum[k][2], 1), sum[k][4], sum[k][5], sum[k][6], sum[k][7] / maxf(sum[k][0], 1)])
+	print("letters ok")

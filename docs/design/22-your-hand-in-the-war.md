@@ -143,6 +143,23 @@ Do three things for a county seat of ours and the officer at its war table will 
 
 **You answer for it.** If the city trusts you, its defenders count for more in a storm (up to 12%), and every ten days it will send its own company out with one of our hosts. If a siege is lifted, the square fills with people. If the city falls, your name suffers. If its trust runs out, somebody comes for the keys.
 
+## Written orders
+
+You can put one host's orders in writing: take a place or hold one, when to give it up, and where to go then. It costs influence, less from captains who trust you, and until it is over the council's morning plans pass that host by.
+
+| "Give it up ..." | What the captain watches |
+|---|---|
+| if a third of you are down | the count, also on the ladders: whoever leads the assault calls it off in good order |
+| if the bread runs low | their own stores |
+| if more of them come than you can face | hostile hosts within about a day |
+| nothing said | nothing |
+
+A careful or soft-hearted captain gives up a little sooner than you wrote, a proud or bold one later. A friend does what it says.
+
+In their camp the captain reads it in front of you and says what is wrong with it: too many behind the wall, not enough bread for the road, a meeting place on the border itself. From a war table it goes by rider. That is quicker for you, but nobody warns you, and a rider who has to pass their soldiers may not arrive.
+
+In the hardest cases a host would agree to, "a third" was used by 4 of 17 and "more than you can face" by 7 of 18. Giving up costs places: 13 of the 17 attacks reached their goal, against 14 with nothing said. It saves fewer soldiers than it sounds, because most of them fall in the last hours of a storm. Leave the line empty when the place matters more.
+
 ## Marching together
 
 While you lay a campaign, a realm that has a truce with us and none with the enemy can be asked to march on the same day. Their marshal stands in front of the hall of their capital, where a truce makes you a guest. If there is no such truce, you can bring one about at a table first.
@@ -237,4 +254,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-Orders with conditions, from [04](04-war.md): "hold until the bridge is down, then fall back".
+A letter taken from a dead rider is read by somebody. For now that is only a sentence.
