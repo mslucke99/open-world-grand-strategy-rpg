@@ -33,10 +33,15 @@ func world() -> World: return _world.get_ref()
 static func edge_key(a: int, b: int) -> Vector2i: return Vector2i(mini(a, b), maxi(a, b))
 
 func weather() -> int:
+	return weather_at(world().s.hour)
+
+func weather_at(hour: float) -> int:
 	var w := world()
-	var window := floori(w.s.hour / 18.0)
+	var window := floori(hour / 18.0)
 	var roll := posmod(hash([w.s.seed, window, "weather"]), 10)
-	var table: Array = Country.SKIES[Country.season(w)]
+	var day := fmod(hour / 24.0 + w.s.get("born", 0.0), Country.YEAR)
+	var season := int(day / (Country.YEAR / 4.0)) % 4
+	var table: Array = Country.SKIES[season]
 	for i in 3: if roll < table[i]: return i
 	return 3
 
