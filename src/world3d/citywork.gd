@@ -151,6 +151,7 @@ func words(use: String) -> String:
 	if town.t.has("siege"): lines.append("\"People here listen to the engines all night and open their shops in the morning. I do not know how long they can keep doing it.\"")
 	elif mood < 0.35: lines.append("\"It is bad. People have stopped complaining, and that is how you can tell.\"")
 	elif mood > 0.7: lines.append("\"I have nothing to complain of, and I have looked.\"")
+	if f.alley.holds(use) and not Lanes.rec(town.t).mine: lines.append("\"%s come round after dark, for what they call the lamp money. I have not told you that. If you are here after eight you will see who.\"" % (Lanes.gang(f.world, town.t).left(1).to_upper() + Lanes.gang(f.world, town.t).substr(1)))
 	if not need.is_empty(): lines.append("\"%s\"" % _ask(need) if need.kind != "quarrel" else _ask(need))
 	elif q.last == Quarters.period(f.world): lines.append("\"We are all right for now. That is partly you.\"")
 	lines.append("[color=#9a9384]%s would give you %s, wherever you are. They think of you: %d of %d.[/color]" % [ward(use).name, DB.mods_text(Quarters.MODS[use]), maxf(q.like, 0.0), Quarters.FRIEND] if q.like < Quarters.FRIEND else "[color=#e8c873]You are one of theirs: %s.[/color]" % DB.mods_text(Quarters.MODS[use]))

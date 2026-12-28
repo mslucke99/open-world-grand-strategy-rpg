@@ -2710,3 +2710,49 @@ func dispatch() -> void:
 			print("D %s n 1 held %d fell %d forged %d" % [what, int(q.end == "held"), int(q.end == "fell"), int("seal" in q.taken)])
 			if i < 2 and what in ["alone", "back"]: print("\n".join(Dispatch.account(w)))
 	print("dispatch ok")
+
+## Who runs the lanes: how far they get by themselves, and what a deal or a broken quarter is worth when the siege comes.
+func lanes() -> void:
+	var at := {}
+	for i in 12:
+		if i % shards != shard: continue
+		var w := World.create(860 + i, 0, 1)
+		var home: Array = w.s.setts.filter(func(t): return Lanes.has(t))
+		for d in 61:
+			if d % 20 == 0: for t in home: at.get_or_add(d, [0, 0, 0, 0])[Lanes.own(w, t).grip] += 1
+			w.advance(24.0)
+		var t: Dictionary = home.filter(func(x): return x.owner == 0 and x.battle < 0 and not x.has("siege"))[0]
+		var q := Lanes.own(w, t)
+		var wills := []
+		t["mood"] = 0.4 # a will of 1 is the most there is, and a happy capital has more than that to spare
+		for g in 4: # the same town on the first day of a siege
+			q.grip = g
+			var x: Dictionary = t.duplicate(true)
+			x.home = -1
+			wills.append(snappedf(Siege.open(w, x).will, 0.001))
+		assert(wills[0] > wills[1] and wills[1] > wills[3], "%s" % [wills])
+		q.merge({"grip": 1, "like": 0.0, "mine": false}, true)
+		assert(Lanes.block(w, t, "door") != "" and Lanes.block(w, t, "bread") != "" and Lanes.block(w, t, "ears") == "")
+		Lanes.deal(w, t, "ears")
+		assert(Lanes.hears(w) and q.grip == 2 and Lanes.price(t, "ears") < Lanes.price({}, "ears"))
+		Siege.open(w, t)
+		t.food = 5.0
+		t.siege.will = 0.6
+		var had: float = t.siege.will
+		Lanes.deal(w, t, "bread")
+		assert(t.food > 5.0 and q.grip == 3 and Lanes.block(w, t, "bread") != "")
+		Lanes.beaten(w, t)
+		assert(q.grip == 2 and t.siege.will > had)
+		Lanes.finish(w, t, "mine")
+		Lanes.dawn(w)
+		assert(q.grip == 1 and q.owed > 0.0 and Lanes.price(t, "bread") == 0)
+		Lanes.finish(w, t, "watch")
+		assert(q.grip == 0 and Lanes.will(t) == 0.0)
+		var foe: Dictionary = home.filter(func(x): return w.at_war(x.owner, 0))[0]
+		Campaign.lay(w, foe.id, t.id)
+		var before := Campaign.done(w, "inside")
+		Lanes.own(w, foe)
+		Lanes.deal(w, foe, "door")
+		assert(not before and Campaign.done(w, "inside"), "a gate that is not quite locked is nobody inside")
+	for d in at: print("L %d %d %d %d %d" % ([d] + at[d]))
+	print("lanes ok")
