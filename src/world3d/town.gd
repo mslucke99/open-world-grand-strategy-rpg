@@ -15,7 +15,9 @@ var wall_n := 1
 var sails: Node3D          # the mill's, if there is one
 var fields: Array = []     # {c, dir, spots}
 var ponds: Array = []
-var worn := {}              # Vector2i(m) from the middle of the place -> true: streets and paths
+var plan: TownPlan
+var paint: TownHouses
+var _square_lamps: Array = []
 var _folk: Array = []      # {role, home, work, eve, from, to, off, actor, late, tool, face}
 var _guards: Array = []
 var _b: MB
@@ -40,30 +42,34 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	var th: Color = DB.COLORS[t.theme]
 	var wallc: Color = RegionalArt.WALLS[style]
 	var roofc: Color = RegionalArt.ROOFS[style]
-	# Plaza with the banner of whoever holds the place.
-	var paving := RegionalArt.Surface.PAVER if size > 0 else RegionalArt.Surface.GRAVEL
-	var plaza := _b.surface(RegionalArt.material(paving), 2.0)
-	plaza.cyl(Vector3(0, 0.02, 0), 10.0 + size * 2.0, 10.0 + size * 2.0, 0.06, Color(0.56, 0.52, 0.46), 14)
+	TownHouses.warm_up()
+	plan = f.town_plan(t)
+	plan.renew()
+	paint = TownHouses.new(plan, style, hash([G.world.s.seed, t.id]), col, th)
+	if size > 0:
+		wallc = paint.walls[0]
+		roofc = paint.roofs[0]
+	# The square, with the banner of whoever holds the place.
 	_b.cyl(Vector3.ZERO, 0.12, 0.1, 9.0, Models.WOOD, 6)
 	Dressing.flag(_b, Vector3(0.1, 8.85, 0), Vector3(0.94, 0, 0.34), 3.4, 2.3, col, th)
 	var step := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 2.0)
 	step.cyl(Vector3.ZERO, 1.15, 1.10, 0.24, Color("#a49c87"), 8).cyl(Vector3.UP * 0.24, 0.75, 0.70, 0.24, Color("#b0a38d"), 8).cyl(Vector3.UP * 0.48, 0.34, 0.28, 0.5, Color("#a49c87"), 8)
-	f.add_obstacle([_org.x, _org.z, 1.05])
-	# Services ring the plaza, each a building with someone standing before it.
+	f.add_obstacle([_org.x, _org.z, 1.05, t.id])
+	# Whoever serves the traveller has a building with a name on it.
 	var kinds := [["site", ""], ["merchant", "%s, merchant" % t.merchant], ["tavern", "%s, tavern keeper" % t.keeper], ["trainer", "%s, master of %s" % [t.trainer.name, DB.SKILL_NAMES[t.trainer.skill]]], ["hall", "%s, %s" % [t.reeve, ["reeve", "castellan", "war council"][size]]]]
 	kinds[0][1] = "%s (%s of %s)" % [DB.SITES[t.theme][t.site][0], DB.SITE_KIND[t.site], DB.SKILL_NAMES[t.theme]]
-	var ring := 16.0 + size * 3.0
 	var nr := RandomNumberGenerator.new()
 	nr.seed = hash([G.world.s.seed, t.id, "signs"])
 	var inn := "The %s %s" % [["Gilded", "Drunken", "Laughing", "Black", "Broken", "Weary", "Red", "Honest"][nr.randi() % 8], ["Boar", "Lantern", "Griffin", "Barrel", "Crown", "Pilgrim", "Goose", "Anvil"][nr.randi() % 8]]
 	var store: String = "%s's %s" % [t.merchant.split(" ")[0], ["Goods", "Arms & Wares", "Emporium"][size]]
 	kinds[2][1] = "%s, keeper of %s" % [t.keeper, inn]
 	for i in kinds.size():
-		var a = i * TAU / kinds.size() + t.id
-		var dir := Vector3(cos(a), 0, sin(a))
-		var p := dir * ring
-		var rot := atan2(-dir.x, -dir.z)
-		var srv := {"pos": _org + p - dir * 5.8, "face": dir, "label": kinds[i][1], "kind": kinds[i][0], "do": G.ui.open_town.bind(t.id, kinds[i][0])}
+		var seat: Dictionary = plan.seats[kinds[i][0]]
+		var p := Vector3(seat.pos.x, 0, seat.pos.y)
+		var rot: float = seat.rot
+		var face := Vector3(sin(rot), 0, cos(rot))
+		var dir := -face
+		var srv := {"pos": _org + p + face * [5.6, 6.0, 6.2][size], "face": dir, "label": kinds[i][1], "kind": kinds[i][0], "do": G.ui.open_town.bind(t.id, kinds[i][0])}
 		match kinds[i][0]:
 			"site":
 				_site(p, rot, th, size)
@@ -91,42 +97,29 @@ func build(field: Node3D, sett: Dictionary) -> void:
 				_house(p, Vector3(6, 4, 5.5), rot, wallc.darkened(0.1), roofc.lerp(DB.COLORS[t.trainer.skill], 0.14))
 				_sign(p, rot, 2.75, "trainer", "School of %s" % DB.SKILL_NAMES[t.trainer.skill], DB.COLORS[t.trainer.skill])
 		services.append(srv)
-	_plaza_details(ring, size)
-	held = _works(size, ring, rad, col)
-	var keep := Vector2.INF
-	if size == 2 and t.has("r"):
-		keep = Vector2.from_angle(PI / 4 + t.id) * (rad * 0.66)
-		_keep(Vector3(keep.x, 0, keep.y), -(PI / 4 + t.id) - PI / 2, wallc.darkened(0.12), col)
-	# Homes in rough rings between plaza and wall.
-	var placed: Array[Vector2] = []
-	var bridge_approaches: Array[Vector2] = []
-	for bridge in f.land.bridges:
-		if bridge.edge.x == t.id or bridge.edge.y == t.id:
-			bridge_approaches.append(t.pos.direction_to(bridge.pos))
-	var many: int = [14, 38, 96][size] if t.has("r") else [9, 20, 44][size]
-	for k in many * 6:
-		if placed.size() >= many: break
-		var a := r.randf() * TAU
-		var q := Vector2.from_angle(a) * r.randf_range(ring + 9.0, rad - 7.0)
-		if placed.any(func(o): return o.distance_to(q) < 8.0) or held.any(func(o): return o.distance_to(q) < 6.5) or q.distance_to(keep) < 17.0: continue
-		if bridge_approaches.any(func(dir): return q.dot(dir) > 0.0 and absf(q.cross(dir)) < 13.0): continue
-		var gate_line := false
-		for g in 4: # keep the streets to the gates open
-			var gd := Vector2.from_angle(g * PI / 2 + t.id)
-			if q.dot(gd) > 0 and absf(q.cross(gd)) < 6.0: gate_line = true
-		if gate_line: continue
-		placed.append(q)
-		_house(Vector3(q.x, 0, q.y), Vector3(r.randf_range(4, 5.6), r.randf_range(2.7, 3.6) + (2.2 if size == 2 and r.randf() < 0.45 else 0.0), r.randf_range(4, 6)), -a + PI / 2 + r.randf_range(-0.2, 0.2), wallc.darkened(r.randf() * 0.18), roofc.darkened(r.randf() * 0.2))
+	_square_details(size)
+	held = _works(size, rad, col)
+	if plan.keep != Vector2.INF:
+		var kp := Vector3(plan.keep.x, 0, plan.keep.y)
+		var kr := atan2(-plan.keep.x, -plan.keep.y)
+		var kc: Color = Color("#bdb29a") if style != RegionalArt.Style.HIGHLAND else Color("#8e8f86")
+		_obs(kp, 7.6, 7.6, kr, 15.0)
+		for sx in [-1, 1]: for sz in [-1, 1]: _obs(kp + Basis(Vector3.UP, kr) * Vector3(sx * 7.6, 0, sz * 7.6), 2.2, 2.2, kr, 19.0)
+		_send(func() -> Mesh:
+			var b := MB.new()
+			_keep(b, kp, kr, kc, col)
+			return b.mesh())
 	if size > 0: _walls(size, rad, col)
 	_outskirts(size, rad, r)
 	for i in 1 + size:
-		var point := Vector3(cos(i * 2.1 + 1.3) * 13, 0, sin(i * 2.1 + 1.3) * 13)
-		_b.cyl(point, 0.072, 0.065, 2.8, Models.WOOD, 6)
-		Building.lantern(_b, point + Vector3.UP * 2.7, 0.0)
-		Dressing.shine(_b, point + Vector3.UP * 0.115, 5.5)
-		f.add_obstacle([_org.x + point.x, _org.z + point.z, 0.14, t.id])
-	Streets.new(self).lay(size, ring, rad)
-	Yards.town(self, size, rad, ring, col, th)
+		var q := Vector2.from_angle(plan.turn + 0.5 + i * TAU / (1 + size)) * plan.sq * 0.74
+		_square_lamps.append(Vector3(q.x, 0, q.y))
+		_b.cyl(_square_lamps[i], 0.072, 0.065, 2.8, Models.WOOD, 6)
+		Building.lantern(_b, _square_lamps[i] + Vector3.UP * 2.7, 0.0)
+		Dressing.shine(_b, _square_lamps[i] + Vector3.UP * 0.115, 5.5)
+		f.add_obstacle([_org.x + q.x, _org.z + q.y, 0.14, t.id])
+	Yards.town(self, size, rad, col, th)
+	_houses()
 	var mi := _b.node()
 	add_child(mi)
 	for i in 1 + size:
@@ -134,7 +127,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		l.light_color = Color(1, 0.75, 0.45)
 		l.omni_range = 15
 		l.light_energy = 0.0
-		l.position = Vector3(cos(i * 2.1 + 1.3) * 13, 2.62, sin(i * 2.1 + 1.3) * 13)
+		l.position = _square_lamps[i] + Vector3.UP * 2.62
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 120
 		add_child(l)
@@ -153,6 +146,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	_b = null
 
 func _process(dt: float) -> void: # the mill goes round with the wind
+	if not _jobs.is_empty(): _collect()
 	if sails: sails.rotate_object_local(Vector3.BACK, dt * [0.55, 0.8, 0.22, 1.5][G.world.logistics.weather()])
 
 func set_lantern_light(strength: float) -> void:
@@ -161,75 +155,162 @@ func set_lantern_light(strength: float) -> void:
 
 var stalls := []      # [where the trader stands, which way they face], from the middle of town
 var _children := false
-func _plaza_details(ring: float, size: int) -> void:
-	var angle: float = t.id + TAU * 0.5 / 5.0
-	var vector := Vector3(cos(angle), 0, sin(angle))
+func _square_details(size: int) -> void:
+	var stone := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6)
+	var well := Vector3(plan.well.x, 0, plan.well.y)
+	var vector := well.normalized()
 	var across := vector.cross(Vector3.UP)
-	var p := vector * (ring + 1.6)
-	var yaw := atan2(-vector.x, -vector.z)
-	var rotation_ := Vector3(0, yaw, 0)
-	var stone := Color(0.56, 0.53, 0.46)
-	# A public well and benches leave the centre of the square open.
-	var well := -vector * 7.0
-	var curb := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6)
-	curb.cyl(well, 1.75, 1.7, 0.14, Color("#a49c87"), 12).cyl(well, 1.3, 1.25, 0.80, Color("#a49c87"), 12).cyl(well + Vector3.UP * 0.80, 1.36, 1.34, 0.13, Color("#b8ab94"), 12)
+	var yaw := atan2(vector.x, vector.z)
+	stone.cyl(well, 1.75, 1.7, 0.14, Color("#a49c87"), 12).cyl(well, 1.3, 1.25, 0.80, Color("#a49c87"), 12).cyl(well + Vector3.UP * 0.80, 1.36, 1.34, 0.13, Color("#b8ab94"), 12)
 	_b.cyl(well + Vector3.UP * 0.925, 1.08, 1.08, 0.02, Color(0.10, 0.19, 0.24), 12)
-	_b.cyl(well + Vector3.UP * 1.95 - across * 1.05, 0.09, 0.09, 2.1, Models.WOOD.lightened(0.1), 8, Vector3(0, yaw, -PI / 2))
-	_b.cyl(well + Vector3.UP * 1.18, 0.016, 0.016, 0.8, Color(0.72, 0.62, 0.42), 4)
-	_b.cyl(well + Vector3.UP * 0.96, 0.13, 0.16, 0.26, Models.WOOD.lightened(0.15), 8)
-	_b.cyl(well + vector * 1.55 + across * 0.7, 0.14, 0.18, 0.30, Models.WOOD.lightened(0.12), 8)
-	for side in [-1, 1]:
-		_b.box(well + across * 0.98 * side + Vector3.UP * 1.35, Vector3(0.15, 2.7, 0.15), Models.WOOD, rotation_)
-		_b.box(-vector * 7.1 + across * 3.0 * side + Vector3.UP * 0.42, Vector3(1.8, 0.26, 0.49), Models.WOOD, rotation_)
-	_roof(_b, well + Vector3.UP * 2.36, Vector3(2.9, 0, 2.25), yaw, RegionalArt.ROOFS[style])
-	_obs(well, 1.08, 1.08, yaw, 3.2)
-	# The market stall and visible grain stores mark the trade side of the plaza.
-	for i in size + 1:
-		var stall := p + across * (i - size * 0.5) * 3.15
-		_b.box(stall + Vector3.UP * 0.88, Vector3(2.65, 0.18, 1.45), Models.WOOD, rotation_)
-		for side in [-1, 1]:
-			_b.box(stall + across * 1.23 * side + Vector3.UP * 1.24, Vector3(0.12, 2.5, 0.12), Models.WOOD)
-			_b.ball(stall + across * 0.60 * side + Vector3.UP, 0.41, Color(0.73, 0.58, 0.30), 0.43)
-		if style == RegionalArt.Style.HIGHLAND:
-			_roof(_b, stall + Vector3.UP * 2.34, Vector3(2.64, 0, 1.70), yaw, RegionalArt.ROOFS[style])
-			var stonework := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
-			stonework.box(stall + vector * 0.75 + Vector3.UP * 0.52, Vector3(2.58, 1.18, 0.22),
-				Color("#827d70"), rotation_)
-		else:
-			var canopy := rotation_ + Vector3(-0.16, 0, 0)
-			for stripe in 5:
-				var canvas := stall + across * (stripe - 2) * 0.58 + Vector3.UP * 2.42
-				var cloth := Color("#d1b383") if stripe % 2 == 0 else Color("#98564b")
-				_b.box(canvas, Vector3(0.59, 0.08, 2.15), cloth, canopy)
-				_b.box(canvas - vector * 1.04 - Vector3.UP * 0.21, Vector3(0.59, 0.23, 0.065), cloth.darkened(0.09), rotation_)
-		if i == 0 and size > 0:
-			var bronze := Color("#9b7445")
-			var scale_pos := stall + across * 0.64 + Vector3.UP * 0.99
-			_b.cyl(scale_pos, 0.15, 0.13, 0.064, bronze, 8)
-			_b.cyl(scale_pos, 0.044, 0.030, 0.58, bronze, 6)
-			_b.box(scale_pos + Vector3.UP * 0.52, Vector3(0.64, 0.045, 0.06), bronze, rotation_)
-			for side in [-1, 1]:
-				_b.cyl(scale_pos + across * side * 0.29 + Vector3.UP * 0.21, 0.014, 0.014, 0.31, bronze, 4)
-				_b.cyl(scale_pos + across * side * 0.29 + Vector3.UP * 0.19, 0.11, 0.15, 0.052, bronze, 8)
-		_b.cyl(stall + vector * 1.35 + across * 0.84, 0.48, 0.43, 0.86, Models.WOOD, 8)
-		_b.box(stall + vector * 1.25 - across * 0.54 + Vector3.UP * 0.34, Vector3(0.76, 0.68, 0.74), Models.WOOD.lightened(0.14), rotation_)
-		_obs(stall, 1.35, 0.78, yaw, 1.1)
-	# Traders' stalls round the edge of the paving, clear of the streets to the gates, and a tree with a seat round it.
+	if size == 2: # a city can afford a fountain
+		stone.cyl(well, 0.34, 0.22, 1.9, Color("#b8ab94"), 9).cyl(well + Vector3.UP * 1.8, 0.35, 0.82, 0.22, Color("#b8ab94"), 12).cyl(well + Vector3.UP * 1.95, 0.16, 0.12, 0.7, Color("#a49c87"), 8)
+		_b.cyl(well + Vector3.UP * 2.03, 0.74, 0.74, 0.02, Color(0.24, 0.42, 0.50), 12)
+		for i in 4: _b.cyl(well + Vector3(cos(i * PI / 2), 0, sin(i * PI / 2)) * 0.80 + Vector3.UP * 0.92, 0.03, 0.02, 1.08, Color(0.72, 0.84, 0.90), 4)
+	else:
+		_b.cyl(well + Vector3.UP * 1.95 - across * 1.05, 0.09, 0.09, 2.1, Models.WOOD.lightened(0.1), 8, Vector3(0, yaw, -PI / 2))
+		_b.cyl(well + Vector3.UP * 1.18, 0.016, 0.016, 0.8, Color(0.72, 0.62, 0.42), 4)
+		_b.cyl(well + Vector3.UP * 0.96, 0.13, 0.16, 0.26, Models.WOOD.lightened(0.15), 8)
+		for side in [-1, 1]: _b.box(well + across * 0.98 * side + Vector3.UP * 1.35, Vector3(0.15, 2.7, 0.15), Models.WOOD, Vector3(0, yaw, 0))
+		_roof(_b, well + Vector3.UP * 2.36, Vector3(2.9, 0, 2.25), yaw, RegionalArt.ROOFS[style])
+	_obs(well, 1.12, 1.12, yaw, 3.2)
+	for side in [-1, 1]: _b.box(well + across * 3.0 * side + Vector3.UP * 0.42, Vector3(1.8, 0.16, 0.49), Models.WOOD, Vector3(0, yaw, 0)).box(well + across * 3.0 * side + Vector3.UP * 0.2, Vector3(1.4, 0.4, 0.12), Models.WOOD, Vector3(0, yaw, 0))
 	var rr := RandomNumberGenerator.new()
 	rr.seed = hash([G.world.s.seed, t.id, "square"])
-	var edge := 9.4 + size * 2.0
 	var goods := ["food", "pots", "weaver"]
-	for i in size + 1:
-		var a: float = t.id + deg_to_rad([122.0, 238.0, 302.0][i])
-		var d := Vector3(cos(a), 0, sin(a))
-		if size == 0:
-			_seat_tree(d * (edge + 0.6), rr)
-			break
-		var turn := atan2(-d.x, -d.z)
-		Sites.stall(_b, d * edge, turn, [Color(0.62, 0.22, 0.18), Color(0.25, 0.40, 0.52), Color(0.55, 0.46, 0.20)][(i + t.id) % 3], goods[i], rr)
-		_obs(d * edge, 1.95, 1.05, turn, 1.1)
-		stalls.append([d * (edge + 0.75), -d])
-	if size > 0: _seat_tree(Vector3(cos(t.id + deg_to_rad(54.0)), 0, sin(t.id + deg_to_rad(54.0))) * (edge + 0.8), rr)
+	for i in plan.stalls.size():
+		var p := Vector3(plan.stalls[i].pos.x, 0, plan.stalls[i].pos.y)
+		var turn: float = plan.stalls[i].rot
+		var to := Vector3(sin(turn), 0, cos(turn))
+		Sites.stall(_b, p, turn, [Color(0.62, 0.22, 0.18), Color(0.25, 0.40, 0.52), Color(0.55, 0.46, 0.20), Color(0.34, 0.45, 0.26)][(i + t.id) % 4], goods[(i + t.id) % 3], rr)
+		_obs(p, 1.95, 1.05, turn, 1.1)
+		stalls.append([p - to * 0.75, to])
+	if size < 2: _seat_tree(Vector3(plan.well.x, 0, plan.well.y).rotated(Vector3.UP, 1.9) * 1.25, rr)
+
+## Everything the plan has put along the streets. What is solid is known at once; how it looks is worked out on threads and shown when it is ready.
+func _houses() -> void:
+	for i in plan.plots.size():
+		var p: Dictionary = plan.plots[i]
+		var at_ := Vector3(p.pos.x, 0, p.pos.y)
+		var face := Vector3(sin(p.rot), 0, cos(p.rot))
+		if p.use == "merchants" or p.use != "poor": _obs(at_, p.w / 2 + 0.12, p.d / 2 + 0.12, p.rot, paint.height(p) + (0.9 if style == RegionalArt.Style.KETHRAN else 1.4))
+		else: _obs(at_, p.w / 2 - 0.4, p.d / 2 - 0.4, p.rot, 0.9)
+		if p.use in ["house", "shop", "hovel", "workshop"]:
+			homes.append(_org + at_ + face * (p.d / 2 + 1.0))
+			houses.append([at_, Vector3(p.w, paint.height(p), p.d), p.rot])
+	var parts := {}
+	for kind in ["plots", "greens", "wards"]:
+		var list: Array = plan.get(kind)
+		for i in list.size():
+			var q: Vector2 = list[i].pos if kind == "plots" else list[i].c
+			var k := 0 if plan.size == 0 else 9 if q.length() < plan.rad * 0.36 else int(fposmod(q.angle(), TAU) / (TAU / (6 if plan.size == 2 else 2)))
+			parts.get_or_add(k, {"plots": [], "greens": [], "wards": []})[kind].append(i)
+	for k in parts:
+		var part: Dictionary = parts[k]
+		_send(func() -> Mesh: return paint.draw(part.plots, part.greens, part.wards).mesh())
+	var streets := Streets.new(plan, style, hash([G.world.s.seed, t.id]))
+	var tints := [paint.col, paint.mark]
+	_send(func() -> Mesh:
+		var b := MB.new()
+		streets.draw(b, tints[0], tints[1])
+		return b.mesh())
+	_orchards()
+
+var _jobs: Array = []        # {id, out: [mesh once it is done]}
+func _send(work: Callable) -> void:
+	var out := []
+	_jobs.append({"out": out, "id": WorkerThreadPool.add_task(func() -> void: out.append(work.call()))})
+
+func _collect(all := false) -> void: # one finished part a frame
+	for job in _jobs.duplicate():
+		if not all and not WorkerThreadPool.is_task_completed(job.id): continue
+		WorkerThreadPool.wait_for_task_completion(job.id)
+		_jobs.erase(job)
+		if not is_inside_tree() and not is_node_ready() and all: continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = job.out[0]
+		add_child(mi)
+		if not all: return
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: for job in _jobs: WorkerThreadPool.wait_for_task_completion(job.id)
+
+func _orchards() -> void: # many trees of a few kinds, drawn together
+	var rows := {}
+	var i := 0
+	for q in paint.trees():
+		rows.get_or_add([q[0], i % 2], []).append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled(Vector3.ONE * q[2]), q[1]))
+		f.add_obstacle([_org.x + q[1].x, _org.z + q[1].z, 0.32, t.id])
+		i += 1
+	for key in rows:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = Flora.mesh(key[0], key[1])
+		mm.instance_count = rows[key].size()
+		for k in rows[key].size(): mm.set_instance_transform(k, rows[key][k])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		add_child(node)
+
+# ---------------------------------------------------------------- finding the way
+var _nav: AStarGrid2D
+var _paths := {}              # Vector4i(from, to, in cells of three metres) -> the way between them
+
+func _find_ways() -> void:
+	_nav = AStarGrid2D.new()
+	var n := plan.n
+	_nav.region = Rect2i(0, 0, n, n)
+	_nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_nav.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_nav.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_nav.update()
+	for j in n:
+		for i in n: if plan.grid[j * n + i] == TownPlan.HOUSE: _nav.set_point_solid(Vector2i(i, j))
+	var solid: Array = [[plan.well, 1.6], [Vector2.ZERO, 1.2]]
+	for s in plan.stalls: solid.append([s.pos, 2.0])
+	for w in held: solid.append([w[0], w[1]])
+	for q in solid:
+		for i in range(floori(q[0].x - q[1]), ceili(q[0].x + q[1]) + 1): for j in range(floori(q[0].y - q[1]), ceili(q[0].y + q[1]) + 1):
+			if Vector2(i + 0.5, j + 0.5).distance_to(q[0]) < q[1]: _nav.set_point_solid(Vector2i(i + n / 2, j + n / 2))
+
+func _cell(p: Vector3) -> Vector2i: return Vector2i(clampi(floori(p.x - position.x) + plan.n / 2, 0, plan.n - 1), clampi(floori(p.z - position.z) + plan.n / 2, 0, plan.n - 1))
+
+func _open_cell(c: Vector2i) -> Vector2i: # the nearest place to stand
+	if not _nav.is_point_solid(c): return c
+	for r in range(1, 9):
+		for i in range(-r, r + 1): for j in range(-r, r + 1):
+			if maxi(absi(i), absi(j)) != r: continue
+			var q := c + Vector2i(i, j)
+			if _nav.is_in_boundsv(q) and not _nav.is_point_solid(q): return q
+	return c
+
+func open_line(a: Vector3, z: Vector3) -> bool: # no house between them
+	var far := Vector2(z.x - a.x, z.z - a.z).length()
+	var k := int(far / 0.8)
+	for i in range(1, k): if _nav.is_point_solid(_cell(a.lerp(z, float(i) / k))): return false
+	return true
+
+## The next corner on the way through the streets from one point inside the place to another.
+func way(from: Vector3, to: Vector3) -> Vector3:
+	if from.distance_squared_to(to) < 9.0: return to
+	if _nav == null: _find_ways()
+	if open_line(from, to): return to
+	var a := _cell(from)
+	var z := _cell(to)
+	var key := Vector4i(a.x / 3, a.y / 3, z.x / 3, z.y / 3)
+	if not _paths.has(key):
+		if _paths.size() > 600: _paths.clear()
+		_paths[key] = _nav.get_id_path(_open_cell(a), _open_cell(z), true)
+	var path: Array = _paths[key]
+	if path.is_empty(): return to
+	var best := to
+	var k := 0
+	while k < path.size(): # as far along it as can be seen
+		var q := Vector3(position.x + path[k].x - plan.n / 2 + 0.5, from.y, position.z + path[k].y - plan.n / 2 + 0.5)
+		if k > 2 and not open_line(from, q): break
+		best = q
+		k += 2 if k < 12 else 5
+	return best
 
 func _seat_tree(p: Vector3, r: RandomNumberGenerator) -> void:
 	_b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6).cyl(p, 1.12, 1.06, 0.42, Color("#a49c87"), 10)
@@ -327,26 +408,25 @@ func _window(at: Vector3, yaw: float, roofc: Color) -> void: # a small one, for 
 		for k in [-1, 1]: _b.box(at + bs * Vector3(k * 0.56, 0, 0.05), Vector3(0.28, 0.80, 0.07), roofc.lightened(0.16), turn)
 
 ## The citadel: a landmark you can find your way by from anywhere in the city.
-func _keep(p: Vector3, rot: float, wall: Color, col: Color) -> void:
+func _keep(b: MB, p: Vector3, rot: float, wall: Color, col: Color) -> void:
 	var bs := Basis(Vector3.UP, rot)
 	var turn := Vector3(0, rot, 0)
-	var ashlar := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 3.0)
+	var ashlar := b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 3.0)
 	ashlar.box(p + Vector3(0, 7.0, 0), Vector3(15, 15, 15), wall, turn)
 	for side in 4: for i in 3: for y in [5.0, 9.6]:
 		if side == 0 and y < 9.0 and i == 1: continue
 		var face := Basis(Vector3.UP, rot + side * PI / 2)
 		var at := p + face * Vector3((i - 1) * 3.7, y, 7.52)
-		_b.box(at, Vector3(1.05, 2.0, 0.14), wall.darkened(0.25), Vector3(0, rot + side * PI / 2, 0))
-		(_b.surface(Dressing.pane()) if (i + side + int(y)) % 3 else _b).box(at + face * Vector3(0, 0, 0.06), Vector3(0.62, 1.55, 0.08), Color("#585044"), Vector3(0, rot + side * PI / 2, 0))
+		b.box(at, Vector3(1.05, 2.0, 0.14), wall.darkened(0.25), Vector3(0, rot + side * PI / 2, 0))
+		(b.surface(Dressing.pane()) if (i + side + int(y)) % 3 else b).box(at + face * Vector3(0, 0, 0.06), Vector3(0.62, 1.55, 0.08), Color("#585044"), Vector3(0, rot + side * PI / 2, 0))
 	for i in 5: ashlar.box(p + bs * Vector3((i - 2) * 3.0, 15.0, 7.2), Vector3(1.5, 1.2, 0.7), wall, turn).box(p + bs * Vector3((i - 2) * 3.0, 15.0, -7.2), Vector3(1.5, 1.2, 0.7), wall, turn)
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
 			var q := p + bs * Vector3(sx * 7.6, 0, sz * 7.6)
 			ashlar.cyl(q + Vector3(0, -0.5, 0), 2.5, 2.2, 19.5, wall.darkened(0.06), 12).cyl(q + Vector3(0, 18.2, 0), 2.2, 2.7, 0.9, wall, 12)
-			_b.surface(RegionalArt.material(RegionalArt.Surface.SLATE), 2.4).cyl(q + Vector3(0, 19.0, 0), 3.0, 0.0, 5.2, col.darkened(0.12), 12)
-			_b.cyl(q + Vector3(0, 23.6, 0), 0.05, 0.04, 2.6, Models.WOOD, 5)
-			Dressing.flag(_b, q + Vector3(0, 26.0, 0), Vector3(0.94, 0, 0.34), 2.2, 1.0, col, wall, true)
-			_obs(q, 2.2, 2.2, rot, 19.0)
+			b.surface(RegionalArt.material(RegionalArt.Surface.SLATE), 2.4).cyl(q + Vector3(0, 19.0, 0), 3.0, 0.0, 5.2, col.darkened(0.12), 12)
+			b.cyl(q + Vector3(0, 23.6, 0), 0.05, 0.04, 2.6, Models.WOOD, 5)
+			Dressing.flag(b, q + Vector3(0, 26.0, 0), Vector3(0.94, 0, 0.34), 2.2, 1.0, col, wall, true)
 	var pale := Color("#b8ab94")
 	for q in [[0.4, 15.7, 2.2], [4.0, 15.25, 0.32], [12.9, 15.5, 0.42]]: ashlar.box(p + Vector3.UP * q[0], Vector3(q[1], q[2], q[1]), pale if q[2] < 1.0 else wall.darkened(0.1), turn) # a splayed foot, and courses round it
 	for side in 4: for x in [-3.7, 0.0, 3.7]:
@@ -357,20 +437,19 @@ func _keep(p: Vector3, rot: float, wall: Color, col: Color) -> void:
 		var a := PI * i / 8.0
 		ashlar.box(p + bs * Vector3(cos(a) * 2.0, 2.6 + sin(a) * 2.0, 7.95), Vector3(0.62, 0.95, 0.75), pale, turn + Vector3(0, 0, a))
 	for sx in [-1, 1]: ashlar.box(p + bs * Vector3(sx * 2.0, 1.2, 7.95), Vector3(0.62, 2.9, 0.75), pale, turn)
-	_b.box(p + bs * Vector3(0, 1.7, 7.62), Vector3(3.5, 3.9, 0.2), Models.WOOD, turn).cyl(p + bs * Vector3(0, 2.6, 7.52), 1.72, 1.72, 0.2, Models.WOOD, 16, Vector3(PI / 2, rot, 0))
-	for y in [0.9, 2.3, 3.5]: _b.box(p + bs * Vector3(0, y, 7.74), Vector3(3.3, 0.14, 0.05), Color("#352f2c"), turn)
-	_b.box(p + bs * Vector3(0, 2.2, 7.74), Vector3(0.07, 4.2, 0.06), Color("#241f1c"), turn)
+	b.box(p + bs * Vector3(0, 1.7, 7.62), Vector3(3.5, 3.9, 0.2), Models.WOOD, turn).cyl(p + bs * Vector3(0, 2.6, 7.52), 1.72, 1.72, 0.2, Models.WOOD, 16, Vector3(PI / 2, rot, 0))
+	for y in [0.9, 2.3, 3.5]: b.box(p + bs * Vector3(0, y, 7.74), Vector3(3.3, 0.14, 0.05), Color("#352f2c"), turn)
+	b.box(p + bs * Vector3(0, 2.2, 7.74), Vector3(0.07, 4.2, 0.06), Color("#241f1c"), turn)
 	for i in 3: ashlar.box(p + bs * Vector3(0, 0.05, 8.3 + i * 0.45), Vector3(5.0 + i * 0.7, 0.5 - i * 0.15, 0.9), pale, turn)
-	for sx in [-1, 1]: Dressing.brazier(_b, p + bs * Vector3(sx * 3.9, 0, 9.4), 1.3)
+	for sx in [-1, 1]: Dressing.brazier(b, p + bs * Vector3(sx * 3.9, 0, 9.4), 1.3)
 	for sx in [-1, 1]: for sz in [-1, 1]: # slits in the towers, one of them lit
 		var tq := p + bs * Vector3(sx * 7.6, 0, sz * 7.6)
 		for i in 4:
 			var ta := rot + atan2(sx, sz) + (i % 2 - 0.5) * 0.9
 			var tb := Basis(Vector3.UP, ta)
-			(_b.surface(Dressing.pane()) if i == 1 else _b).box(tq + tb * Vector3(0, 5.5 + i * 3.4, 2.38 - i * 0.03), Vector3(0.24, 1.4, 0.16), Color("#3c362f"), Vector3(0, ta, 0))
+			(b.surface(Dressing.pane()) if i == 1 else b).box(tq + tb * Vector3(0, 5.5 + i * 3.4, 2.38 - i * 0.03), Vector3(0.24, 1.4, 0.16), Color("#3c362f"), Vector3(0, ta, 0))
 		ashlar.cyl(tq + Vector3.UP * 12.7, 2.36, 2.36, 0.4, pale, 12)
-	for sx in [-1, 1]: Dressing.hanging(_b, p + bs * Vector3(sx * 5.6 - 0.9, 13.4, 7.72), p + bs * Vector3(sx * 5.6 + 0.9, 13.4, 7.72), 7.5, col, Color(0.92, 0.86, 0.68))
-	_obs(p, 7.6, 7.6, rot, 15.0)
+	for sx in [-1, 1]: Dressing.hanging(b, p + bs * Vector3(sx * 5.6 - 0.9, 13.4, 7.72), p + bs * Vector3(sx * 5.6 + 0.9, 13.4, 7.72), 7.5, col, Color(0.92, 0.86, 0.68))
 
 ## Farmland and a fishing pond on the levelled ground outside the houses.
 func _outskirts(size: int, rad: float, r: RandomNumberGenerator) -> void:
@@ -433,7 +512,10 @@ func _crop_leaves(root: Vector3, color: Color, turn: float) -> void:
 		_b.tri(tip, fold + side, root, fold - Vector3.UP, shade.lightened(0.12))
 
 func paved(p: Vector2) -> bool: # nothing wild grows on worked land
-	if worn.has(Vector2i(floori(p.x - position.x), floori(p.y - position.z))): return true
+	var here := Vector2(p.x - position.x, p.y - position.z)
+	if here.length() < plan.rad:
+		var what := plan.at(here)
+		if what in [TownPlan.WAY, TownPlan.HOUSE] or what == TownPlan.KEPT or what == TownPlan.FREE and plan.size == 2 and here.length() < plan.rad * 0.5: return true
 	for q in fields + ponds: if Vector2(q.c.x, q.c.z).distance_squared_to(p) < 100.0: return true
 	return false
 
@@ -441,23 +523,23 @@ func closest_gate_to(p: Vector2) -> Vector3:
 	return gates.reduce(func(a: Vector3, b: Vector3): return b if f.flat(b).distance_squared_to(p) < f.flat(a).distance_squared_to(p) else a)
 
 ## Archer towers by the gates, barricades behind them, a ley circle and a war standard near the square.
-func _works(size: int, ring: float, rad: float, col: Color) -> Array:
+func _works(size: int, rad: float, col: Color) -> Array:
 	var out := []
 	var put := func(kind: String, q: Vector2, dir: Vector2, theme := "any", h := 5.2) -> void:
 		var w: Dictionary = f.add_work(t.id, kind, t.pos + q, dir, theme, h)
 		f.draw_work(_b, w, w.pos - _org, col)
-		out.append(q)
+		out.append([q, {"tower": 1.9, "cover": 1.4}.get(kind, 0.6)])
 	for g in (4 if size > 0 else 2):
 		var gd := Vector2.from_angle((g * PI / 2 if size > 0 else g * PI + 0.9) + t.id)
 		var across := gd.orthogonal()
 		if size > 0 or g == 0: put.call("tower", gd * (rad - 5.5) + across * 7.5, -gd, "any", [4.8, 5.8, 8.6][size])
 		put.call("cover", gd * (rad - 8.0) - across * 6.5, gd)
-	if size == 2 and t.has("r"): # the market ward can be held as well
+	if size == 2: # the market ward can be held as well
 		for g in 4:
 			var gd := Vector2.from_angle(g * PI / 2 + t.id)
 			for sx in [-1, 1]: put.call("cover", gd * (rad * 0.52 - 5.0) + gd.orthogonal() * 7.0 * sx, gd)
-	put.call("ley", Vector2.from_angle(TAU * 0.1 + t.id) * (ring + 1.0), Vector2.RIGHT, t.theme if t.theme in DB.MAGIC else "any")
-	put.call("banner", Vector2.from_angle(TAU * 0.5 + t.id) * (ring + 1.0), -Vector2.from_angle(TAU * 0.5 + t.id))
+	put.call("ley", plan.ley, Vector2.RIGHT, t.theme if t.theme in DB.MAGIC else "any")
+	put.call("banner", plan.banner, -plan.banner.normalized())
 	return out
 
 ## A board over the door with the name, and a painted sign on a bracket that can be read from down the street.
@@ -660,10 +742,9 @@ func _walls(size: int, rad: float, col: Color) -> void:
 	var c := Color(0.45, 0.33, 0.22) if size == 1 else Color(0.62, 0.61, 0.6)
 	var stony := size == 2 or style != RegionalArt.Style.LOWLAND
 	if stony: c = Color("#929181")
-	var facing := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE if stony else RegionalArt.Surface.TIMBER))
 	var seg := TAU * rad / n
 	var piece := func(b: MB, i: int) -> void: # one length of wall; Ramparts draws those that can be broken
-		var a = i * TAU / n + t.id
+		var a = i * TAU / n + plan.turn
 		var p := Vector3(cos(a), 0, sin(a)) * rad
 		var rot = -a + PI / 2
 		if not stony:
@@ -684,36 +765,57 @@ func _walls(size: int, rad: float, col: Color) -> void:
 		ash.box(p + bs * Vector3(0, 0.35, 0.22), Vector3(seg + 0.4, 1.9, 1.16), c.darkened(0.22), turn) # a splayed foot
 		ash.box(p + bs * Vector3(0, h * 0.36, 0.62), Vector3(1.15, h * 0.82, 0.62), c.lightened(0.20), turn).box(p + bs * Vector3(0, h * 0.77 + 0.1, 0.56), Vector3(1.3, 0.2, 0.74), pale, turn)
 		for sx in [-0.27, 0.27]: b.box(p + bs * Vector3(sx * seg, h * 0.56, 0.545), Vector3(0.17, 1.3, 0.05), Color("#2b2723"), turn).box(p + bs * Vector3(sx * seg, h * 0.56 + 0.1, 0.545), Vector3(0.52, 0.17, 0.05), Color("#2b2723"), turn)
+	var corners: Array = ([n / 8 - 2, n / 8 + 1] if n < 64 else [4, n / 8 - 2, n / 8 + 1, n / 4 - 5]) if stony and size == 2 and n / 4 >= 9 else []
 	for i in n:
-		var a = i * TAU / n + t.id
+		var a = i * TAU / n + plan.turn
 		var p := Vector3(cos(a), 0, sin(a)) * rad
 		var rot = -a + PI / 2
 		if i % (n / 4) == 0:
 			gates.append(_org + p)
 			for sx in [-1, 1]:
 				var q := p + Basis(Vector3.UP, rot) * Vector3(sx * (seg * 0.5 + 0.6), 0, 0)
-				facing.cyl(q + Vector3(0, -0.5, 0), 1.55, 1.32, h + 3.0, c.lightened(0.04), 10).cyl(q + Vector3(0, h + 1.9, 0), 1.34, 1.66, 0.6, c, 10)
-				_b.surface(RegionalArt.material(RegionalArt.ROOF_SURFACES[style])).cyl(q + Vector3(0, h + 2.5, 0), 1.95, 0.0, 2.3, RegionalArt.ROOFS[style], 10)
-				var gb := Basis(Vector3.UP, rot)
-				for s in [-1, 1]: Dressing.hanging(_b, q + gb * Vector3(-0.45 * s, h + 1.7, s * 1.52), q + gb * Vector3(0.45 * s, h + 1.7, s * 1.52), 2.0, col, Color(0.92, 0.86, 0.68))
-				for s in [-1, 1]: Building.lantern(_b, q + gb * Vector3(-sx * 0.75, 2.9, s * 1.42), rot)
 				f.add_obstacle([_org.x + q.x, _org.z + q.z, 1.2, 1.2, 1.0, 0.0, h, t.id])
-			facing.box(p + Vector3(0, h + 0.7, 0), Vector3(seg, 1.2, 1.4), c, Vector3(0, rot, 0))
-			_gatehouse(p, rot, seg, h, c, col, stony)
 			continue
-		if stony and size == 2 and n / 4 >= 9 and i % (n / 4) in ([n / 8 - 2, n / 8 + 1] if n < 64 else [4, n / 8 - 2, n / 8 + 1, n / 4 - 5]): _wall_tower(rad, (i + 0.5) * TAU / n + t.id, h, c, col)
-		if Ramparts.breakable(i, n): continue
-		piece.call(_b, i)
-		_obs(p, seg / 2 + 0.2, 0.6, rot, h)
+		if i % (n / 4) in corners:
+			var ta: float = (i + 0.5) * TAU / n + plan.turn
+			_obs(Vector3(cos(ta), 0, sin(ta)) * (rad + 0.35), 1.9, 1.9, -ta + PI / 2, h)
+		if not Ramparts.breakable(i, n): _obs(p, seg / 2 + 0.2, 0.6, rot, h)
+	for part in 4: _send(func() -> Mesh:
+		var b := MB.new()
+		_wall_part(b, part, n, seg, h, c, col, stony, corners, piece)
+		return b.mesh())
 	ramparts = Ramparts.new()
 	add_child(ramparts)
 	ramparts.build(self, n, h, seg, piece)
 
+## One quarter of the ring, from its gate to the piece before the next.
+func _wall_part(b: MB, part: int, n: int, seg: float, h: float, c: Color, col: Color, stony: bool, corners: Array, piece: Callable) -> void:
+	var rad := wall_r
+	var facing := b.surface(RegionalArt.material(RegionalArt.Surface.STONE if stony else RegionalArt.Surface.TIMBER))
+	for i in range(part * n / 4, (part + 1) * n / 4):
+		var a = i * TAU / n + plan.turn
+		var p := Vector3(cos(a), 0, sin(a)) * rad
+		var rot = -a + PI / 2
+		if i % (n / 4) == 0:
+			for sx in [-1, 1]:
+				var q := p + Basis(Vector3.UP, rot) * Vector3(sx * (seg * 0.5 + 0.6), 0, 0)
+				facing.cyl(q + Vector3(0, -0.5, 0), 1.55, 1.32, h + 3.0, c.lightened(0.04), 10).cyl(q + Vector3(0, h + 1.9, 0), 1.34, 1.66, 0.6, c, 10)
+				b.surface(RegionalArt.material(RegionalArt.ROOF_SURFACES[style])).cyl(q + Vector3(0, h + 2.5, 0), 1.95, 0.0, 2.3, RegionalArt.ROOFS[style], 10)
+				var gb := Basis(Vector3.UP, rot)
+				for s in [-1, 1]: Dressing.hanging(b, q + gb * Vector3(-0.45 * s, h + 1.7, s * 1.52), q + gb * Vector3(0.45 * s, h + 1.7, s * 1.52), 2.0, col, Color(0.92, 0.86, 0.68))
+				for s in [-1, 1]: Building.lantern(b, q + gb * Vector3(-sx * 0.75, 2.9, s * 1.42), rot)
+			facing.box(p + Vector3(0, h + 0.7, 0), Vector3(seg, 1.2, 1.4), c, Vector3(0, rot, 0))
+			_gatehouse(b, p, rot, seg, h, c, col, stony)
+			continue
+		if i % (n / 4) in corners: _wall_tower(b, rad, (i + 0.5) * TAU / n + plan.turn, h, c, col)
+		if Ramparts.breakable(i, n): continue
+		piece.call(b, i)
+
 ## A round tower at each end of the stretch that engines can bring down, so that a breach has shoulders.
-func _wall_tower(rad: float, a: float, h: float, c: Color, col: Color) -> void:
+func _wall_tower(b: MB, rad: float, a: float, h: float, c: Color, col: Color) -> void:
 	var out := Vector3(cos(a), 0, sin(a))
 	var p := out * (rad + 0.35)
-	var ash := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
+	var ash := b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
 	var pale := c.lightened(0.48)
 	ash.cyl(p + Vector3.DOWN * 0.5, 2.55, 2.05, 2.1, c.darkened(0.12), 12).cyl(p + Vector3.UP * 1.5, 2.05, 1.95, h + 0.7, c.lightened(0.16), 12)
 	ash.cyl(p + Vector3.UP * (h + 1.6), 1.97, 2.35, 0.55, pale, 12).cyl(p + Vector3.UP * (h + 2.1), 2.35, 2.35, 0.35, c, 12)
@@ -722,19 +824,18 @@ func _wall_tower(rad: float, a: float, h: float, c: Color, col: Color) -> void:
 		ash.box(p + q * 2.12 + Vector3.UP * (h + 2.8), Vector3(0.95, 0.85, 0.42), c, Vector3(0, atan2(q.x, q.z), 0))
 	for k in [-0.8, 0.0, 0.8]:
 		var q := out.rotated(Vector3.UP, k)
-		_b.box(p + q * 2.0 + Vector3.UP * (h * 0.62), Vector3(0.17, 1.3, 0.12), Color("#2b2723"), Vector3(0, atan2(q.x, q.z), 0))
-	_b.cyl(p + Vector3.UP * (h + 2.3), 0.06, 0.04, 3.4, Models.WOOD, 5)
-	Dressing.flag(_b, p + Vector3.UP * (h + 5.6), Vector3(0.94, 0, 0.34), 1.6, 0.8, col, Color(0.92, 0.86, 0.68), true)
-	_obs(p, 1.9, 1.9, -a + PI / 2, h)
+		b.box(p + q * 2.0 + Vector3.UP * (h * 0.62), Vector3(0.17, 1.3, 0.12), Color("#2b2723"), Vector3(0, atan2(q.x, q.z), 0))
+	b.cyl(p + Vector3.UP * (h + 2.3), 0.06, 0.04, 3.4, Models.WOOD, 5)
+	Dressing.flag(b, p + Vector3.UP * (h + 5.6), Vector3(0.94, 0, 0.34), 1.6, 0.8, col, Color(0.92, 0.86, 0.68), true)
 
 ## What stands over a gate. +z is outside.
-func _gatehouse(p: Vector3, rot: float, seg: float, h: float, c: Color, col: Color, stony: bool) -> void:
+func _gatehouse(b: MB, p: Vector3, rot: float, seg: float, h: float, c: Color, col: Color, stony: bool) -> void:
 	var bs := Basis(Vector3.UP, rot)
 	var turn := Vector3(0, rot, 0)
 	var half := seg * 0.5 - 0.7
-	Dressing.shine(_b, p + bs * Vector3(0, 0.12, 1.5), 6.0)
+	Dressing.shine(b, p + bs * Vector3(0, 0.12, 1.5), 6.0)
 	if stony:
-		var ash := _b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
+		var ash := b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
 		var pale := c.lightened(0.48)
 		for s in [-1, 1]: for k in 5: # the shoulders of an arch, course upon course
 			var w: float = half * [0.34, 0.24, 0.16, 0.09, 0.04][k]
@@ -742,19 +843,19 @@ func _gatehouse(p: Vector3, rot: float, seg: float, h: float, c: Color, col: Col
 		for q in 7: ash.box(p + bs * Vector3((q - 3) * seg / 7.6, h + 1.75, 0.45), Vector3(seg * 0.075, 0.95, 0.5), c, turn)
 		ash.box(p + bs * Vector3(0, h + 1.25, 0.1), Vector3(seg - 0.6, 0.22, 1.72), pale, turn)
 		for q in 9: # the teeth of a portcullis, drawn up
-			_b.box(p + bs * Vector3((q - 4) * half * 0.15, h - 0.12, 0), Vector3(0.12, 0.75, 0.12), Color("#38332f"), turn)
-		_b.box(p + bs * Vector3(0, h - 0.05, 0), Vector3(half * 1.32, 0.13, 0.1), Color("#38332f"), turn)
+			b.box(p + bs * Vector3((q - 4) * half * 0.15, h - 0.12, 0), Vector3(0.12, 0.75, 0.12), Color("#38332f"), turn)
+		b.box(p + bs * Vector3(0, h - 0.05, 0), Vector3(half * 1.32, 0.13, 0.1), Color("#38332f"), turn)
 	else:
-		var wood := _b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER), 1.9)
+		var wood := b.surface(RegionalArt.material(RegionalArt.Surface.TIMBER), 1.9)
 		var dark := c.darkened(0.12)
 		for s in [-1, 1]:
-			Models._rod(_b, p + bs * Vector3(s * half, h - 1.5, 0), p + bs * Vector3(s * (half - 1.6), h + 0.15, 0), 0.15, 0.15, dark, 5)
+			Models._rod(b, p + bs * Vector3(s * half, h - 1.5, 0), p + bs * Vector3(s * (half - 1.6), h + 0.15, 0), 0.15, 0.15, dark, 5)
 			for x in [0.98, 0.34]: wood.box(p + bs * Vector3(s * half * x, h + 2.1, 0.55), Vector3(0.18, 1.7, 0.18), dark, turn).box(p + bs * Vector3(s * half * x, h + 2.1, -0.55), Vector3(0.18, 1.7, 0.18), dark, turn)
 		for q in 11: wood.box(p + bs * Vector3((q - 5) * half * 0.19, h + 1.75, 0.62), Vector3(half * 0.175, 1.0 + 0.10 * (q % 3), 0.10), c.lightened(0.05 * (q % 2)), turn) # a gallery of boards to stand behind
-		_roof(_b, p + Vector3.UP * (h + 2.9), Vector3(1.9, 0, half * 2.0 + 0.2), rot + PI / 2, RegionalArt.ROOFS[style], c)
+		_roof(b, p + Vector3.UP * (h + 2.9), Vector3(1.9, 0, half * 2.0 + 0.2), rot + PI / 2, RegionalArt.ROOFS[style], c)
 	for s in [-1, 1]: # the arms of whoever holds it, inside and out
 		var at := p + bs * Vector3(0, h + 0.72, s * 0.78)
-		_b.box(at + Vector3.UP * 0.12, Vector3(1.0, 0.85, 0.1), col, turn).box(at + Vector3.DOWN * 0.42, Vector3(0.62, 0.4, 0.1), col, turn).box(at + bs * Vector3(0, 0, s * 0.06), Vector3(0.22, 1.0, 0.05), Color(0.92, 0.86, 0.68), turn).box(at + Vector3.UP * 0.14 + bs * Vector3(0, 0, s * 0.06), Vector3(0.9, 0.2, 0.05), Color(0.92, 0.86, 0.68), turn)
+		b.box(at + Vector3.UP * 0.12, Vector3(1.0, 0.85, 0.1), col, turn).box(at + Vector3.DOWN * 0.42, Vector3(0.62, 0.4, 0.1), col, turn).box(at + bs * Vector3(0, 0, s * 0.06), Vector3(0.22, 1.0, 0.05), Color(0.92, 0.86, 0.68), turn).box(at + Vector3.UP * 0.14 + bs * Vector3(0, 0, s * 0.06), Vector3(0.9, 0.2, 0.05), Color(0.92, 0.86, 0.68), turn)
 
 # ---------------------------------------------------------------- the people
 const HOURS := {"merchant": [8, 19], "trainer": [7, 18], "hall": [7, 18]}
@@ -806,7 +907,7 @@ func _populate() -> void:
 	for q in stalls: add.call("stall", _org + q[0], 7.6, 18.6, cloth.call(), q[1])
 	for q in ponds:
 		for i in 2: add.call("fisher", q.spots[i], 5.8, 16.5, Color(0.3, 0.42, 0.5).lerp(cloth.call(), 0.3), (q.spots[i] - q.c).normalized())
-	for i in [4, 8, 16][t.type]: add.call("town", _square(r), 7.5, 18.0, cloth.call())
+	for i in [4, 11, 24][t.type]: add.call("town", _square(r), 7.5, 18.0, cloth.call())
 	var evening := _folk.filter(func(p): return p.role in ["farmer", "fisher", "town"])
 	for i in mini(seats.size(), evening.size()): evening[i].eve = seats[i]
 	_daily_round(true)
@@ -825,7 +926,17 @@ func _name(p: Dictionary) -> int:
 		break
 	return p.pid
 
-func _square(r: RandomNumberGenerator) -> Vector3: return _org + Vector3(r.randf_range(-1, 1), 0, r.randf_range(-1, 1)) * (11.0 + t.type * 4.0)
+var _dice := RandomNumberGenerator.new()
+func _square(r: RandomNumberGenerator) -> Vector3: # somewhere to be: the square, a street, the court of a quarter
+	var q := Vector2.from_angle(r.randf() * TAU) * plan.sq * r.randf_range(0.25, 0.9)
+	if t.type > 0 and r.randf() < 0.55:
+		if not plan.wards.is_empty() and r.randf() < 0.4:
+			var w: Dictionary = plan.wards[r.randi() % plan.wards.size()]
+			q = w.c - w.dir * w.r * 0.62 + Vector2(r.randf_range(-3, 3), r.randf_range(-3, 3))
+		else:
+			var w: Dictionary = plan.ways[r.randi() % plan.ways.size()]
+			if w.rank < 2: q = w.pts[r.randi() % w.pts.size()].limit_length(plan.rad - 9.0)
+	return _org + Vector3(q.x, 0, q.y)
 
 ## Where someone ought to be now, or their own doorstep if they should be indoors.
 func _whereabouts(p: Dictionary) -> Vector3:
@@ -881,7 +992,7 @@ func _daily_round(arriving: bool) -> void:
 			if randf() < 0.06: p.work = p.spots.pick_random()
 		elif to == p.work and p.face != Vector3.ZERO: a.rotation.y = lerp_angle(a.rotation.y, atan2(p.face.x, p.face.z), 0.5)
 		elif p.role == "town" and randf() < 0.07:
-			p.work = _org + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (11.0 + t.type * 4.0)
+			p.work = _square(_dice)
 	_guards = _guards.filter(func(a): return is_instance_valid(a) and not a.dead)
 	for a in _guards: if a.position.distance_to(f.player.position) < 9.0 and not f.in_danger and f.live == null: G.call_deferred("stopped", t)
 	if fight:

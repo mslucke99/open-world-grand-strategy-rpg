@@ -1613,3 +1613,35 @@ func ballot() -> void:
 			won[",".join(set_)] = won.get(",".join(set_), []) + [Breach.views(w).filter(func(v): return v.says > 0).size()]
 	for k in won: print("%-32s %s" % [k, won[k]])
 	assert(won[""].max() < 3 and won["wagon,bread,families,deputy"].min() >= 4)
+
+## Every village, town and city has streets that lead to every door, room for whoever serves the traveller, and no house standing in another.
+func layout() -> void: # one world to a shard, the last of them wide
+	var w := World.create(700 + shard, 0, 1, false, 3, 2 if shard == 3 else 0)
+	var kinds := {}
+	var livings := {}
+	for t in w.s.setts:
+		var p := TownPlan.of(w, t)
+		kinds["%d %s" % [t.type, p.kind]] = kinds.get("%d %s" % [t.type, p.kind], 0) + 1
+		livings[p.living] = livings.get(p.living, 0) + 1
+		var seen := p.reachable()
+		var open := func(q: Vector2) -> bool: # somewhere within a step of it
+			for i in range(-1, 2): for j in range(-1, 2): if seen[(floori(q.y) + j + p.n / 2) * p.n + floori(q.x) + i + p.n / 2]: return true
+			return false
+		assert(p.seats.size() == 5, "%s lacks a service: %s" % [t.name, p.seats.keys()])
+		for k in p.seats: assert(open.call(p.seats[k].pos + Vector2(sin(p.seats[k].rot), cos(p.seats[k].rot)) * [6.0, 6.5, 6.5][t.type]), "%s: no way to the %s" % [t.name, k])
+		var shut := 0
+		for q in p.plots: if not open.call(q.pos + Vector2(sin(q.rot), cos(q.rot)) * (q.d * 0.5 + 1.0)): shut += 1
+		assert(shut == 0, "%s: %d doors cannot be reached" % [t.name, shut])
+		for a in p.plots.size(): for b in a:
+			var x: Dictionary = p.plots[a]
+			var y: Dictionary = p.plots[b]
+			assert(x.pos.distance_to(y.pos) > minf(minf(x.w, x.d), minf(y.w, y.d)) * 0.8, "%s: two houses on one plot" % t.name)
+		if t.type > 0:
+			for g in 4:
+				assert(open.call(p.axis(g) * (p.rad - 1.5)), "%s: gate %d is walled in" % [t.name, g])
+				assert(open.call(p.axis(g).rotated(PI / 4) * (p.rad - 3.0)), "%s: a breach in quarter %d leads nowhere" % [t.name, g])
+			assert(p.plots.size() >= [0, 24, 110][t.type], "%s has only %d houses" % [t.name, p.plots.size()])
+		var again := TownPlan.of(w, t)
+		assert(again.grid == p.grid and again.plots.size() == p.plots.size())
+	print("%d places: %s, living by %s" % [w.s.setts.size(), kinds, livings])
+	assert(kinds.size() >= 8)

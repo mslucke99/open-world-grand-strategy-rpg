@@ -1,118 +1,114 @@
 class_name Streets extends RefCounted
-## The ways inside a town: paved from the gates to the square, trodden from every doorstep to the nearest of them. Nothing here stands in anybody's way.
-var t: Town
-var ways: Array = []       # [from, to] of what is laid, on the flat
+## Paints the ways a TownPlan has laid: paving, kerbs, trodden earth, the square, lamps and pennants. Nothing here stands in anybody's way,
+## and it works on plain numbers only, so that it can be done on a thread.
+var plan: TownPlan
+var style := 0
 var _r := RandomNumberGenerator.new()
 
-func _init(town: Town) -> void: t = town
+func _init(p: TownPlan, style_: int, seed_: int) -> void:
+	plan = p
+	style = style_
+	_r.seed = hash([seed_, "streets"])
 
-func lay(size: int, ring: float, rad: float) -> void:
-	_r.seed = hash([G.world.s.seed, t.t.id, "streets"])
-	var square := 10.0 + size * 2.0
-	var outs: Array[Vector2] = []
-	if size > 0: for g in 4: outs.append(Vector2.from_angle(g * PI / 2 + t.t.id))
-	else: for e in G.world.s.edges: if t.t.id in e: outs.append(t.t.pos.direction_to(G.world.s.setts[e[1] if e[0] == t.t.id else e[0]].pos))
-	for d in outs:
-		var half: float = [1.5, 2.1, 2.7][size]
-		var end := rad + (1.5 if size > 0 else -2.0)
-		if size == 0: # a village grew as it liked: the way stops where a house stands in it
-			while end > square and not _clear(d * square, d * end, 0.4): end -= 4.0
-			if end < square + 4.0: continue
-		_strip(d * (square - 0.6), d * end, half, size > 0, 0.055)
-		ways.append([d * square, d * end])
-		if size > 0: _furnish(d, half, ring, rad, size)
-	for srv in t.services: # an apron from the square to the shop's door
-		var p := Vector2(srv.pos.x - t._org.x, srv.pos.z - t._org.z)
-		_strip(p.normalized() * (square - 0.6), p.normalized() * (ring - 3.0), 1.7, size > 0, 0.045)
-	var doors := []
-	for h in t.houses:
-		var face := Vector2(sin(h[2]), cos(h[2]))
-		var foot := Vector2(h[0].x, h[0].z)
-		if foot.length() < ring + 5.0: continue # the great houses on the square
-		doors.append([foot + face * (h[1].z * 0.5 + 0.2), face, foot])
-	doors.sort_custom(func(a, b): return a[0].length_squared() < b[0].length_squared())
-	for q in doors:
-		var from: Vector2 = q[0] + q[1] * 1.7
-		var best := Vector2.INF
-		var goals := ways.map(func(w): return Geometry2D.get_closest_point_to_segment(from, w[0], w[1]))
-		goals.append(from.normalized() * square)
-		for goal in goals:
-			if goal.distance_to(from) < best.distance_to(from) and _clear(from, goal, 0.7, q[2]): best = goal
-		if best == Vector2.INF or best.distance_to(from) > 34.0: continue
-		_strip(q[0], from, 0.62, false, 0.030)
-		_strip(from, best, 0.62, false, 0.030)
-		ways.append([from, best])
+func draw(b: MB, col: Color, mark: Color) -> void:
+	for i in plan.ways.size():
+		var w: Dictionary = plan.ways[i]
+		_ribbon(b, w.pts, w.half, w.stone, 0.052 - w.rank * 0.008 + (i % 7) * 0.0009, w.rank < 2)
+	_square(b)
+	if plan.size == 2: for g in 4:
+		b.surface(RegionalArt.material(RegionalArt.Surface.PAVER), 1.7).cyl(_v(plan.axis(g) * plan.rad * 0.52, 0.045), 8.6, 8.6, 0.02, Color(0.57, 0.53, 0.47), 22)
+	if plan.size > 0: _lamps(b, col, mark)
 
-func _clear(a: Vector2, z: Vector2, wide: float, own := Vector2.INF) -> bool:
-	for h in t.houses:
-		var foot := Vector2(h[0].x, h[0].z)
-		if foot.distance_squared_to(own) < 0.1: continue
-		if Geometry2D.get_closest_point_to_segment(foot, a, z).distance_to(foot) < maxf(h[1].x, h[1].z) * 0.60 + wide: return false
-	return true
+func _v(q: Vector2, y := 0.0) -> Vector3: return Vector3(q.x, y, q.y)
 
-## A band of paving or trodden earth. Its edge wanders, as the edges of such things do.
-func _strip(a: Vector2, z: Vector2, half: float, stone: bool, y: float) -> void:
-	var highland: bool = t.style == RegionalArt.Style.HIGHLAND
-	var b := t._b.surface(RegionalArt.material(RegionalArt.Surface.PAVER if stone else RegionalArt.Surface.GRAVEL if highland else RegionalArt.Surface.DIRT), 1.7 if stone else 2.6)
-	var kerb := t._b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6)
-	var far := a.distance_to(z)
-	if far < 0.3: return
-	var d := (z - a) / far
-	var side := d.orthogonal()
-	var n := maxi(1, roundi(far / 2.4))
-	var sway := 0.10 if stone else 0.26
-	var tone := Color(0.55, 0.51, 0.45) if stone else Color(0.52, 0.49, 0.43) if highland else Color(0.60, 0.46, 0.31)
-	var was := [a - side * half, a + side * half]
-	for i in range(1, n + 1):
-		var at := a.lerp(z, float(i) / n)
-		var next := [at - side * (half + _r.randf_range(-sway, sway)), at + side * (half + _r.randf_range(-sway, sway))]
-		var c := tone.lightened(_r.randf() * 0.06)
-		var p := [was[0], was[1], next[0], next[1]].map(func(v): return Vector3(v.x, y, v.y))
-		var under := Vector3(at.x, -9.0, at.y)
-		b.tri(p[0], p[1], p[2], under, c)
-		b.tri(p[1], p[3], p[2], under, c)
-		if stone: for k in 2: # kerbs, a few of them gone
-			if _r.randf() < 0.12: continue
-			var m: Vector2 = (was[k] + next[k]) * 0.5
-			var run: Vector2 = next[k] - was[k]
-			kerb.box(Vector3(m.x, 0.05, m.y), Vector3(run.length() * 0.97, 0.17, 0.26), Color("#a49c87").darkened(_r.randf() * 0.12), Vector3(0, atan2(-run.y, run.x), 0))
+func _square(b: MB) -> void:
+	var line := plan.outline()
+	var m := b.surface(RegionalArt.material(RegionalArt.Surface.PAVER if plan.size > 0 else RegionalArt.Surface.GRAVEL), 2.0)
+	var kerb := b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6)
+	var tone := Color(0.60, 0.56, 0.49)
+	var village: bool = plan.kind == "green"
+	for i in line.size():
+		var a := line[i]
+		var z := line[(i + 1) % line.size()]
+		var inner := 0.66 if village else 0.0 # round a green the way goes about the grass
+		if village: # only the rim is trodden
+			m.tri(_v(a, 0.065), _v(z, 0.065), _v(a * inner, 0.065), Vector3.DOWN * 9.0, tone)
+			m.tri(_v(z, 0.065), _v(z * inner, 0.065), _v(a * inner, 0.065), Vector3.DOWN * 9.0, tone)
+		else: m.tri(_v(a, 0.065), _v(z, 0.065), Vector3(0, 0.065, 0), Vector3.DOWN * 9.0, tone.lightened(0.03 * (i % 2)))
+		if plan.size > 0:
+			var mid := (a + z) * 0.5
+			if plan.ways.any(func(w): return w.rank <= 1 and Geometry2D.get_closest_point_to_segment(mid, w.pts[0], w.pts[1]).distance_to(mid) < w.half + 0.4): continue
+			var d := z - a
+			kerb.box(_v(mid, 0.07), Vector3(d.length() * 0.98, 0.17, 0.28), Color("#a49c87").darkened(_r.randf() * 0.1), Vector3(0, atan2(-d.y, d.x), 0))
+	if plan.size > 0 and not village: # a ring of darker setts round the middle
+		for i in 24:
+			var a := TAU * i / 24.0
+			m.box(Vector3(cos(a), 0.062, sin(a)) * Vector3(plan.sq * 0.5, 1, plan.sq * 0.5), Vector3(0.5, 0.03, plan.sq * 0.135), tone.darkened(0.22), Vector3(0, -a, 0))
+
+## A band of paving or trodden earth along a line. Its edge wanders, as the edges of such things do.
+func _ribbon(b: MB, pts: PackedVector2Array, half: float, stone: bool, y: float, kerbed: bool) -> void:
+	var gravel: bool = style == RegionalArt.Style.HIGHLAND
+	var m := b.surface(RegionalArt.material(RegionalArt.Surface.PAVER if stone else RegionalArt.Surface.GRAVEL if gravel else RegionalArt.Surface.DIRT), 1.7 if stone else 2.6)
+	var kerb := b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6)
+	var sway := 0.07 if stone else 0.22
+	var tone := Color(0.55, 0.51, 0.45) if stone else Color(0.52, 0.49, 0.43) if gravel else Color(0.58, 0.46, 0.32)
+	var was := PackedVector2Array()
+	for i in pts.size():
+		var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var side := d.orthogonal()
+		var next := PackedVector2Array([pts[i] - side * (half + _r.randf_range(-sway, sway)), pts[i] + side * (half + _r.randf_range(-sway, sway))])
+		if i > 0:
+			var c := tone.lightened(_r.randf() * 0.06)
+			var under := _v(pts[i], -9.0)
+			m.tri(_v(was[0], y), _v(was[1], y), _v(next[0], y), under, c)
+			m.tri(_v(was[1], y), _v(next[1], y), _v(next[0], y), under, c)
+			if stone and kerbed: for k in 2: # kerbs, a few of them gone, none across a side street
+				var mid := (was[k] + next[k]) * 0.5
+				var out := mid + side * (0.9 if k else -0.9)
+				if _r.randf() < 0.10 or plan.at(out) == TownPlan.WAY and plan.at(out + side * (1.2 if k else -1.2)) == TownPlan.WAY: continue
+				var run := next[k] - was[k]
+				kerb.box(_v(mid, 0.05), Vector3(run.length() * 0.97, 0.17, 0.26), Color("#a49c87").darkened(_r.randf() * 0.12), Vector3(0, atan2(-run.y, run.x), 0))
 		was = next
-	for i in int(far / 0.7) + 1: # no grass grows on it
-		var c := a + d * minf(i * 0.7, far)
-		for k in range(-ceili(half / 0.7), ceili(half / 0.7) + 1): t.worn[Vector2i((c + side * clampf(k * 0.7, -half, half)).floor())] = true
 
-## Lamps down one side and the other, and in the cities pennants across the street before the square.
-func _furnish(d: Vector2, half: float, ring: float, rad: float, size: int) -> void:
+func _lamps(b: MB, col: Color, mark: Color) -> void:
+	var hues := [col, mark, Color(0.93, 0.88, 0.74)]
+	for w in plan.ways:
+		if w.rank > 1: continue
+		var k := 0
+		for i in range(4, w.pts.size() - 3, 8 if w.rank == 0 else 11):
+			var d: Vector2 = w.pts[i].direction_to(w.pts[i + 1])
+			var side := d.orthogonal() * (1.0 if k % 2 else -1.0)
+			k += 1
+			var q: Vector2 = w.pts[i] + side * (w.half + 0.45)
+			if q.length() > plan.rad - 7.0 or plan.at(q + side * 0.5) == TownPlan.WAY and plan.at(q + side * 1.6) == TownPlan.WAY: continue
+			_lamp(b, _v(q), atan2(-d.y, d.x), -side)
+			if k % 3 == 1: Dressing.barrel(b, _v(q + d * 0.75), 0.9)
+	for g in 4:
+		if plan.size < 2: break
+		for w in plan.ways: # pennants across the street before the square
+			if w.rank > 0 or w.pts[0].normalized().dot(plan.axis(g)) < 0.9: continue
+			for i in [3, 7]:
+				if i + 1 >= w.pts.size() or w.pts[i].length() > plan.rad * 0.5: continue
+				var d: Vector2 = w.pts[i].direction_to(w.pts[i + 1])
+				_pennants(b, w.pts[i], d, w.half + 1.0, hues)
+
+func _lamp(b: MB, p: Vector3, turn: float, inward: Vector2) -> void:
+	b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6).box(p + Vector3.UP * 0.14, Vector3(0.40, 0.34, 0.40), Color("#a49c87"), Vector3(0, turn, 0))
+	b.cyl(p, 0.075, 0.06, 3.1, Dressing.WOOD, 6)
+	b.box(p + Vector3(inward.x * 0.32, 2.95, inward.y * 0.32), Vector3(0.07, 0.07, 0.8), Dressing.WOOD, Vector3(0, turn, 0))
+	Town.Building.lantern(b, p + Vector3(inward.x * 0.62, 2.68, inward.y * 0.62), turn)
+	Dressing.shine(b, p + Vector3(inward.x * 0.8, 0.10, inward.y * 0.8), 5.2)
+
+func _pennants(b: MB, c: Vector2, d: Vector2, half: float, hues: Array) -> void:
 	var side := d.orthogonal()
-	var b := t._b
-	var k := 0
-	var at := ring + 6.0
-	while at < rad - 7.0:
-		var q := d * at + side * (half + 0.45) * (1.0 if k % 2 else -1.0)
-		var p := Vector3(q.x, 0, q.y)
-		var turn := atan2(-d.y, d.x)
-		var inward := -side * (1.0 if k % 2 else -1.0)
-		b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 1.6).box(p + Vector3.UP * 0.14, Vector3(0.40, 0.34, 0.40), Color("#a49c87"), Vector3(0, turn, 0))
-		b.cyl(p, 0.075, 0.06, 3.1, Dressing.WOOD, 6)
-		b.box(p + Vector3(inward.x * 0.32, 2.95, inward.y * 0.32), Vector3(0.07, 0.07, 0.8), Dressing.WOOD, Vector3(0, turn, 0))
-		Town.Building.lantern(b, p + Vector3(inward.x * 0.62, 2.68, inward.y * 0.62), turn)
-		Dressing.shine(b, p + Vector3(inward.x * 0.8, 0.10, inward.y * 0.8), 5.2)
-		if k % 3 == 1: Dressing.barrel(b, p + Vector3(d.x, 0, d.y) * 0.75, 0.9)
-		k += 1
-		at += 15.0
-	if size < 2: return
-	var hues := [G.world.nation(t.t.owner).color, DB.COLORS[t.t.theme], Color(0.93, 0.88, 0.74)]
-	for i in 2:
-		var c := d * (ring + 3.0 + i * 8.0)
-		var ends := [c - side * (half + 1.0), c + side * (half + 1.0)]
-		for e in ends: b.cyl(Vector3(e.x, 0, e.y), 0.07, 0.05, 5.2, Dressing.WOOD, 6)
-		var old := Vector3(ends[0].x, 5.0, ends[0].y)
-		for j in range(1, 11): # the line sags, and the pennants hang from it
-			var u := j / 10.0
-			var v: Vector2 = ends[0].lerp(ends[1], u)
-			var p := Vector3(v.x, 5.0 - sin(u * PI) * 0.55, v.y)
-			Models._rod(b, old, p, 0.014, 0.014, Color(0.55, 0.47, 0.34), 3)
-			var m := (old + p) * 0.5
-			var w := (p - old) * 0.40
-			for face in [-1.0, 1.0]: b.tri(m - w, m + w, m + Vector3.DOWN * 0.52, m - Vector3(d.x, 0, d.y) * face, hues[j % 3])
-			old = p
+	var ends := [c - side * half, c + side * half]
+	for e in ends: b.cyl(_v(e), 0.07, 0.05, 5.2, Dressing.WOOD, 6)
+	var old := _v(ends[0], 5.0)
+	for j in range(1, 11): # the line sags, and the pennants hang from it
+		var u := j / 10.0
+		var p := _v(ends[0].lerp(ends[1], u), 5.0 - sin(u * PI) * 0.55)
+		Models._rod(b, old, p, 0.014, 0.014, Color(0.55, 0.47, 0.34), 3)
+		var m := (old + p) * 0.5
+		var w := (p - old) * 0.40
+		for face in [-1.0, 1.0]: b.tri(m - w, m + w, m + Vector3.DOWN * 0.52, m - _v(d) * face, hues[j % 3])
+		old = p

@@ -3666,3 +3666,47 @@ func menus() -> void: # where a campaign may begin
 		await wait(0.4)
 		await shot(k)
 	print("menus ok")
+
+# ---------------------------------------------------------------- towns seen straight down, as a plan
+func plans() -> void: # plans-SEED[.ID.ID...]: without ids, two of each size
+	var bits := case.split(".")
+	G.new_game(int(bits[0]) if bits[0].is_valid_int() else 77, 0, 1, "ranger", "Rowan")
+	for n in G.world.s.nations: n.think = INF
+	for a in G.world.s.armies: G.world._idle(a, 900.0)
+	G.ui.hud.hide()
+	var list: Array = Array(bits.slice(1)).map(func(x): return G.world.s.setts[int(x)])
+	if list.is_empty(): for size in [2, 1, 0]: list += G.world.s.setts.filter(func(t): return t.type == size).slice(0, 2)
+	var eye := Camera3D.new()
+	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	eye.far = 600
+	for t in list:
+		var f := G.field
+		if eye.get_parent() == null: f.add_child(eye)
+		G.world.s.hour = floorf(G.world.s.hour / 24.0) * 24.0 + 12.0
+		f.place_player(t.pos + Vector2(6, 2))
+		await wait(1.6)
+		f.player.hide()
+		var town: Town = f.towns[t.id]
+		eye.size = World.radius(t) * 2.35
+		eye.global_position = town.position + Vector3.UP * 220.0
+		eye.rotation = Vector3(-PI / 2, 0, 0)
+		eye.make_current()
+		await wait(0.5)
+		await shot("plan-%d-%d" % [t.type, t.id])
+		print("%s (%d, type %d): %d houses, fps %d, draws %d, tris %dk" % [t.name, t.id, t.type, town.houses.size(), Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
+	print("plans ok")
+
+func surveys() -> void: # surveys-SEED: the ground plans alone, without a window
+	G.new_game(int(case) if case.is_valid_int() else 77, 0, 1, "ranger", "Rowan")
+	var w := G.world
+	for size in 3:
+		var some: Array = w.s.setts.filter(func(t): return t.type == size).slice(0, 6)
+		var sheet: Image
+		for i in some.size():
+			var began := Time.get_ticks_usec()
+			var p := TownPlan.of(w, some[i])
+			print("%s, type %d: %s, lives by %s, %d ways, %d plots, %d greens, %s; %.0f ms" % [some[i].name, size, p.kind, p.living, p.ways.size(), p.plots.size(), p.greens.size(), p.wards.map(func(q): return q.use), (Time.get_ticks_usec() - began) / 1000.0])
+			var im := p.picture([8, 5, 3][size])
+			if sheet == null: sheet = Image.create(im.get_width() * 3 + 20, im.get_height() * 2 + 10, false, Image.FORMAT_RGB8)
+			sheet.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(i % 3 * (im.get_width() + 10), i / 3 * (im.get_height() + 10)))
+		sheet.save_png("%s/survey-%d.png" % [out, size])

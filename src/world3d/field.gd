@@ -283,7 +283,7 @@ func ground_color(x: float, z: float, hgt: float, slope: float, biome := -1) -> 
 func trod(t: Dictionary, x: float, z: float) -> float: # how bare the ground is where a town lives
 	var rad := World.radius(t)
 	var d := Vector2(x, z).distance_to(t.pos)
-	return smoothstep(rad + 6.0, rad - 10.0, d) * (0.46 + land.n_hill.get_noise_2d(x * 11.0, z * 11.0) * 0.6) if d < rad + 6.0 else 0.0
+	return smoothstep(rad + 6.0, rad - 10.0, d) * ([0.46, 0.52, 0.80][t.type] + land.n_hill.get_noise_2d(x * 11.0, z * 11.0) * 0.6) if d < rad + 6.0 else 0.0
 
 func _chunk(c: Vector2i) -> void:
 	_chunks[c] = null
@@ -694,7 +694,7 @@ func good_ground(a: Actor) -> Dictionary:
 		if dd > bd or (a.leader and w.pos.distance_to(a.leader.position) > 22.0): continue
 		var td: float = w.pos.distance_to(a.target.position)
 		if td > (95.0 if a.in_battle and a.patience > 0.0 else a.d.range * 0.95) or td < 7.0: continue # in battle, take position before they come
-		if w.kind == "tower" and crew(w).size() >= 2 or waypoint(a.position, w.pos) != w.pos: continue
+		if w.kind == "tower" and crew(w).size() >= 2 or through(a.position, w.pos) != w.pos: continue
 		bd = dd * (0.6 if w.kind == "tower" else 1.0)
 		best = w
 	return best
@@ -804,6 +804,16 @@ func solid(p: Vector3) -> bool:
 ## Next point to walk to: through a gate when a town wall is in the way, along the grid in dungeons.
 func waypoint(from: Vector3, to: Vector3, side := -1) -> Vector3:
 	if dungeon: return dungeon.waypoint(from, to)
+	var next := through(from, to, side)
+	for sid in towns: # and round the houses, if both ends are in the same town
+		var t: Town = towns[sid]
+		var r := t.plan.rad + 1.0
+		if from.distance_squared_to(t.position) > r * r: continue
+		return t.way(from, t.position + (next - t.position).limit_length(r))  if next.distance_squared_to(t.position) > r * r else t.way(from, next)
+	return next
+
+## The same, but only as far as doors, walls and gates go.
+func through(from: Vector3, to: Vector3, side := -1) -> Vector3:
 	var ra := room_at(from)
 	var rb := room_at(to)
 	if ra.get("id", "") != rb.get("id", ""): # through the doors: out of one, then into the other
@@ -1032,6 +1042,25 @@ func _process(dt: float) -> void:
 		_dead_wait += dt
 		if _dead_wait > 3.0: _respawn()
 
+## Ground plans are drawn up on a thread while a place is still far off, and kept: they depend on nothing that changes.
+var _plans := {}             # town id -> {job, plan}
+func _plan_ahead(t: Dictionary) -> void:
+	var q := {"job": -1, "plan": null}
+	var brief := TownPlan.brief(world, t)
+	var ground_: Land = land
+	q.job = WorkerThreadPool.add_task(func() -> void: q.plan = TownPlan.draw_up(ground_, brief))
+	_plans[t.id] = q
+
+func town_plan(t: Dictionary) -> TownPlan:
+	if not _plans.has(t.id): _plan_ahead(t)
+	var q: Dictionary = _plans[t.id]
+	if q.job >= 0: WorkerThreadPool.wait_for_task_completion(q.job)
+	q.job = -1
+	return q.plan
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: for q in _plans.values(): if q.job >= 0: WorkerThreadPool.wait_for_task_completion(q.job)
+
 func _update_near() -> void:
 	if dungeon: return
 	var p := flat(player.position)
@@ -1040,12 +1069,15 @@ func _update_near() -> void:
 	var far_built := false
 	for t in world.s.setts:
 		var dist: float = t.pos.distance_to(p)
+		if dist < 1100.0 and not towns.has(t.id) and not _plans.has(t.id): _plan_ahead(t)
 		if dist < 780.0 and not towns.has(t.id):
 			if dist > 330.0: # the place you stand in at once, distant ones one at a time
 				if far_built: continue
 				far_built = true
 			var n := Town.new()
+			var began := Time.get_ticks_usec()
 			n.build(self, t)
+			if OS.is_debug_build() and "--slow" in OS.get_cmdline_user_args(): print("town %d type %d built in %.0f ms" % [t.id, t.type, (Time.get_ticks_usec() - began) / 1000.0])
 			outdoors.add_child(n)
 			towns[t.id] = n
 		elif towns.has(t.id):
