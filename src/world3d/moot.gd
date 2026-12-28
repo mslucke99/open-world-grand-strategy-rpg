@@ -124,7 +124,38 @@ func words() -> String:
 		said.append("%s: %s" % [c.name, "[color=#9fc79a]speaks for you[/color], for %d more days" % ceili((p.voices[cid] - w.s.hour) / 24.0) if cid in with else "in the hands of the %s" % w.nation(seat.owner).name if seat.owner != nat else "has nothing to say for you yet. Do something from the war table in %s" % seat.name])
 	out.append("\n".join(said))
 	out.append("\"%s\"" % ("Well. They tell me I should ask you. What is it to be?" if with.size() >= need else "I listen to counties, and not to people. Bring me %d of them." % need))
+	var plan := Campaign.now(w)
+	if not plan.is_empty(): out.append("[color=#e6c56a]The campaign against %s[/color]: %s" % [w.s.setts[plan.sid].name, "the hosts are at it." if plan.state == "marching" else "%d of 5 things done, %d hosts will march, in %s. It is all in your journal." % [Campaign.ready(w), Campaign.want(w), G.ui._days(plan.day - w.s.hour)]])
 	return "\n\n".join(out)
+
+func plan_words() -> String:
+	return "The Warden sends everyone else out and unrolls the other map.\n\n\"One place, and one day. The hosts will be kept back for it. What gets done before then is what they will march with: one host for nothing, two for a little, four if you do all of it.\""
+func plan_deeds() -> Array:
+	var w: World = f.world
+	var out := []
+	for t in Campaign.targets(w, G.nation(), town.t.id):
+		var c: Dictionary = w.s.counties[t.county]
+		var gain: Array = Boons.swing(w, t.id, G.nation(), {}).notes
+		out.append({"text": "%s, of the %s  ·  %d influence" % [t.name, w.nation(t.owner).name, Campaign.PRICE], "block": "Your name does not carry that far yet" if G.hero.h.influence < Campaign.PRICE else "",
+			"note": "\n%s %s, %d km away.%s If the hosts within reach stormed it today: %s." % [World.TYPE_NAMES[t.type], "and seat of " + c.name + (", and the city all of %s looks to" % w.s.provinces[t.province].name if Warden.is_capital(w, t) else "") if t.seat else "in " + c.name,
+				ceili(t.pos.distance_to(town.t.pos) / 500.0), " We would gain: %s." % ", ".join(gain) if not gain.is_empty() else "", Seats.pct(Seats.storm(w, t.id, G.nation()))], "do": lay.bind(t)})
+	return out
+func lay(t: Dictionary) -> void:
+	G.hero.h.influence -= Campaign.PRICE
+	Campaign.lay(f.world, t.id, town.t.id)
+	G.did("speak", "campaign")
+	Sfx.play("command")
+	G.say("%s, in ten days. What has to be done first is in your journal" % t.name, Color.GOLD)
+	G.ui.map_dirty = true
+	open()
+func bread() -> void:
+	if not G.pay(Campaign.BREAD): return
+	f.world.s.campaign.bread = true
+	G.say("It is baked twice, so that it will keep, and so that nobody will steal it", Color.KHAKI)
+	G.ui.refresh()
+func call_off() -> void:
+	Campaign.end(f.world, false, "The campaign is called off")
+	G.ui.refresh()
 
 func deeds() -> Array:
 	var w: World = f.world
@@ -133,6 +164,13 @@ func deeds() -> Array:
 	var short := Warden.needed(w, pid, nat) - Warden.voices(w, pid, nat).size()
 	var e := Warden.order(w, pid)
 	var out := []
+	var plan := Campaign.now(w)
+	if plan.is_empty():
+		var some: bool = not Campaign.targets(w, nat, town.t.id).is_empty()
+		out.append({"text": "\"Send them out. I want to talk about a campaign.\"", "note": "Name an enemy town and a day. Ten days of work, and then the hosts march on it together.", "block": "" if some else "There is no enemy town that our roads lead to", "do": func(): G.ui.open_deeds("The other map", plan_words, plan_deeds)})
+	elif plan.state == "laying":
+		out.append({"text": "Pay for the bread: %d gold" % Campaign.BREAD, "note": "Every host sets out with full wagons.", "block": "It is paid for" if plan.bread else "You have not got %d gold" % Campaign.BREAD if G.hero.h.gold < Campaign.BREAD else "", "do": bread})
+		out.append({"text": "Call off the campaign", "note": "", "block": "", "do": call_off})
 	for k in Warden.EDICTS:
 		var q: Dictionary = Warden.EDICTS[k]
 		var no := "It is on the board already" if e.get("kind", "") == k else "%d more %s would have to speak for you" % [short, "county" if short == 1 else "counties"] if short > 0 else ""

@@ -180,6 +180,15 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			if data.gold > 0.0: hero.h.gold += int(data.gold * (1.0 + 0.03 * craft("trade")))
 			say(text + (" +%d gold" % (data.gold * (1.0 + 0.03 * craft("trade"))) if data.gold > 0.0 else ""), Color.GOLD if data.gold > 0.0 else Color.SALMON)
 		"edict": if mine and world.s.provinces[world.s.setts[data.sid].province].edict.by == "you" or field and field.citywork.town and field.citywork.town.t.id == data.sid: say(text, Color.KHAKI)
+		"campaign":
+			if mine:
+				say(text, Color.GOLD if data.good else Color.SALMON)
+				Sfx.play("command")
+				if data.get("early", false): gain_influence(Campaign.PRICE)
+				if data.get("won", false):
+					say("You named the place and the day, and it was so. +%d gold, +%d influence" % [earn(260.0), gain_influence(35.0)], Color.GOLD)
+					hero.gain_level_xp(150.0)
+				ui.map_dirty = true
 		"shaken": say(text, Color.LIGHT_GREEN if mine else Color.SALMON)
 		"unrest", "work", "cause", "mole": if mine: say(text, Color.WHEAT)
 		"beacon", "promise":

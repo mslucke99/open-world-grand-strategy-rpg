@@ -312,6 +312,25 @@ func _draw() -> void:
 		draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), col.lightened(0.2))
 		draw_string_outline(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, 4, Color(0, 0, 0, 0.8))
 		draw_string(f, p + Vector2(-20, -8), str(int(a.men)), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color.WHITE)
+	var plan := Campaign.now(world)
+	if not plan.is_empty(): # the campaign, drawn the way generals draw them
+		var q := to_map(world.s.setts[plan.next].pos)
+		for a in world.s.armies: if a.id in plan.hosts and a.nation == plan.nation:
+			var p := to_map(a.pos)
+			if p.distance_to(q) < 24.0: continue
+			var side := (q - p).orthogonal() * 0.16
+			var line := PackedVector2Array()
+			for i in 15: line.append(p.bezier_interpolate(p + (q - p) * 0.3 + side, p + (q - p) * 0.7 + side, q, i / 16.0))
+			draw_polyline(line, Color(0.12, 0.09, 0.05, 0.8), 6.0, true)
+			draw_polyline(line, Color("#e6c56a"), 3.2, true)
+			var d := (q - line[-1]).normalized()
+			draw_colored_polygon([line[-1] + d * 13, line[-1] + d.orthogonal() * 7, line[-1] - d.orthogonal() * 7], Color("#e6c56a"))
+		if plan.next != plan.sid: # and from there to where it was all for
+			draw_dashed_line(q, to_map(world.s.setts[plan.sid].pos), Color("#e6c56a"), 3.0, 8.0)
+			q = to_map(world.s.setts[plan.sid].pos)
+		draw_arc(q, 17.0, 0, TAU, 28, Color("#e6c56a"), 2.5, true)
+		draw_string_outline(serif, q + Vector2(-90, -24), "in %d days" % ceili((plan.day - world.s.hour) / 24.0) if plan.state == "laying" else "under way", HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 5, Color(0, 0, 0, 0.8))
+		draw_string(serif, q + Vector2(-90, -24), "in %d days" % ceili((plan.day - world.s.hour) / 24.0) if plan.state == "laying" else "under way", HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color("#f1d489"))
 	Ornament.rose(self, Vector2(size.x - 62, size.y - 66), 34.0)
 	var km := 500.0 * _k() # a kilometre, and as many of them as fit in the corner
 	var many := 1

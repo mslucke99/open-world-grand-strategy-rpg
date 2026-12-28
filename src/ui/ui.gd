@@ -787,6 +787,7 @@ func _war_info(v: Node) -> void:
 	text("A realm reduced to %d%% of the land, or with no city left, falls, and its neighbours divide the rest. The war ends when one is left, or when yours is gone." % roundi(Realms.BREAKING / G.world.s.nations.size() * 100), v, 13)
 	var b := G.best_target()
 	if b >= 0: text("The frontier prize for your build is %s. Click it for the reasons." % col(G.world.s.setts[b].name, Color.GOLD), v)
+	_campaign(v)
 	_tables(v)
 	head("Lately", v)
 	for l in G.world.s.log.slice(0, 14): text("Day %d: %s" % [int(l.h / 24) + 1, l.text], v, 13)
@@ -1363,6 +1364,7 @@ func _journal_panel() -> void:
 		button("Show on map", func(): show_quest(c), r)
 		button("Abandon", func(): G.hero.h.contracts.erase(c), r)
 	Strangers.panel(v, self)
+	_campaign(v)
 	_hand(v)
 	_annals(v)
 	var crates: Array = Shore.home(G.world).get("crates", [])
@@ -1406,6 +1408,25 @@ func _journal_panel() -> void:
 	head("Chronicle", v)
 	for l in G.world.s.log.slice(0, 40): text("Day %d, %02d:00   %s" % [int(l.h / 24) + 1, int(l.h) % 24, l.text], v, 13)
 	button("Close", close, null, false, false)
+
+func _campaign(v: Node) -> void: # the one you laid, what is done for it and what is not
+	var w: World = G.world
+	var q := Campaign.now(w)
+	if q.is_empty(): return
+	var t: Dictionary = w.s.setts[q.sid]
+	head("The campaign against %s" % t.name, v)
+	if q.state == "marching":
+		var on: Array = Campaign.marching(w)
+		text("%d hosts are at it: %s." % [on.size(), ", ".join(on.map(func(a): return "%s (%d, %s)" % [a.name, a.men, {"siege": "at the walls", "fight": "fighting", "march": "on the road"}.get(a.state, "making ready")]))] if not on.is_empty() else "The hosts are getting their breath back.", v, 14)
+		if q.next != q.sid: text("%s stands in the way, and comes first." % w.s.setts[q.next].name, v, 13)
+	else: text("The hosts march in %s. As things stand, %d will go." % [_days(q.day - w.s.hour), Campaign.want(w)], v, 14)
+	for k in Campaign.WORK:
+		var ok := Campaign.done(w, k)
+		text("%s  %s" % [col("done" if ok else "to do", Color.LIGHT_GREEN if ok else Color.SALMON), Campaign.WORK[k].text + (": " + Campaign.WORK[k].does if ok else ". " + (Campaign.WORK[k].how % t.name if "%s" in Campaign.WORK[k].how else Campaign.WORK[k].how))], v, 13)
+	button("Show and mark", func():
+		marker = t.pos
+		open_map(), v)
+func _days(h: float) -> String: return "%d days" % ceili(h / 24.0) if h > 24.0 else "%d hours" % maxi(ceili(h), 1)
 
 func _hand(v: Node) -> void: # what you did, and what the war did with it
 	var all: Array = G.world.s.get("ledger", [])

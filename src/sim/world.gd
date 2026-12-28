@@ -572,6 +572,7 @@ func _hour() -> void:
 	logistics.tick(blockaded)
 	Siege.tick(self)
 	Seats.tick(self)
+	Campaign.tick(self)
 	_field_clashes()
 	Captains.tick(self)
 	if fmod(s.hour, 24.0) < 1.0: s["day_started"] = false
@@ -853,7 +854,7 @@ func path_to(from: int, to: int, nat: int) -> Array: # through own land; the las
 	return out
 
 func petition_weight(nat: int, kind: String, sid: int) -> float:
-	var w := 0.0
+	var w := Campaign.pull(self, nat, kind, sid)
 	for p in s.petitions:
 		if p.nation == nat and p.sid == sid and p.kind == kind: w += p.weight
 	return w
@@ -937,6 +938,7 @@ func _think(nat: int) -> void:
 	for a in s.armies:
 		if a.nation != nat or a.get("patrol", false) or a.state != "idle" or a.rest > 0.0 or a.men < ARMY_MAX * 0.58 or a.supply < 49.0 or Morale.heart(a) < 0.3: continue
 		var opts := options(nat, a, 9.0)
+		if Campaign.held(self, a): opts = opts.filter(func(o): return o.kind == "defend") # kept back for the day
 		if opts.is_empty() or opts[0].score < 6.0: continue
 		_order(a, opts[0].kind, opts[0].sid)
 

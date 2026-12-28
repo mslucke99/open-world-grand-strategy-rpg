@@ -1893,3 +1893,45 @@ func warden() -> void:
 	print("province days under each order: %s; capitals lost: %d" % [kinds, fell])
 	assert(kinds.size() >= 4, "Wardens only ever have one idea")
 	print("warden ok")
+
+## A campaign laid by you: the more of its work is done, the more hosts march and the oftener the place falls.
+func campaigns() -> void:
+	var tally := {}
+	for i in 3:
+		for work in ["none", "all", "left"]: # left: nobody lays anything, to see what the council would have done by itself
+			var w := World.create(900 + shard * 10 + i, 0, 1)
+			w.advance(48.0)
+			var me: int = w.s.player_nation
+			var home: Dictionary = w.s.provinces.map(func(p): return Warden.capital(w, p.id)).filter(func(x): return x.owner == me)[0]
+			var list := Campaign.targets(w, me, home.id)
+			assert(not list.is_empty() and list.all(func(t): return w.at_war(t.owner, me)))
+			var t: Dictionary = list[0]
+			if work != "left":
+				Campaign.lay(w, t.id, home.id)
+				assert(Campaign.laying(w) and Campaign.ready(w) <= 1)
+				assert(Campaign.done(w, "eyes") or Seats.orders(w, home.id).any(func(o): return o.type == "walls" and o.sid == t.id), "the tables do not know of it: %s %s owner %d me %d" % [Seats.orders(w, home.id).map(func(o): return o.text), t.name, home.owner, me])
+			if work == "all":
+				Seats.drawn(w, t.id, me)
+				Seats.pledge(w, t.id, "poor", 5)
+				w.s.counties[home.county]["raised"] = w.s.hour
+				w.s.campaign.bread = true
+				for p in w.s.posts: if p.pos.distance_to(t.pos) < w.far(900.0): p.merge({"owner": me, "until": w.s.hour + 24.0 * 12.0}, true)
+				assert(Campaign.ready(w) >= 4 and Campaign.want(w) >= 3)
+			var went := 0
+			var days := 0
+			var sam := func() -> void: print("   day %d: %s" % [days, w.s.armies.filter(func(a): return a.nation == me and not a.get("patrol", false)).map(func(a): return "%s %d %s sup %d %.1f km%s" % [a.state, a.men, a.order, a.supply, a.pos.distance_to(t.pos) / 500.0, "" if not w.path_to(a.loc, t.id, me).is_empty() else " no way"])])
+			while days < 42 and (work == "left" or not Campaign.now(w).is_empty()):
+				w.advance(24.0)
+				days += 1
+				if work == "all" and days in [7, 9, 10, 12]: sam.call()
+				went = maxi(went, Campaign.marching(w).size())
+				if t.owner == me: break
+			assert(work == "left" or w.s.campaign.state == "over" or t.owner == me, "it never ends")
+			var k: Dictionary = tally.get_or_add(work, {"laid": 0, "taken": 0, "hosts": 0, "days": 0})
+			k.laid += 1
+			k.taken += int(t.owner == me)
+			k.hosts += went
+			k.days += days
+			print("%s %s (%s): %s after %d days, %d hosts of %d wanted. %s" % [work, t.name, World.TYPE_NAMES[t.type], "taken" if t.owner == me else "not taken", days, went, Campaign.want(w), w.s.get("campaign", {}).get("said", "")])
+	print(tally)
+	print("campaigns ok")

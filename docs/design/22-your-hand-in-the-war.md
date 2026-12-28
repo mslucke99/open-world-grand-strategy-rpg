@@ -70,6 +70,22 @@ Outside the hall stand the banners of the three counties, a lamp lit under each 
 
 When a capital falls, the order falls with it. Every other place in the province still under the old flag loses heart for eight days, and any of them under siege is closer to giving in. That makes a capital worth more than its walls, and worth more again if its own people open it.
 
+## A campaign of your own
+
+At any provincial capital of ours you can ask the Warden for the other map, name an enemy town and lay a campaign against it for 25 influence. The hosts march in ten days. Until then there are five things to do, and each of them is something the game already lets you do with your own hands:
+
+| Beforehand | On the day |
+|---|---|
+| Know its walls | the engineers know where to push |
+| Have somebody inside | a quarter has promised you something |
+| Raise a county | each host has 40 more people |
+| Hold a road post near it | the hosts set out in better heart |
+| Pay for the bread | every host has full wagons |
+
+With nothing done, one host goes. With one or two, two go. With three or four, three, and with all five, four. For the last five days before the march they are kept back: they will defend, and take no other errand. If the enemy holds something on the road to the town, the hosts take that first and then go on, for up to twenty-four days. The war tables know about the campaign and offer what it needs first.
+
+The map shows arrows from the hosts to the town, and the journal keeps the list. If the town falls you are told that you named the place and the day. If the hosts come home without it, you are told what was not done.
+
 ## Being told
 
 What you do is written down with the place it touched. When that place holds, falls to us or sees a siege given up, you are told which of your deeds had a part in it, and it earns influence. The journal keeps the list, and so does the map when you select the place.

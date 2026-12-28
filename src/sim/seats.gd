@@ -11,7 +11,7 @@ static func mark(w: World, kind: String, sid: int, text: String) -> void:
 	if all.size() > 60: all.pop_back()
 
 const ECHO := { # which deeds a turn of the war can be put down to, and for how many days
-	"hunger": [["stores"], 14.0], "held": [["stores", "raise", "aid", "mend", "guard", "grain"], 20.0], "won": [["walls", "sabotage", "gate", "pledge", "stores", "wreck"], 30.0]}
+	"hunger": [["stores"], 14.0], "held": [["stores", "raise", "aid", "mend", "guard", "grain"], 20.0], "won": [["walls", "sabotage", "gate", "pledge", "stores", "wreck", "campaign"], 30.0]}
 static func echo(w: World, kind: String, data: Dictionary) -> Dictionary: # {text, n} when you had a hand in this, or {}
 	var sid: int = data.get("sid", -1)
 	var me: int = w.s.player_nation
@@ -86,6 +86,12 @@ static func orders(w: World, sid: int) -> Array:
 			"gain": "%d stand on these walls. The hamlets could send about %d more, or they could fill up one of our hosts." % [t.garrison, n]})
 	var foes: Array = w.s.setts.filter(func(x): return x.type > 0 and w.at_war(x.owner, nat) and x.pos.distance_to(t.pos) < w.far(3400.0))
 	foes.sort_custom(func(a, b): return a.pos.distance_squared_to(t.pos) < b.pos.distance_squared_to(t.pos))
+	var plan := Campaign.now(w)
+	if not plan.is_empty() and plan.nation == nat: # what a campaign needs comes before what is merely near
+		var x: Dictionary = w.s.setts[plan.sid]
+		if w.at_war(x.owner, nat):
+			foes.erase(x)
+			foes.push_front(x)
 	var plain: Array = foes.filter(func(x): return not nat in Siege.fort(w, x).get("drawn", []))
 	if not plain.is_empty():
 		var x: Dictionary = plain[0]

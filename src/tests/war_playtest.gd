@@ -176,6 +176,42 @@ func play(seed_: int, only: String) -> void:
 			await p.wait(0.3)
 			await p.shot("war-moot-map")
 			G.ui.close()
+		"plan":
+			var top := Warden.capital(w, w.s.setts[w.nation(G.nation()).capital].province)
+			G.hero.h.influence = 80.0
+			await _enter(top)
+			f.moot.open()
+			await p.wait(0.2)
+			assert(_pick("I want to talk about a campaign"))
+			await p.wait(0.2)
+			await p.shot("war-plan-choose")
+			f.moot.plan_deeds()[0].do.call()
+			await p.wait(0.2)
+			assert(Campaign.laying(w) and _pick("Pay for the bread") and Campaign.done(w, "bread"))
+			await p.wait(0.2)
+			await p.shot("war-plan-laid")
+			G.ui.close()
+			var t: Dictionary = w.s.setts[w.s.campaign.sid]
+			Seats.drawn(w, t.id, G.nation())
+			Seats.pledge(w, t.id, "gardens", 5)
+			w.s.campaign.day = w.s.hour + 30.0
+			G.pass_time(3.0)
+			assert(not w.s.campaign.hosts.is_empty(), "nobody is kept back")
+			G.ui.open_map()
+			await p.wait(0.4)
+			await p.shot("war-plan-map")
+			G.ui.close()
+			G.pass_time(30.0)
+			assert(w.s.campaign.state == "marching" and Campaign.marching(w).size() >= 2, "too few set out")
+			G.ui.open_journal()
+			await p.wait(0.3)
+			await p.shot("war-plan-journal")
+			G.ui.close()
+			w.set_owner(t.id, G.nation())
+			var inf: float = G.hero.h.influence
+			G.pass_time(1.0)
+			await p.wait(0.2)
+			assert(w.s.campaign.won and G.hero.h.influence > inf)
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]
