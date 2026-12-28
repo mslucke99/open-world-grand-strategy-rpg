@@ -66,6 +66,14 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **A Seat at the Breach.** You begin on a real height overlooking a real siege. The Steward is dead, taken or cut off. Mend a relief wagon and walk it in, lead two families up the drove lane, or find the missing deputy. Five townspeople then vote on what they saw. You can take the emergency seat, which has two loads and an envoy who buys two days; take a season with a public account; or give it to somebody else. The old Steward may come back for it. Each job also puts more people on the wall.
 - **Left alone,** the siege and the vote settle themselves and nothing is put down to you.
 
+## Streets, quarters and the roadside
+
+- **Towns have plans.** Eight kinds of layout, quarters with names, houses along real streets, drawn on worker threads. People find their way round corners. [20](20-streets-and-quarters.md)
+- **City work.** Somebody speaks for every quarter. Thieves, lost children, deliveries, suppers, quarrels and fires, with favours for a friend.
+- **Strangers' boxes and old pages.** Leave things for people you never meet; find buried things by description alone. [21](21-strangers-boxes-and-old-pages.md)
+- **Raids on towns were refitted**, because every defender now arrives: 61 of 64 test raids won, 62 of 64 before.
+- Tests: `layout`, `quarters`; plays `citywork`, `pages`, `plans`, `surveys`.
+
 ## Measured
 
 Measured on 27 December 2026. "Scripted" means played by a simple program with ordinary reactions, not by a person.

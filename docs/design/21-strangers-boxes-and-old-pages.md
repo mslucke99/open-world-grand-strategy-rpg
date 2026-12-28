@@ -1,4 +1,4 @@
-# 20. Strangers' boxes and old pages
+# 21. Strangers' boxes and old pages
 
 **Built.** The towers, stone circles, cairns and ruined cottages beside the roads used to be scenery. Now they are how you find things.
 
