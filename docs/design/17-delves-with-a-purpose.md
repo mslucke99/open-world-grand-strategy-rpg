@@ -16,8 +16,12 @@ The cellar has one reserve. Recover it into the player's existing grain inventor
 
 Exercise the three layouts across seeds, check that both branches actually connect, and test a recovery followed by partial and full delivery while the captain remains alive. Make sure the original boss-clear, routes and loot still work.
 
+## Where the chimney comes out
+
+Some caverns can cross the ridge that actually lies above the site. Look for a dry, walkable ledge on the far side of a rise, clear of roads and settlement footprints. If the generated ground offers one, the chimney chamber has a climb to that ledge. A player who comes back from the climb can use it both ways. Record both points on the same map and keep the route after saving. The deeper chamber and its guardian remain an optional detour. The surface shortcut serves a rider on foot through the cave, and lays a foundation for future routes that can carry more.
+
 ## Later expeditions
 
-- A surveyed cavern can carry people across a closed pass. See both exits from the surface. Flooding can cut one and leave a crew on the wrong side. Give the crew a date on which they will try to get out on their own.
+- A surveyed cavern may eventually carry supplies across a closed pass. Flooding can cut one entrance and leave a crew on the wrong side. Give the crew a date on which they will try to get out on their own.
 - A defended fort can keep its garrison supplied through its old stair. An infiltrator can spoil the stores or offer terms. A relieved fort can put a watch on the entrance without replacing the bandit beds you saw the first time.
 - Old Host waystations become the first links in the Underways once both entrances have been charted. Give shortcuts a travel time, load limit and ownership that can change. Someone on the surface should be able to show how the shortcut changed the price of something they carry.

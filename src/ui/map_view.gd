@@ -245,6 +245,11 @@ func _draw() -> void:
 		var p := to_map(q.pos)
 		var c := Color.GRAY if q.cleared > 0.0 else Color.KHAKI
 		draw_colored_polygon([p + Vector2(0, -6), p + Vector2(5, 4), p + Vector2(-5, 4)], c)
+		if q.has("shaft"):
+			var shaft := to_map(q.shaft)
+			draw_dashed_line(p, shaft, Color.KHAKI, 1.3, 4.0)
+			draw_circle(shaft, 3.3, Color.KHAKI)
+			if zoom > 1.8: draw_string(f, shaft + Vector2(7, 4), "Far ledge", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.KHAKI)
 		if zoom > 1.8: draw_string(f, p + Vector2(8, 4), q.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
 	for g in world.s.get("graves", []): # a small cross where many fell, and a name if the ground has one
 		var p := to_map(g.pos)

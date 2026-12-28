@@ -8,6 +8,8 @@ var open := PackedByteArray()
 var astar := AStarGrid2D.new()
 var entry: Vector3
 var entry_yaw := 0.0
+var shaft_landing := Vector3.ZERO
+var shaft_yaw := 0.0
 var boss: Actor
 var rooms_: Array = []
 var plan: DelvePlan
@@ -48,6 +50,9 @@ func build(field: Node3D, poi: Dictionary) -> void:
 	for i in rooms_.size():
 		var rc: Rect2i = rooms_[i]
 		var c := _c(rc.get_center().x, rc.get_center().y)
+		if plan.roles[i] == "chimney":
+			shaft_landing = CavePassage.furnish(self, c)
+			shaft_yaw = atan2(shaft_landing.x - c.x, shaft_landing.z - c.z)
 		if plan.roles[i] == "stores":
 			DelveCache.furnish(self, c)
 			continue

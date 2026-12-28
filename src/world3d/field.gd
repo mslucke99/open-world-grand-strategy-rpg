@@ -1232,6 +1232,11 @@ func _update_poi(q: Dictionary, dist: float) -> void:
 		G.say("Discovered: %s" % q.name, Color.KHAKI)
 		G.ui.map_dirty = true
 	var info: Dictionary = pois[q.id]
+	if q.has("shaft") and not info.has("shaft"):
+		var mouth := CavePassage.mouth(self, q)
+		info.node.add_child(mouth)
+		mouth.global_position = at(q.shaft)
+		info["shaft"] = mouth
 	var def: Dictionary = DB.POIS[q.kind]
 	if q.has("foes"): def = q # a camp somebody in particular made
 	if def.get("dungeon", false) or def.foes.is_empty() or q.cleared > 0.0: return
@@ -1337,7 +1342,7 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 		n.add_child(l)
 	return n
 
-func enter_dungeon(q: Dictionary) -> void:
+func enter_dungeon(q: Dictionary, from_shaft := false) -> void:
 	if live: return
 	player.set_mounted(false)
 	sparks.clear()
@@ -1354,12 +1359,12 @@ func enter_dungeon(q: Dictionary) -> void:
 	dungeon = Dungeon.new()
 	add_child(dungeon)
 	dungeon.build(self, q)
-	player.position = dungeon.entry
-	player.yaw = dungeon.entry_yaw
+	player.position = dungeon.shaft_landing if from_shaft else dungeon.entry
+	player.yaw = dungeon.shaft_yaw if from_shaft else dungeon.entry_yaw
 	sync_retinue()
 	G.say("You enter %s" % q.name, Color.KHAKI)
 
-func leave_dungeon() -> void:
+func leave_dungeon(at_surface := Vector2.INF) -> void:
 	var q := dungeon.q
 	dungeon.queue_free()
 	sparks.clear()
@@ -1374,7 +1379,7 @@ func leave_dungeon() -> void:
 	env.fog_sky_affect = _above[2]
 	env.ambient_light_color = _above[3]
 	env.ambient_light_energy = _above[4]
-	place_player(q.pos + Vector2(0, 7))
+	place_player(q.pos + Vector2(0, 7) if at_surface == Vector2.INF else at_surface + Vector2(0, 2.7))
 
 # ---------------------------------------------------------------- interaction
 func siege_join_block(b: Dictionary) -> String:
@@ -1434,6 +1439,8 @@ func interact_spot() -> Dictionary:
 		for id in pois:
 			var q: Dictionary = world.s.pois[id]
 			var def: Dictionary = DB.POIS[q.kind]
+			if q.has("shaft") and q.shaft.distance_squared_to(flat(player.position)) < 49.0:
+				list.append({"pos": at(q.shaft), "r": 7.0, "label": "Climb down into " + q.name, "do": enter_dungeon.bind(q, true)})
 			if q.pos.distance_to(flat(player.position)) > 14.0: continue
 			if def.get("dungeon", false): list.append({"pos": at(q.pos), "r": 7.0, "label": "Enter %s%s" % [q.name, "  (cleared)" if q.cleared > 0.0 else "  (danger %d)" % (q.tier + 1)], "do": enter_dungeon.bind(q)})
 			elif q.kind in ["shrine", "marvel"] and q.cleared < 0.0: list.append({"pos": at(q.pos), "r": 5.0, "label": "%s %s" % ["Pray at" if q.kind == "shrine" else "Stand beneath", q.name], "do": _pray.bind(q)})

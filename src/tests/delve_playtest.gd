@@ -8,7 +8,11 @@ static func run(test: Node) -> void:
 	for nation in world.s.nations: nation.think = INF
 	_check_plans()
 	for kind in ["barrow", "cave", "ruin"]:
-		var site: Dictionary = world.s.pois.filter(func(p): return p.kind == kind and p.cleared < 0.0)[0]
+		var available: Array = world.s.pois.filter(func(p): return p.kind == kind and p.cleared < 0.0)
+		if kind == "cave":
+			available = available.filter(func(p): return CavePassage.survey(world, p) != Vector2.INF)
+		assert(not available.is_empty(), "No live %s site for this test" % kind)
+		var site: Dictionary = available[0]
 		field.place_player(site.pos + Vector2(0, 7))
 		field.enter_dungeon(site)
 		var dungeon: Dungeon = field.dungeon
@@ -22,6 +26,26 @@ static func run(test: Node) -> void:
 				choice["do"].call()
 			assert(site.quieted and site.cleared >= 0.0)
 			assert(field.actors.all(func(a): return a.side != Actor.MONSTER))
+		if kind == "cave":
+			field.player.position = dungeon.shaft_landing
+			var climb: Dictionary = field.interact_spot()
+			assert(climb.get("label", "").begins_with("Climb the chimney"))
+			climb["do"].call()
+			assert(field.dungeon == null and site.has("shaft"))
+			var exit: Vector2 = site.shaft
+			assert(field.flat(field.player.position).distance_to(exit) < 5.0)
+			field.player.position = field.at(exit + Vector2(0, 4.5))
+			field.player.yaw = 0.0
+			await test.shot("charted-ledge")
+			assert(G.save_game() and G.load_game())
+			world = G.world
+			field = G.field
+			assert(world.s.pois[site.id].shaft == exit)
+			var descend: Dictionary = field.interact_spot()
+			assert(descend.get("label", "").begins_with("Climb down"))
+			descend["do"].call()
+			assert(field.dungeon and field.player.position == field.dungeon.shaft_landing)
+			print("CAVE PASS seed %d: charted and re-entered a ledge %.0f m from the first mouth" % [world.s.seed, site.pos.distance_to(exit)])
 		if kind != "ruin":
 			field.leave_dungeon()
 			continue
