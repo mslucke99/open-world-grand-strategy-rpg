@@ -118,7 +118,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		Building.lantern(_b, _square_lamps[i] + Vector3.UP * 2.7, 0.0)
 		Dressing.shine(_b, _square_lamps[i] + Vector3.UP * 0.115, 5.5)
 		f.add_obstacle([_org.x + q.x, _org.z + q.y, 0.14, t.id])
-	if t.seat and size > 0: plan.set_aside()
+	if t.seat and size > 0: plan.set_aside(Warden.is_capital(f.world, t))
 	Yards.town(self, size, rad, col, th)
 	_houses()
 	var mi := _b.node()

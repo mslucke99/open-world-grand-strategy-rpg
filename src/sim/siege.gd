@@ -49,6 +49,8 @@ static func open(w: World, t: Dictionary, dir := Vector2.ZERO) -> Dictionary: # 
 	will += (t.get("mood", 0.5) - 0.5) * 0.24 # a town that is looked after has people on the wall who would not have stood there otherwise
 	for a in w.defenders(t.id, t.owner): will += 0.03 * a.get("captain", {}).get("rank", 0)
 	if Seats.has(w, t, "lodge"): will += 0.08
+	if Warden.has(w, t, "walls"): will += 0.06
+	if Warden.shaken(w, t): will -= 0.12
 	for use in Seats.with_us(t): will -= 0.14 if use in ["temple", "chapel"] else 0.05 # some of those inside have already made up their minds
 	t["siege"] = {"since": w.s.hour, "front": facing(t, dir if dir != Vector2.ZERO else World.camp_offset(t)), "ring": 0.0, "will": minf(will, 1.0),
 		"works": {}, "job": "", "next": w.s.hour + 6.0, "terms": {}, "log": []}
@@ -132,7 +134,7 @@ static func lift(_w: World, t: Dictionary) -> void:
 
 static func _mend(w: World, t: Dictionary, speed: float) -> void: # towns patch themselves up over a season; money makes it quicker
 	var f: Dictionary = t.fort
-	var rate: float = speed * (0.0009 + 0.0009 * t.trade) * (6.0 if f.get("funded", 0.0) > w.s.hour else 1.0) * (3.0 if Seats.has(w, t, "lodge") else 1.0)
+	var rate: float = speed * (0.0009 + 0.0009 * t.trade) * (6.0 if f.get("funded", 0.0) > w.s.hour else 1.0) * (3.0 if Seats.has(w, t, "lodge") else 1.0) * (2.0 if Warden.has(w, t, "walls") else 1.0)
 	for i in f.walls.size():
 		f.walls[i] = minf(f.walls[i] + rate, 1.0)
 		f.gates[i] = minf(f.gates[i] + rate * 3.0, 1.0)

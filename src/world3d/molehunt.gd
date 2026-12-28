@@ -53,13 +53,13 @@ func _ask(use: String, like: float) -> void:
 	G.ui.refresh()
 func known() -> String:
 	var truth := Intrigue.guilty(f.world, town.t)
-	return ", ".join(Intrigue.mole(town.t).heard.map(func(k): return Intrigue.TRAITS[k][truth[k]][0]))
+	return " and ".join(Intrigue.mole(town.t).heard.map(func(k): return Intrigue.TRAITS[k][truth[k]][0]))
 
 func look(c: Dictionary) -> void:
 	var d: Vector3 = f.player.position - c.a.position
 	c.a.rotation.y = atan2(d.x, d.z)
 	G.ui.open_deeds("%s, %s" % [c.who.name, c.who.trade], func() -> String:
-		var seen := "You see %s, %s, and %s." % [Intrigue.TRAITS.hands[c.who.hands][0], Intrigue.TRAITS.boots[c.who.boots][0], Intrigue.TRAITS.purse[c.who.purse][0]]
+		var seen := "You see %s; %s; and %s." % [Intrigue.TRAITS.hands[c.who.hands][0], Intrigue.TRAITS.boots[c.who.boots][0], Intrigue.TRAITS.purse[c.who.purse][0]]
 		var heard := known() if on() else ""
 		return "%s\n\n%s\n\n[color=#9a9384]%s[/color]" % [seen, c.who.says, "You are looking for somebody with %s." % heard if heard != "" else "Nobody has told you what to look for yet. Those who speak for the quarters might have seen something."],
 		_answers.bind(c))

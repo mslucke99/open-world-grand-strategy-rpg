@@ -179,6 +179,8 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		"share":
 			if data.gold > 0.0: hero.h.gold += int(data.gold * (1.0 + 0.03 * craft("trade")))
 			say(text + (" +%d gold" % (data.gold * (1.0 + 0.03 * craft("trade"))) if data.gold > 0.0 else ""), Color.GOLD if data.gold > 0.0 else Color.SALMON)
+		"edict": if mine and world.s.provinces[world.s.setts[data.sid].province].edict.by == "you" or field and field.citywork.town and field.citywork.town.t.id == data.sid: say(text, Color.KHAKI)
+		"shaken": say(text, Color.LIGHT_GREEN if mine else Color.SALMON)
 		"unrest", "work", "cause", "mole": if mine: say(text, Color.WHEAT)
 		"beacon", "promise":
 			if mine: say(text, Color.KHAKI)
@@ -1957,6 +1959,8 @@ func finish(c: Dictionary, came: String) -> void:
 	did("contract", c.text)
 	say("%s  +%d gold, +%d influence" % [came, earn(c.gold), gain_influence(c.inf)], Color.GOLD)
 	hero.gain_level_xp(60.0)
+	var voice := Warden.lend(world, c.get("from", -1)) if c.get("from", -1) >= 0 else ""
+	if voice != "": say(voice, Color.KHAKI)
 	ui.map_dirty = true
 	Sfx.play("level")
 func settle_orders() -> void: # some are done by other people, and some stop mattering

@@ -1840,3 +1840,56 @@ func intrigue() -> void:
 	print("traitors in %d of 3 wars of sixty days" % mini(n, 3))
 	assert(n > 0)
 	print("intrigue ok")
+
+## Every province has one capital; counties lend their voices, an order does what it says, and losing the city shakes the rest.
+func warden() -> void:
+	var w := World.create(720, 0, 1)
+	var me: int = w.s.player_nation
+	for p in w.s.provinces:
+		var top := Warden.capital(w, p.id)
+		assert(top.province == p.id and top.seat and p.counties.all(func(cid): return w.s.setts[w.s.counties[cid].seat].type <= top.type))
+	var mine: Array = w.s.provinces.filter(func(p): return Warden.capital(w, p.id).owner == me and Warden.needed(w, p.id, me) == 2)
+	var p: Dictionary = mine[0]
+	var seats: Array = Warden.counties(w, p.id, me).map(func(cid): return w.s.counties[cid].seat)
+	assert(Warden.lend(w, seats[0]) != "" and Warden.voices(w, p.id, me).size() == 1)
+	Warden.lend(w, seats[0])
+	assert(Warden.voices(w, p.id, me).size() == 1, "one county cannot speak twice")
+	Warden.lend(w, seats[1])
+	assert(Warden.voices(w, p.id, me).size() == 2)
+	var t: Dictionary = w.s.setts[seats[0]]
+	var said := {}
+	for kind in Warden.EDICTS:
+		Warden.declare(w, p.id, kind, "you")
+		assert(Warden.has(w, t, kind) and Warden.voices(w, p.id, me).is_empty())
+		t.erase("siege")
+		var will: float = Siege.open(w, t).will
+		t.erase("siege")
+		t["mood"] = 0.5
+		t.food = 100.0
+		var a: Dictionary = w.s.armies.filter(func(x): return x.nation == me)[0]
+		a.merge({"pos": t.pos + Vector2(40, 0), "supply": 30.0, "state": "march"}, true)
+		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 24.0
+		Warden.dawn(w)
+		said[kind] = "will %.2f mood %.3f food %.0f host %.0f" % [will, t.mood, t.food, a.supply]
+		if kind == "granary": assert(t.mood > 0.5 and t.food < 100.0)
+		if kind == "carts": assert(a.supply > 30.0)
+		if kind == "levy": assert(t.mood < 0.5)
+	print(said)
+	var top := Warden.capital(w, p.id)
+	var foe: int = w.s.nations.filter(func(n): return w.at_war(n.id, me))[0].id
+	w.set_owner(top.id, foe)
+	assert(Warden.order(w, p.id).is_empty() and not Warden.shaken(w, top))
+	assert(w.s.setts.any(func(x): return x.province == p.id and Warden.shaken(w, x)))
+	var kinds := {}
+	var fell := 0
+	for sd in 2:
+		var x := World.create(730 + sd, 0, 1)
+		for day in 60:
+			x.advance(24.0)
+			for q in x.s.provinces:
+				var e := Warden.order(x, q.id)
+				kinds[e.get("kind", "none")] = kinds.get(e.get("kind", "none"), 0) + 1
+		for q in x.s.provinces: fell += int(q.has("shaken"))
+	print("province days under each order: %s; capitals lost: %d" % [kinds, fell])
+	assert(kinds.size() >= 4, "Wardens only ever have one idea")
+	print("warden ok")

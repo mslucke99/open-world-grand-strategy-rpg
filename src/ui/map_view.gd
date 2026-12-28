@@ -267,6 +267,13 @@ func _draw() -> void:
 		if t.id == sel or t.id == hover: draw_circle(p, r + 5, Color(1, 1, 1, 0.8))
 		Ornament.place(self, p, t.type, col, DB.COLORS[t.theme], 0.85 * pen)
 		if t.seat: draw_arc(p, r + 3.5, 0, TAU, 18, Color(1, 0.9, 0.5), 1.5)
+		if t.seat and Warden.is_capital(world, t): # a star for the city a province looks to
+			var d := p + Vector2(-r - 7.0, -r - 1.0)
+			var star := PackedVector2Array()
+			for i in 10: star.append(d + Vector2.from_angle(-PI / 2 + i * PI / 5) * (6.5 if i % 2 == 0 else 2.8))
+			draw_colored_polygon(star, Color("#f1d489"))
+			star.append(star[0])
+			draw_polyline(star, Color(0.12, 0.09, 0.05), 1.2, true)
 		var won := Seats.with_us(t)
 		if not won.is_empty(): for i in t.cause.of: # one bead for each quarter, bright where they are with you
 			var d := p + Vector2.from_angle(-PI / 2 + (i - (t.cause.of - 1) * 0.5) * 0.5) * (r + 9.0)

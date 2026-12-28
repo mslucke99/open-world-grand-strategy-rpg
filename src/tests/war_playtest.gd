@@ -137,6 +137,45 @@ func play(seed_: int, only: String) -> void:
 			await p.shot("war-mole-caught")
 			assert(_pick("keep writing"))
 			assert(not home.has("mole") and not o in G.hero.h.contracts and G.hero.h.contracts.all(func(x): return x.type != "mole"))
+		"moot":
+			var pid: int = home.province
+			var top := Warden.capital(w, pid)
+			for cid in w.s.provinces[pid].counties: # the province is ours for the length of this
+				var x: Dictionary = w.s.setts[w.s.counties[cid].seat]
+				if x.owner != G.nation(): w.set_owner(x.id, G.nation())
+			await _enter(top)
+			for i in 20:
+				if is_instance_valid(f.moot.warden): break
+				await p.wait(0.1)
+			assert(is_instance_valid(f.moot.warden), "there is no Warden")
+			var at2: Vector2 = f.moot._at()
+			f.player.position = f.resolve(cw.at(at2 + f.moot._toward() * 5.5), 0.5)
+			await p.wait(0.4)
+			await p.shot("war-moot")
+			f.moot.open()
+			await p.wait(0.2)
+			assert(f.moot.deeds().all(func(d): return d.block != ""), "the Warden listens to anybody")
+			await p.shot("war-warden")
+			G.ui.close()
+			for cid in w.s.provinces[pid].counties.slice(0, 2):
+				var c := {"type": "raise", "sid": w.s.counties[cid].seat, "from": w.s.counties[cid].seat, "gold": 10, "inf": 1, "asked": [], "men": 5, "text": "Raise %d" % cid}
+				G.hero.h.contracts.append(c)
+				G.finish(c, "Done.")
+			await p.wait(0.8)
+			await p.shot("war-moot-lit")
+			assert(await _go(func(): return f.moot.warden.position, 2.6, true, 20.0), "cannot reach the Warden")
+			f.moot.open()
+			await p.wait(0.2)
+			assert(_pick("Every cart"))
+			var e := Warden.order(w, pid)
+			assert(e.kind == "carts" and e.by == "you" and Warden.voices(w, pid, G.nation()).is_empty())
+			await p.wait(0.8)
+			await p.shot("war-moot-order")
+			G.ui.open_map()
+			G.ui.focus_sett(top.id) if G.ui.has_method("focus_sett") else null
+			await p.wait(0.3)
+			await p.shot("war-moot-map")
+			G.ui.close()
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

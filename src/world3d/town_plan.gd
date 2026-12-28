@@ -124,7 +124,8 @@ func room(c: Vector2, hx: float, hz: float, rot: float) -> bool:
 var table := Vector2.INF        # a county seat keeps a war table outside its hall
 var site := Vector2.INF         # and ground for a great work
 func hall_dir() -> Vector2: return Vector2(sin(seats.hall.rot), cos(seats.hall.rot))
-func set_aside() -> void: # called on a fresh grid, before anybody plants anything
+var moot := Vector2.INF         # where a province speaks to its Warden
+func set_aside(capital := false) -> void: # called on a fresh grid, before anybody plants anything
 	var door: Vector2 = seats.hall.pos + hall_dir() * 7.5
 	table = nook(door, 1.7, [WAY, FREE], 5.0)
 	if table != Vector2.INF: mark_disc(table, 2.2, KEPT)
@@ -132,6 +133,11 @@ func set_aside() -> void: # called on a fresh grid, before anybody plants anythi
 		site = nook(door + hall_dir().orthogonal() * 9.0, want[0], want[1], 0.0)
 		if site != Vector2.INF: break
 	if site != Vector2.INF: mark_disc(site, 3.4, KEPT)
+	if capital:
+		for want in [[2.9, [FREE]], [2.9, [FREE, GREEN]], [2.5, [FREE, GREEN, WAY]]]:
+			moot = nook(door - hall_dir().orthogonal() * 7.0, want[0], want[1], 0.0)
+			if moot != Vector2.INF: break
+		if moot != Vector2.INF: mark_disc(moot, 2.9, KEPT)
 func nook(from: Vector2, wide: float, among: Array, gap: float) -> Vector2: # the nearest spot with nothing on it
 	for i in 34:
 		var r := gap + i * 1.4

@@ -627,6 +627,7 @@ func _dawn() -> void:
 	Law.dawn(self)
 	Seats.dawn(self)
 	Intrigue.dawn(self)
+	Warden.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue
@@ -798,7 +799,7 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 	for a in need:
 		var local: Dictionary = s.setts[a.loc]
 		if local.owner != nat or blockaded.has(local.id): continue
-		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0), cap)
+		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0) * (1.4 if Warden.has(self, local, "levy") else 1.0), cap)
 	var weak: Array = s.setts.filter(func(t): return t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < CAP[t.type] * (1.4 if t.id == nation(nat).capital else 1.0))
 	for t in weak:
 		t.garrison += pool * 0.5 / weak.size() * weight(t) * logistics.settlement_strength(t)
@@ -899,7 +900,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 			if threat <= 0.0 and plea <= 0.0: continue
 			var covered: float = defence(t.id) if b.is_empty() else b.def_men * fortification(b)
 			covered += covers.get(t.id, 0.0)
-			var sc: float = VALUE[t.type] * 1.25 + clampf((threat - covered) * 0.04, -22.0, 16.0) - dist * 0.012 / far(1.0) + plea + (25.0 if t.id == nation(nat).capital else 0.0) + (LOYALTY if t.id == keep else 0.0)
+			var sc: float = VALUE[t.type] * 1.25 + clampf((threat - covered) * 0.04, -22.0, 16.0) - dist * 0.012 / far(1.0) + plea + (25.0 if t.id == nation(nat).capital else 6.0 if Warden.is_capital(self, t) else 0.0) + (LOYALTY if t.id == keep else 0.0)
 			if t.has("siege") and t.battle < 0: sc += 5.0 * t.type + 6.0 * (1.0 - t.siege.will) # they are asking for help, and louder every day
 			out.append({"kind": "defend", "sid": t.id, "score": sc + variation, "ratio": covered / maxf(threat, 1.0)})
 		elif at_war(t.owner, nat):
@@ -1224,7 +1225,9 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 func set_owner(sid: int, nat: int) -> void:
 	s.setts[sid]["taken"] = s.hour
 	if nat == s.setts[sid].home and s.setts[sid].owner != nat: s.setts[sid]["retaken"] = s.hour
+	var was: int = s.setts[sid].owner
 	s.setts[sid].owner = nat
+	Warden.fallen(self, s.setts[sid], was)
 	if s.setts[sid].has("fort") and not nat in s.setts[sid].fort.known: s.setts[sid].fort.known.append(nat)
 	s.setts[sid].erase("siege_plan")
 	s.setts[sid].food *= 0.62

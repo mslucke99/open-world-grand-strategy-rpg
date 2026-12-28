@@ -819,6 +819,11 @@ func _seat_info(v: Node, t: Dictionary, mine: bool) -> void: # what you have goi
 	var q := Seats.work(t)
 	if not q.is_empty(): text(col("%s, %s: across %s, %s" % [WarTable._big(Seats.WORKS[q.kind].name), "finished" if q.state == "done" else "%d%% built" % (q.part * 100.0), Seats.county(w, t).name, Seats.WORKS[q.kind].does], Color.KHAKI), v, 14)
 	elif mine and t.seat and t.type > 0: text("There is a war table outside the hall.", v, 13)
+	if t.seat and Warden.is_capital(w, t):
+		var e := Warden.order(w, t.province)
+		text(col("The city all of %s looks to. %s" % [w.s.provinces[t.province].name, "Its Warden's order: %s. Across the province, %s." % [Warden.EDICTS[e.kind].name.to_lower(), Warden.EDICTS[e.kind].does] if mine and not e.is_empty() else "If it falls, the rest of the province loses heart." if not mine else "There is no order on the board."], Color("#f1d489")), v, 14)
+		if mine and not G.outlaw(): text("%d of the %d counties you need would speak for you. War table work earns a county's voice." % [mini(Warden.voices(w, t.province, t.owner).size(), Warden.needed(w, t.province, t.owner)), Warden.needed(w, t.province, t.owner)], v, 13)
+	if Warden.shaken(w, t): text(col("They have not got over losing %s." % Warden.capital(w, t.province).name, Color.LIGHT_GREEN if not mine else Color.SALMON), v, 14)
 	if mine and t.has("mole"): text(col("Somebody inside has been bought by the %s." % w.nation(t.mole.nation).adj, Color.SALMON), v, 14)
 	var with := Seats.with_us(t)
 	if not with.is_empty(): text(col("%d of its %d quarters have promised you something. With %d, it can be opened from inside." % [with.size(), t.cause.of, Seats.enough(t.cause.of)], Color.LIGHT_GREEN), v, 14)

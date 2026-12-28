@@ -52,10 +52,28 @@ Four people in the town could have done it. Each quarter has noticed one thing a
 
 What you do with them is a choice: have them go on writing, so that the nearest enemy host is sent hungry down the wrong road; hand them to the Assize; or send them home with a letter, which counts when there is next talk of peace.
 
+## The Warden's order
+
+Every province has a capital: the largest of its three county seats, or the most central where two are as large. A Warden sits there and gives one order at a time, and every place in the province still under that flag keeps it.
+
+| Order | Across the province |
+|---|---|
+| Open the granaries | better heart each day, and more eaten |
+| Every cart to the front | hosts nearby are fed out of the stores |
+| Walls before roofs | walls mend twice as fast, besieged places hold out longer |
+| One from every house | hosts at rest fill up two fifths faster, and people like it less each day |
+| Doors shut at the bell | no work for traitors or fire-raisers, and hosts of theirs that come near are seen |
+
+Wardens on every side choose for themselves. You can choose instead, but the Warden listens to counties and not to people. Any job finished from a county's war table lends you that county's voice for twenty-four days. With two voices, or one where we hold only one county, you name the order. It stands for twenty days, and the voices are spent. So a few evenings of work in two towns decide how a whole province fights for three weeks.
+
+Outside the hall stand the banners of the three counties, a lamp lit under each that will speak for you, and the order on a board. On the map the capital has a star.
+
+When a capital falls, the order falls with it. Every other place in the province still under the old flag loses heart for eight days, and any of them under siege is closer to giving in. That makes a capital worth more than its walls, and worth more again if its own people open it.
+
 ## Being told
 
 What you do is written down with the place it touched. When that place holds, falls to us or sees a siege given up, you are told which of your deeds had a part in it, and it earns influence. The journal keeps the list, and so does the map when you select the place.
 
 ## Next
 
-Officers at the table who disagree. A great work of the whole province once all three counties are held.
+Officers at the table who disagree. A great work of the whole province once all three counties are held. A Warden who refuses an order, with reasons.

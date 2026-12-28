@@ -33,7 +33,7 @@ static func suspects(w: World, t: Dictionary) -> Array:
 	for i in 4:
 		var p: Dictionary = people[(r.randi() % maxi(people.size() / 4, 1) + i * (people.size() / 4)) % people.size()] if people.size() >= 4 else {"name": "%s %s" % [World._FIRST[r.randi() % World._FIRST.size()], World._LAST[r.randi() % World._LAST.size()]], "id": -1, "trade": "carter"}
 		var look: Array = looks[order[i]]
-		out.append({"name": p.name, "pid": p.id, "trade": p.trade, "hands": look[0], "boots": look[1], "purse": look[2], "guilty": order[i] == 0, "says": WORDS[i]})
+		out.append({"name": p.name, "pid": p.id, "trade": p.trade if p.trade not in ["", "spouse", "child"] else "householder", "hands": look[0], "boots": look[1], "purse": look[2], "guilty": order[i] == 0, "says": WORDS[i]})
 	return out
 static func guilty(w: World, t: Dictionary) -> Dictionary: return suspects(w, t).filter(func(p): return p.guilty)[0]
 static func fits(t: Dictionary, p: Dictionary, truth: Dictionary) -> bool: # does this one match everything you have been told?
@@ -61,7 +61,7 @@ static func dawn(w: World) -> void:
 		if w.s.hour < w.s.get("mole_rest", 24.0 * 5.0) or r.randf() > 1.0 / EVERY: return
 		var foes: Array = w.s.setts.filter(func(x): return x.type > 0 and w.at_war(x.owner, me))
 		if foes.is_empty(): return
-		var ours: Array = w.s.setts.filter(func(x): return x.type > 0 and x.owner == me and x.battle < 0 and not x.has("siege"))
+		var ours: Array = w.s.setts.filter(func(x): return x.type > 0 and x.owner == me and x.battle < 0 and not x.has("siege") and not Warden.has(w, x, "bell"))
 		if ours.is_empty(): return
 		var near := func(x: Dictionary) -> Dictionary: return foes.reduce(func(a, b): return a if a.pos.distance_squared_to(x.pos) < b.pos.distance_squared_to(x.pos) else b)
 		ours.sort_custom(func(a, b): return near.call(a).pos.distance_squared_to(a.pos) < near.call(b).pos.distance_squared_to(b.pos))
@@ -70,6 +70,7 @@ static func dawn(w: World) -> void:
 		return
 	var q := mole(t)
 	if t.owner != me or not w.at_war(q.nation, me): return end(w, t)
+	if Warden.has(w, t, "bell"): return # nobody can get a letter out
 	if q.step >= STEPS.size() or w.s.hour < q.since + STEPS[q.step] * 24.0: return
 	q.step += 1
 	match int(q.step):

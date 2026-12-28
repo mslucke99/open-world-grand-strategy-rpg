@@ -74,6 +74,16 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Raids on towns were refitted**, because every defender now arrives: 61 of 64 test raids won, 62 of 64 before.
 - Tests: `layout`, `quarters`; plays `citywork`, `pages`, `plans`, `surveys`.
 
+## Your hand in the war
+
+- **War tables** outside the hall of every county seat of ours. Orders are read off the war as it stands and say what they would change. [22](22-your-hand-in-the-war.md)
+- **Cities that open themselves.** Quarters of an enemy town make promises, and enough of them turn it in a night.
+- **Great works** in county seats, for whoever holds them, on every side.
+- **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
+- **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
+- **Being told.** The game says when a place held, fell or was relieved partly because of you, and the journal and map keep the list.
+- Tests: `seats`, `intrigue`, `warden`; plays `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.others`.
+
 ## Measured
 
 Measured on 27 December 2026. "Scripted" means played by a simple program with ordinary reactions, not by a person.

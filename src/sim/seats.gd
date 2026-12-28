@@ -306,7 +306,7 @@ static func masters(w: World, sid: int) -> Dictionary: # where the one who knows
 ## True during the one night when somebody has been paid to stop it.
 static func night_of(w: World, t: Dictionary) -> bool:
 	var q := work(t)
-	return q.get("state", "") == "building" and q.part >= 0.5 and q.night < 0 and q.by == "you" and not World.daylight(w.s.hour)
+	return q.get("state", "") == "building" and q.part >= 0.5 and q.night < 0 and q.by == "you" and not Warden.has(w, t, "bell") and not World.daylight(w.s.hour)
 
 static func tick(w: World) -> void: # hourly
 	listen(w)
