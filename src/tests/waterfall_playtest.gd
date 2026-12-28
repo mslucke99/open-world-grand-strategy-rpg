@@ -1,7 +1,8 @@
 extends RefCounted
 
 static func run(test: Node) -> void:
-	G.new_game(77, 0, 1, "ranger", "Tester")
+	var seed := int(test.case) if str(test.case).is_valid_int() else 77
+	G.new_game(seed, 0, 1, "ranger", "Tester")
 	var f := G.field
 	var w := G.world
 	for nation in w.s.nations: nation.think = INF
@@ -12,6 +13,16 @@ static func run(test: Node) -> void:
 		if f.waterfalls.drops[i].fall > f.waterfalls.drops[best].fall: best = i
 	var q: Dictionary = f.waterfalls.drops[best]
 	assert(f.waterfalls.nearest(q.pos, 10.0) == q)
+	for river in w.land.rivers:
+		for i: int in river.points.size() - 1:
+			for step: int in Land.WATER_STEPS:
+				var fraction := (step + 0.5) / Land.WATER_STEPS
+				var at: Vector2 = river.points[i].lerp(river.points[i + 1], fraction)
+				var index := i * Land.WATER_STEPS + step
+				var level: float = lerpf(river.profile[index], river.profile[index + 1], 0.5)
+				var stream: Dictionary = w.land.river_at(at)
+				assert(absf(level - stream.level) < 0.02)
+				assert(river.profile[index] >= river.profile[index + 1])
 	var downstream: Vector2 = f.land.stream_dir(q.pos)
 	var bank: Vector2 = q.pos + q.across * (q.width + 12.0) + downstream * 26.0
 	f.place_player(bank)
@@ -43,4 +54,4 @@ static func run(test: Node) -> void:
 		f.waterfalls.wait = 0.0
 		f.waterfalls.tick(0.1)
 		assert(f.waterfalls.active.is_empty())
-	print("waterfall ok: generated falls, nearby spray, flood height and winter ice")
+	print("waterfall ok: seed %d, %d drops, shared surface profile, spray, flood height and winter ice" % [seed, f.waterfalls.drops.size()])

@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
-// UV.x runs from bank to bank, UV.y downstream in metres; COLOR.r tells falling water from flowing.
+// UV.x runs from bank to bank, UV.y downstream in metres.
 uniform float rain = 0.0;
 uniform float chop = 0.35;
 uniform float frozen = 0.0;
@@ -27,7 +27,8 @@ float rain_ring(vec2 p) {
 
 void fragment() {
 	float side = abs(UV.x * 2.0 - 1.0);
-	float fall = smoothstep(0.17, 0.52, COLOR.r);
+	vec3 surface_up = (INV_VIEW_MATRIX * vec4(normalize(NORMAL), 0.0)).xyz;
+	float fall = 1.0 - smoothstep(0.80, 0.975, abs(surface_up.y));
 	float far = length(VERTEX);
 	float close = 1.0 - smoothstep(35.0, 170.0, far);
 	vec2 p = vec2(UV.x * 14.0, UV.y);
