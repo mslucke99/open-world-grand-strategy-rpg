@@ -29,7 +29,8 @@ $stagedConfig = Join-Path $staging 'project.godot'
 $config = [IO.File]::ReadAllText($stagedConfig)
 $customSaves = '[application]' + [Environment]::NewLine + 'config/use_custom_user_dir=true' + [Environment]::NewLine + 'config/custom_user_dir_name="Banners and Boons Playtest"'
 [IO.File]::WriteAllText($stagedConfig, $config.Replace('[application]', $customSaves))
-@'
+# Written without a byte order mark: Windows PowerShell 5.1 adds one with -Encoding utf8, and Godot then finds no presets.
+[IO.File]::WriteAllText((Join-Path $staging 'export_presets.cfg'), @'
 [preset.0]
 name="Windows Playtest"
 platform="Windows Desktop"
@@ -40,7 +41,7 @@ exclude_filter=""
 
 [preset.0.options]
 binary_format/architecture="x86_64"
-'@ | Set-Content -LiteralPath (Join-Path $staging 'export_presets.cfg') -Encoding utf8
+'@)
 
 @'
 extends SceneTree
