@@ -2237,3 +2237,29 @@ func summons() -> void:
 		Summons.of(w).off = true
 		assert(Summons.now(w) == "")
 	print("summons ok")
+
+## What is said aloud and what waits for the morning.
+func digest() -> void:
+	var w := World.create(77, 0, 1)
+	var me: int = w.s.player_nation
+	var ours: Array = w.s.setts.filter(func(t): return t.owner == me)
+	var here: Vector2 = ours[0].pos
+	ours.sort_custom(func(a, b): return a.pos.distance_squared_to(here) > b.pos.distance_squared_to(here))
+	var far_v: Dictionary = ours.filter(func(t): return t.type == 0)[0]
+	var far_t: Dictionary = ours.filter(func(t): return t.type > 0)[0]
+	var h := {"contracts": []}
+	assert(far_v.pos.distance_to(here) > w.far(Digest.NEAR))
+	assert(Digest.matters(w, h, here, "siege", {"sid": ours[-1].id}), "next door")
+	assert(not Digest.matters(w, h, here, "siege", {"sid": far_v.id}))
+	assert(Digest.matters(w, h, here, "siege", {"sid": far_t.id}), "a town of ours")
+	assert(Digest.matters(w, h, here, "menace", {"sid": far_v.id}), "nothing that asks for you may wait")
+	h.contracts.append({"sid": far_v.id})
+	assert(Digest.matters(w, h, here, "siege", {"sid": far_v.id}), "you have a contract there")
+	var d := Digest.new()
+	assert(d.morning() == "")
+	d.note(w, "capture", {"sid": far_v.id, "from": me, "to": 1})
+	d.note(w, "convoy_lost", {"sid": far_v.id, "to": me})
+	var said := d.morning()
+	print(said)
+	assert(far_v.name in said and "wagon" in said and d.morning() == "")
+	print("digest ok")

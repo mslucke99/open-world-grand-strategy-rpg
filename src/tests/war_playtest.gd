@@ -420,6 +420,24 @@ func play(seed_: int, only: String) -> void:
 			Quarters.like(w, home.id, "citadel", 5.0)
 			await p.wait(0.8)
 			assert(Summons.now(w) == "warden", Summons.now(w))
+		"chatter": # how much the game says to somebody who only waits, day by day
+			for n in w.s.nations: n.think = w.s.hour + 6.0
+			for a in w.s.armies: w._idle(a, 20.0)
+			await _enter(home)
+			Seats.mark(w, "guard", home.id, "x")
+			Keys.give(w, home)
+			var heard := []
+			G.toast.connect(func(text, _c): heard.append(text))
+			var days := 24
+			for i in days * 4:
+				G.pass_time(6.0)
+				await p.wait(0.05)
+			print("%d messages in %d days, %.1f a day" % [heard.size(), days, float(heard.size()) / days])
+			var kinds := {}
+			for x in heard:
+				var k := " ".join(Array(x.split(" ")).slice(-3))
+				kinds[k] = kinds.get(k, 0) + 1
+			for x in heard.slice(0, 60): print("   ", x.left(150))
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

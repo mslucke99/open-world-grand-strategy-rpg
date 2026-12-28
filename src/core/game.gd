@@ -142,6 +142,12 @@ func _begin() -> void:
 
 func say(text: String, color := Color.WHITE) -> void: toast.emit(text, color)
 
+var digest := Digest.new()
+func worth(kind: String, data: Dictionary) -> bool: # saying aloud, or only writing down
+	if field == null or field.player == null or Digest.matters(world, hero.h, field.flat(field.player.position), kind, data): return true
+	digest.note(world, kind, data)
+	return false
+
 func echo(kind: String, data: Dictionary) -> void: # the war has turned on something you did, and somebody says so
 	var q := Seats.echo(world, kind, data)
 	if not q.is_empty(): say("%s +%d influence" % [q.text, gain_influence(5.0 * q.n)], Color.GOLD)
@@ -153,7 +159,6 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		say(text, Color.AQUAMARINE if ours and kind == "truce" else Color.ORANGE if ours else Color.WHEAT)
 		if ours: ui.map_dirty = true
 		return
-	if kind == "convoy_lost" and data.get("by", -1) == world.s.player_nation and not "raiders" in text: say(text, Color.LIGHT_GREEN)
 	if kind == "delivery" and data.get("escorted", false) and mine:
 		var gold := earn(24 if data.kind == "trade" else 42, false)
 		var influence := gain_influence(3.0 if data.kind == "trade" else 6.0)
@@ -163,13 +168,15 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			if not q.has("you"): q.regard = minf(q.regard + 8.0, 100.0)
 		say("%s  +%d gold, +%.0f influence" % [text, gold, influence], Color.LIGHT_GREEN)
 		return
-	if kind in ["convoy", "convoy_lost", "delivery", "prize", "logistics"] and mine: say(text, Color.WHEAT)
 	if kind == "capture" and world.s.diff > 0 and field and data.has("sid"): # word of it has to ride to you
 		var at: Vector2 = world.s.setts[data.sid].pos
 		if News.due(world, at, world.s.get("fire", at)) > world.s.hour + 0.5:
 			News.add(world, "capture", text, at, data)
 			return
 	echo.call_deferred(kind, data)
+	if not worth(kind, data): return
+	if kind == "convoy_lost" and data.get("by", -1) == world.s.player_nation and not "raiders" in text: say(text, Color.LIGHT_GREEN)
+	if kind in ["convoy", "convoy_lost", "delivery", "prize", "logistics"] and mine: say(text, Color.WHEAT)
 	match kind:
 		"capture": say(text, Color.LIGHT_GREEN if mine else Color.SALMON)
 		"council": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.GRAY)
@@ -252,7 +259,7 @@ func _riders() -> void: # news that has caught up with you
 		if q.told or world.s.hour < News.due(world, q.pos, world.s.get("fire", q.pos), q.h): continue
 		q.told = true
 		if q.kind == "capture":
-			say(q.text + ("" if world.s.hour - q.h < 24.0 else "  (%s)" % News.age(world, q.h)), Color.LIGHT_GREEN if q.data.get("to", -1) == nation() else Color.SALMON)
+			if worth(q.kind, q.data): say(q.text + ("" if world.s.hour - q.h < 24.0 else "  (%s)" % News.age(world, q.h)), Color.LIGHT_GREEN if q.data.get("to", -1) == nation() else Color.SALMON)
 			echo(q.kind, q.data)
 			ui.map_dirty = true
 		elif q.kind != "rumour" and q.pos.distance_to(world.s.get("fire", q.pos)) < world.far(500.0): say(q.text, Color.WHEAT)
@@ -269,6 +276,8 @@ func _company_dawn() -> void: # once a day, wherever the day came from
 		_oath()
 		_camp_talk()
 	hero.h.day = day
+	var word := digest.morning()
+	if word != "": say(word, Color(0.85, 0.8, 0.65))
 	if field and not field.live and (hero.h.retinue.size() != n or hero.h.retinue.filter(func(m): return m.has("away")).size() != out_): field.sync_retinue()
 
 func check_contracts_of_arms() -> void: # hired bands leave when their time is up, but never mid-fight

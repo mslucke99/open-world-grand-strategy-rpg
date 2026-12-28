@@ -153,6 +153,10 @@ When one of our towns or cities is besieged, being inside it is worth something.
 
 Every answer and every night won makes each defender count for more in the storm, up to 40%. In eight test sieges, all by a host nearly twice the size of the garrison, the city fell six times with nobody there, six times with only the questions answered, and twice when the nights were won as well.
 
+## What is worth interrupting you for
+
+The war used to report itself nine times a day, and the two messages that asked something of you were lost among patrols and wagons a county away. Routine war news is now said aloud only when it is near you, is about a town of ours, or touches something you are busy with. The rest goes into the journal, and one line each morning sums it up. In the same 24 test days the count fell from 213 messages to fewer than a hundred.
+
 ## Being told
 
 What you do is written down with the place it touched. When that place holds, falls to us or sees a siege given up, you are told which of your deeds had a part in it, and it earns influence. The journal keeps the list, and so does the map when you select the place.
