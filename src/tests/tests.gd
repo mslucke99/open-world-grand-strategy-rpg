@@ -2218,3 +2218,22 @@ func keys() -> void:
 	Keys.dawn(w)
 	assert(Keys.mine(w).is_empty())
 	print("keys ok")
+
+## One suggestion at a time: each has a place to go in every world, whatever is done already counts, and it can be turned off.
+func summons() -> void:
+	for seed_ in [77, 4242, 9, 1234]:
+		var w := World.create(seed_, 0, 1)
+		var at: Vector2 = w.s.setts.filter(func(x): return x.owner == 0)[0].pos
+		assert(Summons.now(w) == "")
+		Summons.of(w).read = true
+		for k in Summons.STEPS:
+			assert(not Summons.done(w, k), "%s is done before anybody did it" % k)
+			assert(not "%s" in Summons.text(w, k, at))
+			assert(k in ["hold", "captain"] or not Summons.where(w, k, at).is_empty(), k)
+		Seats.mark(w, "guard", 0, "x")
+		assert(Summons.turn(w).is_empty() and Summons.now(w) == "table")
+		Summons.seen(w, "table")
+		assert(Summons.turn(w) == ["table", "deed"] and Summons.now(w) == "quarter")
+		Summons.of(w).off = true
+		assert(Summons.now(w) == "")
+	print("summons ok")

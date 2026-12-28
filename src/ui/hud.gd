@@ -110,6 +110,7 @@ func _draw() -> void:
 			var c: Dictionary = h.h.contracts[i]
 			_text(Vector2(w - 430, y), "%d  " % (i + 1) + c.text + ("  %d/%d" % [c.n, c.need] if c.has("need") else ""), 13, Color(0.85, 0.82, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, 400)
 			y += 18
+		if G.field.runner.line != "" and h.h.contracts.size() < 4: _text(Vector2(w - 430, y), G.field.runner.line, 13, Color(0.68, 0.72, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 400)
 		if G.field.live: _battle(w)
 		if p.orders_t > 0.0:
 			var line := ""

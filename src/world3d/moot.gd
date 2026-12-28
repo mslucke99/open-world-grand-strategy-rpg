@@ -115,6 +115,7 @@ func open() -> void:
 	if is_instance_valid(warden) and not warden.dead:
 		var d: Vector3 = f.player.position - warden.position
 		warden.rotation.y = atan2(d.x, d.z)
+	Summons.seen(f.world, "warden")
 	G.ui.open_deeds("%s, Warden of %s" % [Warden.title(f.world, town.t.province), f.world.s.provinces[town.t.province].name], words, deeds)
 
 func words() -> String:

@@ -208,6 +208,7 @@ func open() -> void:
 	if is_instance_valid(officer) and not officer.dead:
 		var d: Vector3 = f.player.position - officer.position
 		officer.rotation.y = atan2(d.x, d.z)
+	Summons.seen(f.world, "table")
 	G.ui.open_deeds("The war table of %s" % Seats.county(f.world, town.t).name, words, deeds)
 
 func words() -> String:

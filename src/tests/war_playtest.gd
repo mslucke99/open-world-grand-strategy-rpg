@@ -393,6 +393,33 @@ func play(seed_: int, only: String) -> void:
 			G.ui.open_map()
 			await p.wait(0.4)
 			await p.shot("war-keys-map")
+		"letter":
+			await _enter(home)
+			for i in 200:
+				if is_instance_valid(f.runner.who) and f.runner.who.position.distance_to(f.player.position) < 3.2: break
+				await p.wait(0.1)
+			assert(not f.runner.spots().is_empty(), "nobody comes")
+			assert(f.runner.who.position.distance_to(f.player.position) < 3.4, "they never catch up: %.1f" % f.runner.who.position.distance_to(f.player.position))
+			f.player.yaw += PI
+			await p.wait(0.3)
+			await p.shot("war-letter")
+			f.runner.read()
+			await p.wait(0.2)
+			await p.shot("war-letter-read")
+			assert(_pick("Tell them I will come"))
+			assert(Summons.now(w) == "table" and G.ui.marker != Vector2.INF)
+			G.ui.open_journal()
+			await p.wait(0.3)
+			await p.shot("war-letter-journal")
+			G.ui.close()
+			wt.open()
+			G.ui.close()
+			await p.wait(0.8)
+			assert(Summons.now(w) == "deed", Summons.now(w))
+			Seats.mark(w, "guard", home.id, "something")
+			Quarters.like(w, home.id, "citadel", 5.0)
+			await p.wait(0.8)
+			assert(Summons.now(w) == "warden", Summons.now(w))
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

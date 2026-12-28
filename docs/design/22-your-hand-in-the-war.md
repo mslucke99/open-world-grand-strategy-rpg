@@ -2,6 +2,12 @@
 
 **Built.** The war ran by itself and quests paid gold, and it was easy to play for hours without seeing that one touched the other. Now the cities are where they meet, and the game tells you when something happened because of you.
 
+## A letter on the first day
+
+Soon after you first stop in a friendly town, a runner catches up with you with a letter from an officer: come and look at the war table. If you say yes, the journal and the corner of the screen show one suggestion at a time: the table, one deed from it, a quarter that needs help, the Warden, supper with a captain, and then something to hold, such as a city's keys or a campaign. Each pays a little. They count in any order, anything you have already done is passed over, and you can ask for no more letters.
+
+This is not the tutorial, which comes last. It is there because none of what follows is any use to somebody who never finds the table.
+
 ## The war table
 
 Every county seat of ours has a table outside its hall, with a map on it and an officer beside it. The officer reads the war as it stands and offers what is worth doing from there. Each order says what it would change, in the numbers the war itself uses.

@@ -1377,6 +1377,7 @@ func _journal_panel() -> void:
 		button("Show on map", func(): show_quest(c), r)
 		button("Abandon", func(): G.hero.h.contracts.erase(c), r)
 	Strangers.panel(v, self)
+	_summons(v)
 	_menace(v)
 	_campaign(v)
 	_charters(v)
@@ -1444,6 +1445,30 @@ func _menace(v: Node) -> void: # what is coming for you, and what you have done 
 	button("Show and mark %s" % t.name, func():
 		marker = t.pos
 		open_map(), v)
+
+func _summons(v: Node) -> void: # one suggestion, from somebody who has noticed you
+	var w: World = G.world
+	var q := Summons.of(w)
+	if not q.read: return
+	if q.off:
+		button("Ask the officers what you could do next", func():
+			q.off = false
+			refresh(), v)
+		return
+	var k := Summons.now(w)
+	if k == "": return
+	var from: Vector2 = G.field.flat(G.field.player.position) if G.field else Vector2.ZERO
+	head("What you could do next", v)
+	text(Summons.text(w, k, from), v)
+	text(col(Summons.ABOUT[k].why, Color.GRAY), v, 13)
+	var at := Summons.where(w, k, from)
+	var r := row(v)
+	if not at.is_empty(): button("Show and mark %s" % at.name, func():
+		marker = at.pos
+		open_map(), r)
+	button("No more letters", func():
+		q.off = true
+		refresh(), r)
 
 func _keys(v: Node) -> void:
 	var w: World = G.world
