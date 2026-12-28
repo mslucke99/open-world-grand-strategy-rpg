@@ -25,7 +25,8 @@ Saves need not stay compatible with anything before this branch.
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 | Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/world3d/soundscape.gd`, `src/sim/land.gd`, new design chapter | joined |
 | Codex (`bonus/delves`) | Water and natural vegetation detail | water shaders, `src/world3d/meadow.gd`, small field hooks | joined |
-| Codex (`bonus/delves`) | Wild animal behaviour and player observation | `src/world3d/critters.gd`, new wildlife design notes | started 27 Dec |
+| Codex (`bonus/delves`) | Wild animal behaviour and player observation | `src/world3d/critters.gd`, new wildlife design notes | joined |
+| Codex (`bonus/delves`) | Regional wildflowers and ground cover | `src/gfx/flora.gd`, `src/world3d/meadow.gd` | started 27 Dec |
 
 ## Free to take
 
