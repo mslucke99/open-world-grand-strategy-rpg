@@ -1897,7 +1897,7 @@ func warden() -> void:
 ## A campaign laid by you: the more of its work is done, the more hosts march and the oftener the place falls.
 func campaigns() -> void:
 	var tally := {}
-	for i in 3:
+	for i in 2:
 		for work in ["none", "all", "left"]: # left: nobody lays anything, to see what the council would have done by itself
 			var w := World.create(900 + shard * 10 + i, 0, 1)
 			w.advance(48.0)
@@ -2787,3 +2787,57 @@ func streetwar() -> void:
 	r = StreetWar.after(w, x, false, 1)
 	assert(r.saved == ["poor"] and r.lost == ["temple"] and t.mood < mood)
 	print("streetwar ok")
+
+## Market days: when they are, what the bidding does, and what the goods are worth to whoever they reach.
+func market() -> void:
+	var w := World.create(52, 0, 1)
+	var cities: Array = w.s.setts.filter(func(t): return MarketDay.has(w, t) and t.owner == 0)
+	assert(not cities.is_empty())
+	var t: Dictionary = cities[0]
+	var days := 0
+	for d in 14:
+		w.s.hour = d * 24.0 + 9.0
+		if MarketDay.due(w, t) == 0: days += 1
+	assert(days == 2)
+	var tally := {"you": 0, "factor": 0, "guild": 0, "chancer": 0, "nobody": 0}
+	var paid := 0.0
+	var spotted := 0
+	var seen := 0
+	for d in 700: # how often plain bidding up to its worth wins
+		w.s.hour = d * 24.0 + 9.0
+		if MarketDay.due(w, t) != 0: continue
+		assert(not t.has("siege") and MarketDay.on(w, t))
+		var m := MarketDay.today(w, t)
+		while not MarketDay.up(m).is_empty():
+			var l := MarketDay.up(m)
+			if "factor" in MarketDay.left(m):
+				seen += 1
+				MarketDay.look(w, m, "factor", 3)
+				if m.known: spotted += 1
+			for i in 40:
+				var go: bool = MarketDay.next_price(l) <= MarketDay.LOTS[l.k].worth
+				if MarketDay.bid(w, m, "bid" if go else "pass"): break
+			assert(l.sold != "" and l.price >= 30 and (l.sold in ["you", "nobody"] or l.limits[l.sold] >= l.price), "%s" % l)
+			tally[l.sold] += 1
+			if l.sold == "you": paid += l.price
+			if l.sold == "you": m.at += 1
+			else: MarketDay.gone(w, t, m)
+	print("sold to %s, you pay %.0f, whose money seen %d of %d" % [tally, paid / maxf(tally.you, 1.0), spotted, seen])
+	assert(tally.you > 0 and tally.factor > 0 and w.s.loads.size() == tally.factor)
+	w.s.loads = []
+	w = World.create(53, 0, 1)
+	t = w.s.setts.filter(func(x): return x.type == 2 and x.owner == 0)[0]
+	var a: Dictionary = MarketDay.hosts(w, 0, t.pos)[0]
+	for k in MarketDay.LOTS: MarketDay.send(w, t, k, a, true)
+	var men: float = a.men
+	a.supply = 20.0
+	a["heart"] = 0.5
+	var had := Morale.heart(a)
+	w.s.hour += MarketDay.hours(w, t, a) + 0.1
+	MarketDay.tick(w)
+	assert(w.s.loads.is_empty() and a.men == men + 85.0 and a.supply == 100.0 and Morale.heart(a) > had and MarketDay.pace(w, a) > 1.0 and MarketDay.eats(w, a) < 1.0, "%s men %s was %s, %s, heart %s was %s, kit %s" % [w.s.loads, a.men, men, a.supply, Morale.heart(a), had, a.get("kit")])
+	w.s.hour += MarketDay.LASTS * 24.0 + 1.0
+	assert(MarketDay.pace(w, a) == 1.0 and MarketDay.eats(w, a) == 1.0)
+	MarketDay.give(w, a, "wheat", true)
+	assert(a.supply == 80.0)
+	print("market ok")

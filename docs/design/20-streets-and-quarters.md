@@ -63,6 +63,26 @@ A storm that is over the wall is not over. From the moment the gate falls until 
 
 Only storms you stand in are fought like this. The rest go as they always did, and pledges count there through the siege.
 
+## Market days
+
+Once a week, on its own day, every city sells what a war is made of. From eight until three a crier stands on a crate in the merchants' quarter with four lots beside him, and whoever stands with the buyers can bid.
+
+| Lot | What it does for the host you send it to |
+|---|---|
+| Boots | Marches a sixth faster for a fortnight |
+| Oxen | Goes through its stores a third slower for a fortnight |
+| Spears | Sixty more people |
+| Dressings | Twenty-five more people, and heart |
+| Last year's wheat | Full wagons |
+
+**Who else is there.** A guild buyer who writes everything down, a man with rings who wants to sell it again by supper, and three days in four a wool buyer from the coast who has not looked at any wool. He has the enemy's money. What he wins goes to the nearest host of theirs, by the same road and with the same effect. In an enemy city he is simply their quartermaster.
+
+**Bidding.** Everybody has a limit and nobody says it. Watching somebody's hands tells you how near it they are, and a good talker may see whose head is on the coins. You can go up by ten, or by forty while looking bored, which frightens some people out before they have to stop. The crown pays back half of what you send to a host.
+
+**The other ways.** Once you know whose money it is you can say so out loud, and he leaves. Or you can let him win, and have the people who run the lanes change his crates for sand, if they think well enough of you.
+
+A market you do not go to changes nothing: both sides buy, and it comes out even.
+
 ## Next
 
-Guilds that hold streets against each other; the last week of a starving city; signposts; market days.
+Guilds that hold streets against each other; the last week of a starving city; signposts.

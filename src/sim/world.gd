@@ -441,7 +441,7 @@ static func march_hours(dist: float, rate: float, hour: float) -> float:
 func _move_armies(dt: float) -> void:
 	for a in s.armies:
 		if not marching(a): continue
-		var left := SPEED * pace() * dt * logistics.road_factor(a.state == "march") * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a) * Strike.pace(self, a)
+		var left := SPEED * pace() * dt * logistics.road_factor(a.state == "march") * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a) * Strike.pace(self, a) * MarketDay.pace(self, a)
 		if a.has("chase"):
 			var prey := army(a.chase)
 			if a.state == "march" and not prey.is_empty() and prey.state == "march" and prey.pos.distance_squared_to(a.pos) < far(850.0) ** 2:
@@ -577,6 +577,7 @@ func _hour() -> void:
 	Menace.tick(self)
 	Letter.tick(self)
 	Satchel.tick(self)
+	MarketDay.tick(self)
 	Dispatch.tick(self)
 	_field_clashes()
 	Captains.tick(self)

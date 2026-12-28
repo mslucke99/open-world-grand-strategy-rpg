@@ -91,6 +91,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
 - **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
 - **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Market days.** A weekly auction in every city fits out hosts of ours, and one of the other buyers has the enemy's money. Test `market`, play `market`.
 - **Street by street.** Past the gate, a storm is fought for quarter by quarter, and what you did there before the war decides how many stand against you. Test `streetwar`, plays `streetwar-TYPE.SIDE`.
 - **Who runs the lanes.** A gang in every city and county seat, after dark: break it quarter by quarter, buy bread, a gate or news from it, or take it over. Test `lanes`, play `lanes`.
 - **Riders with orders.** Stop an enemy rider and keep, pass on or change what he carries; plant a letter of ours for them to find. Tests `satchel` and `feint`, play `satchel`.
