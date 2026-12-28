@@ -2298,3 +2298,52 @@ func strike() -> void:
 	print("strikes in 4 wars of sixty days: %d" % n)
 	assert(n >= 4 and n <= 16)
 	print("strike ok")
+
+## Two captains who disagree: what they claim is so or not so in the world, and it matters when the hosts arrive.
+func dissent() -> void:
+	var n := {}
+	var total := 0
+	var quarrels := 0
+	for i in 6:
+		var w := World.create(700 + i, 0, 1)
+		var me: int = w.s.player_nation
+		var home: int = w.nation(me).capital
+		for day in 40:
+			w.advance(24.0)
+			if day % 10 != 9: continue
+			for t in Campaign.targets(w, me, home):
+				total += 1
+				for k in Dissent.PLANS: if Dissent.so(w, t, k): n[k] = n.get(k, 0) + 1
+			if Campaign.now(w).is_empty() and not Campaign.targets(w, me, home).is_empty():
+				Campaign.lay(w, Campaign.targets(w, me, home)[0].id, home)
+				w.advance(14.0)
+				if Dissent.open(w): quarrels += 1
+	print("of %d enemy towns, so: %s. quarrels %d" % [total, n, quarrels])
+	assert(quarrels > 5)
+	for k in Dissent.PLANS: assert(n.get(k, 0) > total * 0.08 and n.get(k, 0) < total * 0.92, k + " is no question at all")
+	for k in Dissent.PLANS: for good in [true, false]:
+		var w := World.create(77, 0, 1)
+		var me: int = w.s.player_nation
+		var home: int = w.nation(me).capital
+		var t: Dictionary = Campaign.targets(w, me, home)[0]
+		var hosts: Array = w.s.armies.filter(func(x): return x.nation == me and x.has("captain") and not x.get("patrol", false))
+		var a: Dictionary = hosts[0]
+		Campaign.lay(w, t.id, home)
+		w.s.campaign.state = "marching"
+		w.s.campaign.hosts = [a.id]
+		w.s.campaign["dissent"] = {"sides": [{"host": a.id, "name": a.captain.name, "plan": k}, {"host": hosts[1].id, "name": hosts[1].captain.name, "plan": "ring" if k != "ring" else "storm"}], "seen": {}, "pick": "", "came": ""}
+		for x in w.s.armies: if x.nation == t.owner: x.pos = t.pos + Vector2(200 if not good else 99999, 0)
+		t.garrison = World.CAP[t.type] * (0.2 if good else 1.1)
+		t.food = Logistics.STORAGE[t.type] * (0.2 if good else 0.9)
+		t["mood"] = 0.2 if good else 0.9
+		Dissent.pick(w, k)
+		var before: float = Siege.open(w, t).will
+		var men: float = a.men
+		Dissent.arrive(w, t, a)
+		assert(w.s.campaign.dissent.came == ("good" if good else "bad"), k)
+		assert(not good or t.siege.will < before or t.siege.ring >= 0.6, k)
+		assert(k != "storm" or good or a.men < men)
+		var will: float = t.siege.will
+		Dissent.arrive(w, t, a)
+		assert(t.siege.will == will, "only once")
+	print("dissent ok")

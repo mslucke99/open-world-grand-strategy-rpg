@@ -1534,6 +1534,16 @@ func _campaign(v: Node) -> void: # the one you laid, what is done for it and wha
 	for k in Campaign.WORK:
 		var ok := Campaign.done(w, k)
 		text("%s  %s" % [col("done" if ok else "to do", Color.LIGHT_GREEN if ok else Color.SALMON), Campaign.WORK[k].text + (": " + Campaign.WORK[k].does if ok else ". " + (Campaign.WORK[k].how % t.name if "%s" in Campaign.WORK[k].how else Campaign.WORK[k].how))], v, 13)
+	var d := Dissent.now(w)
+	if not d.is_empty():
+		for s in d.sides:
+			var p: Dictionary = Dissent.PLANS[s.plan]
+			var seen: Dictionary = d.seen.get(s.plan, {})
+			text("%s wants: %s. It works if %s%s" % [s.name, p.name.left(1).to_lower() + p.name.substr(1), p.claim, "." if seen.is_empty() else col(", and it was so when you looked." if seen.so else ", and it was not so when you looked.", Color.LIGHT_GREEN if seen.so else Color.SALMON)], v, 13)
+		if d.pick == "":
+			text(col("They are waiting for you in front of the hall of %s. You can see for yourself from a hollow above %s." % [w.s.setts[q.from].name, t.name], Color.WHEAT), v, 13)
+			button("Mark the hollow", func(): marker = Council.place(w, t), v)
+		elif d.pick != "none": text("You said: %s." % Dissent.PLANS[d.pick].name, v, 13)
 	button("Show and mark", func():
 		marker = t.pos
 		open_map(), v)

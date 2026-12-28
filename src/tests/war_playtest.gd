@@ -466,6 +466,49 @@ func play(seed_: int, only: String) -> void:
 			assert(Strike.now(w).is_empty() and w.s.strike.work > w.s.hour)
 			await p.wait(1.0)
 			assert(pk.cast.is_empty(), "they are still there")
+		"dissent":
+			var top := Warden.capital(w, w.s.setts[w.nation(G.nation()).capital].province)
+			var to: Dictionary = Campaign.targets(w, G.nation(), top.id)[0]
+			Campaign.lay(w, to.id, top.id)
+			w.s.campaign.set = w.s.hour - 24.0
+			Dissent.begin(w)
+			var d := Dissent.now(w)
+			assert(d.get("sides", []).size() == 2, "they all agree")
+			print("%s says %s, %s says %s" % [d.sides[0].name, d.sides[0].plan, d.sides[1].name, d.sides[1].plan])
+			await _enter(top)
+			await p.wait(1.2)
+			assert(f.council.cast.size() == 2, "nobody is arguing")
+			f.player.position = f.resolve(cw.at(f.moot._at() + f.moot._toward() * 10.0), 0.5)
+			var mid := func(): return (f.council.cast[0].position + f.council.cast[1].position) * 0.5
+			assert(await _go(mid, 2.6, true, 20.0), "cannot reach the captains")
+			await p.shot("war-dissent")
+			f.council.hear()
+			await p.wait(0.2)
+			await p.shot("war-dissent-words")
+			G.ui.close()
+			var spot := Council.place(w, to)
+			f.place_player(spot + (spot - to.pos).normalized() * 6.0)
+			await p.wait(2.0)
+			assert(is_instance_valid(f.council._node), "no hollow")
+			var there: Vector3 = f.council._node.position - f.player.position
+			f.player.yaw = atan2(-there.x, -there.z)
+			await p.wait(0.4)
+			await p.shot("war-dissent-hollow")
+			for h in [12.0, 23.0]:
+				w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + h
+				f.council.watch()
+				await p.wait(0.2)
+				if h < 13.0: await p.shot("war-dissent-seen")
+				G.ui.close()
+			d = Dissent.now(w)
+			assert(d.seen.size() == 2, "saw %d of 2" % d.seen.size())
+			for s in d.sides: print("  %s: %s" % [s.plan, d.seen[s.plan].so])
+			f.council.settle(d.sides[0].plan)
+			assert(not Dissent.open(w))
+			G.ui.open_journal()
+			await p.wait(0.3)
+			await p.shot("war-dissent-journal")
+			G.ui.close()
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

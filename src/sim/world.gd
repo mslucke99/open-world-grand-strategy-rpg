@@ -526,6 +526,7 @@ func _arrive(a: Dictionary) -> void:
 		log_event("field", "%s finds %s already camped before %s, and attacks." % [a.name, rival.name, t.name], {"battle": fight.id})
 		return
 	Siege.open(self, t)
+	Dissent.arrive(self, t, a)
 	a["waited"] = 0.0
 	log_event("siege", "The %s %s has camped before %s. The assault is planned in about %d hours." % [nation(a.nation).adj, a.name, t.name, siege_hours(t.type)], {"sid": t.id, "nation": a.nation})
 
