@@ -3,7 +3,7 @@ class_name Strike extends RefCounted
 ## the reason, and whoever brings that one to the steps of the hall can end it for nothing.
 ## The other realms have the same trouble, as often and for as long: w.s.strikes = {nation: {sid, trade, until}}. Nobody comes to settle theirs.
 ## w.s.strike = {sid, trade, since, until, why: "short", "dead" or "bought", heard: [what you know], over: how, work: hour until which they work nights for us}
-const EVERY := 18.0
+const EVERY := 36.0
 const FIRST := 8.0
 const LASTS := 8.0          # days, if nobody does anything
 const THANKS := 14.0         # days of working nights

@@ -398,6 +398,8 @@ What you do in towns decides the war as much as what you do on the wall. The map
 [b]Enemy cities[/b] can open their own gates. Help the people who speak for its quarters until they trust you, and ask each for one thing. With enough of them, you need no siege.
 [b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
 [b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
+A Warden can say no, when one place in the province could not bear the order. Give your word for it, and then look after that place. And once a campaign is named, two of your captains may [b]disagree[/b] about it: from a hollow above the enemy's town you can see which of them is right.
+[b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof.
 [b]The keys of a city[/b] go to somebody who has done three things for it. Ask at its war table. You say what it works at and hear people out in front of its hall.
 [b]A charter[/b] is for a province whose three cities are all ours. Ask its Warden, then go and settle what the cities have against each other.
 [b]In a besieged town of ours[/b] the quartermaster by the hall has questions, and the nights bring tunnels and climbers. Each one you deal with makes the defenders count for more.
@@ -1450,6 +1452,15 @@ func _menace(v: Node) -> void: # what is coming for you, and what you have done 
 		marker = t.pos
 		open_map(), v)
 
+func _calls(v: Node, from: Vector2) -> void: # what wants somebody just now, out of the world itself
+	var list := Summons.calls(G.world, from)
+	if list.is_empty(): return
+	head("What wants you now", v)
+	for c in list.slice(0, 4):
+		var r := row(v)
+		text("%s%s\n%s" % [c.text, col("  %s left" % _days(c.soon), Color.SALMON if c.soon < 72.0 else Color.GRAY) if c.soon < INF else "", col(c.why, Color.GRAY)], r, 14)
+		button("Mark", func(): marker = c.pos, r)
+
 func _summons(v: Node) -> void: # one suggestion, from somebody who has noticed you
 	var w: World = G.world
 	var q := Summons.of(w)
@@ -1460,8 +1471,9 @@ func _summons(v: Node) -> void: # one suggestion, from somebody who has noticed 
 			refresh(), v)
 		return
 	var k := Summons.now(w)
-	if k == "": return
 	var from: Vector2 = G.field.flat(G.field.player.position) if G.field else Vector2.ZERO
+	_calls(v, from)
+	if k == "": return
 	head("What you could do next", v)
 	text(Summons.text(w, k, from), v)
 	text(col(Summons.ABOUT[k].why, Color.GRAY), v, 13)

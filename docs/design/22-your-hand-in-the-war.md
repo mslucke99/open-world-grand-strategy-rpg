@@ -182,7 +182,7 @@ If nobody does anything for the place, your word holds about three times in five
 
 ## A trade puts down its tools
 
-About three times in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a tenth slower, without armourers they fill their ranks a quarter slower, without wheelwrights they go through their stores faster. Left alone it lasts eight days. The other realms have strikes as often and for as long, and nobody comes to settle theirs.
+About twice in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a tenth slower, without armourers they fill their ranks a quarter slower, without wheelwrights they go through their stores faster. Left alone it lasts eight days. The other realms have strikes as often and for as long, and nobody comes to settle theirs.
 
 Across 96 test wars each way, our average share of the land was 0.426 with strikes and 0.414 without, and 19 and 15 wars ended undecided. Both differences are within the noise. A first, harsher version was tried on 48 wars and left 15 of them undecided, so it was softened.
 
@@ -208,6 +208,10 @@ Every answer and every night won makes each defender count for more in the storm
 ## What is worth interrupting you for
 
 The war used to report itself nine times a day, and the two messages that asked something of you were lost among patrols and wagons a county away. Routine war news is now said aloud only when it is near you, is about a town of ours, or touches something you are busy with. The rest goes into the journal, and one line each morning sums it up. In the same 24 test days the count fell from 213 messages to 51.
+
+## What wants you now
+
+Once the first letter has run out of suggestions, the world takes over. The journal lists up to four things one person on foot could change today, most pressing first: a campaign against one of our cities, a word you gave, people waiting for whoever has the keys, two captains who disagree, a campaign that is not ready, a strike, a place with little bread, or a hamlet with room. What will not wait is also shown in the corner of the screen. None of it is made up for the list: it is read off the world, and gone when the thing itself is over. In test wars about half of all days had something.
 
 ## Being told
 

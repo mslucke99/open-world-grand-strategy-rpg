@@ -2451,3 +2451,29 @@ func growth() -> void:
 	assert(h.houses == 7 and h.empty > 0.0)
 	for k in Hamlets.KINDS: for m in Hamlets.KINDS[k].mods: assert(DB.STATS.has(m), "%s gives %s, which is nothing" % [k, m])
 	print("growth ok")
+
+## What wants you now: it is read off the world, it is never empty of a place to go, and there is usually something.
+func calls() -> void:
+	var some := 0
+	var n := 0
+	var kinds := {}
+	for i in 4:
+		var w := World.create(780 + i, 0, 1)
+		var from: Vector2 = w.s.setts[w.nation(w.s.player_nation).capital].pos
+		for day in 60:
+			w.advance(24.0)
+			n += 1
+			var list := Summons.calls(w, from)
+			if not list.is_empty(): some += 1
+			for c in list:
+				assert(c.pos is Vector2 and c.name != "" and c.soon > -48.0, c.text)
+				var k: String = c.text.get_slice(" ", 0)
+				kinds[k] = kinds.get(k, 0) + 1
+	print("%d of %d days have something: %s" % [some, n, kinds])
+	var x := World.create(781, 0, 1)
+	x.advance(24.0 * 20.0)
+	var t0 := Time.get_ticks_usec()
+	for i in 200: Summons.calls(x, Vector2.ZERO)
+	print("%.2f ms a time" % ((Time.get_ticks_usec() - t0) / 200000.0))
+	assert(some > n / 3)
+	print("calls ok")

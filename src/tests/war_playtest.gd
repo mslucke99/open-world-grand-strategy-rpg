@@ -458,6 +458,13 @@ func play(seed_: int, only: String) -> void:
 				if k == "dead": await p.shot("war-strike-told")
 				G.ui.close()
 			assert(Strike.known(w))
+			Summons.of(w).read = true
+			await p.wait(1.2)
+			assert("strike" in f.runner.line, "nobody says so: " + f.runner.line)
+			G.ui.open_journal()
+			await p.wait(0.2)
+			await p.shot("war-strike-journal")
+			G.ui.close()
 			f.player.position = f.resolve(pk.cast.house.position + Vector3(4, 0, 4), 0.5)
 			assert(await _go(func(): return pk.cast.house.position, 2.6, true, 20.0), "cannot reach the steps")
 			pk.steps()

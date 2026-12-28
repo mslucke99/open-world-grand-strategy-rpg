@@ -21,7 +21,9 @@ func tick(dt: float) -> void:
 			var s: Dictionary = Summons.ABOUT[k]
 			G.say("Word gets about. +%d gold, +%d influence" % [G.earn(s.gold), G.gain_influence(s.inf)], Color.LIGHT_GREEN)
 			if Summons.now(w) != "": G.say("%s  [J]" % Summons.text(w, Summons.now(w), _from()), Color.WHEAT)
-		if Summons.now(w) != "": line = Summons.text(w, Summons.now(w), _from())
+		var calls := Summons.calls(w, _from()).filter(func(c): return c.soon < 24.0 * 12.0) if Summons.of(w).read and not Summons.of(w).off else []
+		if not calls.is_empty(): line = "%s  (%s)" % [calls[0].text, G.ui._days(calls[0].soon)] # what will not wait goes first
+		elif Summons.now(w) != "": line = Summons.text(w, Summons.now(w), _from())
 		return
 	var ok: bool = cw.town != null and cw.town.t.owner == G.nation() and not f.in_danger and not q.off and cw.job.is_empty() and World.daylight(w.s.hour)
 	if not ok or is_instance_valid(who) and (who.dead or who.position.distance_to(f.player.position) > 60.0):
