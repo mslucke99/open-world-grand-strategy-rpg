@@ -73,55 +73,39 @@ static func tree(parent: Node3D, p: Vector3, kind: String, variant: int, size: f
 	parent.add_child(n)
 
 ## Everything about a town that is not a building. Called last, when all else has its place.
-static func town(t: Town, size: int, rad: float, ring: float, col: Color, mark: Color) -> void:
+static func town(t: Town, size: int, rad: float, col: Color, mark: Color) -> void:
 	var b: MB = t._b
+	var plan: TownPlan = t.plan
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([G.world.s.seed, t.t.id, "yards"])
-	var spots := []        # what is taken, as [x, z, how wide]
-	for h in t.houses: spots.append([h[0].x, h[0].z, maxf(h[1].x, h[1].z) * 0.62])
-	for s in t.services: spots.append([s.pos.x - t._org.x, s.pos.z - t._org.z, 6.0])
-	for w in t.held: spots.append([w.x, w.y, 3.2])
-	var free := func(p: Vector3, wide: float) -> bool:
-		var q := Vector2(p.x, p.z)
-		if q.length() > rad - 3.5 - wide * 0.5 or q.length() < ring - 1.0: return false
-		for g in 4:
-			var gd := Vector2.from_angle(g * PI / 2 + t.t.id)
-			if q.dot(gd) > 0.0 and absf(q.cross(gd)) < 3.6 + wide * 0.5: return false
-		if t.f.land.has_road(t.t.pos.x + q.x, t.t.pos.y + q.y): return false
-		for k in 5: if t.worn.has(Vector2i((q + (Vector2.from_angle(k * PI / 2) * wide * 0.7 if k < 4 else Vector2.ZERO)).floor())): return false
-		return not spots.any(func(o): return Vector2(o[0], o[1]).distance_to(q) < o[2] + wide)
-	for h in t.houses:
-		house(b, h[0], h[1], h[2], t.style, r, free, size)
-		spots.append([h[0].x, h[0].z, maxf(h[1].x, h[1].z) * 0.62])
 	var hearths := 0
-	for i in t.houses.size():
-		if hearths >= [5, 8, 12][size]: break
-		if i % 3 != 0: continue
-		var h: Array = t.houses[i]
-		if t.style == RegionalArt.Style.LOWLAND: chimney(b, h[0], h[1], h[2])
-		t.f.ambience.smoke(t, mouth(h[0], h[1], h[2]) + Vector3.UP * 0.3)
+	var step := maxi(1, plan.plots.size() / [6, 9, 14][size])
+	for i in range(0, plan.plots.size(), step): # smoke from a few of the roofs
+		var p: Dictionary = plan.plots[i]
+		if p.use not in ["house", "shop", "hovel", "workshop"] or hearths >= [5, 8, 12][size]: continue
+		t.f.ambience.smoke(t, t.paint.mouth(p) + Vector3.UP * 0.3)
 		hearths += 1
 	var highland: bool = t.style == RegionalArt.Style.HIGHLAND
 	var placed := 0
 	for i in 160: # trees where there is room for one
-		if placed >= [7, 14, 26][size]: break
-		var q := Vector2.from_angle(r.randf() * TAU) * r.randf_range(ring, rad - 5.0)
+		if placed >= [7, 9, 12][size]: break
+		var q := Vector2.from_angle(r.randf() * TAU) * r.randf_range(plan.sq, rad - 5.0)
+		if not plan.room_disc(q, 2.2) or t.f.land.has_road(t.t.pos.x + q.x, t.t.pos.y + q.y): continue
 		var p := Vector3(q.x, 0, q.y)
-		if not free.call(p, 2.4): continue
 		tree(t, p, ["cypress", "palm", "olive"][r.randi() % 3] if RegionalArt.abroad else ["birch", "pine", "birch"][r.randi() % 3] if highland else ["oak", "birch", "oak"][r.randi() % 3], r.randi() % 3, r.randf_range(0.55, 0.85))
 		t.f.add_obstacle([t._org.x + p.x, t._org.z + p.z, 0.35, t.t.id])
-		spots.append([p.x, p.z, 1.6])
+		plan.mark_disc(q, 1.6, TownPlan.GREEN)
 		placed += 1
-	for i in [2, 4, 6][size]: # and what stands about in the lanes
-		var q := Vector2.from_angle(r.randf() * TAU) * r.randf_range(ring, rad - 6.0)
+	for i in [3, 6, 12][size]: # and what stands about in the lanes
+		var q := Vector2.from_angle(r.randf() * TAU) * r.randf_range(plan.sq, rad - 6.0)
+		if not plan.room_disc(q, 1.7): continue
 		var p := Vector3(q.x, 0, q.y)
-		if not free.call(p, 1.8): continue
 		match i % 4:
 			0: Dressing.cart(b, p, r.randf() * TAU, i % 3)
 			1: Dressing.hay(b, p, 0.62)
 			2: Dressing.trough(b, p, r.randf() * TAU)
 			3: for k in 3: Dressing.barrel(b, p + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.42, 1.0, k > 0)
-		spots.append([p.x, p.z, 1.8])
+		plan.mark_disc(q, 1.6, TownPlan.GREEN)
 	for h in range(0, t.gates.size()): # flags over the gates, and a post that says where the road goes
 		var g: Vector3 = t.gates[h] - t._org
 		var out := Vector3(g.x, 0, g.z).normalized()

@@ -3669,3 +3669,155 @@ func menus() -> void: # where a campaign may begin
 		await wait(0.4)
 		await shot(k)
 	print("menus ok")
+
+# ---------------------------------------------------------------- towns seen straight down, as a plan
+func plans() -> void: # plans-SEED[.ID.ID...]: without ids, two of each size
+	var bits := case.split(".")
+	G.new_game(int(bits[0]) if bits[0].is_valid_int() else 77, 0, 1, "ranger", "Rowan")
+	for n in G.world.s.nations: n.think = INF
+	for a in G.world.s.armies: G.world._idle(a, 900.0)
+	G.ui.hud.hide()
+	var list: Array = Array(bits.slice(1)).map(func(x): return G.world.s.setts[int(x)])
+	if list.is_empty(): for size in [2, 1, 0]: list += G.world.s.setts.filter(func(t): return t.type == size).slice(0, 2)
+	var eye := Camera3D.new()
+	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	eye.far = 600
+	for t in list:
+		var f := G.field
+		if eye.get_parent() == null: f.add_child(eye)
+		G.world.s.hour = floorf(G.world.s.hour / 24.0) * 24.0 + 12.0
+		f.place_player(t.pos + Vector2(6, 2))
+		await wait(1.6)
+		f.player.hide()
+		var town: Town = f.towns[t.id]
+		eye.size = World.radius(t) * 2.35
+		eye.global_position = town.position + Vector3.UP * 220.0
+		eye.rotation = Vector3(-PI / 2, 0, 0)
+		eye.make_current()
+		await wait(0.5)
+		await shot("plan-%d-%d" % [t.type, t.id])
+		print("%s (%d, type %d): %d houses, fps %d, draws %d, tris %dk" % [t.name, t.id, t.type, town.houses.size(), Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
+	print("plans ok")
+
+func surveys() -> void: # surveys-SEED: the ground plans alone, without a window
+	G.new_game(int(case) if case.is_valid_int() else 77, 0, 1, "ranger", "Rowan")
+	var w := G.world
+	for size in 3:
+		var some: Array = w.s.setts.filter(func(t): return t.type == size).slice(0, 6)
+		var sheet: Image
+		for i in some.size():
+			var began := Time.get_ticks_usec()
+			var p := TownPlan.of(w, some[i])
+			print("%s, type %d: %s, lives by %s, %d ways, %d plots, %d greens, %s; %.0f ms" % [some[i].name, size, p.kind, p.living, p.ways.size(), p.plots.size(), p.greens.size(), p.wards.map(func(q): return q.use), (Time.get_ticks_usec() - began) / 1000.0])
+			var im := p.picture([8, 5, 3][size])
+			if sheet == null: sheet = Image.create(im.get_width() * 3 + 20, im.get_height() * 2 + 10, false, Image.FORMAT_RGB8)
+			sheet.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(i % 3 * (im.get_width() + 10), i / 3 * (im.get_height() + 10)))
+		sheet.save_png("%s/survey-%d.png" % [out, size])
+
+func citywork() -> void: # citywork-SEED[.KIND]
+	await preload("res://src/tests/city_playtest.gd").new(self).run(int(case.get_slice(".", 0)) if case.get_slice(".", 0).is_valid_int() else 4242, case.get_slice(".", 1) if "." in case else "")
+	print("citywork ok")
+
+## Old pages can be followed to what they describe, boxes fill and pay back, and digging anywhere else finds a boot.
+func pages() -> void: # pages-SEED, pages-SEED.box
+	G.new_game(int(case.get_slice(".", 0)), 0, 1, "ranger", "Test")
+	var f := G.field
+	var w := G.world
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 90000.0)
+	var home: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.type == 1)[0]
+	f.place_player(home.pos + Vector2(4, 4))
+	await wait(1.0)
+	if ".box" in case:
+		await _boxes(home)
+		return
+	var got := 0
+	for i in 60: # everywhere in the country there is something to find
+		var t: Dictionary = w.s.setts[(i * 7) % w.s.setts.size()]
+		G.hero.h["pages"] = []
+		if f.strangers.give_page(t.pos, i): got += 1
+	print("%d of 60 places have something buried near them" % got)
+	assert(got > 48)
+	G.hero.h["pages"] = []
+	var k := 0
+	while G.hero.h.pages.size() < 3 and k < 20:
+		f.strangers.give_page(home.pos, 100 + k)
+		k += 1
+	assert(G.hero.h.pages.size() == 3)
+	for q in G.hero.h.pages: print(q.text.replace("\n\n", " / "))
+	G.ui.open_journal()
+	await wait(0.2)
+	await shot("pages-journal")
+	G.ui.close()
+	var gold: int = G.hero.h.gold
+	for q in G.hero.h.pages.duplicate(): # walk it by the words alone
+		var a: Dictionary = w.s.setts.filter(func(x): return q.text.contains("Leave %s by" % x.name))[0]
+		var b: Dictionary = w.s.setts.filter(func(x): return q.text.contains("towards %s." % x.name))[0]
+		assert(a.id == q.from and b.id == q.to)
+		var e: Array = w.s.edges.filter(func(x): return a.id in x and b.id in x)[0]
+		var found := {}
+		for step in range(6, 60): # look to the side it says, all along the road
+			var t := step / 100.0
+			var at_ := func(u: float) -> Vector2: return Land.road_point(w.s.setts[e[0]].pos, w.s.setts[e[1]].pos, u if e[0] == a.id else 1.0 - u)
+			var p: Vector2 = at_.call(t)
+			var going: Vector2 = (at_.call(t + 0.01) - p).normalized()
+			var hand := going.rotated(PI / 2.0 if q.text.contains("to your right") else -PI / 2.0) # y runs south, so a quarter turn is to the right
+			for m in f.landmarks.marks:
+				if m.off > 10.0 and f.landmarks.kind_of(m) == q.kind and (m.pos - p).normalized().dot(hand) > 0.92 and m.pos.distance_to(p) < 62.0: found[m.seed] = m
+		assert(found.size() == 1 and found.has(q.seed), "%d places fit the words" % found.size())
+		var m: Dictionary = found[q.seed]
+		f.place_player(m.pos + Vector2(9, 2))
+		for i in 150:
+			await wait(0.1)
+			if m.node: break
+		assert(m.node != null, "nothing stands there: dead %s, road %s, kind %s" % [m.dead, f.land.has_road(m.pos.x, m.pos.y), m.kind])
+		f.player.position = f.resolve(f.at(m.pos + Strangers.dig_at(m, q.kind)), 0.5)
+		await wait(0.3)
+		var here: Array = f.strangers.spots().filter(func(s): return s.label.begins_with("Dig"))
+		assert(here.size() == 1 and here[0].pos.distance_to(f.player.position) < here[0].r, "cannot get at it")
+		aim(f.player.position + Vector3(0, 0.6, -4))
+		await shot("pages-%s" % q.kind)
+		here[0].do.call()
+		assert(not q in G.hero.h.pages and G.hero.h.gold > gold)
+		gold = G.hero.h.gold
+		for u in f.actors.duplicate(): if u.side == Actor.MONSTER: f.remove(u)
+		await wait(0.2)
+	print("pages ok")
+
+func _boxes(home: Dictionary) -> void: # one at each kind of shelter, reached on foot
+	var f := G.field
+	var w := G.world
+	var m := {}
+	for kind in ["tower", "cottage", "rest"]:
+		var list: Array = f.landmarks.marks.filter(func(x): return Strangers.boxed(x, f.landmarks.kind_of(x)) and x.kind == kind and not f.land.has_road(x.pos.x, x.pos.y))
+		list.sort_custom(func(x, y): return x.pos.distance_squared_to(home.pos) < y.pos.distance_squared_to(home.pos))
+		if list.is_empty(): continue
+		m = list[0]
+		f.place_player(m.pos + Vector2(12, 3))
+		for i in 150:
+			await wait(0.1)
+			if m.node or m.dead: break
+		assert(m.node != null, "no %s: dead %s" % [kind, m.dead])
+		f.player.position = f.at(m.pos + Strangers.spot(m, kind) * 0.35)
+		aim(f.at(m.pos + Strangers.spot(m, kind)) + Vector3.UP * 0.7)
+		await wait(0.4)
+		await shot("pages-box-" + kind)
+		assert(f.strangers.spots().any(func(s): return s.label.begins_with("Open") and s.pos.distance_to(f.player.position) < s.r), "cannot get at the box by the " + kind)
+	f.strangers._give(m, "gold")
+	f.strangers.open_box(m)
+	await wait(0.2)
+	await shot("pages-box-open")
+	G.ui.close()
+	assert(OldPages.box(w, m.seed).kind == "nothing")
+	w.s.hour += 72.0
+	assert(OldPages.box(w, m.seed).kind == "thanks")
+	f.strangers._take(m, OldPages.box(w, m.seed))
+	var kinds := {}
+	for n in 400:
+		w.s.hour = n * OldPages.REFILL + 1.0
+		var q := OldPages.box(w, m.seed + n)
+		kinds[q.kind] = kinds.get(q.kind, 0) + 1
+	print("boxes: ", kinds)
+	for q in kinds: if q != "nothing": f.strangers._take(m, {"kind": q, "h": 3})
+	assert(kinds.size() == 7)
+	print("boxes ok")

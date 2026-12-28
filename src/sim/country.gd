@@ -221,6 +221,7 @@ static func dawn(w: World) -> void:
 	if at % int(YEAR / 4.0) == 0: w.log_event("season", ["The thaw. Roads turn to mud, and councils unroll their maps.", "Summer. The roads are dry and the campaigns begin in earnest.", "Harvest. The barns fill, and everyone knows what they are worth.",
 		"The first hard frost. Hosts go looking for roofs."][season(w)], {"season": season(w)})
 	Hamlets.dawn(w)
+	Quarters.dawn(w)
 	for t in w.s.setts:
 		if t.refugees > 0.0:
 			t.food = maxf(t.food - t.refugees * 0.02, 0.0)

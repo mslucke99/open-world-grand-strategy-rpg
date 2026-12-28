@@ -1456,7 +1456,7 @@ func stopped(t: Dictionary) -> void: # a guard has had a good look at you
 	if t.id >= world.s.setts.size() or not is_same(world.s.setts[t.id], t): return # he was looking at you on another shore, or in another game
 	if absf(world.s.hour - _stopped) < 3.0 or ui.panel.visible: return
 	var list := Law.wanted(world, t.id)
-	if list.is_empty(): return
+	if list.is_empty() or Quarters.forgets(world, t.id): return
 	_stopped = world.s.hour
 	var fit := 0.0
 	for c in list: fit = maxf(fit, Law.match_(c, hero.h.get("cloak", 0)))

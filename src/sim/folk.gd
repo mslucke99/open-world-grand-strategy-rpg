@@ -212,6 +212,7 @@ static func _leave(w: World, sid: int, hh: Dictionary) -> void: # nothing left t
 
 ## War passes through: some are killed, some run.
 static func stormed(w: World, t: Dictionary, cruel: bool) -> void:
+	Quarters.stormed(w, t)
 	if not w.s.get("folk", {}).has(t.id): return
 	for p in w.s.folk[t.id].people:
 		if p.state != "here" or p.sid != t.id: continue

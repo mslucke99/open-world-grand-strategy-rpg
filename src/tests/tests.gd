@@ -1655,3 +1655,78 @@ func ballot() -> void:
 			won[",".join(set_)] = won.get(",".join(set_), []) + [Breach.views(w).filter(func(v): return v.says > 0).size()]
 	for k in won: print("%-32s %s" % [k, won[k]])
 	assert(won[""].max() < 3 and won["wagon,bread,families,deputy"].min() >= 4)
+
+## Every village, town and city has streets that lead to every door, room for whoever serves the traveller, and no house standing in another.
+func layout() -> void: # one world to a shard, the last of them wide
+	var w := World.create(700 + shard, 0, 1, false, 3, 2 if shard == 3 else 0)
+	var kinds := {}
+	var livings := {}
+	for t in w.s.setts:
+		var p := TownPlan.of(w, t)
+		kinds["%d %s" % [t.type, p.kind]] = kinds.get("%d %s" % [t.type, p.kind], 0) + 1
+		livings[p.living] = livings.get(p.living, 0) + 1
+		var seen := p.reachable()
+		var open := func(q: Vector2) -> bool: # somewhere within a step of it
+			for i in range(-1, 2): for j in range(-1, 2): if seen[(floori(q.y) + j + p.n / 2) * p.n + floori(q.x) + i + p.n / 2]: return true
+			return false
+		assert(p.seats.size() == 5, "%s lacks a service: %s" % [t.name, p.seats.keys()])
+		for k in p.seats: assert(open.call(p.seats[k].pos + Vector2(sin(p.seats[k].rot), cos(p.seats[k].rot)) * [6.0, 6.5, 6.5][t.type]), "%s: no way to the %s" % [t.name, k])
+		var shut := 0
+		for q in p.plots: if not open.call(q.pos + Vector2(sin(q.rot), cos(q.rot)) * (q.d * 0.5 + 1.0)): shut += 1
+		assert(shut == 0, "%s: %d doors cannot be reached" % [t.name, shut])
+		for a in p.plots.size(): for b in a:
+			var x: Dictionary = p.plots[a]
+			var y: Dictionary = p.plots[b]
+			assert(x.pos.distance_to(y.pos) > minf(minf(x.w, x.d), minf(y.w, y.d)) * 0.8, "%s: two houses on one plot" % t.name)
+		if t.type > 0:
+			for g in 4:
+				assert(open.call(p.axis(g) * (p.rad - 1.5)), "%s: gate %d is walled in" % [t.name, g])
+				assert(open.call(p.axis(g).rotated(PI / 4) * (p.rad - 3.0)), "%s: a breach in quarter %d leads nowhere" % [t.name, g])
+			assert(p.plots.size() >= [0, 24, 110][t.type], "%s has only %d houses" % [t.name, p.plots.size()])
+		var again := TownPlan.of(w, t)
+		assert(again.grid == p.grid and again.plots.size() == p.plots.size())
+	print("%d places: %s, living by %s" % [w.s.setts.size(), kinds, livings])
+	assert(kinds.size() >= 8)
+
+## What quarters want: often enough to find something, never the same for everybody, and nothing kept for places nobody has helped.
+func quarters() -> void:
+	var w := World.create(700, 0, 1)
+	var kinds := {}
+	var asked := 0
+	var fires := 0
+	var towns: Array = w.s.setts.filter(func(t): return t.type > 0)
+	for day in 60:
+		w.s.hour = day * 24.0 + 12.0
+		for t in towns:
+			for use in (["citadel", "merchants", "crafts", "poor"] if t.type == 2 else ["yard", "chapel"]):
+				var n := Quarters.need(w, t.id, use)
+				asked += 1
+				if not n.is_empty(): kinds[n.kind] = kinds.get(n.kind, 0) + 1
+			for h in 24:
+				w.s.hour = day * 24.0 + h
+				if not Quarters.fire(w, t.id).is_empty():
+					fires += 1
+					break
+	print("%d askings: %s, %d fires in %d town-days" % [asked, kinds, fires, towns.size() * 60])
+	assert(kinds.size() == Quarters.JOBS.size() and not w.s.setts.any(func(t): return t.has("quarters")))
+	assert(float(fires) / (towns.size() * 60) > 0.05 and float(fires) / (towns.size() * 60) < 0.25)
+	var t: Dictionary = towns.filter(func(x): return x.owner == w.s.player_nation and x.type == 1)[0]
+	var use := "yard" if t.type == 1 else "crafts"
+	for day in 200:
+		w.s.hour = day * 24.0
+		var n := Quarters.need(w, t.id, use)
+		if n.is_empty(): continue
+		var mood: float = t.get("mood", 0.5)
+		if Quarters.done(w, n, 25.0): print("one of theirs after %d days" % day)
+		assert(t.mood >= mood and Quarters.need(w, t.id, use).is_empty())
+		if Quarters.rec(t, use).like >= Quarters.FRIEND: break
+	assert(not Quarters.mods(w).is_empty())
+	t["siege"] = {"will": 0.5}
+	assert(Quarters.need(w, t.id, "chapel").kind == "bread") # everything else can wait
+	t.erase("siege")
+	var q := Quarters.own(t, use)
+	q.stall = true
+	Quarters.dawn(w)
+	assert(q.owed > 0.0)
+	Quarters.stormed(w, t)
+	assert(not q.stall and q.owed == 0.0)

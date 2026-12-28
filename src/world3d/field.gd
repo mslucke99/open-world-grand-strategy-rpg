@@ -50,6 +50,8 @@ var _post_nodes := {}
 var wayside := Wayside.new(self) # hamlets, trails, bridges lost, rivers in flood
 var sentences := Sentences.new(self) # spells being spoken
 var terrace := Terrace.new(self) # the hill some campaigns begin on
+var strangers := Strangers.new(self) # boxes at the shelters, and what is buried by them
+var citywork := CityWork.new(self) # what there is to do in the quarters
 var fairground := Fairground.new(self) # one gathering a year, and the day it went wrong
 var destinies := Destinies.new(self) # who you meet because of a story bigger than the war
 
@@ -64,6 +66,7 @@ func _ready() -> void:
 	_make_rain()
 	_terrain_mat.set_shader_parameter("terraced", 1.0 if RegionalArt.abroad else 0.0)
 	landmarks.lay()
+	strangers.remember()
 	Look.apply(self)
 	get_viewport().size_changed.connect(_fit)
 	player = Player.new()
@@ -283,7 +286,7 @@ func ground_color(x: float, z: float, hgt: float, slope: float, biome := -1) -> 
 func trod(t: Dictionary, x: float, z: float) -> float: # how bare the ground is where a town lives
 	var rad := World.radius(t)
 	var d := Vector2(x, z).distance_to(t.pos)
-	return smoothstep(rad + 6.0, rad - 10.0, d) * (0.46 + land.n_hill.get_noise_2d(x * 11.0, z * 11.0) * 0.6) if d < rad + 6.0 else 0.0
+	return smoothstep(rad + 6.0, rad - 10.0, d) * ([0.46, 0.52, 0.80][t.type] + land.n_hill.get_noise_2d(x * 11.0, z * 11.0) * 0.6) if d < rad + 6.0 else 0.0
 
 func _chunk(c: Vector2i) -> void:
 	_chunks[c] = null
@@ -612,6 +615,11 @@ func add_obstacle(o: Array) -> void:
 			_obst.get_or_add(Vector2i(i, j), []).append(o)
 			if o.size() == 4 or o.size() > 7: mine[Vector2i(i, j)] = true
 
+func owned(owner_id: int) -> Array: # everything solid that belongs to a place, once each
+	var out := {}
+	for k in _owned.get(owner_id, {}): for o in _obst.get(k, []): if (o.size() == 4 or o.size() > 7) and (o[3] if o.size() == 4 else o[7]) == owner_id: out[[o[0], o[1], o[2]]] = o
+	return out.values()
+
 func clear_obstacles(owner_id: int) -> void: # boxes carry their town id in slot 7
 	for k in _owned.get(owner_id, {}): _obst[k] = _obst[k].filter(func(o): return o.size() < 4 or (o[3] if o.size() == 4 else o[7]) != owner_id)
 	_owned.erase(owner_id)
@@ -694,7 +702,7 @@ func good_ground(a: Actor) -> Dictionary:
 		if dd > bd or (a.leader and w.pos.distance_to(a.leader.position) > 22.0): continue
 		var td: float = w.pos.distance_to(a.target.position)
 		if td > (95.0 if a.in_battle and a.patience > 0.0 else a.d.range * 0.95) or td < 7.0: continue # in battle, take position before they come
-		if w.kind == "tower" and crew(w).size() >= 2 or waypoint(a.position, w.pos) != w.pos: continue
+		if w.kind == "tower" and crew(w).size() >= 2 or through(a.position, w.pos) != w.pos: continue
 		bd = dd * (0.6 if w.kind == "tower" else 1.0)
 		best = w
 	return best
@@ -804,6 +812,16 @@ func solid(p: Vector3) -> bool:
 ## Next point to walk to: through a gate when a town wall is in the way, along the grid in dungeons.
 func waypoint(from: Vector3, to: Vector3, side := -1) -> Vector3:
 	if dungeon: return dungeon.waypoint(from, to)
+	var next := through(from, to, side)
+	for sid in towns: # and round the houses, if both ends are in the same town
+		var t: Town = towns[sid]
+		var r := t.plan.rad + 1.0
+		if from.distance_squared_to(t.position) > r * r: continue
+		return t.way(from, t.position + (next - t.position).limit_length(r))  if next.distance_squared_to(t.position) > r * r else t.way(from, next)
+	return next
+
+## The same, but only as far as doors, walls and gates go.
+func through(from: Vector3, to: Vector3, side := -1) -> Vector3:
 	var ra := room_at(from)
 	var rb := room_at(to)
 	if ra.get("id", "") != rb.get("id", ""): # through the doors: out of one, then into the other
@@ -1026,11 +1044,31 @@ func _process(dt: float) -> void:
 	destinies.tick(dt)
 	fairground.tick(dt)
 	terrace.tick(dt)
+	citywork.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if live: live.tick(dt)
 	if player.dead:
 		_dead_wait += dt
 		if _dead_wait > 3.0: _respawn()
+
+## Ground plans are drawn up on a thread while a place is still far off, and kept: they depend on nothing that changes.
+var _plans := {}             # town id -> {job, plan}
+func _plan_ahead(t: Dictionary) -> void:
+	var q := {"job": -1, "plan": null}
+	var brief := TownPlan.brief(world, t)
+	var ground_: Land = land
+	q.job = WorkerThreadPool.add_task(func() -> void: q.plan = TownPlan.draw_up(ground_, brief))
+	_plans[t.id] = q
+
+func town_plan(t: Dictionary) -> TownPlan:
+	if not _plans.has(t.id): _plan_ahead(t)
+	var q: Dictionary = _plans[t.id]
+	if q.job >= 0: WorkerThreadPool.wait_for_task_completion(q.job)
+	q.job = -1
+	return q.plan
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: for q in _plans.values(): if q.job >= 0: WorkerThreadPool.wait_for_task_completion(q.job)
 
 func _update_near() -> void:
 	if dungeon: return
@@ -1040,12 +1078,15 @@ func _update_near() -> void:
 	var far_built := false
 	for t in world.s.setts:
 		var dist: float = t.pos.distance_to(p)
+		if dist < 1100.0 and not towns.has(t.id) and not _plans.has(t.id): _plan_ahead(t)
 		if dist < 780.0 and not towns.has(t.id):
 			if dist > 330.0: # the place you stand in at once, distant ones one at a time
 				if far_built: continue
 				far_built = true
 			var n := Town.new()
+			var began := Time.get_ticks_usec()
 			n.build(self, t)
+			if OS.is_debug_build() and "--slow" in OS.get_cmdline_user_args(): print("town %d type %d built in %.0f ms" % [t.id, t.type, (Time.get_ticks_usec() - began) / 1000.0])
 			outdoors.add_child(n)
 			towns[t.id] = n
 		elif towns.has(t.id):
@@ -1425,7 +1466,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

@@ -17,9 +17,9 @@ Saves need not stay compatible with anything before this branch.
 
 | Who | Area | Files | State |
 |---|---|---|---|
-| Claude (`bonus/towns`) | How villages, towns and cities are laid out: streets, quarters, market places, what a place lives from | `src/world3d/town.gd`, `ramparts.gd`, `yards.gd`, `src/gfx/regional_building.gd`, new `src/world3d/town_plan.gd` | started 27 Dec |
-| Claude (`bonus/towns`) | Things to do inside towns: a speaker for every quarter, thieves, fires, errands | `src/sim/quarters.gd`, `src/world3d/citywork.gd` | testing, joins soon |
-| Claude (`bonus/towns`) | Roadside landmarks you can use: strangers' boxes at shelters, and old pages that lead to buried things by description alone | `src/world3d/landmarks.gd`, new `src/sim/old_pages.gd`, `src/world3d/strangers.gd` | started 27 Dec |
+| Claude (`bonus/towns`) | How villages, towns and cities are laid out: streets, quarters, market places, what a place lives from | `src/world3d/town.gd`, `ramparts.gd`, `yards.gd`, `src/gfx/regional_building.gd`, new `src/world3d/town_plan.gd`, `town_houses.gd` | joined |
+| Claude (`bonus/towns`) | Things to do inside towns: a speaker for every quarter, thieves, fires, errands | `src/sim/quarters.gd`, `src/world3d/citywork.gd` | joined |
+| Claude (`bonus/towns`) | Roadside landmarks you can use: strangers' boxes at shelters, and old pages that lead to buried things by description alone | `src/world3d/landmarks.gd`, new `src/sim/old_pages.gd`, `src/world3d/strangers.gd` | joined |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 | Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/gfx/tones.gd`, `src/world3d/soundscape.gd`, audio assets, new design chapter | started 27 Dec |

@@ -1,7 +1,7 @@
 class_name RegionalArt extends RefCounted
 ## Shared repeating surfaces and palettes for the procedural world.
 enum Style { LOWLAND, HIGHLAND, KETHRAN }
-enum Surface { GRASS, DIRT, GRAVEL, ROCK, PLASTER, TIMBER, STONE, TILE, SLATE, PAVER }
+enum Surface { GRASS, DIRT, GRAVEL, ROCK, PLASTER, TIMBER, STONE, TILE, SLATE, PAVER, THATCH }
 
 const WALLS := [Color("#dfc29a"), Color("#919284"), Color("#eadfc8")]
 const ROOFS := [Color("#a65337"), Color("#535f70"), Color("#c9a277")]
@@ -10,8 +10,8 @@ const WALL_SURFACES := [Surface.PLASTER, Surface.STONE, Surface.PLASTER]
 const ROOF_SURFACES := [Surface.TILE, Surface.SLATE, Surface.PLASTER]
 static var abroad := false # the far shore builds, plants and dries out in its own way
 const TILE_SIZE := 128
-const DRY_ROUGHNESS := [0.98, 0.96, 0.91, 0.87, 0.92, 0.84, 0.88, 0.76, 0.81, 0.88]
-const RELIEF := [0.14, 0.10, 0.34, 0.43, 0.16, 0.26, 0.37, 0.57, 0.40, 0.25]
+const DRY_ROUGHNESS := [0.98, 0.96, 0.91, 0.87, 0.92, 0.84, 0.88, 0.76, 0.81, 0.88, 0.97]
+const RELIEF := [0.14, 0.10, 0.34, 0.43, 0.16, 0.26, 0.37, 0.57, 0.40, 0.25, 0.30]
 
 static var _textures := {}
 static var _normals := {}
@@ -44,7 +44,7 @@ static func material(surface: Surface, outdoors := true) -> StandardMaterial3D:
 
 static var _snow := 0.0
 static var _caps := {}
-const HOLDS_SNOW := {Surface.TILE: 1.0, Surface.SLATE: 1.0, Surface.STONE: 0.86, Surface.TIMBER: 0.80, Surface.PLASTER: 0.94, Surface.PAVER: 0.50, Surface.GRAVEL: 0.46, Surface.DIRT: 0.46}
+const HOLDS_SNOW := {Surface.TILE: 1.0, Surface.THATCH: 1.0, Surface.SLATE: 1.0, Surface.STONE: 0.86, Surface.TIMBER: 0.80, Surface.PLASTER: 0.94, Surface.PAVER: 0.50, Surface.GRAVEL: 0.46, Surface.DIRT: 0.46}
 
 static func set_snow(value: float, origin: Vector2) -> void: # the skin of snow is only there while there is snow
 	var shown := _snow > 0.02
@@ -149,6 +149,9 @@ static func _pixel(surface: Surface, p: Vector2, grain: float, mottling: float) 
 			var fibers := sin(TAU * (p.y * 28.0 + sin(TAU * p.x * 2.0) * 0.28))
 			var boards := smoothstep(0.0, 0.11, fposmod(p.y * 7.0, 1.0))
 			return (0.66 + boards * 0.23) + fibers * 0.08 + mottling * 0.07 + grain * 0.11
+		Surface.THATCH: # straw, laid in courses that hang over one another
+			var straw := sin(TAU * (p.x * 34.0 + sin(TAU * p.y * 2.0) * 0.4)) * 0.06 + sin(TAU * (p.x * 13.0 + p.y)) * 0.04
+			return 0.62 + smoothstep(0.0, 0.8, fposmod(p.y * 3.0 + mottling * 0.12, 1.0)) * 0.22 + straw + mottling * 0.08 + grain * 0.13
 	var masonry := surface in [Surface.STONE, Surface.PAVER]
 	var paving := surface == Surface.PAVER
 	var courses := 6 if paving else (5 if masonry else 7)

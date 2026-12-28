@@ -25,6 +25,8 @@ This is the end goal, not a schedule. The current game is the rough draft: two n
 | [17 Delves with a purpose](17-delves-with-a-purpose.md) | underground routes, stolen provisions, barrow rites and passages through the country |
 | [18 What the watch saw](18-what-the-watch-saw.md) | ridge lookouts, sight lines and the route a military report takes |
 | [19 Voices and sound](19-voices-and-sound.md) | a consistent cast, world-grounded dialogue and an environmental audio production plan |
+| [20 Streets and quarters](20-streets-and-quarters.md) | how towns are laid out, who speaks for a quarter, and the work there is in one |
+| [21 Strangers' boxes and old pages](21-strangers-boxes-and-old-pages.md) | leaving things for people you never meet, and finding what is buried by description alone |
 
 Systems are tagged **[exists]**, **[extends]** (grows something already in the game) or **[new]**. Every number is a starting value to be tested, not a promise.
 
