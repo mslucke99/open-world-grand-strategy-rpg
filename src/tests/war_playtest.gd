@@ -166,6 +166,7 @@ func play(seed_: int, only: String) -> void:
 			assert(await _go(func(): return f.moot.warden.position, 2.6, true, 20.0), "cannot reach the Warden")
 			f.moot.open()
 			await p.wait(0.2)
+			for x in w.s.setts: if x.province == pid: x.food = Logistics.STORAGE[x.type] # or the Warden would say no
 			assert(_pick("Every cart"))
 			var e := Warden.order(w, pid)
 			assert(e.kind == "carts" and e.by == "you" and Warden.voices(w, pid, G.nation()).is_empty())
@@ -509,6 +510,34 @@ func play(seed_: int, only: String) -> void:
 			await p.wait(0.3)
 			await p.shot("war-dissent-journal")
 			G.ui.close()
+		"refuse":
+			var pid: int = home.province
+			var top := Warden.capital(w, pid)
+			for cid in w.s.provinces[pid].counties:
+				var x: Dictionary = w.s.setts[w.s.counties[cid].seat]
+				if x.owner != G.nation(): w.set_owner(x.id, G.nation())
+			for x in w.s.setts: if x.province == pid: x["mood"] = 0.35
+			await _enter(top)
+			for i in 20:
+				if is_instance_valid(f.moot.warden): break
+				await p.wait(0.1)
+			f.player.position = f.resolve(cw.at(f.moot._at() + f.moot._toward() * 4.0), 0.5)
+			for cid in w.s.provinces[pid].counties: w.s.provinces[pid].get_or_add("voices", {})[cid] = w.s.hour + 99.0
+			f.moot.open()
+			await p.wait(0.2)
+			assert(_pick("One from every house"))
+			await p.wait(0.2)
+			await p.shot("war-refuse")
+			assert(Warden.order(w, pid).get("by", "") != "you", "they did it anyway")
+			assert(_pick("You have my word"))
+			assert(Warden.order(w, pid).kind == "levy" and w.s.provinces[pid].has("vouch"))
+			G.ui.open_journal()
+			await p.wait(0.3)
+			await p.shot("war-refuse-journal")
+			G.ui.close()
+			for x in w.s.setts: if x.province == pid: x["mood"] = 0.2
+			G.pass_time(25.0)
+			assert(Warden.ear(w, pid) == -1 and Warden.order(w, pid).get("by", "") != "you", "they forgot")
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

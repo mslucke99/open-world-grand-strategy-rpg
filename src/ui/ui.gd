@@ -1380,6 +1380,7 @@ func _journal_panel() -> void:
 	Strangers.panel(v, self)
 	_summons(v)
 	_menace(v)
+	_word(v)
 	_strike(v)
 	_campaign(v)
 	_charters(v)
@@ -1471,6 +1472,17 @@ func _summons(v: Node) -> void: # one suggestion, from somebody who has noticed 
 	button("No more letters", func():
 		q.off = true
 		refresh(), r)
+
+func _word(v: Node) -> void: # what you answer for
+	for p in G.world.s.provinces:
+		var q: Dictionary = p.get("vouch", {})
+		if q.is_empty() or q.nation != G.nation(): continue
+		var t: Dictionary = G.world.s.setts[q.sid]
+		var at := Warden.level(t, q.what)
+		head("Your word in %s" % p.name, v)
+		text("You told the Warden that \"%s\" would do no harm. %s of %s stand at %s, and may not fall below %d in a hundred. %s left." % [Warden.EDICTS[q.kind].name, "The stores" if q.what == "bread" else "The hearts", t.name,
+			col("%d" % roundi(at * 100.0), Color.LIGHT_GREEN if at > q.floor + 0.03 else Color.SALMON), roundi(q.floor * 100.0), _days(q.until - G.world.s.hour)], v, 13)
+		button("Mark %s" % t.name, func(): marker = t.pos, v)
 
 func _strike(v: Node) -> void:
 	var w: World = G.world

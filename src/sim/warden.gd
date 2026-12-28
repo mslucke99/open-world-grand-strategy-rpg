@@ -2,6 +2,7 @@ class_name Warden extends RefCounted
 ## A province is three counties and the city they all look to. A Warden sits there and gives one order at a time, and all of the province that is still
 ## theirs keeps it. Counties have a voice in what it is, and a county whose war table you have worked for lends you its voice.
 ## province.capital = sid; province.edict = {kind, nation, since, until, by: "you" or "warden"}; province.voices = {county: hour it runs out};
+## province.vouch = {kind, what, sid, floor, until}: you gave your word that an order would not hurt the place that is worst off. province.ear = {good, until}: what became of it.
 ## province.shaken = {nation, until}: their city has fallen, and they have not got over it.
 const LASTS := 20.0          # days an order stands if you asked for it
 const OWN := 12.0            # and if the Warden thought of it
@@ -11,6 +12,48 @@ const EDICTS := {
 	"walls": {"name": "Walls before roofs", "does": "walls mend twice as fast, and besieged places hold out longer", "cry": "No mason is to mend a roof while there is a hole in a wall."},
 	"levy": {"name": "One from every house", "does": "hosts at rest here fill up two fifths faster, and people like it less each day", "cry": "One from every house. The Warden's own house has sent two."},
 	"bell": {"name": "Doors shut at the bell", "does": "traitors and fire-raisers find no work here, and hosts of theirs that come near are seen", "cry": "Doors are shut at the bell, and whoever is outside one will be asked about it."}}
+
+## Why a Warden would rather not. what: the thing they are afraid for. below: how low it has to be before they say so.
+const FEARS := {
+	"granary": {"what": "bread", "below": 0.42, "why": "\"Open them on what? I have seen the floor of one of them. It has a drain in it.\""},
+	"carts": {"what": "bread", "below": 0.42, "why": "\"There are not forty full carts in this province. Send them off, and I will have the queue here instead of there.\""},
+	"walls": {"what": "heart", "below": 0.45, "why": "\"They have rain coming in on their children, and you want the mason. You tell them.\""},
+	"levy": {"what": "heart", "below": 0.48, "why": "\"They have given one from every house. Some have given two. If I ask again, somebody will ask me something back.\""},
+	"bell": {"what": "heart", "below": 0.42, "why": "\"They have little enough. In the evening they stand in the street and complain about it. Take that away, and they will do it somewhere I cannot hear.\""}}
+const SLACK := {"bread": 0.10, "heart": 0.05} # how much worse it may get before your word is broken
+const OVERRULE := 25.0       # influence
+
+static func level(t: Dictionary, what: String) -> float: return clampf(t.food / Logistics.STORAGE[t.type], 0.0, 1.0) if what == "bread" else t.get("mood", 0.5)
+static func worst(w: World, pid: int, what: String) -> Dictionary: # the place the Warden lies awake over
+	var nat: int = capital(w, pid).owner
+	return w.s.setts.filter(func(t): return t.province == pid and t.owner == nat).reduce(func(a, b): return b if level(b, what) < level(a, what) else a)
+static func refuses(w: World, pid: int, kind: String) -> bool: return level(worst(w, pid, FEARS[kind].what), FEARS[kind].what) < FEARS[kind].below
+static func ear(w: World, pid: int) -> int: # 1: they take your word. -1: they took it once
+	var e: Dictionary = w.s.provinces[pid].get("ear", {})
+	return 0 if e.is_empty() or e.until < w.s.hour or e.nation != capital(w, pid).owner else 1 if e.good else -1
+static func vouch(w: World, pid: int, kind: String) -> void:
+	var what: String = FEARS[kind].what
+	var t := worst(w, pid, what)
+	declare(w, pid, kind, "you")
+	w.s.provinces[pid]["vouch"] = {"kind": kind, "what": what, "sid": t.id, "floor": maxf(level(t, what) - SLACK[what], 0.02), "until": w.s.hour + 24.0 * LASTS, "nation": w.s.player_nation}
+static func overrule(w: World, pid: int, kind: String) -> void: # it is done, and everybody knows how
+	declare(w, pid, kind, "you")
+	w.s.provinces[pid]["ear"] = {"good": false, "until": w.s.hour + 24.0 * LASTS, "nation": w.s.player_nation}
+	for t in w.s.setts: if t.province == pid and t.owner == w.s.player_nation: t["mood"] = maxf(t.get("mood", 0.5) - 0.04, 0.0)
+static func _judge(w: World, p: Dictionary) -> void: # did it hurt?
+	var v: Dictionary = p.get("vouch", {})
+	if v.is_empty(): return
+	var top := capital(w, p.id)
+	var t: Dictionary = w.s.setts[v.sid]
+	if top.owner != v.nation or t.owner != v.nation or v.nation != w.s.player_nation:
+		p.erase("vouch")
+		return
+	var kept: bool = level(t, v.what) >= v.floor
+	if kept and w.s.hour < v.until: return
+	p.erase("vouch")
+	p["ear"] = {"good": kept, "until": w.s.hour + 24.0 * LASTS * 1.5, "nation": v.nation}
+	w.log_event("vouch", ("Twenty days, and %s is no worse for it. The Warden says so to your face, which is not a thing the Warden does." if kept else "You gave your word that it would not hurt %s, and it has. The Warden has taken the order down again.") % t.name, {"sid": top.id, "to": v.nation, "good": kept})
+	if not kept: p.erase("edict")
 
 static func capital(w: World, pid: int) -> Dictionary:
 	var p: Dictionary = w.s.provinces[pid]
@@ -38,7 +81,7 @@ static func shaken(w: World, t: Dictionary) -> bool:
 # ---------------------------------------------------------------- who has a say
 static func counties(w: World, pid: int, nat: int) -> Array: # those whose seat is still theirs
 	return w.s.provinces[pid].counties.filter(func(cid): return w.s.setts[w.s.counties[cid].seat].owner == nat)
-static func needed(w: World, pid: int, nat: int) -> int: return mini(counties(w, pid, nat).size(), 2)
+static func needed(w: World, pid: int, nat: int) -> int: return mini(counties(w, pid, nat).size(), 1 if ear(w, pid) > 0 and nat == w.s.player_nation else 2)
 static func voices(w: World, pid: int, nat: int) -> Array: # the counties that would speak up for you
 	var v: Dictionary = w.s.provinces[pid].get("voices", {})
 	return counties(w, pid, nat).filter(func(cid): return v.get(cid, -1.0) > w.s.hour)
@@ -65,6 +108,7 @@ static func declare(w: World, pid: int, kind: String, by: String) -> void:
 static func dawn(w: World) -> void:
 	var day := int(w.s.hour / 24.0)
 	for p in w.s.provinces:
+		_judge(w, p)
 		var top := capital(w, p.id)
 		if order(w, p.id).is_empty() and top.battle < 0 and posmod(day + p.id, 4) == 0: declare(w, p.id, _own_mind(w, p, top.owner), "warden")
 		var e := order(w, p.id)
@@ -103,6 +147,7 @@ static func fallen(w: World, t: Dictionary, from: int) -> void:
 	if from == t.owner or not is_capital(w, t): return
 	var p: Dictionary = w.s.provinces[t.province]
 	p.erase("edict")
+	p.erase("vouch")
 	p.erase("voices")
 	var left: Array = w.s.setts.filter(func(x): return x.province == p.id and x.owner == from)
 	if left.is_empty(): return

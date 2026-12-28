@@ -2347,3 +2347,34 @@ func dissent() -> void:
 		Dissent.arrive(w, t, a)
 		assert(t.siege.will == will, "only once")
 	print("dissent ok")
+
+## A Warden who says no: how often, and what becomes of your word.
+func refusal() -> void:
+	var said := {}
+	var n := 0
+	for i in 5:
+		var w := World.create(740 + i, 0, 1)
+		for day in 50:
+			w.advance(24.0)
+			if day % 10 != 9: continue
+			for p in w.s.provinces: if Warden.capital(w, p.id).owner == w.s.player_nation:
+				n += 1
+				for k in Warden.EDICTS: if Warden.refuses(w, p.id, k): said[k] = said.get(k, 0) + 1
+	print("of %d Wardens of ours, so many would refuse: %s" % [n, said])
+	for keep in [true, false]:
+		var w := World.create(720, 0, 1)
+		var me: int = w.s.player_nation
+		var p: Dictionary = w.s.provinces.filter(func(x): return Warden.capital(w, x.id).owner == me and Warden.needed(w, x.id, me) == 2)[0]
+		var folk: Array = w.s.setts.filter(func(t): return t.province == p.id and t.owner == me)
+		for t in folk: t["mood"] = 0.4
+		assert(Warden.refuses(w, p.id, "levy") and Warden.needed(w, p.id, me) == 2)
+		Warden.vouch(w, p.id, "levy")
+		Warden.dawn(w)
+		assert(p.has("vouch"), "too soon to say")
+		for t in folk: t["mood"] = 0.4 if keep else 0.25
+		if keep: w.s.hour += 24.0 * 21.0
+		Warden.dawn(w)
+		assert(not p.has("vouch") and Warden.ear(w, p.id) == (1 if keep else -1))
+		assert(Warden.needed(w, p.id, me) == (1 if keep else 2))
+		assert(keep or Warden.order(w, p.id).get("by", "") != "you")
+	print("refusal ok")

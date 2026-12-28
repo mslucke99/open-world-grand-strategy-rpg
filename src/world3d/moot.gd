@@ -216,8 +216,29 @@ func swear() -> void:
 	G.ui.close()
 
 func ask(kind: String) -> void:
+	if Warden.refuses(f.world, town.t.province, kind): return refusal(kind)
 	Warden.declare(f.world, town.t.province, kind, "you")
+	done(kind)
+func refusal(kind: String) -> void: # what they are afraid of is so. That does not make them right
+	var w: World = f.world
+	var pid: int = town.t.province
+	var fear: Dictionary = Warden.FEARS[kind]
+	var bread: bool = fear.what == "bread"
+	var worst := Warden.worst(w, pid, fear.what)
+	var now_ := Warden.level(worst, fear.what)
+	var floor_ := maxf(now_ - Warden.SLACK[fear.what], 0.02)
+	G.ui.open_deeds("\"No.\"", func() -> String: return "%s\n\nIt is %s the Warden means. %s there stand at %d in a hundred." % [fear.why, worst.name, "The stores" if bread else "Hearts", roundi(now_ * 100.0)], func() -> Array: return [
+		{"text": "\"It will not come to that. You have my word.\"", "note": "The order goes up. For twenty days you answer for it: if the %s of %s fall below %d in a hundred, it comes down again and the Warden will not take your word for a month. Keep them up, and one county will be enough to speak for you." % ["stores" if bread else "hearts", worst.name, roundi(floor_ * 100.0)],
+			"block": "The Warden has had your word before" if Warden.ear(w, pid) < 0 else "", "do": func():
+				Warden.vouch(w, pid, kind)
+				done(kind)},
+		{"text": "\"I was not asking.\"  ·  %d influence" % Warden.OVERRULE, "note": "The order goes up. All of the province hears how, and likes it a little less.", "block": "Your name does not carry that far yet" if G.hero.h.influence < Warden.OVERRULE else "", "do": func():
+			G.hero.h.influence -= Warden.OVERRULE
+			Warden.overrule(w, pid, kind)
+			done(kind, 0.0)},
+		{"text": "\"Then something else.\"", "note": "", "block": "", "do": open}])
+func done(kind: String, thanks := 12.0) -> void:
 	G.did("speak", "warden" + kind)
 	Sfx.play("command")
-	G.say("%s, for twenty days. The counties have said their piece, and the lamps go out. +%d influence" % [Warden.EDICTS[kind].name, G.gain_influence(12.0)], Color.GOLD)
+	G.say("%s, for twenty days. The counties have said their piece, and the lamps go out.%s" % [Warden.EDICTS[kind].name, " +%d influence" % G.gain_influence(thanks) if thanks > 0.0 else ""], Color.GOLD)
 	G.ui.close()

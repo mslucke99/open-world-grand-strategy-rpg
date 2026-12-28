@@ -158,6 +158,18 @@ There is a hollow above the town with cut thorn in front of it. Two hours there 
 
 Whoever you overrule without having looked thinks less of you. Whoever turns out to have been right remembers it.
 
+## A Warden who says no
+
+With counties speaking for you the Warden has to listen, but does not have to agree. Each order is refused while one place in the province could not bear it: opening the granaries or sending the carts while somewhere has little bread, and the other three while somewhere is low in heart. The Warden names the place and how it stands. In test wars that was between a quarter and four tenths of the time.
+
+| You say | What comes of it |
+|---|---|
+| "You have my word" | the order goes up, and for twenty days you answer for that one place. If it gets worse, the order comes down, and your word is worth nothing there for a month. If it does not, one county is enough to speak for you |
+| "I was not asking", 25 influence | the order goes up. The whole province likes it a little less, and your word is worth nothing there for twenty days |
+| "Then something else" | nothing |
+
+If nobody does anything for the place, your word holds about three times in five. So it is worth riding there.
+
 ## A trade puts down its tools
 
 About three times in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a tenth slower, without armourers they fill their ranks a quarter slower, without wheelwrights they go through their stores faster. Left alone it lasts eight days. The other realms have strikes as often and for as long, and nobody comes to settle theirs.
@@ -193,4 +205,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-A Warden who refuses an order, with reasons.
+More ways to help one named place: bringing it bread yourself, and giving its people something to be glad of.
