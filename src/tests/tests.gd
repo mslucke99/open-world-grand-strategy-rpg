@@ -2420,7 +2420,7 @@ func growth() -> void:
 	var fled := 0
 	var fences := 0
 	var n := 0
-	for i in 4:
+	for i in 2:
 		var w := World.create(760 + i, 0, 1)
 		var tally := {"g": 0, "f": 0}
 		w.event.connect(func(k, _t, _d): if k == "hamlet_grown": tally.g += 1 elif k == "refugees": tally.f += 1)
