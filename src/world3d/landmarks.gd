@@ -1,5 +1,5 @@
 class_name Landmarks extends RefCounted
-## What generations have left beside the roads: milestones, shrines, walls, ruins, old stones. Nobody keeps count of them, and nothing depends on them.
+## What generations have left beside the roads: milestones, shrines, walls, ruins, old stones. Nobody keeps count of them. What can be done at them is in Strangers.
 var f: Node3D
 var marks: Array = []      # {pos, dir, side, luck, big, node, dead, to}
 var quays: Array = []      # {pos, dir, sid, node}
@@ -16,7 +16,8 @@ func lay() -> void: # only where they might be: what they are is settled when so
 	var w: World = f.world
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.s.seed, "landmarks"])
-	for e in w.s.edges:
+	for ei in w.s.edges.size():
+		var e: Array = w.s.edges[ei]
 		var a: Vector2 = w.s.setts[e[0]].pos
 		var b: Vector2 = w.s.setts[e[1]].pos
 		var long := a.distance_to(b)
@@ -30,7 +31,7 @@ func lay() -> void: # only where they might be: what they are is settled when so
 			var off := r.randf_range(26.0, 52.0) if big and r.randf() < 0.62 else 6.2
 			var at := p + dir.orthogonal() * side * off
 			var near: Dictionary = w.s.setts[e[1]] if t > 0.5 else w.s.setts[e[0]]
-			var m := {"pos": at, "dir": dir, "side": side, "luck": r.randf(), "off": off, "node": null, "dead": false, "to": near.name, "far": (1.0 - t if t > 0.5 else t) * long, "seed": r.randi()}
+			var m := {"pos": at, "dir": dir, "side": side, "luck": r.randf(), "off": off, "node": null, "dead": false, "to": near.name, "far": (1.0 - t if t > 0.5 else t) * long, "seed": r.randi(), "edge": ei, "t": t}
 			marks.append(m)
 			if off > 10.0: _cells[Vector2i((at / 32.0).floor())] = at
 
@@ -123,53 +124,75 @@ func update(p: Vector2) -> void:
 			made = true
 			_build(i, m)
 
-func _build(i: int, m: Dictionary) -> void:
+## What stands there, or "" for nothing: worked out without building it, so that somebody can describe the way to it.
+func kind_of(m: Dictionary) -> String:
+	if m.has("kind"): return m.kind
+	m["kind"] = _settle(m)
+	return m.kind
+func _settle(m: Dictionary) -> String:
 	var w: World = f.world
 	var land: Land = f.land
 	var at: Vector2 = m.pos
 	var h := land.ground(at.x, at.y)
 	var wide := 9.0 if m.off > 10.0 else 2.0
-	if (h < 1.0 or land.has_road(at.x, at.y) or not land.river_at(at, wide).is_empty()
+	if (h < 1.0 or not land.river_at(at, wide).is_empty()
 		or w.s.setts.any(func(t): return t.pos.distance_to(at) < World.radius(t) + 48.0)
 		or w.s.pois.any(func(q): return q.pos.distance_to(at) < 42.0) or w.s.posts.any(func(q): return q.pos.distance_to(at) < 26.0)
-		or w.s.get("hamlets", []).any(func(q): return q.pos.distance_to(at) < 40.0)):
-		m.dead = true
-		return
-	var tilt := maxf(absf(land.ground(at.x + 5, at.y) - h), absf(land.ground(at.x, at.y + 5) - h))
-	if tilt > (1.9 if m.off > 10.0 else 3.2):
+		or w.s.get("hamlets", []).any(func(q): return q.pos.distance_to(at) < 40.0)): return ""
+	if maxf(absf(land.ground(at.x + 5, at.y) - h), absf(land.ground(at.x, at.y + 5) - h)) > (1.9 if m.off > 10.0 else 3.2): return ""
+	var luck: float = m.luck
+	var biome := land.biome(at.x, at.y, h)
+	if m.off > 10.0:
+		match biome:
+			Land.Biome.MOOR: return "circle" if luck < 0.5 else "tower" if luck < 0.75 else "barrows"
+			Land.Biome.HIGHLAND, Land.Biome.SNOW: return "tower" if luck < 0.4 else "bigcairn" if luck < 0.75 else "statue"
+			Land.Biome.WOODLAND: return "stand" if luck < 0.34 else "cottage" if luck < 0.7 else "statue"
+			Land.Biome.COAST: return "wreck"
+			Land.Biome.MARSH: return "boardwalk" if luck < 0.6 else "circle"
+		return "cottage" if luck < 0.22 else "wishtree" if luck < 0.42 else "tower" if luck < 0.60 else "statue" if luck < 0.76 else "fold"
+	if luck < 0.34: return "milestone"
+	if luck < 0.50: return "shrine"
+	if luck < 0.68 and biome in [Land.Biome.MEADOW, Land.Biome.MOOR, Land.Biome.HIGHLAND]: return "fence" if biome == Land.Biome.MEADOW else "wall"
+	if luck < 0.78: return "rest"
+	if luck < 0.87: return "cart"
+	return "cairn" if biome in [Land.Biome.HIGHLAND, Land.Biome.SNOW, Land.Biome.MOOR] else "milestone"
+
+func _build(i: int, m: Dictionary) -> void:
+	var land: Land = f.land
+	var at: Vector2 = m.pos
+	var h := land.ground(at.x, at.y)
+	var kind := kind_of(m)
+	if kind == "" or land.has_road(at.x, at.y):
 		m.dead = true
 		return
 	var r := RandomNumberGenerator.new()
 	r.seed = m.seed
 	var b := MB.new()
-	var biome := land.biome(at.x, at.y, h)
 	var o: Vector3 = f.at(at)
 	var foot := func(q: Vector2) -> Vector3: return Vector3(q.x, land.ground(at.x + q.x, at.y + q.y) - h, q.y)
 	var toward: Vector2 = -m.dir.orthogonal() * m.side # back to the road
 	var yaw := atan2(toward.x, toward.y)
 	var solid := func(q: Vector3, wide_: float) -> void: f.add_obstacle([o.x + q.x, o.z + q.z, wide_, OWNER - i])
-	var luck: float = m.luck
 	var node := Node3D.new()
-	if m.off > 10.0:
-		match biome:
-			Land.Biome.MOOR: _circle(b, r, foot, solid) if luck < 0.5 else _tower(b, r, yaw, solid) if luck < 0.75 else _barrows(b, r, foot)
-			Land.Biome.HIGHLAND, Land.Biome.SNOW: _tower(b, r, yaw, solid) if luck < 0.4 else _cairn(b, r, 1.7) if luck < 0.75 else _statue(b, yaw, solid)
-			Land.Biome.WOODLAND: _stand(b, r, yaw, solid) if luck < 0.34 else _cottage(b, r, yaw, solid) if luck < 0.7 else _statue(b, yaw, solid)
-			Land.Biome.COAST: _wreck(b, r, yaw, solid)
-			Land.Biome.MARSH: _boardwalk(b, foot, toward) if luck < 0.6 else _circle(b, r, foot, solid)
-			_:
-				if luck < 0.22: _cottage(b, r, yaw, solid)
-				elif luck < 0.42: _wish_tree(node, b, r, solid)
-				elif luck < 0.60: _tower(b, r, yaw, solid)
-				elif luck < 0.76: _statue(b, yaw, solid)
-				else: _fold(b, r, foot)
-	elif luck < 0.34: _milestone(node, b, yaw, m)
-	elif luck < 0.50: _shrine(b, yaw)
-	elif luck < 0.68 and biome in [Land.Biome.MEADOW, Land.Biome.MOOR, Land.Biome.HIGHLAND]: _run(b, r, foot, m.dir, biome == Land.Biome.MEADOW)
-	elif luck < 0.78: _rest(b, r, yaw)
-	elif luck < 0.87: _broken_cart(b, yaw)
-	elif biome in [Land.Biome.HIGHLAND, Land.Biome.SNOW, Land.Biome.MOOR]: _cairn(b, r, 0.9)
-	else: _milestone(node, b, yaw, m)
+	match kind:
+		"circle": _circle(b, r, foot, solid)
+		"tower": _tower(b, r, yaw, solid)
+		"barrows": _barrows(b, r, foot)
+		"bigcairn": _cairn(b, r, 1.7)
+		"cairn": _cairn(b, r, 0.9)
+		"statue": _statue(b, yaw, solid)
+		"stand": _stand(b, r, yaw, solid)
+		"cottage": _cottage(b, r, yaw, solid)
+		"wreck": _wreck(b, r, yaw, solid)
+		"boardwalk": _boardwalk(b, foot, toward)
+		"wishtree": _wish_tree(node, b, r, solid)
+		"fold": _fold(b, r, foot)
+		"shrine": _shrine(b, yaw)
+		"fence", "wall": _run(b, r, foot, m.dir, kind == "fence")
+		"rest": _rest(b, r, yaw)
+		"cart": _broken_cart(b, yaw)
+		_: _milestone(node, b, yaw, m)
+	if Strangers.boxed(m, kind): Strangers.box(b, Strangers.spot(m, kind), yaw, foot)
 	var mesh := b.node()
 	mesh.visibility_range_end = 420.0 if m.off > 10.0 else 170.0
 	node.add_child(mesh)

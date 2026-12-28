@@ -50,6 +50,7 @@ var _post_nodes := {}
 var wayside := Wayside.new(self) # hamlets, trails, bridges lost, rivers in flood
 var sentences := Sentences.new(self) # spells being spoken
 var terrace := Terrace.new(self) # the hill some campaigns begin on
+var strangers := Strangers.new(self) # boxes at the shelters, and what is buried by them
 var citywork := CityWork.new(self) # what there is to do in the quarters
 var fairground := Fairground.new(self) # one gathering a year, and the day it went wrong
 var destinies := Destinies.new(self) # who you meet because of a story bigger than the war
@@ -65,6 +66,7 @@ func _ready() -> void:
 	_make_rain()
 	_terrain_mat.set_shader_parameter("terraced", 1.0 if RegionalArt.abroad else 0.0)
 	landmarks.lay()
+	strangers.remember()
 	Look.apply(self)
 	get_viewport().size_changed.connect(_fit)
 	player = Player.new()
@@ -1464,7 +1466,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

@@ -1326,6 +1326,7 @@ func _journal_panel() -> void:
 		text("%s%s   %s" % [c.text, " (%d/%d)" % [c.n, c.need] if c.has("need") else "", col("%d gold, %d influence" % [c.gold, c.inf], Color.GRAY)], r)
 		button("Show on map", func(): show_quest(c), r)
 		button("Abandon", func(): G.hero.h.contracts.erase(c), r)
+	Strangers.panel(v, self)
 	_annals(v)
 	var crates: Array = Shore.home(G.world).get("crates", [])
 	if not crates.is_empty(): head("Sent over the sea", v)
