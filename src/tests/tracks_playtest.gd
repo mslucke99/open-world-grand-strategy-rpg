@@ -5,6 +5,36 @@ static func run(test: Node) -> void:
 	var f := G.field
 	var w := G.world
 	for nation in w.s.nations: nation.think = INF
+	var current_hour: float = w.s.hour
+	for hour in [0.0, 17.9, 18.0, 575.9, 576.0, 2304.0]:
+		w.s.hour = hour
+		var roll := posmod(hash([w.s.seed, floori(hour / 18.0), "weather"]), 10)
+		var table: Array = Country.SKIES[Country.season(w)]
+		var expected := 3
+		for i in 3:
+			if roll < table[i]:
+				expected = i
+				break
+		assert(w.logistics.weather_at(hour) == expected and w.logistics.weather() == expected)
+	w.s.hour = current_hour
+	var born: float = w.s.get("born", 0.0)
+	w.s["born"] = 0.3
+	var boundary := 576.0 - 0.3 * 24.0
+	var weights := [1.0, 1.8, 1.0, 3.0]
+	var expected_wear: float = (weights[w.logistics.weather_at(boundary - 0.25)] + weights[w.logistics.weather_at(boundary + 0.25)]) * 0.5
+	assert(is_equal_approx(TrailSigns.weather_wear(w, boundary - 0.5, boundary + 0.5), expected_wear))
+	w.s["born"] = born
+	var clear := -1.0
+	var storm := -1.0
+	for window in 300:
+		var hour := window * 18.0 + 1.0
+		if w.logistics.weather_at(hour) == 0: clear = hour
+		if w.logistics.weather_at(hour) == 3 and w.logistics.weather_at(hour + 12.9) == 3: storm = hour
+		if clear >= 0.0 and storm >= 0.0: break
+	assert(clear >= 0.0 and storm >= 0.0)
+	assert(is_equal_approx(TrailSigns.weather_wear(w, clear, clear + 1.0), 1.0))
+	assert(is_equal_approx(TrailSigns.weather_wear(w, storm, storm + 1.0), 3.0))
+	assert(TrailSigns.expired(w, {"h": storm}, storm + 13.0))
 	var start := Vector2.INF
 	var finish := Vector2.INF
 	for i in 1200:

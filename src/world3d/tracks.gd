@@ -18,7 +18,7 @@ func tick(dt: float) -> void:
 	var signs: Array = w.s.get_or_add("track_signs", [])
 	var now: float = w.s.hour
 	for q in signs.duplicate():
-		if now < q.h or now - q.h > KEEP_HOURS:
+		if expired(w, q, now):
 			signs.erase(q)
 	var nearby: Vector2 = f.flat(f.player.position)
 	var seen := {}
@@ -31,6 +31,23 @@ func tick(dt: float) -> void:
 	for key in last.keys(): if not seen.has(key): last.erase(key)
 	while signs.size() > LIMIT: signs.pop_front()
 	if f.dungeon == null: _sync(signs, nearby)
+
+## Integrate the weather windows and season boundaries that actually passed.
+static func weather_wear(w: World, from: float, to: float) -> float:
+	var at := from
+	var wear := 0.0
+	while at < to:
+		var day := fposmod(at / 24.0 + w.s.get("born", 0.0), Country.YEAR)
+		var next_season := at + (Country.YEAR / 4.0 - fmod(day, Country.YEAR / 4.0)) * 24.0
+		var next_window := (floorf(at / 18.0) + 1.0) * 18.0
+		var until := minf(to, minf(next_season, next_window))
+		if until <= at: until = minf(to, at + 0.001)
+		wear += (until - at) * [1.0, 1.8, 1.0, 3.0][w.logistics.weather_at((at + until) * 0.5)]
+		at = until
+	return wear
+
+static func expired(w: World, q: Dictionary, now: float) -> bool:
+	return now < q.h or now - q.h > KEEP_HOURS or weather_wear(w, q.h, now) > KEEP_HOURS
 
 func _sample(key: String, pos: Vector2, now: float, kind: String, men: float, signs: Array, seen: Dictionary) -> void:
 	seen[key] = true
@@ -90,7 +107,7 @@ func spots() -> Array:
 	var me: Vector2 = f.flat(f.player.position)
 	for q in f.world.s.get("track_signs", []):
 		if q.pos.distance_squared_to(me) > 16.0: continue
-		if f.world.s.hour < q.h or f.world.s.hour - q.h > KEEP_HOURS: continue
+		if expired(f.world, q, f.world.s.hour): continue
 		result.append({"pos": f.at(q.pos), "r": 3.5, "label": "Examine the tracks", "do": read.bind(q)})
 	return result
 
