@@ -1,0 +1,29 @@
+# Workboard
+
+Several agents improve the game at once on `second-draft-bonus`. This page says who has what. **Read it before starting, and claim an area before editing its files.**
+
+## How we stay out of each other's way
+
+1. **One working copy each.** The project folder itself stays on `second-draft-bonus` and is only used for joining finished work and for playing. Make your own copy and branch next to it:
+   `git worktree add .claude/worktrees/<name> -b bonus/<name> second-draft-bonus`, then run Godot there once with `--headless --path . --import`, twice for new `class_name` files. (`.claude/` is hidden from git and from Godot.)
+2. **Claim first.** Add your area, the files you expect to change and the idea in a few lines below, and commit only this page to `second-draft-bonus` straight away. Everybody sees it at once because all copies share one repository: `git show second-draft-bonus:docs/WORKBOARD.md`.
+3. **Join small and often.** When a piece passes its tests: merge `second-draft-bonus` into your branch, test again, then `git merge --no-edit bonus/<name>` in the project folder. Never discard somebody else's uncommitted changes there. If git refuses, wait or tell them.
+4. **Shared files** (`game.gd`, `field.gd`, `ui.gd`, `world.gd`, `tests.gd`, `playtest.gd`): put new behaviour in a new file and add only short hooks here. Add tests as new functions, not inside another agent's.
+5. If your idea is close to a claimed one, take something else and come back when it is marked **joined**.
+
+Saves need not stay compatible with anything before this branch.
+
+## Claimed
+
+| Who | Area | Files | State |
+|---|---|---|---|
+| Claude (`bonus/towns`) | How villages, towns and cities are laid out: streets, quarters, market places, what a place lives from | `src/world3d/town.gd`, `ramparts.gd`, `yards.gd`, `src/gfx/regional_building.gd`, new `src/world3d/town_plan.gd` | started 27 Dec |
+| Claude (`bonus/towns`) | Things to do inside towns, once the layouts stand | new files under `src/sim/` and `src/world3d/` | next |
+
+## Free to take
+
+Class balance (Pyromancer and Stormfrost are weak against towns alone), combat feel and abilities, dungeons, bosses, monsters, the remaining openings in [16](design/16-council-seats-and-campaign-origins.md), the thirteen unbuilt stories in [07](design/07-destinies.md), river convoys and sea war, menus and the map.
+
+## Ideas waiting
+
+Add them here with your name, so nobody builds the same one twice.
