@@ -576,6 +576,7 @@ func _hour() -> void:
 	Campaign.tick(self)
 	Menace.tick(self)
 	Letter.tick(self)
+	Satchel.tick(self)
 	_field_clashes()
 	Captains.tick(self)
 	if fmod(s.hour, 24.0) < 1.0: s["day_started"] = false

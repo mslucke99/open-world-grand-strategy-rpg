@@ -59,6 +59,7 @@ var molehunt := MoleHunt.new(self) # somebody inside has been bought
 var chartering := Chartering.new(self) # what the cities of a province have against each other
 var picket := Picket.new(self) # a trade that has put down its tools
 var council := Council.new(self) # two captains who do not agree
+var courier := Courier.new(self) # somebody else's orders, on the road
 var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
 var runner := Runner.new(self) # somebody with a letter for you
@@ -1076,6 +1077,7 @@ func _process(dt: float) -> void:
 	picket.tick(dt)
 	council.tick(dt)
 	envoy.tick(dt)
+	courier.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if live: live.tick(dt)
 	if player.dead:
@@ -1498,7 +1500,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

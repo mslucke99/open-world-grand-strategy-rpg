@@ -90,6 +90,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
 - **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
 - **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Riders with orders.** Stop an enemy rider and keep, pass on or change what he carries; plant a letter of ours for them to find. Tests `satchel` and `feint`, play `satchel`.
 - **Written orders.** One host of ours takes or holds what you say, until the condition you wrote, and then goes where you wrote.
 - **Founding a village.** A hamlet of twelve houses becomes a real place on the war map, with a tradition and a building you choose.
 - **Casting as armour.** Spent mana hangs about a caster as a ward that matters, and frost and storm help each other from the first day.
