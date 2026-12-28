@@ -81,6 +81,22 @@ func _grow(k: Vector2i) -> void:
 		var blooms := int(clampf((gay - 0.12) * 26.0, 0.0, 9.0)) if bloom and biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.MOOR] else 0
 		if biome == Land.Biome.WOODLAND: blooms /= 3
 		var petal: Color = PETALS[posmod(int(floorf(land.n_moisture.get_noise_2d(mx * 2.0 + 900.0, mz * 2.0) * 9.0)), PETALS.size())]
+		if wet and low == 1.0 and biome != Land.Biome.SNOW:
+			for q in int(5.0 * Look.GRASS[maxi(Look.level, 0)]):
+				var at := Vector2(ci + r.randf(), cj + r.randf()) * 8.0
+				var point := corner + at
+				var bank: Dictionary = land.river_at(point, 5.0)
+				if bank.is_empty() or bank.distance < bank.width + 0.8: continue
+				var ground := land.ground(point.x, point.y)
+				if ground < bank.level + 0.15 or ground > bank.level + 3.0: continue
+				if land.has_road(point.x, point.y, 1) or land.bridge_height(point) > -INF: continue
+				if built and f._paved(point.x - f.origin.x, point.y - f.origin.y): continue
+				var size := r.randf_range(0.55, 1.0)
+				var angle := r.randf() * TAU
+				var c := cos(angle) * size
+				var d := sin(angle) * size
+				var shade := r.randf_range(0.85, 1.08)
+				low_.get_or_add(["reeds", 0], []).append_array([c, 0.0, d, at.x, 0.0, size, 0.0, ground - 0.08, -d, 0.0, c, at.y, shade, shade, shade, 1.0])
 		var strewn: Array = {Land.Biome.MOOR: ["heather", 6.5], Land.Biome.HIGHLAND: ["scree", 2.2], Land.Biome.SNOW: ["scree", 0.9], Land.Biome.COAST: ["shells", 1.2]}.get(biome, ["", 0.0])
 		for q in int(strewn[1] * clampf(0.8 + lush * 2.6, 0.0, 2.0) * Look.GRASS[maxi(Look.level, 0)] + r.randf()):
 			var at := Vector2(ci + r.randf(), cj + r.randf()) * 8.0

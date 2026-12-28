@@ -24,6 +24,7 @@ This is the end goal, not a schedule. The current game is the rough draft: two n
 | [16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) | Bannerwardens, changing charters, eight playable openings and their links to hidden Destinies |
 | [17 Delves with a purpose](17-delves-with-a-purpose.md) | underground routes, stolen provisions, barrow rites and passages through the country |
 | [18 What the watch saw](18-what-the-watch-saw.md) | ridge lookouts, sight lines and the route a military report takes |
+| [19 Voices and sound](19-voices-and-sound.md) | a consistent cast, world-grounded dialogue and an environmental audio production plan |
 
 Systems are tagged **[exists]**, **[extends]** (grows something already in the game) or **[new]**. Every number is a starting value to be tested, not a promise.
 
