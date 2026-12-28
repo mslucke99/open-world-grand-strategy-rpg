@@ -25,6 +25,7 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`bonus/towns`) | Campaigns you lay yourself at a provincial capital: name an enemy city and a day, prepare it, and the hosts march together | new `src/sim/campaign.gd`; hooks in `world.gd`, `moot.gd`, `seats.gd`, the map and the journal | joined |
 | Claude (`bonus/towns`) | Captains of our own hosts who come to know you: tempers, suppers, favours, loss | new `src/sim/comrades.gd`; hooks in the camp panel, `live_battle.gd`, `world.gd` | joined |
 | Claude (`bonus/towns`) | Enemy campaigns against one of your cities, which you can take apart beforehand | new `src/sim/menace.gd`, `src/world3d/surveyor.gd`; small hooks in `world.gd`, `seats.gd`, `game.gd`, the map and the journal | joined |
+| Claude (`bonus/towns`) | Inside a besieged town of ours: a hard question each morning, listening for tunnels, climbers at the gate by night | new `src/sim/ring.gd`, `src/world3d/ringwork.gd`; small hooks in `siege.gd`, `field.gd`, `ui.gd` | started 28 Dec |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 | Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/world3d/soundscape.gd`, `src/sim/land.gd`, new design chapter | joined |
