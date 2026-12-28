@@ -74,7 +74,7 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $pack)) { throw 'Godot 
 
 Copy-Item -LiteralPath $editor -Destination (Join-Path $bundle 'Godot.exe')
 Copy-Item -LiteralPath $console -Destination (Join-Path $bundle 'Godot_console.exe')
-foreach ($file in @('Playtest.cmd', 'Launch.ps1', 'README.md')) {
+foreach ($file in @('Playtest.cmd', 'Reopen.cmd', 'Launch.ps1', 'README.md')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $bundle
 }
 Copy-Item -LiteralPath (Join-Path $project 'assets/audio/CREDITS.md') -Destination (Join-Path $bundle 'AUDIO-CREDITS.md')

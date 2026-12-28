@@ -1,5 +1,8 @@
 extends CanvasLayer
 ## All menus. Panels are rebuilt from scratch by a builder function, so they always show current state.
+signal opened                # a panel, for the playtest recorder; so are the next two
+signal picked(button: Button)
+signal closing
 var hud: Hud
 var panel: PanelContainer
 var body: VBoxContainer
@@ -137,6 +140,7 @@ func open(b: Callable, size_ := Vector2(1100, 760)) -> void:
 	get_tree().paused = G.field != null
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	refresh()
+	opened.emit()
 
 func refresh() -> void:
 	var old: float = 0.0
@@ -164,6 +168,7 @@ func _settle() -> void:
 
 func close() -> void:
 	if G.world and G.world.s.winner >= 0: G.world.s["epilogue"] = true # the world goes on after the peace
+	if panel.visible: closing.emit()
 	panel.visible = false
 	_tab = ""
 	get_tree().paused = false
@@ -192,6 +197,7 @@ func button(s: String, f: Callable, parent: Node = null, off := false, stay := t
 		b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(func():
 		Sfx.play("click")
+		picked.emit(b)
 		f.call()
 		if stay and panel.visible: refresh())
 	(parent if parent else body).add_child(b)

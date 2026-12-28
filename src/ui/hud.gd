@@ -1,4 +1,5 @@
 class_name Hud extends Control
+signal used(label: String)   # [E], for the playtest recorder
 var ui: CanvasLayer
 var toasts: Array = []   # [text, color, time]
 var hurt := 0.0
@@ -32,7 +33,9 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func interact() -> void:
-	if not _spot.is_empty() and not G.field.player.dead: _spot["do"].call()
+	if _spot.is_empty() or G.field.player.dead: return
+	used.emit(_spot.label)
+	_spot["do"].call()
 
 func _text(p: Vector2, s: String, size_ := 16, col := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	var f := get_theme_default_font()

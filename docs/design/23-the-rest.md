@@ -17,18 +17,20 @@ What comes back decides the order of everything below.
 
 ## What the playtest build needs
 
+**Rows 1 to 3 were built on 28 December.** How they work is in the [playtest README](../../tools/playtest/README.md).
+
 I built and ran it on 28 December. Screenshots, F8, F9, the event log and separate saves all work. The build script failed under Windows PowerShell 5.1, which comes with Windows. That is fixed.
 
 | | Gap | What to add | Size |
 |---|---|---|---|
-| 1 | F9 marks a problem but not what it was. By evening nobody remembers | A one-line note after F9, which can be left empty, saved with the picture | small |
-| 2 | A problem cannot be opened again | Write a copy of the campaign beside the picture on F9, and a way to start from it | small |
-| 3 | The log knows where you stood, not what you did. It cannot answer question 1 above | Record each panel opened, each answer picked and each **E** pressed, and also which offers were in reach and passed by | medium |
+| 1, done | F9 marks a problem but not what it was. By evening nobody remembers | A one-line note after F9, which can be left empty, saved with the picture | small |
+| 2, done | A problem cannot be opened again | Write a copy of the campaign beside the picture on F9, and a way to start from it | small |
+| 3, done | The log knows where you stood, not what you did. It cannot answer question 1 above | Record each panel opened, each answer picked and each **E** pressed, and also which offers were in reach and passed by | medium |
 | 4 | Script errors go to `engine.log` without a time, so they cannot be matched to a moment | Put them in the event log too, and take a picture at the first one | small |
 | 5 | Samples leave out class, level, the open panel and what kind of fight it is | Add them to the context | small |
 | 6 | A report is thousands of lines that only a program can read | One page at the end of a session: how long, where, what was used and never used, slowest moments, every F9 with its note and picture | medium |
 
-Rows 1 to 3 matter most. I would do them before a long session.
+Rows 4 to 6 can wait until the first reports have been read.
 
 ## Then, in this order
 

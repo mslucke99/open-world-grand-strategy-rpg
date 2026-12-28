@@ -1,5 +1,9 @@
 extends Node
 ## Playtest-only recorder. Captures the game viewport and writes local session files.
+## F8 marks a good moment. F9 marks a problem: it takes a picture, keeps a copy of the campaign beside it and asks for a line about what went wrong.
+## Such a copy can be opened again (Reopen.cmd, or BANNERS_PLAYTEST_OPEN). It then plays under a save of its own, so neither the copy nor your campaign changes.
+const Trail := preload("res://src/core/playtest_trail.gd")
+const MOMENT := "user://playtest_moment.dat"
 const SAMPLE_SECONDS := 5.0
 const CAPTURE_SECONDS := 60.0
 const MAX_AUTO_CAPTURES := 60
@@ -18,9 +22,16 @@ var last_field := 0
 var was_dead := false
 var worst_frame := 0.0
 var slow_frames := 0
+var trail: Trail
+var reopen := ""             # a kept moment to start from
+var note: LineEdit           # open while you are writing
+var _note_layer: CanvasLayer
+var _note_id := 0
+var _before := []            # how the game was before the note: [paused, mouse mode]
 
-func _init(path: String) -> void:
+func _init(path: String, moment := "") -> void:
 	directory = path
+	reopen = moment
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
@@ -38,12 +49,36 @@ func _ready() -> void:
 		"gpu": RenderingServer.get_video_adapter_name(), "format": 1})
 	G.toast.connect(_toast)
 	print("Playtest reports: ", directory)
+	_after_boot.call_deferred()
+
+func _after_boot() -> void: # the panels are there now
+	if events == null or G.ui == null: return
+	trail = Trail.new(_write)
+	if reopen != "": _open_moment()
+
+func _open_moment() -> void:
+	var problem := ""
+	if G._read(reopen).is_empty(): problem = "it could not be read, or belongs to another version"
+	else:
+		if FileAccess.file_exists(MOMENT + ".bak"): DirAccess.remove_absolute(MOMENT + ".bak") # or a broken copy would open the moment before this one
+		var error := DirAccess.copy_absolute(reopen, MOMENT)
+		if error != OK: problem = error_string(error)
+		else:
+			G.SAVE = MOMENT
+			if not G.load_game(): problem = "it could not be loaded"
+	_write("moment_opened" if problem == "" else "moment_failed", {"file": reopen.get_file(), "problem": problem})
+	G.say("Opened a kept moment. Your own campaign is not touched" if problem == "" else "The kept moment did not open: " + problem, Color.LIGHT_BLUE if problem == "" else Color.TOMATO)
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo: return
+	if note != null:
+		if event.physical_keycode == KEY_ESCAPE: _finish_note("")
+		elif event.physical_keycode not in [KEY_F8, KEY_F9]: return # the rest is typing
+		get_viewport().set_input_as_handled()
+		return
 	match event.physical_keycode:
 		KEY_F8: _capture("good", true)
-		KEY_F9: _capture("issue", true)
+		KEY_F9: _issue()
 		_: return
 	get_viewport().set_input_as_handled()
 
@@ -56,6 +91,7 @@ func _process(delta: float) -> void:
 	var field_id := field.get_instance_id() if loaded else 0
 	if field_id != last_field:
 		last_field = field_id
+		if trail: trail.ended(true)
 		was_dead = false
 		if loaded:
 			if not G.world.event.is_connected(_world_event): G.world.event.connect(_world_event)
@@ -66,6 +102,7 @@ func _process(delta: float) -> void:
 	if loaded:
 		if field.player.dead and not was_dead: _capture("defeat", false)
 		was_dead = field.player.dead
+		if trail and not get_tree().paused: trail.tick(field, field.flat(field.player.position), delta)
 		if not get_tree().paused:
 			capture_left -= delta
 			if capture_left <= 0.0:
@@ -98,9 +135,68 @@ func _context() -> Dictionary:
 		"hp": roundi(G.hero.hp), "mounted": player.mounted, "danger": field.in_danger,
 		"battle": field.live != null, "nearby_actors": field.actors.size(), "ambience": field.soundscape.level.duplicate()}
 
+# ---------------------------------------------------------------- F9
+func _issue() -> void:
+	if events == null or _note_id > 0: return
+	var id := capture_id + 1
+	_note_id = id
+	await _capture("issue", true)
+	id = capture_id if DisplayServer.get_name() != "headless" else id
+	_note_id = id
+	var file := "%04d-issue.save.dat" % id
+	if G.field != null and is_instance_valid(G.field.player):
+		var exact: bool = G.can_save()
+		var kept: bool = G.save_copy(directory.path_join(file))
+		_write("moment_kept" if kept else "moment_lost", {"mark": id, "file": file, "as_it_was": exact, "opens": "here" if exact else "at the entrance" if G.field.dungeon else "on your feet" if G.field.player.dead else "beside the battle"})
+	_ask_note()
+
+func _ask_note() -> void:
+	get_parent().move_child(self, -1) # last in the tree hears the keys first
+	_before = [get_tree().paused, Input.mouse_mode]
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_note_layer = CanvasLayer.new()
+	_note_layer.layer = 90
+	var box := PanelContainer.new()
+	box.theme = G.ui.panel.theme
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.offset_top = 90.0
+	box.custom_minimum_size = Vector2(720, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	var title := Label.new()
+	title.text = "What went wrong?" if G.field == null else "What went wrong? The picture and this moment are kept."
+	title.add_theme_font_size_override("font_size", 20)
+	note = LineEdit.new()
+	note.placeholder_text = "One line is plenty"
+	note.max_length = 500
+	note.text_submitted.connect(_finish_note)
+	var hint := Label.new()
+	hint.text = "[Enter] keeps it.  [Esc] goes on without a note."
+	hint.add_theme_font_size_override("font_size", 13)
+	for c in [title, note, hint]: v.add_child(c)
+	box.add_child(v)
+	_note_layer.add_child(box)
+	add_child(_note_layer)
+	note.grab_focus()
+
+func _finish_note(words: String) -> void:
+	if note == null: return
+	_write("note", {"mark": _note_id, "text": words.strip_edges()})
+	note = null
+	_note_id = 0
+	_note_layer.queue_free()
+	get_tree().paused = _before[0]
+	Input.mouse_mode = _before[1]
+	if is_instance_valid(G.field): G.say("Playtest note saved" if words.strip_edges() != "" else "Playtest marker saved without a note", Color.LIGHT_BLUE)
+
+# ---------------------------------------------------------------- pictures
 func _capture(reason: String, manual: bool) -> void:
 	if events == null: return
-	if manual: _write("bookmark", {"reason": reason, "context": _context()})
+	if manual:
+		while pending: await get_tree().process_frame # an automatic picture is being written; yours comes after it
+		_write("bookmark", {"reason": reason, "mark": capture_id + 1, "context": _context()})
 	if pending or DisplayServer.get_name() == "headless" or (not manual and auto_count >= MAX_AUTO_CAPTURES): return
 	pending = true
 	if not manual: auto_count += 1
@@ -120,7 +216,7 @@ func _capture(reason: String, manual: bool) -> void:
 	if result == OK:
 		context.merge({"file": name, "reason": reason})
 		_write("screenshot", context)
-		if manual and is_instance_valid(G.field): G.say("Playtest marker saved: " + reason, Color.LIGHT_BLUE)
+		if manual and reason != "issue" and is_instance_valid(G.field): G.say("Playtest marker saved: " + reason, Color.LIGHT_BLUE)
 	else:
 		_write("capture_failed", {"reason": reason, "error": error_string(result)})
 	pending = false
@@ -145,4 +241,6 @@ func _write(kind: String, data := {}) -> void:
 	events.flush()
 
 func _exit_tree() -> void:
-	_write("session_ended")
+	if note != null: _write("note", {"mark": _note_id, "text": note.text.strip_edges()}) # the window was closed while you were writing
+	if trail: trail.ended(false)
+	_write("session_ended", trail.summary() if trail else {})

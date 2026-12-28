@@ -12,7 +12,7 @@ func _ready() -> void:
 		if report.is_empty():
 			var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 			report = ProjectSettings.globalize_path("user://playtest-reports/%s-%d" % [stamp, OS.get_process_id()])
-		add_child(preload("res://src/core/playtest_recorder.gd").new(report))
+		add_child(preload("res://src/core/playtest_recorder.gd").new(report, OS.get_environment("BANNERS_PLAYTEST_OPEN")))
 	G.boot(self)
 	if get_child_count() == 0 and G.get_child_count() == 0: _could_not_start()
 

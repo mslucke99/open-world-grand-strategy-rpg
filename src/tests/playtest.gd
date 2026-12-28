@@ -491,9 +491,120 @@ func diagnostics() -> void:
 	await wait(0.8)
 	await key(KEY_F8)
 	await wait(0.8)
+	var rec: Node = get_tree().root.find_children("*", "", true, false).filter(func(n): return n.get_script() != null and n.get_script().resource_path.ends_with("playtest_recorder.gd"))[0]
+	var f: Node3D = G.field
+	var w: World = G.world
+	var marks := func(ext: String) -> int: return Array(DirAccess.get_files_at(rec.directory)).filter(func(n): return n.ends_with(ext)).size()
+	var typed := func(s: String) -> void:
+		for c in s:
+			var e := InputEventKey.new()
+			e.unicode = c.unicode_at(0)
+			e.keycode = OS.find_keycode_from_string(c.to_upper())
+			e.physical_keycode = e.keycode
+			for down in [true, false]: # and let go again, or the hero walks off when the note closes
+				e = e.duplicate()
+				e.pressed = down
+				Input.parse_input_event(e)
+			await get_tree().process_frame
+	await key(KEY_F9) # a note, written with letters that are also keys of the game
+	await wait(0.8)
+	assert(rec.note != null and get_tree().paused and marks.call(".save.dat") == 1)
+	await typed.call("the map is wrong")
+	if out != "": await shot("diagnostics-note")
+	assert(rec.note.text == "the map is wrong" and not G.ui.panel.visible)
+	await key(KEY_ENTER)
+	await wait(0.3)
+	assert(rec.note == null and not get_tree().paused and not G.ui.panel.visible)
+	await key(KEY_F9) # and one without, over an open panel
+	await wait(0.5)
+	await key(KEY_ESCAPE)
+	await wait(0.2)
+	assert(rec.note == null and not G.ui.panel.visible and marks.call(".save.dat") == 2)
+	G.ui.open_journal()
 	await key(KEY_F9)
-	await wait(12.0)
-	print("diagnostics smoke test exercised both report hotkeys and the automatic capture")
+	await wait(0.5)
+	await key(KEY_ESCAPE)
+	await wait(0.2)
+	assert(G.ui.panel.visible and get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+	G.ui.close()
+	var table: WarTable = f.wartable # up to the war table, look at it, take nothing
+	for i in 40: if table.table == Vector2.INF: await wait(0.2)
+	f.player.position = f.resolve(table.cw.at(table.table) + Vector3(1.6, 0, 1.6), 0.5)
+	for i in 40: if not G.ui.hud._spot.get("label", "").begins_with("The war table"): await wait(0.2)
+	await wait(2.0)
+	print("at the table: \"%s\", %.1f m, danger %s, dead %s" % [G.ui.hud._spot.get("label", ""), f.player.position.distance_to(table.cw.at(table.table)), f.in_danger, f.player.dead])
+	if out != "": await shot("diagnostics-table")
+	await key(KEY_E)
+	await wait(0.4)
+	assert(G.ui.panel.visible)
+	G.ui.close()
+	await wait(0.4)
+	var town: Dictionary = w.nearest_sett(f.flat(f.player.position))
+	f.place_player(town.pos + Vector2(World.radius(town) + 90.0, 0)) # and away
+	await wait(4.0)
+	rec.events.flush()
+	var rows := {}
+	for line in FileAccess.get_file_as_string(rec.directory.path_join("events.jsonl")).split("\n", false):
+		var d: Dictionary = JSON.parse_string(line)
+		rows.get_or_add(d.kind, []).append(d)
+	assert(rows.note.map(func(d): return d.text) == ["the map is wrong", "", ""] and rows.moment_kept.size() == 3 and rows.moment_kept[0].mark == rows.note[0].mark)
+	assert(rows.used.any(func(d): return d.label.begins_with("The war table")) and rows.has("panel_left_unanswered"))
+	assert(rows.arrived[0].place == town.name and rows.left[0].place == town.name and rows.left[0].used.any(func(k): return k.begins_with("The war table")) and not rows.left[0].never_near.is_empty())
+	print("left: ", rows.left[0])
+	await wait(4.0)
+	print("diagnostics smoke test: both hotkeys, notes, kept moments, the trail and the automatic capture")
+
+func moments() -> void: # kept in a battle, underground and in defeat, where an ordinary save cannot be made
+	var path := "user://playtest_moments_kept.dat"
+	for way in ["battle", "cave", "defeat"]:
+		G.new_game(22, 0, 1, "knight", "Tester")
+		await wait(0.5)
+		var w := G.world
+		var f: Node3D = G.field
+		var at := Vector2.ZERO
+		match way:
+			"battle":
+				var t: Dictionary = w.s.setts.filter(func(x): return x.owner == 1 and x.type == 1 and x.battle < 0)[0]
+				var a: Dictionary = w.s.armies.filter(func(x): return x.nation == 0 and not x.get("patrol", false))[0]
+				a.merge({"target": t.id, "men": 700.0, "supply": 80.0, "order": "attack", "state": "siege", "pos": t.pos + World.camp_offset(t)}, true)
+				w.start_assault(a)
+				f.place_player(t.pos + w.battle(t.battle).from * (World.radius(t) + 40.0))
+				await wait(1.0)
+				f.join_siege(t.battle)
+				await wait(3.0)
+				at = f.flat(f.player.position)
+				assert(f.live != null)
+			"cave":
+				var q: Dictionary = w.s.pois.filter(func(x): return DB.POIS[x.kind].get("dungeon", false))[0]
+				at = q.pos
+				f.enter_dungeon(q)
+				await wait(1.0)
+				assert(f.dungeon != null)
+			"defeat":
+				at = f.flat(f.player.position)
+				G.hero.hp = 0.0
+		var battles: int = w.s.battles.size()
+		var hp: float = G.hero.hp
+		assert(not G.can_save() and G.save_copy(path) and G.hero.hp == hp) # and the game that is running does not notice
+		await wait(0.5)
+		var day: float = G._read(path).world.hour
+		var mine: String = G.SAVE
+		G.SAVE = path
+		assert(G.load_game())
+		G.SAVE = mine
+		await wait(2.0)
+		f = G.field
+		print("%s: opens %.0f m away, hp %d, %d battles of %d, in a battle %s, underground %s, can save %s" % [way, f.flat(f.player.position).distance_to(at), G.hero.hp, G.world.s.battles.size(), battles, f.live != null, f.dungeon != null, G.can_save()])
+		assert(f.flat(f.player.position).distance_to(at) < 30.0 and G.hero.hp >= 1.0 and f.live == null and f.dungeon == null and G.can_save())
+		assert(G.world.s.hour >= day and G.world.s.hour < day + 1.0 and G.world.s.battles.size() == battles)
+
+func moment() -> void: # a kept moment, opened again. BANNERS_PLAYTEST_OPEN says which
+	for i in 100: if G.field == null: await wait(0.2)
+	await wait(2.0)
+	assert(G.field != null and G.SAVE == "user://playtest_moment.dat")
+	print("opened %s at %s, hour %.2f, hp %d" % [G.hero.h.name, G.field.flat(G.field.player.position).round(), G.world.s.hour, G.hero.hp])
+	await shot("moment")
+	assert(G.save_game(true))
 
 func explore() -> void:
 	G.new_game(77, 1, 2, "reaver", "Tester")

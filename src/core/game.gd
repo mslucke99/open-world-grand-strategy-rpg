@@ -359,6 +359,21 @@ func save_game(wait := false) -> bool:
 	_writing = WorkerThreadPool.add_task(_write.bind(SAVE, var_to_bytes({"v": SAVE_FORMAT, "world": world.to_save(), "hero": hero.h})))
 	return finish_saving() if wait else true
 
+## A copy of the campaign as it stands, for a playtest report. Unlike a save it can be made in a battle or underground: it opens again beside the battle, or at
+## the entrance.
+func save_copy(path: String) -> bool:
+	if field == null or world == null: return false
+	finish_saving()
+	var kept := _wrote
+	var h := hero.h.duplicate()
+	h["pos"] = field.dungeon.q.pos if field.dungeon else field.flat(field.player.position)
+	h["hp"] = maxf(hero.hp, 1.0)
+	h["mp"] = hero.mp
+	_write(path, var_to_bytes({"v": SAVE_FORMAT, "world": world.to_save(), "hero": h}))
+	var ok := _wrote
+	_wrote = kept
+	return ok
+
 func finish_saving() -> bool:
 	if _writing >= 0:
 		WorkerThreadPool.wait_for_task_completion(_writing)
