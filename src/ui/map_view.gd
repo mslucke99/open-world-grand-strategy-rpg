@@ -279,13 +279,13 @@ func _draw() -> void:
 	for a in world.s.armies:
 		if not a.known and a.nation != G.nation(): continue
 		var seen: Dictionary = News.spot(a) if a.nation != G.nation() else {"pos": a.pos, "h": -1.0, "men": a.men}
-		var old: bool = seen.h >= 0.0 and world.s.hour - seen.h > 6.0
+		var old: bool = seen.has("watch") or seen.h >= 0.0 and world.s.hour - seen.h > 6.0
 		var p := to_map(seen.pos)
 		var col: Color = world.nation(a.nation).color
 		if old: # faded ink: this is where they were
 			draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), Color(col, 0.35))
 			draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), Color(0, 0, 0, 0.6), false, 1.0)
-			draw_string(f, p + Vector2(-30, -8), "%s?  %s" % [int(seen.men), News.age(world, seen.h)], HORIZONTAL_ALIGNMENT_CENTER, 60, 10, Color(1, 1, 1, 0.7))
+			draw_string(f, p + Vector2(-54, -8), "%s?  %s%s" % [int(seen.men), News.age(world, seen.h), " · watch" if seen.has("watch") else ""], HORIZONTAL_ALIGNMENT_CENTER, 108, 10, Color(1, 1, 1, 0.7))
 			continue
 		if a.target >= 0 and a.state != "retreat":
 			var q := to_map(world.s.setts[a.target].pos)

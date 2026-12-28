@@ -545,14 +545,21 @@ func ambush_convoy(id: int) -> void:
 func claim_road_post(p: Dictionary) -> void:
 	if not logistics_block(p.pos, 12.0).is_empty(): return
 	if not world.logistics.claim(p, nation()): return
-	if p.kind == "watch":
-		for a in world.s.armies:
-			if a.nation != nation() and a.pos.distance_to(p.pos) < world.far(650.0): a.known = true
+	if p.kind == "watch": read_watch(p)
 	if world.s.hour - p.rewarded < 108.0: return
 	p.rewarded = world.s.hour
 	var influence := gain_influence(4.0)
 	hero.practice("trailcraft", 12)
 	say("%s secured. +%.0f influence." % [world.logistics.post_name(p), influence], Color.LIGHT_GREEN)
+
+func read_watch(p: Dictionary) -> void:
+	if p.owner != nation() or p.until <= world.s.hour or not logistics_block(p.pos, 12.0).is_empty(): return
+	var count := WatchReport.scan(world, p)
+	WatchReport.deliver(world, p.pos)
+	if count > 0:
+		say("%s. Sightings are marked on your map." % ["One host in sight" if count == 1 else "%d hosts in sight" % count], Color.KHAKI)
+	else:
+		say("No enemy hosts are visible from this watch.", Color.KHAKI)
 
 func grain_price(sid: int) -> int: return price(13.0, sid)
 

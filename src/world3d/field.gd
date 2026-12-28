@@ -1455,6 +1455,8 @@ func interact_spot() -> Dictionary:
 		for post in world.s.posts:
 			if post.pos.distance_to(flat(player.position)) < 12.0 and (post.owner != G.nation() or post.until < world.s.hour + 24.0):
 				list.append({"pos": at(post.pos), "r": 10.0, "label": "Secure " + world.logistics.post_name(post), "do": G.claim_road_post.bind(post)})
+			elif post.kind == "watch" and post.owner == G.nation() and post.pos.distance_squared_to(flat(player.position)) < 100.0:
+				list.append({"pos": at(post.pos), "r": 10.0, "label": "Scan the country from the ridge watch", "do": G.read_watch.bind(post)})
 		if list.all(func(spot): return spot.pos.distance_to(player.position) > spot.get("r", 3.6)):
 			for b in world.s.battles:
 				if siege_join_block(b).is_empty():
