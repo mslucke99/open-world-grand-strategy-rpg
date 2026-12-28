@@ -398,7 +398,7 @@ What you do in towns decides the war as much as what you do on the wall. The map
 [b]Enemy cities[/b] can open their own gates. Help the people who speak for its quarters until they trust you, and ask each for one thing. With enough of them, you need no siege.
 [b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
 [b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
-A Warden can say no, when one place in the province could not bear the order. Give your word for it, and then look after that place. And once a campaign is named, two of your captains may [b]disagree[/b] about it: from a hollow above the enemy's town you can see which of them is right.
+A Warden can say no, when one place in the province could not bear the order. Give your word for it, and then look after that place. And once a campaign is named, two of your captains may [b]disagree[/b] about it: from a hollow above the enemy's town you can see which of them is right. A realm that has a truce with us, and none with the enemy, can be asked to march on the same day.
 [b]Strikes[/b] in our cities slow the hosts nearby until somebody finds out what they are about. [b]Bread wagons[/b] can be asked for at a war table, and people remember who rode in with them. [b]Hamlets[/b] grow when they are left in peace, and faster if you bring them people who have no roof.
 [b]The keys of a city[/b] go to somebody who has done three things for it. Ask at its war table. You say what it works at and hear people out in front of its hall.
 [b]A charter[/b] is for a province whose three cities are all ours. Ask its Warden, then go and settle what the cities have against each other.
@@ -1561,6 +1561,11 @@ func _campaign(v: Node) -> void: # the one you laid, what is done for it and wha
 	for k in Campaign.WORK:
 		var ok := Campaign.done(w, k)
 		text("%s  %s" % [col("done" if ok else "to do", Color.LIGHT_GREEN if ok else Color.SALMON), Campaign.WORK[k].text + (": " + Campaign.WORK[k].does if ok else ". " + (Campaign.WORK[k].how % t.name if "%s" in Campaign.WORK[k].how else Campaign.WORK[k].how))], v, 13)
+	var pact := Accord.now(w)
+	if not pact.is_empty(): text(col("The %s march on the same day%s." % [w.nation(pact.nation).adj, ", on %s" % w.s.setts[pact.aim].name if pact.aim >= 0 else ""], Color.LIGHT_GREEN), v, 13)
+	for n in Accord.willing(w):
+		text("The %s have a truce with us, and none with the %s. Their marshal is in %s, and could be asked to march on the same day." % [n.adj, w.nation(t.owner).adj, w.s.setts[n.capital].name], v, 13)
+		button("Mark %s" % w.s.setts[n.capital].name, func(): marker = w.s.setts[n.capital].pos, v)
 	var d := Dissent.now(w)
 	if not d.is_empty():
 		for s in d.sides:

@@ -40,7 +40,7 @@ static func done(w: World, k: String) -> bool:
 		"bread": return q.bread
 	return false
 static func ready(w: World) -> int: return WORK.keys().filter(func(k): return done(w, k)).size()
-static func want(w: World) -> int: return 1 + ceili(ready(w) / 2.0) + friends(w) # how many hosts the council will risk on it: one, up to four, and friends besides
+static func want(w: World) -> int: return 1 + ceili(ready(w) / 2.0) + friends(w) + int(not Accord.now(w).is_empty()) # how many hosts the council will risk on it: one, up to four, friends besides, and one more that need not watch a sworn border
 static func friends(w: World) -> int: return mini(Comrades.ours(w).filter(func(a): return Comrades.friend(a)).size(), 2)
 
 ## Where the hosts have to go first: the town itself, or whatever of the enemy's stands between it and us.
@@ -64,6 +64,9 @@ static func fit(w: World, sid: int, nat: int) -> Array: # who could go, nearest 
 static func held(w: World, a: Dictionary) -> bool: # kept back for the day: it will defend, and take no other errand
 	var q := now(w)
 	return not q.is_empty() and q.state == "laying" and a.id in q.hosts
+static func awaits(w: World, nat: int, sid: int) -> bool: # a day has been named for this place, and nobody goes before it
+	for q in [now(w), Menace.now(w)]: if q.get("state", "") == "laying" and q.nation == nat and q.sid == sid: return true
+	return false
 static func pull(w: World, host: int, sid: int) -> float: # only the hosts that were promised feel it
 	var q := now(w)
 	return PULL if not q.is_empty() and q.state == "marching" and q.next == sid and host in q.hosts else 0.0
@@ -123,6 +126,7 @@ static func march(w: World) -> void:
 	q.state = "marching"
 	q.day = w.s.hour
 	Seats.mark(w, "campaign", q.sid, "you laid the campaign against it")
+	Accord.march(w)
 	w.log_event("campaign", "The day has come. %s set out for %s, %d people in all.%s" % [_list(went.map(func(a): return "The " + a.name if a == went[0] else "the " + a.name)), t.name, went.reduce(func(n, a): return n + a.men, 0.0), "" if q.next == q.sid else " %s is in the way, and comes first." % w.s.setts[q.next].name], {"sid": q.sid, "to": q.nation, "good": true})
 
 static func _outfit(w: World, a: Dictionary) -> void: # what the work beforehand means to one host

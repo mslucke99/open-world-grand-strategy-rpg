@@ -611,6 +611,35 @@ func play(seed_: int, only: String) -> void:
 					at = on
 				var left: float = f.flat(at).distance_to(h.pos)
 				assert(left < 37.0 if way.y == 0.0 else left > 40.0, "%s: %.1f m from the well" % [way, left])
+		"accord":
+			var top := Warden.capital(w, w.s.setts[w.nation(G.nation()).capital].province)
+			var to: Dictionary = Campaign.targets(w, G.nation(), top.id)[0]
+			var other: Array = Realms.living(w).filter(func(n): return not n.id in [G.nation(), to.owner])
+			assert(not other.is_empty(), "only two realms")
+			Realms.sign_truce(w, G.nation(), other[0].id, 12.0)
+			Campaign.lay(w, to.id, top.id)
+			assert(Accord.willing(w).size() == 1, "nobody to ask")
+			G.ui.open_journal()
+			await p.wait(0.2)
+			await p.shot("war-accord-journal")
+			G.ui.close()
+			await _enter(w.s.setts[other[0].capital])
+			for i in 30:
+				if is_instance_valid(f.envoy.who): break
+				await p.wait(0.1)
+			assert(is_instance_valid(f.envoy.who), "nobody receives you")
+			f.player.position = f.resolve(f.envoy.who.position + Vector3(5, 0, 4), 0.5)
+			assert(await _go(func(): return f.envoy.who.position, 2.5, true, 20.0), "cannot reach the marshal")
+			await p.shot("war-accord")
+			f.envoy.open()
+			await p.wait(0.2)
+			await p.shot("war-accord-words")
+			assert(_pick("Bread for the road"))
+			assert(Accord.now(w).nation == other[0].id and Accord.willing(w).is_empty())
+			w.s.campaign.day = w.s.hour + 1.0
+			G.pass_time(3.0)
+			await p.wait(0.2)
+			print("state %s, theirs %s on %s" % [w.s.campaign.state, w.s.campaign.accord.hosts, w.s.campaign.accord.aim])
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

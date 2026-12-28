@@ -916,6 +916,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 				if s.setts[n].owner == nat: near = true
 			var fray := battle(t.battle) # two others already at each other's throats there: strike while they are busy
 			if not near or not fray.is_empty() and (not staged(fray) or not at_war(fray.atk, nat)): continue
+			if fray.is_empty() and t.id != keep and Campaign.awaits(self, nat, t.id) and petition_weight(nat, "attack", t.id) <= 0.0: continue
 			var joining: bool = joiners.has(t.id)
 			var force: float = men + joiners.get(t.id, 0.0)
 			var plea := petition_weight(nat, "attack", t.id) + (0.0 if a.is_empty() else Campaign.pull(self, lead, t.id) + Menace.pull(self, lead, t.id))

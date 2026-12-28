@@ -2477,3 +2477,37 @@ func calls() -> void:
 	print("%.2f ms a time" % ((Time.get_ticks_usec() - t0) / 200000.0))
 	assert(some > n / 3)
 	print("calls ok")
+
+## Marching together: whether they come, and what it is worth to us.
+func accord() -> void:
+	var out := {}
+	for with in [false, true]:
+		var won := 0
+		var early := 0
+		var came := 0
+		var drawn := 0
+		var n := 0
+		for i in (48 if shards > 1 else 4):
+			if i % shards != shard: continue
+			var w := World.create(820 + i, 0, 1)
+			var me: int = w.s.player_nation
+			w.advance(24.0 * 4.0)
+			var home: int = w.nation(me).capital
+			var list := Campaign.targets(w, me, home)
+			if list.is_empty(): continue
+			var other: Array = Realms.living(w).filter(func(x): return not x.id in [me, list[0].owner])
+			if other.is_empty(): continue
+			Realms.sign_truce(w, me, other[0].id, 40.0) # both ways, so that only the marching differs
+			Campaign.lay(w, list[0].id, home)
+			n += 1
+			if with and not Accord.willing(w).is_empty(): Accord.agree(w, other[0].id, "bread")
+			for day in 36:
+				if Campaign.now(w).is_empty(): break
+				w.advance(24.0)
+			if w.s.campaign.won: won += 1
+			elif "before the day" in w.s.campaign.said: early += 1
+			if w.s.campaign.get("accord", {}).get("aim", -1) >= 0: came += 1
+			drawn += w.s.campaign.get("accord", {}).get("drawn", 0)
+		out[with] = "%d of %d won, %d ours too soon, they came %d times and drew off %d" % [won, n, early, came, drawn]
+	print("alone: %s. together: %s" % [out[false], out[true]])
+	print("accord ok")
