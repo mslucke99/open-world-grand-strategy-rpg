@@ -20,7 +20,7 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`bonus/towns`) | How villages, towns and cities are laid out: streets, quarters, market places, what a place lives from | `src/world3d/town.gd`, `ramparts.gd`, `yards.gd`, `src/gfx/regional_building.gd`, new `src/world3d/town_plan.gd` | started 27 Dec |
 | Claude (`bonus/towns`) | Things to do inside towns, once the layouts stand | new files under `src/sim/` and `src/world3d/` | next |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
-| Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | new `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | started |
+| Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 
 ## Free to take
 
