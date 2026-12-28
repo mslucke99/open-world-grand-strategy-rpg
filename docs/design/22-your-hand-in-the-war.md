@@ -155,7 +155,7 @@ Every answer and every night won makes each defender count for more in the storm
 
 ## What is worth interrupting you for
 
-The war used to report itself nine times a day, and the two messages that asked something of you were lost among patrols and wagons a county away. Routine war news is now said aloud only when it is near you, is about a town of ours, or touches something you are busy with. The rest goes into the journal, and one line each morning sums it up. In the same 24 test days the count fell from 213 messages to fewer than a hundred.
+The war used to report itself nine times a day, and the two messages that asked something of you were lost among patrols and wagons a county away. Routine war news is now said aloud only when it is near you, is about a town of ours, or touches something you are busy with. The rest goes into the journal, and one line each morning sums it up. In the same 24 test days the count fell from 213 messages to 51.
 
 ## Being told
 
