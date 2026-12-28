@@ -111,16 +111,21 @@ func spots() -> Array:
 		result.append({"pos": f.at(q.pos), "r": 3.5, "label": "Examine the tracks", "do": read.bind(q)})
 	return result
 
-func read(q: Dictionary) -> void:
+func describe(q: Dictionary) -> String:
 	var age: float = maxf(f.world.s.hour - q.h, 0.0)
 	var when := "within the last few hours" if age < 6.0 else "earlier today" if age < 18.0 else "about a day ago" if age < 30.0 else "more than a day ago"
 	var index := posmod(roundi(atan2(q.dir.x, -q.dir.y) / (PI / 4.0)), 8)
 	var direction: String = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][index]
 	var what := "Wagon wheels and hooves" if q.kind == "wagon" else "Many bootprints"
 	var detail := ""
-	if q.kind == "host" and G.hero.minor_rank("trailcraft") >= 3:
+	var scouts: Array = G.hero.h.retinue.filter(func(m): return m.get("spec", "") == "scout" and not m.has("away"))
+	if q.kind == "host" and (G.hero.minor_rank("trailcraft") >= 3 or not scouts.is_empty()):
 		detail = " A small band." if q.men < 180.0 else " Several hundred passed." if q.men < 700.0 else " A large host passed."
-	G.say("%s went %s, %s.%s" % [what, direction, when, detail], Color.KHAKI)
+	var reader := "%s, your scout, studies the ground. " % Company.full(scouts[0]) if not scouts.is_empty() else ""
+	return "%s%s went %s, %s.%s" % [reader, what, direction, when, detail]
+
+func read(q: Dictionary) -> void:
+	G.say(describe(q), Color.KHAKI)
 	if not q.read:
 		q.read = true
 		var lessons: Dictionary = G.hero.h.get_or_add("track_lessons", {})

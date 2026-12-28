@@ -85,6 +85,13 @@ static func run(test: Node) -> void:
 		await test.shot("tracks")
 	var choices: Array = f.trail_signs.spots()
 	assert(not choices.is_empty())
+	assert(not f.trail_signs.describe(mark).contains("Several hundred"))
+	var scout := {"name": "Iona", "spec": "scout"}
+	G.hero.h.retinue.append(scout)
+	assert(f.trail_signs.describe(mark).contains("Iona") and f.trail_signs.describe(mark).contains("Several hundred"))
+	scout["away"] = {"until": w.s.hour + 24.0}
+	assert(not f.trail_signs.describe(mark).contains("Several hundred"))
+	G.hero.h.retinue.erase(scout)
 	var progress: Dictionary = G.hero.h.minor_skills.trailcraft
 	var before: int = progress.xp
 	f.trail_signs.read(mark)
