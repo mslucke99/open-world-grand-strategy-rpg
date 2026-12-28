@@ -82,6 +82,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
 - **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
 - **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Casting as armour.** Spent mana hangs about a caster as a ward that matters, and frost and storm help each other from the first day.
 - **Marching together.** Ask a realm at truce with us to attack the same enemy on the day of your campaign.
 - **What wants you now.** The journal lists what is really going on that you could change today, most pressing first.
 - **Hamlets that grow.** Left in peace they build. Bring them people without roofs and they become a place with a fence that feeds its county seat.
@@ -121,7 +122,7 @@ Measured on 27 December 2026. "Scripted" means played by a simple program with o
 
 Known to be uneven:
 
-- **Classes against bosses.** Stormfrost won all five of its Adventurer fights and the Captain none of theirs. The Captain leans on a company, which these fights leave out. Pyromancers won none of four town raids.
+- **Classes against bosses.** Stormfrost won all five of its Adventurer fights and the Captain none of theirs. The Captain leans on a company, which these fights leave out. Over 48 town raids each, alone, the Pyromancer now wins 40 (33 before) and the Tempest Scholar 39 (29 before): the mana a caster spends turns twice as much damage. Cheaper spells, separate potion timers and harder hits did nothing measurable. The Nightblade is next: 9 of 12.
 - **Village raids** are too safe at the minimum level.
 - The boss and raid tables are one seed and four seeds deep, so single rows mean little.
 - No person has played any of this from start to finish yet.
