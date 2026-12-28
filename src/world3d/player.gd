@@ -483,7 +483,8 @@ func _arrow(dir: Vector3, amount: float, o: Dictionary) -> void:
 # ---------------------------------------------------------------- abilities
 func ability_cost(id: String) -> float: return DB.ABILITIES[id].cost * (1.0 - hero.st("cost"))
 
-const WARD := 0.35 # damage turned per point of mana spent
+const WARD := 0.7          # damage turned per point of mana spent
+const WARD_MOST := 0.4     # of all the mana you can hold
 func cast(id: String) -> void:
 	var a: Dictionary = DB.ABILITIES[id]
 	if not hero.known.has(id) or cds.has(id) or disabled() or dead: return
@@ -497,7 +498,7 @@ func cast(id: String) -> void:
 	if not free:
 		if a.res == "mp":
 			hero.mp -= c
-			absorb = maxf(absorb, minf(absorb + c * WARD, hero.st("max_mp") * 0.2)) # spent mana hangs about the caster as a thin ward
+			absorb = maxf(absorb, minf(absorb + c * WARD, hero.st("max_mp") * WARD_MOST)) # spent mana hangs about the caster as a ward
 		else: hero.sp -= c
 		cds[id] = a.cd * (1.0 - hero.st("cdr"))
 	lock_face = 0.4

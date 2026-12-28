@@ -1560,6 +1560,7 @@ func has_flag(a: Actor, f: String) -> bool:
 	if a.side < 0 or a.side >= world.s.nations.size(): return false
 	return world.boons(a.side).mods.has(f) and randf() < Boons.ALLY_SHARE # soldiers get a share here too
 
+const CONDUCT := 1.25         # your frost and storm on somebody who is both chilled and shocked. The perk and the land's gift do more, and for every blow
 const STAFF_MANA := 3.0
 func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float:
 	if tgt.dead or (att and not hostile(att, tgt)): return 0.0
@@ -1594,7 +1595,9 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 		if o.has("shot"): amount *= (0.5 if tgt.cover or tgt.order == "shields" and tgt.leader else 1.0) * (0.55 if not tgt.perch.is_empty() else 1.0)
 	if tgt.status.has("mark"): amount *= 1.5
 	if tgt.status.has("shock"): amount *= 1.12
-	if att and tgt.status.has("shock") and tgt.chill > 0.0 and has_flag(att, "f_superconduct"): amount *= 1.4
+	if att and tgt.status.has("shock") and tgt.chill > 0.0:
+		if has_flag(att, "f_superconduct"): amount *= 1.4
+		elif by_me and skill in ["frost", "storm"]: amount *= CONDUCT
 	if tgt.side >= 0 and tgt.side != G.nation() and tgt.side < world.s.nations.size() and att and att.side == G.nation():
 		amount *= 1.0 - minf(world.boons(tgt.side).wards.get(skill, 0.0) * world.diff().ward, 0.6)
 	if not o.get("true", false): amount *= 100.0 / (100.0 + maxf(tgt.armor + (25.0 if tgt.cover else 0.0) + (0.0 if tgt.is_player else tgt.mod("armor")), 0.0))

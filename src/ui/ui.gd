@@ -421,6 +421,7 @@ You may enter any settlement, even an enemy's, unless a battle is raging there. 
 
 %s
 [b]Archer towers[/b]: more range and force for shots, shelter from theirs; blades must climb up after you.
+[b]Casting[/b]: the mana you spend hangs about you as a ward and turns blows, so a caster in trouble should cast. Your frost and storm do more to anyone who is both chilled and shocked.
 [b]Ley circles[/b]: stronger spells and fast mana, most of all for the circle's own element.
 [b]Barricades[/b]: half damage from shots, more armour, and they stop a charge.   [b]War standards[/b]: harder melee blows and quick stamina.
 Soldiers use them too.
