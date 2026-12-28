@@ -3838,7 +3838,21 @@ func wildlife() -> void:
 	assert(first.scare > 0.0 and companion.scare > 0.0)
 	assert(stranger.scare <= 0.0 and sheep.scare <= 0.0)
 	assert((companion.goal - origin).length() > 34.0)
-	print("wildlife ok: an alarm reaches the nearby herd, but not another herd or species")
+	var runner: Dictionary = animals.add("deer", origin + Vector2(110, 0), 80003)
+	var herd_mate: Dictionary = animals.add("deer", origin + Vector2(125, 0), 80003)
+	var calm: Dictionary = animals.add("deer", origin + Vector2(165, 0), 80004)
+	var original_armies: Array = f.world.s.armies
+	var moving_host: Dictionary = original_armies[0].duplicate(true)
+	var resting_host: Dictionary = original_armies[1].duplicate(true)
+	moving_host.merge({"state": "march", "men": 160.0, "pos": origin + Vector2(108, 0)}, true)
+	resting_host.merge({"state": "idle", "men": 160.0, "pos": origin + Vector2(165, 0)}, true)
+	f.world.s.armies = [moving_host, resting_host]
+	animals._wait = 0.0
+	animals.tick(0.05)
+	animals.tick(0.05)
+	f.world.s.armies = original_armies
+	assert(runner.scare > 0.0 and herd_mate.scare > 0.0 and calm.scare <= 0.0)
+	print("wildlife ok: herds warn their own and moving hosts disturb nearby animals")
 
 ## A spatial sound remains in place when the world changes its local origin.
 func river_sound_shift() -> void:

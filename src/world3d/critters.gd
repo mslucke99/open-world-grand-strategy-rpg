@@ -3,6 +3,7 @@ class_name Critters extends RefCounted
 var f: Node3D
 var herd: Array = []   # {node, kind, home, goal, wait, pace, phase, scare, owner}
 var _wait := 0.0
+var _marches: Array = [] # actual hosts close enough to disturb the animals
 const KINDS := {
 	"hen": {"pace": 0.7, "run": 3.4, "near": 2.6, "roam": 5.0, "size": 1.0},
 	"cat": {"pace": 1.0, "run": 6.0, "near": 1.8, "roam": 9.0, "size": 1.0},
@@ -197,6 +198,18 @@ func tick(dt: float) -> void:
 			q.scare = randf_range(1.4, 3.0)
 			q.goal = here + off.normalized().rotated(randf_range(-0.6, 0.6)) * k.run * 2.6
 			q.wait = 0.0
+		elif q.scare <= 0.0 and q.kind != "child":
+			for host in _marches:
+				if host.state not in ["march", "retreat"] or host.men <= 0.0: continue
+				var away: Vector2 = here - host.pos
+				var reach: float = 24.0 + clampf(host.men / 80.0, 0.0, 24.0)
+				if away.length_squared() > reach * reach: continue
+				if away.length_squared() < 0.01: away = Vector2.from_angle(randf() * TAU)
+				_warn_herd(q, f.scene(host.pos, n.position.y))
+				q.scare = randf_range(2.0, 4.0)
+				q.goal = here + away.normalized().rotated(randf_range(-0.35, 0.35)) * k.run * 2.6
+				q.wait = 0.0
+				break
 		q.scare -= dt
 		var pace: float = 0.0
 		var to: Vector2 = q.goal - here
@@ -232,6 +245,8 @@ func tick(dt: float) -> void:
 	_wait -= dt
 	if _wait > 0.0: return
 	_wait = 2.0
+	var player_at: Vector2 = f.flat(me)
+	_marches = f.world.s.armies.filter(func(a): return a.state in ["march", "retreat"] and a.men > 0.0 and a.pos.distance_squared_to(player_at) < 300.0 * 300.0)
 	_wild()
 
 const WILD := -7
