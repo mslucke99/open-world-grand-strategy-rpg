@@ -91,6 +91,8 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
 - **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
 - **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Street by street.** Past the gate, a storm is fought for quarter by quarter, and what you did there before the war decides how many stand against you. Test `streetwar`, plays `streetwar-TYPE.SIDE`.
+- **Who runs the lanes.** A gang in every city and county seat, after dark: break it quarter by quarter, buy bread, a gate or news from it, or take it over. Test `lanes`, play `lanes`.
 - **Riders with orders.** Stop an enemy rider and keep, pass on or change what he carries; plant a letter of ours for them to find. Tests `satchel` and `feint`, play `satchel`.
 - **Written orders.** One host of ours takes or holds what you say, until the condition you wrote, and then goes where you wrote.
 - **Founding a village.** A hamlet of twelve houses becomes a real place on the war map, with a tradition and a building you choose.
@@ -141,7 +143,7 @@ Known to be uneven:
 
 ## Left out, on purpose or for lack of time
 
-**[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) has its first two steps.** See [the council](#the-council-and-the-hill) above. Not built: the other five openings (the old fair and the hill are the two that exist), the intrigue of *A Seal Divided* and *The Broken Hearing*, any office but Steward and Marshal, formal sittings for councils you do not sit in, and charters for realms other than the first three. The fair is still played as an ordinary Freehand. After a town falls, its delegates vote in exile, but an occupied ward cannot yet bargain over its supply.
+**[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) has its first two steps.** See [the council](#the-council-and-the-hill) above. Not built: the other five openings (the old fair, the hill and the beacon exist), the intrigue of *A Seal Divided* and *The Broken Hearing*, any office but Steward and Marshal, formal sittings for councils you do not sit in, and charters for realms other than the first three. The fair is still played as an ordinary Freehand. After a town falls, its delegates vote in exile, but an occupied ward cannot yet bargain over its supply.
 
 - **World.** A third, daily level of simulation. The Underways. Making your own maps, and false ones. More dungeon routes and consequences. The Hallowmark at full size: the largest world is Kingdom.
 - **War.** River convoys, sea battles, landings by the player, owning a ship.

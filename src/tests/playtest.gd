@@ -4008,3 +4008,88 @@ func meadow_seasons() -> void:
 func comrade() -> void:
 	await preload("res://src/tests/comrade_playtest.gd").new(self).play(int(case))
 	print("comrade ok")
+
+## A storm that is over the wall, quarter by quarter. streetwar-TYPE.SIDE  (0 attacks, 1 defends)
+func streetwar() -> void:
+	G.SAVE = "user://playtest_streets%s.dat" % case.replace(".", "")
+	var c := case.split(".")
+	var type := int(c[0])
+	var me := int(c[1])
+	G.new_game(20 + type, 0, 1, "knight", "Tester")
+	prepare("knight", 14, 6)
+	var w: World = G.world
+	var fd: Node3D = G.field
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == (0 if me == 1 else 1) and x.type == type and x.battle < 0)[0]
+	for a in w.s.armies.filter(func(x): return x.nation == 1 - t.owner and not x.has("patrol")).slice(0, 1):
+		a.merge({"target": t.id, "state": "siege", "order": "attack", "pos": t.pos + World.camp_offset(t), "men": 700.0, "supply": 80.0}, true)
+		t.garrison = World.CAP[type] * 0.8
+		works(t, "ready")
+		w.start_assault(a)
+	var b: Dictionary = w.battle(t.battle)
+	fd.place_player(t.pos + b.from * (World.radius(t) + (30.0 if me == 0 else -14.0)))
+	await wait(0.2)
+	fd.join_siege(b.id)
+	var L: LiveBattle = fd.live
+	await wait(1.0)
+	var sf: StreetFight = fd.streetfight
+	assert(sf.at.is_empty())
+	b["phase"] = 2
+	L._set_front()
+	await wait(0.6)
+	print("quarters ", sf.at.keys(), " guards ", sf.at.values().map(func(q): return q.men.size()), " hold %.2f" % w.hold(b))
+	assert(not sf.at.is_empty() and b.wards.size() == sf.at.size())
+	var hold := w.hold(b)
+	var mood: float = t.get("mood", 0.5)
+	var go := func(q: Dictionary, off: float) -> void:
+		var out: Vector3 = (q.pos - fd.at(t.pos)).slide(Vector3.UP).normalized() * -off
+		fd.player.position = fd.resolve(q.pos + out, 0.5)
+		fd.player.position.y = fd.ground(fd.player.position.x, fd.player.position.z)
+		fd.player.yaw = atan2(out.x, out.z)
+		G.hero.hp = G.hero.st("max_hp")
+	var first: String = sf.at.keys()[0]
+	if me == 1:
+		for i in 80: if not sf.at.values().any(func(q): return q.party): await wait(0.25)
+		first = sf.at.keys().filter(func(u): return sf.at[u].party)[0]
+	var q: Dictionary = sf.at[first]
+	go.call(q, 9.0)
+	await wait(0.6)
+	await shot("streets-%s-first" % case)
+	if me == 1:
+		for i in 60: if q.men.any(func(a): return a.position.distance_to(q.pos) > 12.0): await wait(0.25)
+		go.call(q, 5.0)
+		await wait(0.5)
+		await shot("streets-%s-torches" % case)
+	for i in 30:
+		for a in q.men.duplicate(): if is_instance_valid(a) and not a.dead: fd.hit(fd.player, a, a.max_hp * 0.6, "blade")
+		await wait(0.2)
+		if q.men.is_empty(): break
+	go.call(q, 2.0)
+	for i in 40: if b.wards[first].by != me or not b.wards[first].you: await wait(0.25)
+	assert(b.wards[first].by == me and b.wards[first].you, "%s" % b.wards)
+	go.call(q, 7.0)
+	await wait(0.4)
+	await shot("streets-%s-ours" % case)
+	print("after one: hold %.2f, status %s, marks %s" % [w.hold(b), sf.status(), sf.marks().map(func(m): return m.name)])
+	if me == 0: assert(w.hold(b) < hold)
+	else: # leave the others to it
+		sf._wave = 0.0
+		await wait(0.4)
+		for o in sf.at.values(): if o.party: for a in o.men: a.position = fd.resolve(o.pos + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)), 0.5) # the walk has been seen already
+		for i in 90: if StreetWar.lost(b) == 0 and not L.ended:
+			go.call(q, 2.0)
+			L.b.pressure = minf(L.b.pressure, 0.3)
+			b.def_men = maxf(b.def_men, b.def0 * 0.8)
+			b.atk_men = maxf(b.atk_men, b.atk0 * 0.8)
+			await wait(0.25)
+		assert(StreetWar.lost(b) == 1, "nothing burned: %s" % [sf.at.values().map(func(x): return [x.party, x.men.size(), x.p])])
+		var gone: String = sf.at.keys().filter(func(u): return b.wards[u].by == 0)[0]
+		go.call(sf.at[gone], 14.0)
+		await wait(0.5)
+		await shot("streets-%s-burnt" % case)
+	assert(not L.ended)
+	L._finish(me == 0)
+	await wait(0.4)
+	print("in the end: owner %d, liked %s, mood %.2f -> %.2f" % [t.owner, b.wards.keys().map(func(u): return "%s %d" % [u, Quarters.rec(t, u).like]), mood, t.mood])
+	assert(Quarters.rec(t, first).like > 5.0 and sf.at.is_empty())
+	assert(G.save_game(true) and G.load_game())
+	print("streetwar ok")

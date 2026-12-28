@@ -9,7 +9,7 @@ const HELD := 5.0            # days before the day that hosts stop taking other 
 const PULL := 24.0           # what the campaign weighs with a council, beside everything else it could do
 const WORK := { # what can be done, how it is done, and what it means on the day
 	"eyes": {"text": "Know its walls", "how": "Draw its walls. The order is at any war table.", "does": "the engineers know where to push"},
-	"inside": {"text": "Have somebody inside", "how": "Help a quarter of %s until it promises you something.", "does": "not everybody in there wants to hold it"},
+	"inside": {"text": "Have somebody inside", "how": "Help a quarter of %s until it promises you something, or pay whoever runs its lanes, after dark.", "does": "not everybody in there wants to hold it"},
 	"people": {"text": "Raise a county", "how": "Raise any county of ours from its war table.", "does": "nobody marches with half a company"},
 	"road": {"text": "Hold a road post near it", "how": "Take a road post within a day of %s.", "does": "the wagons have a road to come by"},
 	"bread": {"text": "Pay for the bread", "how": "120 gold, here.", "does": "every host sets out with full wagons"}}
@@ -34,7 +34,7 @@ static func done(w: World, k: String) -> bool:
 	var t: Dictionary = w.s.setts[q.sid]
 	match k:
 		"eyes": return q.nation in t.get("fort", {}).get("drawn", [])
-		"inside": return not Seats.with_us(t).is_empty()
+		"inside": return not Seats.with_us(t).is_empty() or Lanes.open_door(w, t)
 		"people": return w.s.counties.any(func(c): return c.get("raised", -1.0) >= q.set)
 		"road": return w.s.posts.any(func(p): return p.owner == q.nation and p.pos.distance_to(t.pos) < w.far(900.0))
 		"bread": return q.bread
