@@ -55,6 +55,14 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.
 
+## Rivers, wildlife and tracking
+
+- Rivers respond to rain and sky colour and show ice when the campaign makes them walkable. Riverbanks grow reeds, woodlands grow bluebells, and marshes grow yellow irises. Flower tiles refresh when the season changes.
+- Herds warn their nearby companions and flee from passing armies. Nearby hosts and wagons leave readable signs. Rain and storms shorten the life of these marks, and an available company scout can help estimate a host's size. [Wildlife](wildlife-and-the-working-land.md) · [Tracking](tracks-on-the-roads.md)
+- River sound now follows the bank and flood height as the player rides. The game still uses its synthesized recordings. The voice plan covers casting, subtitles and lines grounded in the simulation. The next audio pass needs a usable source library and an in-game listening review. [Voices and sound](19-voices-and-sound.md)
+- Waterfall spray is a prototype on `bonus/delves`. Its rendered test confirmed flood height and winter shutoff. The same view showed a steep generated channel suspended above its bank. Fit the riverbed and water surface to the same terrain profile before joining the effect, then check ordinary crossings, flood heights and winter ice on several seeds.
+- The first dungeon pass added branched layouts, optional rites, recovered grain for besieged towns and two-way cave shafts. Held ridge watches send dated reports with terrain and weather limits. [Underground routes and objectives](17-delves-with-a-purpose.md) · [Ridge watches](18-what-the-watch-saw.md)
+
 ## The council and the hill
 
 A realm's council now votes on dated motions, and what it carries becomes an order that somebody has to ride with. Petitions work as before: they cost influence and weigh in a plan. A member brings business for nothing, one matter at a time.
@@ -132,7 +140,7 @@ Known to be uneven:
 
 **[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) has its first two steps.** See [the council](#the-council-and-the-hill) above. Not built: the other six openings (the old fair and the hill are the two that exist), the intrigue of *A Seal Divided* and *The Broken Hearing*, any office but Steward and Marshal, formal sittings for councils you do not sit in, and charters for realms other than the first three. The fair is still played as an ordinary Freehand. After a town falls, its delegates vote in exile, but an occupied ward cannot yet bargain over its supply.
 
-- **World.** A third, daily level of simulation. The Underways. Making your own maps, and false ones. A rework of dungeons. The Hallowmark at full size: the largest world is Kingdom.
+- **World.** A third, daily level of simulation. The Underways. Making your own maps, and false ones. More dungeon routes and consequences. The Hallowmark at full size: the largest world is Kingdom.
 - **War.** River convoys, sea battles, landings by the player, owning a ship.
 - **Hero.** About sixty weaves and twenty perks to a tradition, ties of origin, afflictions, a home, courtship, an heir, skills that rust.
 - **Living world.** Festivals other than the yearly fair, board and dice games as games, councils limited by what news has reached them, a central cast of three hundred.

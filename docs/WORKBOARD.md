@@ -45,7 +45,7 @@ Saves need not stay compatible with anything before this branch.
 | Codex (`bonus/delves`) | Wild animal behaviour and player observation | `src/world3d/critters.gd`, new wildlife design notes | joined |
 | Codex (`bonus/delves`) | Regional wildflowers and ground cover | `src/gfx/flora.gd`, `src/world3d/meadow.gd` | joined |
 | Codex (`bonus/delves`) | Ground signs left by marching hosts and caravans | new `src/world3d/tracks.gd`, small `field.gd` hooks, new tracking notes | joined |
-| Codex (`bonus/delves`) | Waterfall spray and nearby water ambience | new `src/world3d/waterfalls.gd`, small `field.gd` and sound hooks | started 28 Dec |
+| Codex (`bonus/delves`) | Waterfall spray and nearby water ambience | new `src/world3d/waterfalls.gd`, small `field.gd` and sound hooks | prototype in branch. Steep channels need a terrain fit pass before joining |
 
 ## Free to take
 
