@@ -2,6 +2,8 @@ class_name Meadow extends RefCounted
 ## Grass and flowers underfoot: squares of 40 m, made as you come near and dropped behind you. Each blade takes the colour of its own patch of ground.
 var f: Node3D
 var tiles := {}
+var _flowering := false
+var _season_set := false
 const REACH := 2
 const THICK := [0, 6, 34, 52, 26, 18, 13, 0] # clumps to a cell of 8 m, by kind of country
 const PETALS := [Color(0.93, 0.92, 0.88), Color(0.87, 0.23, 0.16), Color(0.36, 0.45, 0.86), Color(0.95, 0.79, 0.24), Color(0.76, 0.46, 0.80)]
@@ -14,6 +16,11 @@ func clear() -> void:
 
 func update() -> void: # at most one square a frame, the one underfoot first
 	var land: Land = f.land
+	var year := Country.day(f.world) / Country.YEAR
+	var flowering := year > 0.05 and year < 0.52
+	if _season_set and flowering != _flowering: clear()
+	_flowering = flowering
+	_season_set = true
 	var here := Vector2i(((f.flat(f.player.position) + Vector2(land.hx, land.hz)) / 40.0).floor())
 	for k in tiles.keys():
 		if maxi(absi(k.x - here.x), absi(k.y - here.y)) > REACH + 1:
@@ -56,6 +63,8 @@ func _grow(k: Vector2i) -> void:
 	var short := PackedFloat32Array() # the three kinds: grass, sedge, flowers
 	var tall := PackedFloat32Array()
 	var petals := PackedFloat32Array()
+	var bluebells := PackedFloat32Array()
+	var irises := PackedFloat32Array()
 	var low_ := {} # cushions of heather, broken stone, what the sea leaves
 	for cj in 5: for ci in 5:
 		var a := cj * 6 + ci
@@ -78,7 +87,7 @@ func _grow(k: Vector2i) -> void:
 				many = int(many * clampf(1.05 - bare * 1.9, 0.0, 1.0))
 		var sedge := low == 1.0 and biome in [Land.Biome.MARSH, Land.Biome.MOOR, Land.Biome.HIGHLAND, Land.Biome.COAST]
 		var gay := land.n_moisture.get_noise_2d(mx * 9.0, mz * 9.0)
-		var blooms := int(clampf((gay - 0.12) * 26.0, 0.0, 9.0)) if bloom and biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.MOOR] else 0
+		var blooms := int(clampf((gay - 0.12) * 26.0, 0.0, 9.0)) if bloom and biome in [Land.Biome.MEADOW, Land.Biome.WOODLAND, Land.Biome.MOOR, Land.Biome.MARSH] else 0
 		if biome == Land.Biome.WOODLAND: blooms /= 3
 		var petal: Color = PETALS[posmod(int(floorf(land.n_moisture.get_noise_2d(mx * 2.0 + 900.0, mz * 2.0) * 9.0)), PETALS.size())]
 		if wet and low == 1.0 and biome != Land.Biome.SNOW:
@@ -128,16 +137,20 @@ func _grow(k: Vector2i) -> void:
 			var c := cos(turn) * s
 			var d := sin(turn) * s
 			if q >= many:
-				var shade := petal.lerp(Color.WHITE, r.randf() * 0.22)
-				petals.append_array([c, 0.0, d, x, 0.0, s, 0.0, h, -d, 0.0, c, z, shade.r, shade.g, shade.b, 1.0])
+				var regional := biome in [Land.Biome.WOODLAND, Land.Biome.MARSH]
+				var shade := Color.WHITE if regional else petal.lerp(Color.WHITE, r.randf() * 0.22)
+				var instance := [c, 0.0, d, x, 0.0, s, 0.0, h, -d, 0.0, c, z, shade.r, shade.g, shade.b, 1.0]
+				if biome == Land.Biome.WOODLAND: bluebells.append_array(instance)
+				elif biome == Land.Biome.MARSH: irises.append_array(instance)
+				else: petals.append_array(instance)
 				continue
 			var col := cols[a].lerp(cols[a + 1], u).lerp(cols[a + 6].lerp(cols[a + 7], u), v)
 			var bright := r.randf_range(1.0, 1.2)
 			var up := s * (1.0 + lush * 0.5)
 			(tall if sedge or r.randf() < 0.09 and low == 1.0 else short).append_array([c, 0.0, d, x, 0.0, up, 0.0, h, -d, 0.0, c, z, col.r * bright, col.g * bright, col.b * bright, 1.0])
-	if short.is_empty() and tall.is_empty() and petals.is_empty() and low_.is_empty(): return
+	if short.is_empty() and tall.is_empty() and petals.is_empty() and bluebells.is_empty() and irises.is_empty() and low_.is_empty(): return
 	var tile := Node3D.new()
-	var kinds := [["grass", short, 0], ["sedge", tall, 0], ["flowers", petals, 0]]
+	var kinds := [["grass", short, 0], ["sedge", tall, 0], ["flowers", petals, 0], ["bluebells", bluebells, 0], ["irises", irises, 0]]
 	for q in low_: kinds.append([q[0], PackedFloat32Array(low_[q]), q[1]])
 	for q in kinds:
 		if q[1].is_empty(): continue

@@ -487,7 +487,7 @@ func river_at(p: Vector2, extra := 0.0) -> Dictionary:
 		var d := p.distance_to(q)
 		if d < best and d <= segment.width + extra:
 			best = d
-			result = {"distance": d, "width": segment.width, "river": segment.river, "level": lerpf(segment.y0, segment.y1, segment.a.distance_to(q) / segment.a.distance_to(segment.b))}
+			result = {"distance": d, "width": segment.width, "river": segment.river, "point": q, "level": lerpf(segment.y0, segment.y1, segment.a.distance_to(q) / segment.a.distance_to(segment.b))}
 	return result
 
 const RISE := 1.1            # metres of water at the top of the banks

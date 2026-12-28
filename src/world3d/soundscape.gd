@@ -12,9 +12,13 @@ var _tolls := 0
 var _toll := 0.0
 var _hour := -1
 var _hoof := 0.0
+var _river_spot := Vector3.ZERO
 const PLACED := ["river", "fire"] # these come from somewhere
 
 func _init(field: Node3D) -> void: f = field
+
+func shift(d: Vector3) -> void:
+	if _loops.has("river"): _river_spot += d
 
 func tick(dt: float) -> void:
 	if DisplayServer.get_name() == "headless": return
@@ -25,6 +29,8 @@ func tick(dt: float) -> void:
 	if _wait <= 0.0:
 		_wait = 0.5
 		_listen()
+	if _loops.has("river"):
+		_loops.river.position = _loops.river.position.lerp(_river_spot, 1.0 - exp(-dt * 5.0))
 	for nm: String in _want:
 		var now: float = move_toward(level.get(nm, 0.0), _want[nm], dt * 0.55)
 		level[nm] = now
@@ -85,27 +91,21 @@ func _listen() -> void:
 
 func _water(me: Vector3, at: Vector2, out: float) -> void:
 	var by_sea := 0.0
-	var best := INF
-	var spot := Vector2.ZERO
-	for i in 24: # look round for it
+	for i in 24: # look round for the shore
 		var dir := Vector2.from_angle(i * TAU / 8.0)
 		var r := [10.0, 36.0, 95.0][i / 8] as float
 		var p: Vector2 = at + dir * r
-		var q: Dictionary = f.land.river_at(p, 3.0)
-		if not q.is_empty():
-			if r < best and r < 60.0:
-				best = r
-				spot = p
-		elif f.land.ground(p.x, p.y) < -0.5: by_sea = maxf(by_sea, 1.0 - r / 130.0)
-	var here: Dictionary = f.land.river_at(at, 3.0)
-	if not here.is_empty():
-		best = 0.0
-		spot = at
+		if f.land.river_at(p, 3.0).is_empty() and f.land.ground(p.x, p.y) < -0.5: by_sea = maxf(by_sea, 1.0 - r / 130.0)
 	_want.surf = by_sea * 0.42 * out
-	if best < INF and not Country.frozen(f.world):
+	var river: Dictionary = f.land.river_at(at, 60.0)
+	if not river.is_empty() and not Country.frozen(f.world):
+		var center: Vector2 = river.point
+		var offset := at - center
+		var spot := center + offset.limit_length(river.width)
+		var water_level: float = river.level + f.world.s.water[river.river] * Land.RISE
 		_want.river = 0.75 * out
-		if _loops.has("river"): _loops.river.position = f.at(spot)
-		elif Tones.ready(): _loop("river").position = f.at(spot)
+		_river_spot = f.scene(spot, water_level)
+		if not _loops.has("river"): _loop("river").position = _river_spot
 
 func _fires(me: Vector3) -> void:
 	var best := 400.0
