@@ -10,7 +10,8 @@ if [ $# -eq 0 ]; then
   for i in 0 1 2 3 4 5 6 7; do set -- "$@" sway:$i/8; done
   for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do set -- "$@" hero:$i/16; done
   for i in 0 1 2 3 4 5; do set -- "$@" sound:$i/6; done
-  set -- "$@" crown country people crowns:0/2 crowns:1/2 courts:0/8 courts:1/8 courts:2/8 courts:3/8 courts:4/8 courts:5/8 courts:6/8 courts:7/8 deeper shore:0/2 shore:1/2 ages:0/2 ages:1/2 fair:0/4 fair:1/4 fair:2/4 fair:3/4
+  set -- "$@" crown country people crowns:0/2 crowns:1/2 courts:0/8 courts:1/8 courts:2/8 courts:3/8 courts:4/8 courts:5/8 courts:6/8 courts:7/8 deeper shore:0/2 shore:1/2 ages:0/2 ages:1/2 fair:0/4 fair:1/4 fair:2/4 fair:3/4 chamber ballot
+  for i in 0 1 2 3 4 5 6 7 8; do set -- "$@" breach:$i/9 terms:$i/9; done
   for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do set -- "$@" fates:$i/18; done
 fi
 printf '%s\n' "$@" | xargs -P 12 -I{} sh -c 'timeout -k 5 150 "$GODOT" --headless --path . -- --test={} > "$OUT/$(echo {} | tr ":/" "__")" 2>&1 || echo "FAILED OR TIMED OUT" >> "$OUT/$(echo {} | tr ":/" "__")"'

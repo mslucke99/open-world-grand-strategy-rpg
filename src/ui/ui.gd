@@ -291,10 +291,12 @@ func _new_panel() -> void:
 	text("%.0f by %.0f km, %d places to hold, %d realms. %s" % [Land.SIZES[ng.size].hx / 500.0, Land.SIZES[ng.size].hz / 500.0, _preview.s.setts.size(), _preview.s.nations.size(), ["A brisk war: neighbours lie a minute's ride apart, and a day passes in ten.", "Two realms on a wide march. A long ride between places, and a day lasts half an hour.", "The full country. A long ride between places, and a day lasts half an hour."][ng.size]], v)
 	head("Where it begins", v)
 	var fr := row(v)
-	_pick(fr, "In the war, a week old", not ng.get("fair", false), func(): ng["fair"] = false)
-	_pick(fr, "At the fair, on the last day of peace", ng.get("fair", false), func(): ng["fair"] = true)
-	if ng.get("fair", false): text("About twenty minutes: a fair, the first battle and the morning after. You choose your side when it is over, and can skip to that morning at any time from the pause menu.", v, 13)
-	head("Your side" if not ng.get("fair", false) else "Whose town the fair is in", v)
+	var start: String = ng.get("start", "")
+	for k in [["", "In the war, a week old"], ["fair", "At the fair, on the last day of peace"], ["breach", "On a hill, above a siege"], ["any", "Surprise me"]]: _pick(fr, k[1], start == k[0], func(): ng["start"] = k[0])
+	if start == "breach": text("About twenty minutes. A town of yours is under siege, its Steward is missing, and five people on a hill have to send somebody to the council. What you do that day decides whether it is you. You can leave them to it at any time from the pause menu.", v, 13)
+	elif start == "any": text("The seed decides: in the war, at the fair, or on the hill.", v, 13)
+	if start == "fair": text("About twenty minutes: a fair, the first battle and the morning after. You choose your side when it is over, and can skip to that morning at any time from the pause menu.", v, 13)
+	head("Your side" if start != "fair" else "Whose town the fair is in", v)
 	var nr := row(v)
 	for n in _preview.s.nations:
 		var bx := VBoxContainer.new()
@@ -327,7 +329,7 @@ func _new_panel() -> void:
 		text("%s\n%s\n%s" % [bg.desc, ", ".join(bg.skills.keys().map(func(q): return "%s %d" % [skill(q), bg.skills[q]])), note], bx, 13)
 	var br := row()
 	button("Back", show_title, br, false, false)
-	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if ng.get("fair", false) else _preview.nation(ng.nation).name, func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, ng.get("fair", false))), br, false, false)
+	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else _preview.nation(ng.nation).name, func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _pick(p: Node, s: String, on: bool, f: Callable) -> void:
@@ -342,6 +344,7 @@ func pause_panel() -> void:
 	button("Load last save", func(): _reload("Back to the last save"), null, not FileAccess.file_exists(G.SAVE), false)
 	button("Controls", open_help, null, false, false)
 	if G.world.s.fair.stage in ["fair", "battle"]: button("Skip to the morning after" if G.field.live == null else "Skip to the morning after (not from inside the battle)", G.skip_fair, null, G.field.live != null, false)
+	if Breach.on(G.world): button("Leave the siege to them, and hear how it ended" if G.field.live == null else "Leave the siege to them (not from inside the battle)", G.skip_breach, null, G.field.live != null, false)
 	var r := row()
 	text("Volume", r)
 	var s := HSlider.new()
@@ -471,6 +474,62 @@ func _purse_panel() -> void:
 	for keep in [false, true]: button("Keep it" if keep else "Give it back", func():
 		close()
 		G.field.fairground.purse(keep), null, false, false)
+## The hill above the siege.
+func open_breach() -> void: open(_breach_panel, Vector2(900, 700))
+func _breach_panel() -> void:
+	var w: World = G.world
+	var q := Breach.rec(w)
+	var t := Breach.town(w)
+	head("%s, from the terrace" % t.name)
+	var v := scroll()
+	for l in Breach.scene(w): text(l, v)
+	if q.stage == "siege":
+		head("Five people will choose", v)
+		text("The council needs a Steward, and the town has a voice in it. They vote in %.0f hours, between you and %s, on what they have seen." % [maxf(q.vote - w.s.hour, 0.0), Breach.successor(w)], v)
+		var list := Breach.views(w)
+		for x in list: text("%s %s: \"%s\"" % [col("For you " if x.says > 0 else "Against", Color.LIGHT_GREEN if x.says > 0 else Color.SALMON), Folk.title(Folk.person(w, x.pid)), x.why], v, 14)
+		button("\"You have seen enough. Vote now.\"", func():
+			Breach.call_vote(w)
+			refresh(), v)
+	elif q.stage == "offer":
+		head("They want you to go", v)
+		for x in q.ballot: text("%s %s: \"%s\"" % [col("For you " if x.says > 0 else "Against", Color.LIGHT_GREEN if x.says > 0 else Color.SALMON), Folk.title(Folk.person(w, x.pid)), x.why], v, 14)
+		text("No Whole person may keep a seal. You would be borrowing it. If you give no answer in %d hours, %s goes." % [maxf(q.vote + Breach.ANSWER - w.s.hour, 0.0), Breach.successor(w)], v)
+		var store := Breach.reserve_at(w)
+		for k in [["emergency", "Take it under the emergency clause", "Eight days. %s, and one envoy to the camp. The council votes on you before it runs out, and it dislikes the clause." % ("Two loads at %s under your own hand" % store.name if not store.is_empty() else "No store near here can spare a load")],
+			["term", "Take it for a season, with a public account", "Twenty-four days. No store until the council votes one, no envoy. The other six think better of you for it."],
+			["pass", "\"Not me. Send %s.\"" % Breach.successor(w), "They will remember who put the seal in their hand."]]:
+			button(k[1], func():
+				close()
+				G.breach_answer(k[0]), v, false, false)
+			text(k[2], v, 13)
+	elif q.stage == "after":
+		head("The seal is with %s" % ("you" if q.office != "other" else q.holder), v)
+		if q.office != "other": _breach_seal(v)
+	button("Close", close, null, false, false)
+func _breach_seal(v: Node) -> void: # what an emergency seat has that no other has
+	var w: World = G.world
+	if Breach.on(w) and Chamber.holds(w, "Steward"):
+		_seal_button(v, Breach.town(w))
+		if Breach.rec(w).office == "emergency":
+			var why := Breach.envoy_block(w)
+			button("Send an envoy to the camp: two days without an assault", func():
+				Breach.envoy(w)
+				refresh(), v, why != "")
+			text(why if why != "" else "If there are %d food in the store when the two days are up, %s keeps its gate shut. If not, it opens. There are %d." % [Breach.bread(w), Breach.town(w).name, Breach.town(w).food], v, 13)
+func open_breach_end() -> void: open(_breach_end, Vector2(860, 640))
+func _breach_end() -> void:
+	var w: World = G.world
+	var q := Breach.rec(w)
+	q.stage = "done"
+	head("What was written down")
+	var v := scroll()
+	for l in Breach.account(w): text(l, v)
+	head("The five of them", v)
+	for x in q.ballot: text("%s: \"%s\"" % [Folk.title(Folk.person(w, x.pid)), x.why], v, 14)
+	if not Chamber.seal(w).is_empty(): text("You still hold the seal. The council can be reached from any town hall, and from your journal.", v)
+	else: text("The council has a Steward. It has been known to need another.", v)
+	button("Go on", close, null, false, false)
 func open_morning() -> void: open(_morning_panel, Vector2(860, 720))
 func _morning_panel() -> void:
 	var w: World = G.world
@@ -770,6 +829,7 @@ func _sett_info(v: Node, sid: int) -> void:
 		for a in siege:
 			text("%s %s  ·  %d men  ·  Assault planned in about %d hours" % [w.nation(a.nation).adj, a.name, a.men, G.eta_hours(a)], v, 14)
 		_siege_operation(v, t)
+	if mine and Chamber.holds(w, "Marshal") and not siege.is_empty(): _seal_button(v, t)
 	var relief := G.relief_host(t)
 	if not relief.is_empty():
 		var price := G.petition_cost(sid)
@@ -814,6 +874,7 @@ func _settlement_logistics(v: Node, t: Dictionary) -> void:
 			text("%s • Rations %d%%" % [a.name, a.supply], v, 14)
 	for c in w.s.caravans:
 		if c.dest == t.id: button("Track %s convoy" % c.kind, func(): track_convoy = c.id, v)
+	if t.owner == G.nation() and Chamber.holds(w, "Steward") and (not w.besiegers(t.id).is_empty() or w.staged(w.battle(t.battle))): _seal_button(v, t)
 	var dispatch := G.relief_convoy_plan(t)
 	if not dispatch.is_empty():
 		button("Order relief convoy · 8 influence", func(): G.commission_relief_convoy(t), v, G.hero.h.influence < 8.0)
@@ -1253,6 +1314,7 @@ func open_journal() -> void: open(_journal_panel, Vector2(900, 740))
 func _journal_panel() -> void:
 	head("Journal")
 	var v := scroll()
+	if not Chamber.seal(G.world).is_empty(): button("The council: you hold the seal of the %s" % Chamber.seal(G.world).office, open_chamber, v, false, false)
 	_threads(v)
 	head("Contracts", v)
 	if G.hero.h.contracts.is_empty(): text("None. Tavern keepers know who is paying.", v)
@@ -1592,11 +1654,120 @@ func _council(v: Node) -> void:
 	var c := Court.of(G.world, G.nation())
 	head("The council of the %s" % G.world.nation(G.nation()).name, v)
 	text(["Nobody at this table is tired yet.", "They have begun to count what it costs.", "They would sign almost anything that ends this."][0 if c.weary < 0.3 else 1 if c.weary < 0.6 else 2], v, 13)
+	button("The docket: what is before the council, and who may vote on it", open_chamber, v, false, false)
 	for q in c.seats:
+		if q.has("you"):
+			text("%s, %s. Your own chair." % [col(q.name, Color.GOLD), q.seat], v, 14)
+			continue
 		var why := Court.can_please(G.world, G.nation(), q, G.hero.h)
 		var r := row(v)
-		text("%s, %s. %s%s" % [col(q.name, Color.GOLD), q.seat, Court.WANTS[q.seat].text.capitalize().left(1) + Court.WANTS[q.seat].text.substr(1) + ".", "  " + col("On your side.", Color.LIGHT_GREEN) if q.regard > 20.0 else ""], r, 14)
+		text("%s, %s. %s%s" % [col(q.name, Color.GOLD), q.seat + (" for now" if q.has("vacant") else ""), Court.WANTS[q.seat].text.capitalize().left(1) + Court.WANTS[q.seat].text.substr(1) + ".", "  " + col("On your side.", Color.LIGHT_GREEN) if q.regard > 20.0 else ""], r, 14)
 		button("Give" if why == "" else why, G.please_seat.bind(q), r, why != "")
+
+## Motions, seats and seals.
+func open_chamber() -> void: open(_chamber_panel, Vector2(1080, 800))
+func _chamber_panel() -> void:
+	var w: World = G.world
+	var me := G.nation()
+	var ch := Chamber.charter(w, me)
+	var at := Chamber.hall(w, me)
+	var seal := Chamber.seal(w)
+	head("%s of the %s" % [ch.name.left(1).to_upper() + ch.name.substr(1), w.nation(me).name])
+	text(ch.text + (" It is the %s's season." % Chamber.chair(w, me) if ch.weights.has("chair") else ""), null, 13)
+	text("They sit at %s.   You have %d influence." % [at.get("name", "no fixed place"), G.hero.h.influence], null, 13)
+	var v := scroll()
+	if not seal.is_empty(): _seal_info(v, seal)
+	var list := Chamber.docket(w, me)
+	head("Before the council", v)
+	if list.is_empty(): text("Nothing. %s" % ("They look for business every few days, or you can bring some." if not seal.is_empty() else "They run most things through the Marshal, and a petition reaches the Marshal."), v)
+	for m in list: _motion(v, m, not seal.is_empty())
+	if seal.is_empty(): _seat_offer(v)
+	elif not Chamber.suspended(w): _motions_to_lay(v)
+	var past: Array = Court.of(w, me).get("past", [])
+	if not past.is_empty(): head("Decided", v)
+	for m in past.slice(0, 6):
+		text("%s  %s: %s. (%s)" % [col(News.age(w, m.at).capitalize(), Color.GRAY), Chamber.title(w, m), col({"carried": "carried", "lost": "voted down", "dropped": "dropped"}[m.state], Color.LIGHT_GREEN if m.state == "carried" else Color.SALMON), m.tally], v, 13)
+	var out: Array = w.s.get("writs", []).filter(func(o): return o.nation == me)
+	if not out.is_empty(): head("Orders sent", v)
+	for o in out.slice(0, 6):
+		var to: String = w.s.setts[o.dest].name
+		text("%s  %s %s. %s" % [col(News.age(w, o.h).capitalize(), Color.GRAY), {"grain": "Grain for", "defend": "A host to relieve", "attack": "A host against"}[o.kind], to, "The rider is on the road, and arrives %s." % G.ride_words(o.due) if o.state == "riding" else col(o.note, Color.SALMON if o.state in ["lost", "refused", "revoked"] else Color.KHAKI)], v, 13)
+	button("Close", close, null, false, false)
+
+func _seal_info(v: Node, q: Dictionary) -> void:
+	var w: World = G.world
+	head("Your seat: %s" % q.office, v)
+	if Chamber.suspended(w): text(col("The Assize has your warrant. Until it is mended you have no voice here and nobody will open your letters.", Color.SALMON), v)
+	text("You may %s. %s" % [Chamber.OFFICES[q.office].may, Chamber.OFFICES[q.office].ask], v)
+	text("Your term ends in %d days. %s sponsored you. %s does the work when you are away%s." % [ceili((q.until - w.s.hour) / 24.0), q.sponsor, q.deputy, ", and people have begun to say so" if q.credit > 3 else ""], v, 13)
+	var r := Chamber.reserve(w, q.nation)
+	if q.office == "Steward": text("The reserve: %s" % ("nothing. Lay it before them." if r.is_empty() else "%d loads at %s, where there is %d food. %s keeps the key. It lapses in %d days." % [r.loads, w.s.setts[r.sid].name, w.s.setts[r.sid].food, Chamber.keeper(w, r.sid), ceili((r.until - w.s.hour) / 24.0)]), v)
+	if q.office == "Steward" and not r.is_empty() or q.office == "Marshal":
+		var any := false
+		for t in w.s.setts: if t.owner == q.nation and (not w.besiegers(t.id).is_empty() or w.staged(w.battle(t.battle))):
+			any = true
+			_seal_button(v, t)
+		if not any: text("Nobody of ours is under siege today.", v, 13)
+	text("When a vote comes and nobody has heard from you, %s should" % q.deputy, v, 13)
+	var pr := row(v)
+	for k in [["relief", "speak for relief"], ["caution", "speak against new attacks"], ["none", "say nothing"]]: _pick(pr, k[1], q.instruct == k[0], func(): q.instruct = k[0])
+	for l in q.record.slice(0, 5): text("%s  %s" % [col(News.age(w, l.h).capitalize(), Color.GRAY), l.text], v, 13)
+	if Breach.rec(w).get("office", "") == "emergency" and Breach.envoy_block(w) == "": _breach_seal(v)
+	button("Give back the seal", G.resign_seat, v)
+
+func _seal_button(v: Node, t: Dictionary) -> void: # what your office can do for a place under siege
+	var w: World = G.world
+	var steward := Chamber.holds(w, "Steward")
+	if not steward and not Chamber.holds(w, "Marshal"): return
+	var why := Chamber.grain_block(w, t.id) if steward else Chamber.host_block(w, t.id)
+	button("By your seal: send %s a load from the reserve" % t.name if steward else "By your seal: send a host to relieve %s" % t.name, (G.seal_grain if steward else G.seal_host).bind(t), v, why != "")
+	if why != "": text(why, v, 13)
+
+func _motion(v: Node, m: Dictionary, seated: bool) -> void:
+	var w: World = G.world
+	var t := Chamber.count(w, G.nation(), m)
+	text("%s   %s" % [col(Chamber.title(w, m), Color.GOLD), col("moved by %s, voted on in %d hours%s" % [m.by if m.by != "you" else "your sponsor", maxf(ceilf(m.sits - w.s.hour), 0.0), ", at a second sitting" if m.round > 1 else ""], Color.GRAY)], v, 17)
+	text(Chamber.terms(w, G.nation(), m), v, 13)
+	text("If they voted now: %d for, %d against%s. %s" % [t.yes, t.no, ", %d silent" % t.none if t.none > 0 else "", col("Too few would speak: it needs %d." % t.quorum, Color.KHAKI) if t.cast < t.quorum else col("It would carry, and the %s would send it back once." % Chamber.charter(w, G.nation()).veto, Color.KHAKI) if t.checked else col("It would carry.", Color.LIGHT_GREEN) if t.carried else col("It would fail.", Color.SALMON)], v, 14)
+	var yours: Array = t.list.filter(func(x): return x.get("you", false) and not x.has("aside"))
+	if seated and not yours.is_empty() and not Chamber.suspended(w):
+		var r := row(v)
+		var set_: Dictionary = m.get("mine", {})
+		for k in [[1, "Vote for"], [-1, "Vote against"], [0, "Stay silent"]]: _pick(r, k[1], set_.get("vote", 9) == k[0], G.cast_vote.bind(m, k[0]))
+		text("You are here, and can argue it yourself." if Chamber.present(w, G.nation()) else "You are not in %s. Your voice goes by letter, and %s reads it out." % [Chamber.hall(w, G.nation()).name, Chamber.seal(w).deputy], v, 13)
+	for x in t.list:
+		var r := row(v)
+		text("%s %s%s: \"%s\"" % [col({1: "For", 0: "Silent", -1: "Against"}[x.says], [Color.SALMON, Color.GRAY, Color.LIGHT_GREEN][x.says + 1]), x.name + ", " + x.seat, " (%d voices)" % x.weight if x.weight > 1.0 else "", x.why], r, 13)
+		if x.get("you", false): continue
+		var cost := Chamber.press_cost(w, G.nation(), x.seat)
+		if m.lean.has(x.seat): text(col("You have had your say with them.", Color.GRAY), r, 13)
+		else: for s in [[1, "Ask for a yes: %d" % cost], [-1, "Ask for a no: %d" % cost]]: if s[0] != x.says: button(s[1], G.press_voice.bind(m, x.seat, s[0]), r, G.hero.h.influence < cost)
+
+func _seat_offer(v: Node) -> void:
+	var w: World = G.world
+	head("A seat of your own", v)
+	text("No Whole person may hold land or inherit a crown. They may borrow a seal, if somebody at the table puts their name to it and the council votes for it. The seal gives you a voice, an office and nothing you can keep.", v, 13)
+	for k in Chamber.OFFICES:
+		var q := Court.seat(w, G.nation(), k)
+		var why := Chamber.seat_block(w, k)
+		text("%s. You could %s. %s" % [col(k, Color.GOLD), Chamber.OFFICES[k].may, "The chair is empty: %s %s. %s keeps the seal until the council chooses." % [q.vacant.was, q.vacant.why, q.name] if q.has("vacant") else "%s sits in it, and would rather go on doing so." % q.name], v)
+		button("Ask to be heard: %d influence" % G.seat_fee() if why == "" else why, G.ask_seat.bind(k), v, why != "" or G.hero.h.influence < G.seat_fee())
+
+func _motions_to_lay(v: Node) -> void: # any member may bring business, and it costs nothing
+	var w: World = G.world
+	var me := G.nation()
+	head("Bring something before them", v)
+	if not Chamber.yours(w).is_empty():
+		text("They hear one matter from you at a time.", v)
+		return
+	var lay := func(kind: String, t: Dictionary, note_: String) -> void:
+		if Chamber.same(w, me, kind, t.id): return
+		button("%s%s" % [Chamber.title(w, {"kind": kind, "sid": t.id}), note_], G.lay_motion.bind(kind, t.id), v)
+	if Chamber.reserve(w, me).is_empty(): for t in Chamber.stores(w, me).slice(0, 3): lay.call("reserve", t, "   (%d food in store)" % t.food)
+	for t in w.s.setts: if t.owner == me and not w.besiegers(t.id).is_empty():
+		if not w.logistics.relief_plan(t.id, me).is_empty(): lay.call("relief", t, "")
+		if not Chamber.free_host(w, t.id, me).is_empty(): lay.call("defend", t, "")
+	for o in w.options(me).filter(func(x): return x.kind == "attack").slice(0, 3): lay.call("attack", w.s.setts[o.sid], "   (odds %.1f to 1)" % o.ratio)
 
 func _votes(v: Node, kind: String, sid: int) -> void:
 	var list := Court.votes(G.world, G.nation(), kind, sid)

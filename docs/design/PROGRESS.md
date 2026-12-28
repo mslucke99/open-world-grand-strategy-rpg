@@ -15,6 +15,7 @@ The first playable result named for every stage in [11](11-foundations.md) exist
 | 8 The sea and Kethra | harbours, passages, shipwreck, a second continent with its own war, six foreign arts, one crate from a workshop to a foreign buyer, *The Far Sails* | `shore`, play `sea` `tide` |
 | 9 The Second Age | the same world sixty years on; every change in a street names its cause in the first age | `ages`, play `age` |
 | 10 The opening | the fair, the bell, the first battle, the morning after, two pledges, and a skip from any point outside the battle | `fair`, play `opening` |
+| 11 A seat at the council | two charters for each old realm, motions with a date and a tally, a Borrowed Seal as Steward or Marshal, a deputy, orders that ride and can be refused, and the first campaign origin, *A Seat at the Breach* | `chamber` `terms` `ballot` `breach`, play `council` `breach` `menus` |
 
 ## The look of it
 
@@ -54,6 +55,17 @@ Built so far from [15 Visual uplift](15-visual-uplift.md) and beyond it. Nothing
 
 On the AMD 860M this was built on, at 1600×900 and Balanced: 60 frames a second riding, 59 in a full battle, 47 at the lowest of 40 places looked at.
 
+## The council and the hill
+
+A realm's council now votes on dated motions, and what it carries becomes an order that somebody has to ride with. Petitions work as before: they cost influence and weigh in a plan. A member brings business for nothing, one matter at a time.
+
+- **Charters.** Valmere is ruled by the Crown's council or the Estates, Drakhan by the Iron Vote or the turning chair, Sarn by the Houses' shares or the debt settlement. The world's seed decides which. They differ in who has more than one voice, who may send a motion back, who else sends a delegate and how long a term lasts.
+- **The seat.** You need a sponsor who thinks well of you, a warrant in order and a vote. The Steward sends loads from a store the council has set aside. The Marshal sends one rested host at a time to relieve a place of the realm. Your voice counts once: in person, by letter if it arrives in time, or through your deputy.
+- **Orders.** An order rides at the speed of news. The keeper of the store or the captain can refuse it, and says why. If you lose the seal, an order still on the road counts only if it is read before word of that arrives.
+- **Losing it.** A term ends in a vote against your own deputy, who has more to show the more often they stood in for you. You can also resign, be recalled, be suspended by the Assize or change your pledge.
+- **A Seat at the Breach.** You begin on a real height overlooking a real siege. The Steward is dead, taken or cut off. Mend a relief wagon and walk it in, lead two families up the drove lane, or find the missing deputy. Five townspeople then vote on what they saw. You can take the emergency seat, which has two loads and an envoy who buys two days; take a season with a public account; or give it to somebody else. The old Steward may come back for it. Each job also puts more people on the wall.
+- **Left alone,** the siege and the vote settle themselves and nothing is put down to you.
+
 ## Measured
 
 Measured on 27 December 2026. "Scripted" means played by a simple program with ordinary reactions, not by a person.
@@ -68,6 +80,9 @@ Measured on 27 December 2026. "Scripted" means played by a simple program with o
 | Solo raids at the lowest level and band allowed (scripted) | a village fair, a town hard | villages 32 of 32, towns 21 of 32 |
 | The town at the fair, if you do nothing | uncertain | stands about two times in three |
 | Petitioning the council (8 worlds, 5 towns each) | worth the influence | attacked 13 times without, 20 with |
+| The town below the hill, if you do nothing (27 worlds, three of them wide) | any of the three endings | holds 6, opens on terms 10, falls 11 |
+| The same after helping, without a fight | better, not safe | holds 14, opens on terms 1, falls 12 |
+| Jobs on the hill it takes to be chosen | about two | walking the wagon in is enough alone in 3 of 12 worlds, no other single job is, and any two are enough in all 12 |
 | Long wars checked for impossible states | none | none in 12 worlds |
 | One hour of the simulation | | 8 to 10 ms on average, 150 ms at worst |
 
@@ -80,7 +95,7 @@ Known to be uneven:
 
 ## Left out, on purpose or for lack of time
 
-**[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) is not started.** It was added while this work was under way. The court has fixed seats and opinions that weigh a petition; there is no charter, no player seat, no deputy and no vote that sends a convoy. The fair is one opening, played as an ordinary Freehand and not as a junior Bannerwarden. The other seven openings do not exist.
+**[16 Council seats and campaign origins](16-council-seats-and-campaign-origins.md) has its first two steps.** See [the council](#the-council-and-the-hill) above. Not built: the other six openings (the old fair and the hill are the two that exist), the intrigue of *A Seal Divided* and *The Broken Hearing*, any office but Steward and Marshal, formal sittings for councils you do not sit in, and charters for realms other than the first three. The fair is still played as an ordinary Freehand. After a town falls, its delegates vote in exile, but an occupied ward cannot yet bargain over its supply.
 
 - **World.** A third, daily level of simulation. The Underways. Making your own maps, and false ones. A rework of dungeons. The Hallowmark at full size: the largest world is Kingdom.
 - **War.** River convoys, sea battles, landings by the player, owning a ship.

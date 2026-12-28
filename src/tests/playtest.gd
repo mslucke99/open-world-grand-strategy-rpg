@@ -2965,7 +2965,7 @@ func age() -> void:
 
 # ---------------------------------------------------------------- stage 10: the opening
 func opening() -> void: # the fair, the first battle and the morning after, played
-	G.new_game(int(case) if case.is_valid_int() else 77, 0, 1, "knight", "Wren", false, 0, true)
+	G.new_game(int(case) if case.is_valid_int() else 77, 0, 1, "knight", "Wren", false, 0, "fair")
 	var w := G.world
 	var q: Dictionary = w.s.fair
 	var f: Node3D = G.field
@@ -3058,7 +3058,7 @@ func opening() -> void: # the fair, the first battle and the morning after, play
 	assert(G.nation() == Fair.offers(w)[1] and q.stage == "done")
 	await wait(1.0)
 	await shot("pledged")
-	G.new_game(4242, 1, 1, "ranger", "Idle", false, 0, true) # and somebody who would rather not
+	G.new_game(4242, 1, 1, "ranger", "Idle", false, 0, "fair") # and somebody who would rather not
 	await wait(0.6)
 	G.skip_fair()
 	await wait(0.6)
@@ -3481,3 +3481,188 @@ func sounds() -> void:
 	print("underground: ", f.soundscape.level, " ", f.soundscape.heard)
 	assert(f.soundscape.level.get("deep", 0.0) > 0.3 and f.soundscape.level.get("rain", 0.0) < 0.01)
 	print("sounds ok")
+
+# ---------------------------------------------------------------- the council, and the hill above the siege
+func breach() -> void: # the opening played through: the hill, the wagon, the lane, the vote, the seal and the end of it
+	G.new_game(int(case) if case.is_valid_int() else 77, 0, 1, "knight", "Wren", false, 0, "breach")
+	var w := G.world
+	var q := Breach.rec(w)
+	var f: Node3D = G.field
+	assert(q.stage == "siege")
+	for i in 40: if f.terrace.nodes.is_empty(): await wait(0.2)
+	await wait(1.2)
+	await shot("terrace")
+	await wait(5.0)
+	var fps := Engine.get_frames_per_second()
+	f.terrace.clear()
+	f.terrace._t = 99.0
+	await wait(3.0)
+	print("frames a second on the hill %d, and without the people and walls %d" % [fps, Engine.get_frames_per_second()])
+	f.terrace._t = 0.0
+	await wait(0.8)
+	print("first second: ", Engine.get_frames_per_second(), "  from the town ", q.at.distance_to(Breach.town(w).pos), " m, wagon ", q.at.distance_to(q.road), ", postern ", q.at.distance_to(q.postern), ", cart ", q.at.distance_to(q.hide))
+	var use := func(label: String) -> bool:
+		var seen: String = G.field.interact_spot().get("label", "nothing") # what the key would do, standing here
+		assert(label in seen, "wanted %s, offered %s" % [label, seen])
+		for s in G.field.terrace.spots(): if label in s.label:
+			assert(s.pos.distance_to(G.field.player.position) < s.r + 4.0, "too far from: " + label)
+			s.do.call()
+			return true
+		print("nobody offers: ", label)
+		return false
+	G.ui.open_breach()
+	await wait(0.3)
+	await shot("ask")
+	G.ui.close()
+	# the deputy, under the cart
+	f.place_player(q.hide + (q.at - q.hide).normalized() * 3.6)
+	face(q.hide)
+	await wait(0.8)
+	await shot("cart")
+	assert(use.call("boot") and not q.missing)
+	# the lane
+	f.place_player(q.postern + (q.at - q.postern).normalized() * 4.0)
+	face(q.postern)
+	await wait(0.8)
+	await shot("postern")
+	assert(use.call("This way") and f.terrace.leading)
+	face(q.at)
+	await press("forward", true)
+	await wait(3.0)
+	await press("forward", false)
+	var kin: Array = f.terrace.folk.keys().filter(func(k): return k.begins_with("kin"))
+	print("they follow: ", kin.map(func(k): return snappedf(f.terrace.folk[k].position.distance_to(f.player.position), 0.1)))
+	await shot("lane")
+	assert(kin.all(func(k): return f.terrace.folk[k].position.distance_to(f.player.position) < 14.0))
+	f.player.position = f.at(q.at) # the rest of the walk
+	f.player.position.y = f.ground(f.player.position.x, f.player.position.z)
+	for i in 20: if q.families == "waiting": await wait(0.2)
+	assert(q.families == "safe" and "families" in q.acts)
+	# the wagon
+	f.place_player(q.road + (q.at - q.road).normalized() * 6.0)
+	face(q.road)
+	await wait(1.0)
+	await shot("wagon")
+	for i in 3: use.call("shoulder")
+	assert(q.wagon == "rolling")
+	assert(G.save_game(true) and G.load_game() and Breach.rec(G.world).wagon == "rolling" and "families" in Breach.rec(G.world).acts)
+	w = G.world
+	q = Breach.rec(w)
+	f = G.field
+	for i in 400:
+		var c := w.logistics.convoy(q.convoy)
+		if c.is_empty(): break
+		w.advance(0.1, c.pos)
+	assert(q.wagon == "in" and "bread" in q.acts)
+	f.place_player(q.at)
+	face(Breach.town(w).pos)
+	for i in 40: if f.terrace.nodes.is_empty(): await wait(0.2)
+	Breach.call_vote(w)
+	await wait(0.6)
+	assert(use.call("answer"))
+	await wait(0.3)
+	await shot("offer")
+	G.ui.close()
+	G.breach_answer("emergency")
+	assert(Chamber.holds(w, "Steward"))
+	await wait(0.3)
+	G.ui.open_breach()
+	await wait(0.3)
+	await shot("sworn")
+	G.ui.close()
+	Breach.envoy(w)
+	G.ui.open_chamber()
+	await wait(0.3)
+	await shot("chamber")
+	G.ui.close()
+	for i in 60:
+		if not Breach.on(w): break
+		G.pass_time(6.0)
+		await wait(0.02)
+	for i in 30: if q.stage != "done": await wait(0.2)
+	await wait(0.4)
+	await shot("end")
+	print(Breach.account(w))
+	assert(q.stage == "done")
+	G.ui.close()
+	G.end_session()
+	G.new_game(4242, 1, 1, "ranger", "Idle", false, 0, "breach") # and somebody who would rather not
+	await wait(0.6)
+	G.skip_breach()
+	await wait(0.6)
+	await shot("skipped")
+	var home := G.world.nearest_sett(G.field.flat(G.field.player.position), func(_x): return true)
+	print("left at %s, %.0f m from its middle, enemy %s, built %s" % [home.name, home.pos.distance_to(G.field.flat(G.field.player.position)), G.world.at_war(home.owner, G.nation()), G.field.towns.has(home.id)])
+	assert(Breach.rec(G.world).acts.is_empty() and not G.world.s.has("seal"))
+	G.ui.close()
+	for i in 2:
+		G.field.player.yaw = i * PI
+		await wait(1.0)
+		await shot("around%d" % i)
+	print("breach ok")
+func face(p: Vector2) -> void: # turn to look at a place on the map
+	var d: Vector2 = p - G.field.flat(G.field.player.position)
+	G.field.player.yaw = atan2(-d.x, -d.y)
+
+func council() -> void: # asking for a seat, a motion, a vote, and an order on the road
+	G.new_game(int(case) if case.is_valid_int() else 4242, 0, 1, "knight", "Wren")
+	var w := G.world
+	var me := G.nation()
+	await wait(0.5)
+	G.ui.open_chamber()
+	await wait(0.3)
+	await shot("stranger")
+	for q in Court.of(w, me).seats: if q.seat != "Steward": q.regard = 40.0
+	G.hero.h.influence = 60.0
+	G.ask_seat("Steward")
+	assert(G.hero.h.influence < 60.0 and Chamber.docket(w, me).size() == 1)
+	G.ui.refresh()
+	await wait(0.3)
+	await shot("asked")
+	for i in 90: if Chamber.seal(w).is_empty(): w.advance(1.0)
+	assert(Chamber.holds(w, "Steward"))
+	var store: Dictionary = Chamber.stores(w, me)[0]
+	G.lay_motion("reserve", store.id)
+	G.ui.open_chamber()
+	await wait(0.3)
+	await shot("motion")
+	for i in 70: if Chamber.reserve(w, me).is_empty(): w.advance(1.0)
+	print("reserve ", Chamber.reserve(w, me), "  record ", Chamber.seal(w).record.map(func(x): return x.text))
+	G.ui.open_chamber()
+	await wait(0.3)
+	await shot("seated")
+	for t in w.s.setts: if t.owner == me and Chamber.grain_block(w, t.id) == "":
+		G.seal_grain(t)
+		break
+	G.ui.open(G.ui._journal_panel, Vector2(900, 760))
+	await wait(0.3)
+	await shot("hall")
+	G.ui.open_chamber()
+	await wait(0.2)
+	assert(G.save_game(true) and G.load_game() and Chamber.holds(G.world, "Steward"))
+	G.ui.close()
+	G.pledge(1)
+	assert(Chamber.seal(G.world).is_empty() and G.world.s.seal.has("ended"))
+	print("council ok")
+	await wait(0.1)
+func skipped() -> void: # the ground just after a jump, and a while later: is anything left hanging in the air?
+	G.new_game(4242, 1, 1, "ranger", "Idle", false, 0, "breach")
+	await wait(0.6)
+	G.skip_breach()
+	await wait(0.6)
+	G.ui.close()
+	G.field.player.yaw = PI
+	for i in 4:
+		await wait([0.8, 2.0, 4.0, 8.0][i])
+		await shot("hang%d" % i)
+	print("skipped ok")
+
+func menus() -> void: # where a campaign may begin
+	G.ui.open(G.ui._new_panel, Vector2(1000, 800))
+	await wait(1.0)
+	for k in ["breach", "any"]:
+		G.ui.ng["start"] = k
+		G.ui.refresh()
+		await wait(0.4)
+		await shot(k)
+	print("menus ok")

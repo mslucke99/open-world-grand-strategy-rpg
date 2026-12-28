@@ -33,7 +33,9 @@ func boot(r: Node) -> void:
 			return
 	ui.show_title()
 
-func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, regional_route := false, size := 0, at_fair := false) -> void:
+func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, regional_route := false, size := 0, start := "") -> void: # start: "" in the war, "fair", "breach", or "any" to let the world choose
+	if start == "any": start = ["", "fair", "breach"][posmod(hash([seed_, "origin"]), 3)] # not the roll that hides its Destinies
+	var at_fair := start == "fair"
 	world = World.create(seed_, nation, diff, not at_fair, World.realms_of(size), size)
 	hero = Hero.create(bg, nm, rng)
 	hero.h["pos"] = null
@@ -45,6 +47,17 @@ func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, region
 		say("The stalls are outside the gate that faces the %s  [M]" % world.nation(world.s.fair.foe).name, Color.WHEAT)
 		save_game()
 		return
+	if start == "breach":
+		var q := Breach.begin(world)
+		if not q.is_empty():
+			_begin()
+			field.place_player(q.at)
+			var toward: Vector2 = q.at.direction_to(world.s.setts[q.sid].pos)
+			field.player.yaw = atan2(-toward.x, -toward.y)
+			say("%s, from the terrace. You have worked this hill since spring. This morning there is an army in front of it." % world.s.setts[q.sid].name, Color.GOLD)
+			say("Two people by the fire know more than you do  [E]", Color.WHEAT)
+			save_game()
+			return
 	if regional_route:
 		var route := market_route(world)
 		if not route.is_empty():
@@ -141,6 +154,9 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		var gold := earn(24 if data.kind == "trade" else 42, false)
 		var influence := gain_influence(3.0 if data.kind == "trade" else 6.0)
 		hero.practice("trailcraft", 9)
+		if data.kind == "relief": # whoever signed for the wagons hears who rode beside them. The rest of the table does not
+			var q := Court.seat(world, nation(), "Steward")
+			if not q.has("you"): q.regard = minf(q.regard + 8.0, 100.0)
 		say("%s  +%d gold, +%.0f influence" % [text, gold, influence], Color.LIGHT_GREEN)
 		return
 	if kind in ["convoy", "convoy_lost", "delivery", "prize", "logistics"] and mine: say(text, Color.WHEAT)
@@ -161,6 +177,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		"unrest": if mine: say(text, Color.WHEAT)
 		"fate", "art", "bell": say(text, Color.GOLD)
 		"fair", "fairday": say(text, Color.WHEAT)
+		"breach": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.WHEAT)
 		"crate":
 			if data.has("paid") and not Shore.here(world): hero.h.gold += data.paid
 			say(text, Color.GOLD if data.has("paid") else Color.SALMON)
@@ -177,7 +194,7 @@ func _process(dt: float) -> void:
 	if world == null or field == null or get_tree().paused: return
 	var here: Vector2 = field.flat(field.player.position) if field.dungeon == null and not field.player.dead else Vector2.INF
 	if here != Vector2.INF: world.s["fire"] = here # where you are is where news has to reach
-	world.advance(dt * world.hours_per_second() * (0.4 if world.s.fair.stage == "fair" and not world.wide() else 1.0), here) # the last day of peace is a long one
+	world.advance(dt * world.hours_per_second() * (0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling") and not world.wide() else 1.0), here) # the last day of peace is a long one
 	_riders()
 	if here != Vector2.INF and world.s.has("regional_route"): _visit_route(here)
 	if world.s.version != _ver: on_control_changed()
@@ -368,6 +385,42 @@ func petition(kind: String, sid: int) -> void:
 	hero.gain("command", 14.0, world)
 	say("Your petition to %s %s is before the council." % [kind, world.s.setts[sid].name], Color.KHAKI)
 
+## Standing for a seat, and what the seat lets you do. The rules are in Chamber; an order under your seal costs no influence.
+func service() -> float: return clampf(hero.h.level * 0.008 + hero.h.get("honour", 0.0) * 0.003 + hero.h.battles * 0.004 + 0.008 * craft("speech"), -0.2, 0.32) # what you have to show the council
+func ask_seat(k: String) -> void:
+	var cost := seat_fee()
+	if Chamber.seat_block(world, k) != "" or hero.h.influence < cost: return
+	var m := Chamber.ask_seat(world, k, service())
+	hero.h.influence -= cost
+	m["name"] = hero.h.name
+	say("%s lays your name before the council. They vote in %d hours." % [m.sponsor, m.sits - world.s.hour], Color.KHAKI)
+func seat_fee() -> int: return roundi(Chamber.FEE * world.diff().petition)
+func lay_motion(kind: String, sid: int) -> void:
+	if Chamber.seal(world).is_empty() or Chamber.suspended(world) or not Chamber.yours(world).is_empty() or Chamber.same(world, nation(), kind, sid): return
+	var m := Chamber.lay(world, nation(), kind, {"sid": sid, "yours": true}, hero.h.name, kind in ["relief", "defend"])
+	Chamber.cast(world, m, 1, craft("speech"))
+	hero.gain("command", 10.0, world)
+	say("Before the council in %d hours: %s." % [m.sits - world.s.hour, Chamber.title(world, m).to_lower()], Color.KHAKI)
+func cast_vote(m: Dictionary, vote: int) -> void:
+	Chamber.cast(world, m, vote, craft("speech"))
+	if not m.mine.here: say("Your letter goes to %s%s." % [Chamber.seal(world).deputy, "" if m.mine.due <= m.sits else ", and will come too late"], Color.WHEAT if m.mine.due <= m.sits else Color.SALMON)
+func press_voice(m: Dictionary, seat: String, sense: int) -> void:
+	var cost := Chamber.press_cost(world, nation(), seat)
+	if hero.h.influence < cost or not Chamber.press(m, seat, sense, 0.16 + 0.012 * craft("speech") + 0.008 * hero.h.attrs.presence): return
+	hero.h.influence -= cost
+	did("speak", "press%d%s" % [m.id, seat])
+	say("They hear you out. It is still their vote.", Color.WHEAT)
+func seal_grain(t: Dictionary) -> void:
+	var o := Chamber.send_grain(world, t.id)
+	if not o.is_empty(): say("Sealed. %s at %s has it %s." % [Chamber.keeper(world, o.source), world.s.setts[o.source].name, ride_words(o.due)], Color.LIGHT_GREEN)
+func seal_host(t: Dictionary) -> void:
+	var o := Chamber.send_host(world, t.id)
+	if not o.is_empty(): say("Sealed. The %s has it %s." % [world.army(o.host).name, ride_words(o.due)], Color.LIGHT_GREEN)
+func ride_words(due: float) -> String: return "within the hour" if due - world.s.hour < 1.0 else "in %d hours" % ceili(due - world.s.hour)
+func resign_seat() -> void:
+	Chamber.rise(world, "Gave back the seal, and was thanked for it.")
+	say("You put the seal on the table. It is lighter than you remember.", Color.WHEAT)
+
 func siege_operation_cost(t: Dictionary) -> int:
 	return (55 + 30 * t.type) if t.owner == nation() else 10 + 4 * t.type
 
@@ -437,12 +490,7 @@ func logistics_block(pos: Vector2, reach: float) -> String:
 	return ""
 
 func relief_convoy_plan(t: Dictionary) -> Dictionary:
-	if t.owner != nation() or (world.besiegers(t.id).is_empty() and not world.staged(world.battle(t.battle))): return {}
-	if world.s.caravans.any(func(c): return c.dest == t.id and c.nation == nation() and c.kind == "relief"): return {}
-	var blockaded := {}
-	for a in world.s.armies:
-		if a.state == "siege": blockaded[a.target] = true
-	return world.logistics.shipment_plan(t.id, nation(), "relief", blockaded)
+	return world.logistics.relief_plan(t.id, nation())
 
 func commission_relief_convoy(t: Dictionary) -> void:
 	var plan := relief_convoy_plan(t)
@@ -975,6 +1023,7 @@ func keep_crown() -> void:
 	for n in Realms.living(world): if n.id != id:
 		world.s.truces.erase(Realms.pair(n.id, id))
 		for m in Realms.living(world): if m.id != id and m.id > n.id: Realms.sign_truce(world, n.id, m.id, 25.0, "to deal with you first")
+	Chamber.rise(world, "Kept a town, and with it the chair of nobody's council.")
 	world.s.player_nation = id
 	hero.h["old_pledge"] = {"nation": old, "until": world.s.hour + 72.0}
 	stain(40.0, "keeping what the Statute says nobody Whole may keep")
@@ -987,6 +1036,7 @@ func pledge(nat: int) -> void:
 	var old := nation()
 	hero.h["old_pledge"] = {"nation": old, "until": world.s.hour + 72.0}
 	for q in Court.of(world, old).seats: q.regard -= 25.0
+	Chamber.rise(world, "Gave up the seal with the pledge it rested on.")
 	world.s.player_nation = nat
 	world.s.petitions = world.s.petitions.filter(func(p): return p.nation != old)
 	stain(12.0, "leaving a pledge before midwinter") if Country.season(world) != 3 else null
@@ -996,7 +1046,7 @@ func pledge(nat: int) -> void:
 	field.sync_retinue()
 	say("You are pledged to the %s. The old gifts will take three days to leave you." % world.nation(nat).name, Color.AQUAMARINE)
 
-func hearing_odds() -> float: return clampf(0.3 + 0.025 * craft("speech") + 0.08 * maxi(Brotherhoods.rank(hero.h, "riders"), 0) + hero.h.get("honour", 0.0) * 0.006 + hero.h.attrs.presence * 0.02 + Court.of(world, nation()).seats[4].regard * 0.004 + 0.02 * hero.h.get("buried", 0) / 50.0, 0.05, 0.95)
+func hearing_odds() -> float: return clampf(0.3 + 0.025 * craft("speech") + 0.08 * maxi(Brotherhoods.rank(hero.h, "riders"), 0) + hero.h.get("honour", 0.0) * 0.006 + hero.h.attrs.presence * 0.02 + Court.seat(world, nation(), "Justiciar").regard * 0.004 + 0.02 * hero.h.get("buried", 0) / 50.0, 0.05, 0.95)
 func hearing() -> void:
 	pass_time(24.0)
 	if rng.randf() < hearing_odds():
@@ -2045,6 +2095,22 @@ func origin_hint() -> String: # what you took to at the fair
 		for q in DB.BACKGROUNDS[k].skills: v += taste.get(q, 0.0) * DB.BACKGROUNDS[k].skills[q]
 		return v
 	return DB.BACKGROUNDS.keys().reduce(func(a, b): return b if worth.call(b) > worth.call(a) else a)
+func breach_answer(how: String) -> void:
+	Breach.take(world, how, hero.h.name)
+	hero.gain("command", 14.0, world)
+	save_game()
+func skip_breach() -> void: # the people on the hill settle it, and you hear about it at the store
+	ui.close()
+	if field.live: return
+	field.terrace.clear()
+	field.place_player(world.s.setts[Breach.rec(world).store].pos + Vector2(0, 7))
+	Breach.skip(world)
+	world.advance(fposmod(7.0 - world.s.hour, 24.0))
+	field.after_time_skip()
+	if world.s.version != _ver: on_control_changed()
+	var near := world.nearest_sett(field.flat(field.player.position), func(x): return not world.at_war(x.owner, nation()))
+	if world.at_war(world.s.setts[Breach.rec(world).store].owner, nation()) and not near.is_empty(): field.place_player(near.pos + Vector2(0, 7))
+	ui.open_breach_end()
 func skip_fair() -> void: # the same people settle their own business
 	field.fairground.clear()
 	field.fairground.give_back()

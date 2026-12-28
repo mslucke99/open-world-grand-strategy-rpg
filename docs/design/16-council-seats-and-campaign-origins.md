@@ -1,5 +1,7 @@
 # 16. Council seats and campaign origins
 
+> **Built so far:** a working seat, and *A Seat at the Breach*. [PROGRESS](PROGRESS.md#the-council-and-the-hill) says what that covers and what it leaves out.
+
 **[new]** Begin on a height where you can see who lives downstream of a decision. By the end of the opening, you have held a vote in a government, answered for one, or faced a credible offer to take one. The long campaign asks what you will do with that authority when the people who granted it want different things.
 
 ## The Bannerwardens

@@ -1312,3 +1312,304 @@ func crown() -> void:
 	w.nation(0)["own"] = true
 	assert(Congress.possible(w, {}).any(func(o): return o.kind == "crown"))
 	print("crown ok")
+
+## A borrowed seat: who can have one, what it lets you do, and what happens to an order when you lose it. One town under siege, one real load of grain.
+func chamber() -> void:
+	var kinds := {}
+	for sd in 40: for nat in 3: # every realm has two charters, and worlds differ in which they wrote
+		var probe := {"seed": sd}
+		var w0 := World.new()
+		w0.s = {"seed": sd, "nations": DB.REALMS.map(func(r): return {"adj": r.adj}), "hour": 0.0}
+		kinds[Chamber.draw(w0, nat)] = kinds.get(Chamber.draw(w0, nat), 0) + 1
+		assert(probe.seed == sd)
+	print("charters over 40 worlds: ", kinds)
+	assert(kinds.size() == 6 and kinds.values().min() >= 8)
+	for sd in [77, 4242]:
+		var w := World.create(sd, 0, 1, false)
+		w.rng.seed = sd
+		for n in w.s.nations: n.think = INF
+		for a in w.s.armies: w._idle(a, 9000.0)
+		var me: int = w.s.player_nation
+		# the ground: a town of ours besieged, and a store with a road to it
+		var town := {}
+		var store := {}
+		for t in w.s.setts: if town.is_empty() and t.owner == me and t.type == 1:
+			for k in w.links[t.id]: if town.is_empty() and w.s.setts[k].owner == me and not Country.shut(w, k, t.id) and w.logistics._edge_post(k, t.id, me, false).is_empty():
+				town = t
+				store = w.s.setts[k]
+		var host: Dictionary = w.s.armies.filter(func(a): return a.nation == 1 and not a.get("patrol", false))[0]
+		host.merge({"state": "siege", "order": "attack", "target": town.id, "loc": town.id, "pos": town.pos + World.camp_offset(town), "until": INF, "supply": 100.0, "men": 200.0}, true)
+		town.food = 40.0
+		w.s.convoy_checks[Vector3i(town.id, me, -1)] = INF # nobody else sends help while we look
+		w.s.convoy_checks[Vector3i(town.id, 1, host.id)] = INF
+		store.food = Logistics.STORAGE[store.type]
+		for t in w.s.setts: if t.id != town.id: t.shipment = INF
+		w.s["fire"] = store.pos
+		var c := Court.of(w, me)
+		assert(c.charter == Chamber.draw(w, me) and Chamber.seal(w).is_empty())
+		# somebody has to put a name to yours, and the Assize has to know you
+		assert("Nobody" in Chamber.seat_block(w, "Steward"))
+		Court.seat(w, me, "Hearthkeeper").regard = 30.0
+		w.s["warrant"] = 30.0
+		assert("Assize" in Chamber.seat_block(w, "Steward"))
+		w.s["warrant"] = 80.0
+		assert(Chamber.seat_block(w, "Steward") == "")
+		var m := Chamber.ask_seat(w, "Steward", 0.0)
+		var cold := Chamber.count(w, me, m)
+		for q in c.seats: if q.seat != "Steward": q.regard = 45.0
+		var warm := Chamber.count(w, me, m)
+		assert(warm.yes > cold.yes and warm.carried and Chamber.seat_block(w, "Marshal") != "")
+		assert(warm.list.filter(func(v): return v.seat == "Steward")[0].says < 0) # whoever sits in it votes against you
+		var before: String = Court.seat(w, me, "Steward").name
+		for i in 90: if Chamber.seal(w).is_empty(): w.advance(1.0) # a Crown may send it back once
+		assert(Chamber.holds(w, "Steward") and Court.seat(w, me, "Steward").has("you") and c.former[0].name == before)
+		assert(Court.votes(w, me, "defend", town.id).size() == 7)
+		# no reserve, no wagons: the office is not the store
+		assert("set nothing aside" in Chamber.grain_block(w, town.id))
+		store.food = Logistics.STORAGE[store.type]
+		var r := Chamber.lay(w, me, "reserve", {"sid": store.id}, "you", true)
+		Chamber.cast(w, r, 1)
+		var t := Chamber.count(w, me, r)
+		assert(t.list.filter(func(v): return v.get("you", false)).size() == 1)
+		for q in c.seats: if not q.has("you"): q.regard = 60.0
+		for i in 60: if Chamber.reserve(w, me).is_empty(): w.advance(1.0)
+		assert(Chamber.reserve(w, me).loads == 3 and Chamber.held(w, store.id) == 92.0)
+		town.food = 40.0
+		store.food = 119.0 if store.type == 0 else 150.0
+		assert(w.logistics.shipment_plan(town.id, me, "relief", {}).get("source", {}).get("id", -1) != store.id) # nobody else may load the last of it
+		assert(Chamber.grain_block(w, town.id) == "")
+		var snap := var_to_bytes(w.to_save())
+		# 1. The Steward, with no influence at all
+		var o := Chamber.send_grain(w, town.id)
+		assert(o.state == "riding" and "already" in Chamber.grain_block(w, town.id) and store.food >= 119.0)
+		var mid := World.restore(bytes_to_var(var_to_bytes(w.to_save()))) # saved while the rider is on the road
+		for x in [w, mid]:
+			var from: Dictionary = x.s.setts[store.id]
+			var was: float = from.food
+			x.advance(1.0)
+			assert(x.s.writs[0].state == "done" and x.s.caravans.filter(func(q): return q.kind == "relief" and q.dest == town.id).size() == 1)
+			assert(was - from.food > 85.0 and was - from.food < 99.0 and Chamber.reserve(x, me).loads == 2)
+			assert("already" in Chamber.grain_block(x, town.id) and x.logistics.relief_plan(town.id, me).is_empty()) # the same rule for an officer you might ask
+		mid = World.restore(bytes_to_var(var_to_bytes(w.to_save()))) # and saved with the wagons out
+		var cv: Dictionary = mid.s.caravans.filter(func(q): return q.kind == "relief" and q.dest == town.id)[0]
+		cv.pledged = true
+		var told := [0]
+		mid.event.connect(func(k, _t, d): if k == "delivery" and d.get("sid", -1) == town.id: told[0] += 1)
+		for i in 60: if not mid.logistics.convoy(cv.id).is_empty(): mid.advance(0.5, cv.pos)
+		assert(told[0] == 1 and mid.s.writs[0].state == "landed" and Chamber.seal(mid).kept == 1 and Chamber.reserve(mid, me).loads == 2)
+		for i in 60: w.advance(0.5) # with nobody beside them, the ring takes them
+		assert(w.s.writs[0].state == "lost" and Chamber.seal(w).lost == 1 and Chamber.reserve(w, me).loads == 2)
+		# 2. Recalled while a letter is on the road: what was read first stands, what comes after does not
+		w = World.restore(bytes_to_var(snap))
+		w.s["fire"] = w.land.centers[0] + Vector2(w.land.centers[0].distance_to(store.pos), 0.0) # a long way off
+		o = Chamber.send_grain(w, town.id)
+		o.due = w.s.hour + 60.0
+		w.advance(1.0)
+		w.s.setts[store.id].food = 119.0
+		Chamber.rise(w, "Recalled, for the test.")
+		assert(Chamber.seal(w).is_empty() and Court.seat(w, me, "Steward").name == w.s.seal.deputy and "Only the Steward" in Chamber.grain_block(w, town.id))
+		for i in 64: w.advance(1.0)
+		assert(w.s.writs[0].state == "revoked" and Chamber.reserve(w, me).loads == 3)
+		w = World.restore(bytes_to_var(snap))
+		o = Chamber.send_grain(w, town.id)
+		Chamber.rise(w, "Recalled, for the test.")
+		w.advance(1.0)
+		assert(w.s.writs[0].state == ("done" if Chamber.hall(w, me).pos.distance_to(store.pos) > 1.0 else w.s.writs[0].state))
+		# 3. The ordinary way is still there for somebody with influence and no seat, under the same rules
+		w = World.restore(bytes_to_var(snap))
+		Chamber.rise(w, "Recalled, for the test.")
+		w.s.setts[store.id].food = Logistics.STORAGE[store.type]
+		var plan := w.logistics.relief_plan(town.id, me)
+		G.world = w
+		G.hero = Hero.create("knight", "Tester", w.rng)
+		G.hero.h.influence = 50.0
+		G.commission_relief_convoy(w.s.setts[town.id])
+		assert(plan.is_empty() == not w.s.caravans.any(func(q): return q.kind == "relief" and q.dest == town.id))
+		assert(G.hero.h.influence == (50.0 if plan.is_empty() else 42.0))
+		G.world = null
+		G.hero = null
+		# 4. The same vote with you there, by letter, late, and with nobody told anything
+		var says := []
+		for how in ["there", "letter", "late", "silent"]:
+			w = World.restore(bytes_to_var(snap))
+			var hall := Chamber.hall(w, me)
+			w.s["fire"] = hall.pos if how == "there" else store.pos
+			Chamber.seal(w).instruct = "none"
+			var q := Chamber.lay(w, me, "relief", {"sid": town.id}, "Somebody", true)
+			if how != "silent": Chamber.cast(w, q, 1, 5.0)
+			if how == "late": q.mine.due = q.sits + 5.0
+			for i in 60: if q.state == "open" and q.round == 1: w.advance(1.0)
+			var voted: Array = q.get("voted", []).filter(func(x): return x[0] == "Steward")
+			says.append([how, voted[0][1] if not voted.is_empty() else "second sitting", Chamber.seal(w).missed])
+		print("world %d, %s: %s. %s" % [sd, town.name, Chamber.CHARTERS[c.charter].name, says])
+		assert(says[0][2] == 0 and says[1][2] == 0 and says[2][2] == 1 and says[3][2] == 1)
+		# 5. Another pledge takes the seal away, and a stained warrant silences it
+		w = World.restore(bytes_to_var(snap))
+		w.s["warrant"] = 10.0
+		assert("Assize" in Chamber.grain_block(w, town.id) and Chamber.send_grain(w, town.id).is_empty())
+		w.s["warrant"] = 80.0
+		w.s.player_nation = 1
+		assert(Chamber.seal(w).is_empty())
+		w.advance(1.0)
+		assert(w.s.seal.has("ended") and not Court.seat(w, me, "Steward").has("you"))
+		# 6. The Marshal's one host, and a captain who will not go
+		w = World.restore(bytes_to_var(snap))
+		Chamber.rise(w, "Resigned, for the test.")
+		Chamber.sit(w, me, "Marshal", "Tester", "Somebody")
+		for a in w.s.armies: if a.nation == me: a.rest = 0.0
+		assert(Chamber.host_block(w, town.id) == "")
+		o = Chamber.send_host(w, town.id)
+		var a: Dictionary = w.army(o.host)
+		a.supply = 10.0
+		o.due = w.s.hour
+		Chamber.tick(w)
+		assert(o.state == "refused" and "boots" in o.note)
+		a.supply = 90.0
+		o = Chamber.send_host(w, town.id)
+		o.due = w.s.hour
+		Chamber.tick(w)
+		assert(o.state == "done" and w.army(o.host).order == "defend" and "One at a time" in Chamber.host_block(w, town.id))
+		assert("own walls" in Chamber.host_block(w, w.s.setts.filter(func(x): return x.owner == 1)[0].id))
+	# one matter at a time, and nothing you left behind is decided when you come back
+	var gone := World.create(77, 0, 1, false)
+	Chamber.sit(gone, 0, "Steward", "Tester", "Somebody")
+	G.world = gone
+	G.hero = Hero.create("knight", "Tester", gone.rng)
+	var two: Array = Chamber.stores(gone, 0).slice(0, 2)
+	for x in two: G.lay_motion("reserve", x.id)
+	assert(two.size() == 2 and Chamber.docket(gone, 0).size() == 1)
+	G.world = null
+	G.hero = null
+	gone.s.player_nation = 1
+	gone.advance(100.0)
+	gone.s.player_nation = 0
+	gone.advance(1.0)
+	assert(Chamber.docket(gone, 0).is_empty() and Chamber.reserve(gone, 0).is_empty() and Court.of(gone, 0).get("past", []).is_empty())
+	# an older court keeps its people and sits under the old form
+	var old := World.create(77, 0, 1, false)
+	var oc := Court.of(old, 0)
+	oc.seats[3].regard = 33.0
+	oc.erase("charter")
+	old = World.restore(bytes_to_var(var_to_bytes(old.to_save())))
+	assert(Chamber.charter(old, 0) == Chamber.CHARTERS.concord and Court.seat(old, 0, "Steward").regard == 33.0)
+	print("chamber ok")
+
+## Terms of office watched for two seasons in ordinary wars: does business come up, do votes split, do seats change hands.
+func terms() -> void:
+	for sd in 9:
+		if sd % shards != shard: continue
+		var nat: int = sd % 3
+		var w := World.create(5000 + sd, nat, 1, true)
+		w.s["warrant"] = 75.0
+		for q in Court.of(w, nat).seats: q.regard = 8.0
+		Chamber.sit(w, nat, "Steward", "Tester", "Somebody")
+		var n := {}
+		var empty := 0
+		w.event.connect(func(k, t, _d): if k == "council": n[t.get_slice(":", 0).left(26)] = n.get(t.get_slice(":", 0).left(26), 0) + 1)
+		var tally := {"carried": 0, "lost": 0, "dropped": 0}
+		var seen := {}
+		var sent := {}
+		for h in 48 * 24:
+			w.s["fire"] = Chamber.hall(w, nat).get("pos", Vector2.ZERO)
+			w.advance(1.0)
+			if w.s.winner >= 0 or w.nation(nat).has("fallen"): break
+			for t in w.s.setts: if t.has("siege") and t.owner == nat and Chamber.grain_block(w, t.id) == "": Chamber.send_grain(w, t.id)
+			for m in Court.of(w, nat).get("past", []): if not seen.has(m.id):
+				seen[m.id] = true
+				tally[m.state] += 1
+				if sd > 2: print("   ", Chamber.title(w, m), " ", m.state, " ", m.tally, "  round ", m.round)
+			for o in w.s.get("writs", []): sent[o.id] = o.kind + " " + o.state
+			for m in Chamber.docket(w, nat): if not m.has("mine") and not Chamber.seal(w).is_empty(): Chamber.cast(w, m, [1, -1, 0][sd / 3], 3.0)
+			if w.s.hour > 0 and int(w.s.hour) % 24 == 0: for q in w.s.nations: if not q.has("fallen"): empty += Court.of(w, q.id).seats.filter(func(x): return x.has("vacant")).size()
+		var ends := {}
+		for k in sent.values(): ends[k] = ends.get(k, 0) + 1
+		print("terms %d %s: votes %s, orders %s, empty-chair days %d, seat %s" % [sd, Court.of(w, nat).charter, tally, ends, empty, "kept, %d in %d out" % [w.s.seal.kept, w.s.seal.lost] if not w.s.seal.has("ended") else "ended day %d: %s" % [w.s.seal.ended / 24.0, w.s.seal.why]])
+
+## A Seat at the Breach on many worlds: is there a hill, does the siege settle, who gets the seal, and does anybody take credit they did not earn.
+func breach() -> void:
+	var n := 0
+	var none := 0
+	var seen := 0
+	var rise := []
+	var ends := {}
+	var got := {}
+	var list := [77, 4242, 5, 19, 101, 333, 1234, 9001]
+	for i_ in 27: # eight small worlds from three sides each, and three wide ones
+		if i_ % shards != shard: continue
+		var sd: int = list[i_ / 3] if i_ < 24 else [77, 4242, 31][i_ - 24]
+		var me: int = i_ % 3 if i_ < 24 else 0
+		var size := 0 if i_ < 24 else 1 + i_ % 2
+		if true:
+			var w := World.create(sd, me, 1, true, World.realms_of(size), size)
+			var q := Breach.begin(w)
+			if q.is_empty():
+				none += 1
+				continue
+			n += 1
+			seen += int(q.sees)
+			rise.append(snappedf(q.rise, 0.1))
+			var t := Breach.town(w)
+			var camp: Vector2 = t.pos + World.camp_offset(t)
+			assert(q.at.distance_to(camp) > 165.0 and q.hide.distance_to(camp) > 60.0 and q.postern.distance_to(camp) > 90.0)
+			var foes: float = w.army(q.host).men
+			var inside := w.muster_of(t.id)
+			assert(Siege.crew(w, t).size() > 0 and Court.seat(w, me, "Steward").has("vacant") and q.folk.values().size() == 5)
+			assert(w.logistics.convoy(q.convoy).has("held") and w.logistics.relief_plan(t.id, me).is_empty())
+			var start: Dictionary = bytes_to_var(var_to_bytes(w.to_save()))
+			# left alone
+			Breach.skip(w)
+			assert(q.stage == "telling" and q.acts.is_empty() and q.office == "other" and q.chosen == "other", "%d/%d %s" % [sd, me, q])
+			assert("Nobody asked their name" in Breach.account(w).back() and not w.s.has("seal"))
+			ends["alone " + q.end] = ends.get("alone " + q.end, 0) + 1
+			# saved at the start and played by somebody who gets up
+			var x := World.restore(bytes_to_var(var_to_bytes(start)))
+			var p := Breach.rec(x)
+			for i in 3: Breach.lift(x)
+			assert(p.wagon == "rolling" and x.logistics.convoy(p.convoy).pledged)
+			Breach.guide(x)
+			for i in 200: if p.wagon == "rolling": x.advance(0.25, x.logistics.convoy(p.convoy).get("pos", Vector2.INF))
+			assert("bread" in p.acts and p.wagon == "in", "%d/%d %s" % [sd, me, p.wagon])
+			x = World.restore(bytes_to_var(var_to_bytes(x.to_save())))
+			p = Breach.rec(x)
+			Breach.found(x)
+			Breach.call_vote(x)
+			assert(p.stage == "offer" and p.chosen == "you", str(p.ballot))
+			x = World.restore(bytes_to_var(var_to_bytes(x.to_save()))) # saved with the question open
+			var how: String = ["emergency", "term", "pass"][(sd + me) % 3]
+			Breach.take(x, how, "Tester")
+			p = Breach.rec(x)
+			assert(Chamber.holds(x, "Steward") == (how != "pass") and p.stage == "after")
+			assert((Chamber.reserve(x, me).get("loads", 0) == 2 or Breach.reserve_at(x).is_empty()) if how == "emergency" else Chamber.reserve(x, me).is_empty())
+			Breach.take(x, "emergency", "Twice")
+			assert(p.office == ("other" if how == "pass" else how))
+			if how == "emergency" and Breach.envoy_block(x) == "":
+				var due: float = x.s.hour + 47.0
+				Breach.envoy(x)
+				assert(Breach.envoy_block(x) != "")
+				while x.s.hour < due and Breach.town(x).owner == me and Breach.town(x).has("siege") and not Breach.town(x).siege.terms.is_empty(): x.advance(1.0)
+				assert(Breach.town(x).owner == me and not p.stormed)
+			for i in 40: # the Steward does the job for as long as they have it
+				if not Breach.on(x): break
+				if how != "pass" and Chamber.grain_block(x, p.sid) == "": Chamber.send_grain(x, p.sid)
+				x.advance(12.0)
+			assert(p.stage == "telling")
+			ends[how + " " + p.end] = ends.get(how + " " + p.end, 0) + 1
+			for l in Breach.account(x): assert(not "Nobody asked" in l)
+			for i in 10: x.advance(24.0)
+			var s: Dictionary = x.s.get("seal", {})
+			var fate: String = "no seal" if s.is_empty() else "kept" if not s.has("ended") else s.why
+			got[how + ": " + fate.left(40)] = got.get(how + ": " + fate.left(40), 0) + 1
+			if true: print("%d/%d %s, %d men against %d, rise %.0f from %.0f m, steepest %.2f, sees %s, %s; votes alone %d to 5; %s" % [sd, me, t.name, foes, inside, q.rise, q.at.distance_to(t.pos), q.steep, q.sees, q.fate, q.ballot.filter(func(v): return v.says > 0).size(), fate])
+	print("breach: %d begun, %d with no such place, %d see the town, rises %s\n   ends %s\n   seals %s" % [n, none, seen, rise, ends, got])
+
+## The parts one at a time: how many of the three jobs it takes to be chosen.
+func ballot() -> void:
+	var won := {}
+	for sd in 12:
+		var w := World.create(700 + sd, sd % 3, 1, false)
+		if Breach.begin(w).is_empty(): continue
+		for set_ in [[], ["wagon"], ["wagon", "bread"], ["families"], ["deputy"], ["wagon", "bread", "families"], ["wagon", "bread", "deputy"], ["families", "deputy"], ["wagon", "bread", "families", "deputy"]]:
+			w.s.opening.acts = set_
+			won[",".join(set_)] = won.get(",".join(set_), []) + [Breach.views(w).filter(func(v): return v.says > 0).size()]
+	for k in won: print("%-32s %s" % [k, won[k]])
+	assert(won[""].max() < 3 and won["wagon,bread,families,deputy"].min() >= 4)

@@ -1,5 +1,5 @@
 class_name Court extends RefCounted
-## How realms decide, and what they think of each other. world.s.courts[nation] = {seats: [{seat, name, regard, want}], weary}.
+## How realms decide, and what they think of each other. world.s.courts[nation] = {seats: [{seat, name, regard, want}], weary}. What it votes on formally is in Chamber.
 ## world.s.ties[pair] = {trust, memory: [{h, text}]}. A council is seven people; a plan needs four of them.
 const SEATS := ["Crown", "Marshal", "Chancellor", "Steward", "Justiciar", "Whisper", "Hearthkeeper"]
 const WANTS := {
@@ -16,10 +16,13 @@ static func of(w: World, nat: int) -> Dictionary:
 	if all.has(nat): return all[nat]
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([w.s.seed, nat, "court"])
-	var q := {"seats": [], "weary": 0.0, "dead": 0.0}
+	var q := {"seats": [], "weary": 0.0, "dead": 0.0, "charter": Chamber.draw(w, nat)}
 	for k in SEATS: q.seats.append({"seat": k, "name": w.nation(nat).marshal if k == "Marshal" else "%s %s" % [World._FIRST[r.randi() % 24], World._LAST[r.randi() % 20]], "regard": 0.0, "asked": false, "done": -999.0, "temper": r.randf_range(-0.25, 0.25)})
 	all[nat] = q
 	return q
+static func seat(w: World, nat: int, k: String) -> Dictionary: # by the name of the office: who sits in it changes, and so may the order they sit in
+	for q in of(w, nat).seats: if q.seat == k: return q
+	return {}
 static func tie(w: World, a: int, b: int) -> Dictionary: return w.s.get_or_add("ties", {}).get_or_add(Realms.pair(a, b), {"trust": 0.4, "memory": []})
 static func recall(w: World, a: int, b: int, text: String, trust := 0.0) -> void:
 	var q := tie(w, a, b)
@@ -70,7 +73,8 @@ static func votes(w: World, nat: int, kind: String, sid: int) -> Array:
 			"Hearthkeeper":
 				v = 0.5 if defend else 0.1 - c.weary - (0.25 if Graves.total(w) > 4000.0 else 0.0)
 				why = "Keep them safe." if defend else "How many names, this time?" if v < 0.0 else "If it ends this sooner."
-		out.append({"seat": q.seat, "name": q.name, "vote": clampf(v + q.temper + q.regard * 0.012, -1.0, 1.0), "why": why, "regard": q.regard})
+		if q.has("you"): out.append({"seat": q.seat, "name": q.name, "vote": 1.0, "why": "You asked for it.", "regard": 0.0}) # your own voice, once
+		else: out.append({"seat": q.seat, "name": q.name, "vote": clampf(v + q.temper + q.regard * 0.012, -1.0, 1.0), "why": why, "regard": q.regard})
 	return out
 
 static func tally(list: Array) -> int: return list.filter(func(v): return v.vote > 0.0).size()

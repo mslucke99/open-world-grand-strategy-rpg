@@ -175,10 +175,21 @@ func _send(source: Dictionary, dest: int, kind: String, path: Array, host := -1)
 		w.log_event("convoy", "A %s supply train leaves %s for %s." % [w.nation(c.nation).adj, source.name, destination(c)], {"to": c.nation, "sid": dest})
 	return c
 
-func shipment_plan(dest: int, nat: int, kind: String, blockaded: Dictionary) -> Dictionary:
+## The relief of a besieged place, whoever asks for it: a plea to an officer, a vote, or the Steward's own seal. `only` names the store it must come from.
+func relief_plan(dest: int, nat: int, only := -1) -> Dictionary:
+	var w := world()
+	var t: Dictionary = w.s.setts[dest]
+	if t.owner != nat or (w.besiegers(dest).is_empty() and not w.staged(w.battle(t.battle))): return {}
+	if w.s.caravans.any(func(c): return c.dest == dest and c.nation == nat and c.kind == "relief"): return {}
+	var blockaded := {}
+	for a in w.s.armies:
+		if a.state == "siege": blockaded[a.target] = true
+	return shipment_plan(dest, nat, "relief", blockaded, only)
+
+func shipment_plan(dest: int, nat: int, kind: String, blockaded: Dictionary, only := -1) -> Dictionary:
 	var w := world()
 	var sources: Array = w.s.setts.filter(func(t):
-		return t.owner == nat and t.id != dest and t.food >= CARGO[kind] + 24.0 and t.battle < 0 and not blockaded.has(t.id))
+		return t.owner == nat and t.id != dest and (only < 0 or t.id == only) and t.food >= CARGO[kind] + 24.0 + (Chamber.held(w, t.id) if only < 0 else 0.0) and t.battle < 0 and not blockaded.has(t.id))
 	var target: Vector2 = w.s.setts[dest].pos
 	sources.sort_custom(func(a, b): return a.pos.distance_squared_to(target) < b.pos.distance_squared_to(target))
 	# Prefer a secure route. A threatened crossing can still be attempted and escorted.
@@ -220,7 +231,7 @@ func tick(blockaded: Dictionary) -> void:
 		t.food = clampf(t.food + food, 0.0, STORAGE[t.type])
 		if t.has("scare"): t.scare = maxf(t.scare - 0.0007, 0.0) # and in a week or so they forget
 		t.trade = maxf(t.trade - (0.025 if fighting else 0.008) * t.get("toll", 1.0), 0.0) # a promise kept or broken there changes how fast merchants forget it
-		if not fighting and t.type == 0 and t.shipment <= w.s.hour and t.food >= 86.0:
+		if not fighting and t.type == 0 and t.shipment <= w.s.hour and t.food >= 86.0 + Chamber.held(w, t.id):
 			t.shipment = w.s.hour + 30.0
 			_trade(t, blockaded)
 		if fighting and t.food <= STORAGE[t.type] * 0.64:
@@ -281,6 +292,7 @@ func move(dt: float, escort_position: Vector2) -> void:
 	var w := world()
 	var pace := road_factor(true)
 	for c in w.s.caravans.duplicate():
+		if c.has("held"): continue # a wheel off, by the side of the road
 		var source: int = c.path[c.leg]
 		var next: int = c.path[c.leg + 1]
 		var target: Dictionary = w.s.setts[next]
@@ -333,6 +345,7 @@ func _deliver(c: Dictionary, host: Dictionary) -> void:
 	var w := world()
 	w.s.caravans.erase(c)
 	Folk.arrived(w, c)
+	Chamber.landed(w, c, true)
 	if c.kind == "army":
 		host.supply = minf(host.supply + c.food, 100.0)
 	else:
@@ -355,6 +368,7 @@ func seize(c: Dictionary, by: int, who: String) -> void:
 	var best := _haul(from, to, c.progress, by)
 	var loser: int = c.nation
 	var bound := destination(c)
+	Chamber.landed(w, c, false)
 	if loser != by:
 		Folk.lost(w, c, by, who)
 		for sid in [c.source, c.dest]: w.s.setts[sid]["scare"] = minf(w.s.setts[sid].get("scare", 0.0) + 0.14, 0.35) # nobody drives a robbed road at the old price
@@ -409,6 +423,7 @@ func _haul(from: int, to: int, along: float, nat: int) -> Dictionary:
 func _feed(c: Dictionary, a: Dictionary) -> void:
 	var w := world()
 	w.s.caravans.erase(c)
+	Chamber.landed(w, c, false)
 	Folk.lost(w, c, a.nation, "the " + a.name)
 	a.supply = minf(a.supply + c.food, 100.0)
 	w.log_event("convoy_lost", "The convoy for %s ran into the siege. Its %d food feeds the %s %s instead." % [destination(c), c.food, w.nation(a.nation).adj, a.name], {"to": c.nation, "by": a.nation, "sid": c.dest})

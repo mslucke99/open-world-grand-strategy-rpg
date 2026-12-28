@@ -106,7 +106,7 @@ static func breach(w: World, c: Dictionary) -> void:
 ## Three ways to make them keep it: {id, text, odds, block}
 static func remedies(w: World, c: Dictionary, h: Dictionary, presence: int) -> Array:
 	var t: Dictionary = w.s.setts[c.sid]
-	var judge: Dictionary = Court.of(w, t.owner).seats[4]
+	var judge: Dictionary = Court.seat(w, t.owner, "Justiciar")
 	var speaks: int = Folk.town(w, c.sid).people.filter(func(p): return p.state == "here" and p.regard >= 25.0).size()
 	return [{"id": "read", "text": "Read the clause aloud in the hall, with witnesses", "odds": clampf(0.25 + presence * 0.02 + 0.02 * Crafts.rank(h, "speech") + speaks * 0.1 + h.get("honour", 0.0) * 0.004, 0.05, 0.95), "hours": 2.0, "note": "%d people of %s would stand beside you." % [speaks, t.name]},
 		{"id": "court", "text": "Lay it before the Justiciar, %s" % judge.name, "odds": clampf(0.4 + judge.regard * 0.008 + (w.s.get("warrant", 70.0) - 50.0) * 0.006, 0.05, 0.95), "hours": 20.0, "note": "A day's wait on a bench. A ruling binds the next Warden too."},
