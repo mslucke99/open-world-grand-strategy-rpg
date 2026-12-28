@@ -57,6 +57,7 @@ var citywork := CityWork.new(self) # what there is to do in the quarters
 var wartable := WarTable.new(self) # the war as seen from a county seat
 var molehunt := MoleHunt.new(self) # somebody inside has been bought
 var chartering := Chartering.new(self) # what the cities of a province have against each other
+var picket := Picket.new(self) # a trade that has put down its tools
 var runner := Runner.new(self) # somebody with a letter for you
 var bench := Bench.new(self) # the chair in front of the hall of a city that is yours to answer for
 var ringwork := RingWork.new(self) # a town of ours with tents all round it
@@ -1069,6 +1070,7 @@ func _process(dt: float) -> void:
 	chartering.tick(dt)
 	bench.tick(dt)
 	runner.tick(dt)
+	picket.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if live: live.tick(dt)
 	if player.dead:
@@ -1491,7 +1493,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

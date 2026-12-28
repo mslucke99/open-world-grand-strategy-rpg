@@ -441,7 +441,7 @@ static func march_hours(dist: float, rate: float, hour: float) -> float:
 func _move_armies(dt: float) -> void:
 	for a in s.armies:
 		if not marching(a): continue
-		var left := SPEED * pace() * dt * logistics.road_factor(a.state == "march") * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a)
+		var left := SPEED * pace() * dt * logistics.road_factor(a.state == "march") * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a) * Strike.pace(self, a)
 		if a.has("chase"):
 			var prey := army(a.chase)
 			if a.state == "march" and not prey.is_empty() and prey.state == "march" and prey.pos.distance_squared_to(a.pos) < far(850.0) ** 2:
@@ -633,6 +633,7 @@ func _dawn() -> void:
 	Menace.dawn(self)
 	Charter.dawn(self)
 	Keys.dawn(self)
+	Strike.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue
@@ -804,7 +805,7 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 	for a in need:
 		var local: Dictionary = s.setts[a.loc]
 		if local.owner != nat or blockaded.has(local.id): continue
-		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0) * (1.4 if Warden.has(self, local, "levy") else 1.0), cap)
+		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0) * (1.4 if Warden.has(self, local, "levy") else 1.0) * Strike.ranks(self, a), cap)
 	var weak: Array = s.setts.filter(func(t): return t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < CAP[t.type] * (1.4 if t.id == nation(nat).capital else 1.0))
 	for t in weak:
 		t.garrison += pool * 0.5 / weak.size() * weight(t) * logistics.settlement_strength(t)

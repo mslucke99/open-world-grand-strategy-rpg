@@ -800,6 +800,7 @@ func _war_info(v: Node) -> void:
 	var b := G.best_target()
 	if b >= 0: text("The frontier prize for your build is %s. Click it for the reasons." % col(G.world.s.setts[b].name, Color.GOLD), v)
 	_menace(v)
+	_strike(v)
 	_campaign(v)
 	_tables(v)
 	head("Lately", v)
@@ -1379,6 +1380,7 @@ func _journal_panel() -> void:
 	Strangers.panel(v, self)
 	_summons(v)
 	_menace(v)
+	_strike(v)
 	_campaign(v)
 	_charters(v)
 	_keys(v)
@@ -1469,6 +1471,19 @@ func _summons(v: Node) -> void: # one suggestion, from somebody who has noticed 
 	button("No more letters", func():
 		q.off = true
 		refresh(), r)
+
+func _strike(v: Node) -> void:
+	var w: World = G.world
+	var q := Strike.now(w)
+	if q.is_empty():
+		var last: Dictionary = w.s.get("strike", {})
+		if last.get("work", 0.0) > w.s.hour: text(col("The %s of %s are working nights: %s, for %s." % [Strike.TRADES[last.trade].who, w.s.setts[last.sid].name, Strike.TRADES[last.trade].good, _days(last.work - w.s.hour)], Color.LIGHT_GREEN), v, 13)
+		return
+	var t: Dictionary = w.s.setts[q.sid]
+	head(Strike.TRADES[q.trade].head % t.name, v)
+	text("They have put down their tools, and %s. Left alone it will last %s." % [Strike.TRADES[q.trade].bad, _days(q.until - w.s.hour)], v, 13)
+	text(col("You know why: %s. Say so on the steps of the hall." % Strike.PARTS[q.why].found, Color.LIGHT_GREEN) if Strike.known(w) else "Somebody there knows why: a clerk, a woman in the poor quarter, or the loudest one at the fire. %d of 3 asked." % q.heard.size(), v, 13)
+	button("Mark %s" % t.name, func(): marker = t.pos, v)
 
 func _keys(v: Node) -> void:
 	var w: World = G.world

@@ -82,6 +82,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Traitors** in our own towns, found by asking three quarters and looking closely at four people.
 - **Provincial capitals.** A Warden gives one order for three counties, and counties you have worked for lend you a say in it.
 - **Campaigns of your own.** Name an enemy town and a day at a provincial capital, prepare it, and up to four hosts march together, taking whatever stands in the way first.
+- **Strikes.** A trade in one of our cities stops work and the hosts nearby feel it, until somebody finds out why.
 - **Fewer messages.** Distant routine news waits for one line each morning.
 - **A first letter.** A runner brings it on the first day, and one suggestion at a time follows, so that nobody has to stumble on the war tables.
 - **The keys of a city.** Run one county seat: say what it works at, hear people out before its hall, and answer for it when it is besieged. Some of your answers come back then.
@@ -90,7 +91,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Enemy campaigns against you.** They name one of your cities and a day, and you can undo five things they count on.
 - **Captains who know you.** Suppers, favours and fights side by side win the trust of our own captains, who then listen for less, storm sooner and join your campaigns. They can die.
 - **Being told.** The game says when a place held, fell or was relieved partly because of you, and the journal and map keep the list.
-- Tests: `seats`, `intrigue`, `warden`, `campaigns`, `comrades`, `menace`, `ring`, `charter`, `keys`, `summons`, `digest`, and `ringworth` run by hand; plays `comrade-SEED` and `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
+- Tests: `seats`, `intrigue`, `warden`, `campaigns`, `comrades`, `menace`, `ring`, `charter`, `keys`, `summons`, `digest`, `strike`, and `ringworth` run by hand; plays `comrade-SEED` and `wartable-SEED` with `.table`, `.raid`, `.walls`, `.rise`, `.lost`, `.mole`, `.moot`, `.plan`, `.others`.
 
 ## Measured
 

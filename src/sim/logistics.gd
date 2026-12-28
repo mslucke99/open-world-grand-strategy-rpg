@@ -249,7 +249,7 @@ func tick(blockaded: Dictionary) -> void:
 			local.food -= refill * 0.26
 		else:
 			var use := 0.19 if w.camped(a) else 0.38 if a.state in ["march", "retreat"] else 1.05
-			a.supply = maxf(a.supply - use / w.thrift(), 0.0)
+			a.supply = maxf(a.supply - use / w.thrift() * Strike.felt(w, a, "wagons", 1.25, 1.0), 0.0)
 			if a.state == "siege" or (a.state == "fight" and a.order == "attack" and a.target >= 0 and w.staged(w.battle(w.s.setts[a.target].battle))):
 				if a.supply < 57.0: _try_resupply(a.target, a.nation, "army", blockaded, a.id)
 				if a.state == "siege" and a.supply <= 0.0: a.men = maxf(a.men * 0.989, 60.0)

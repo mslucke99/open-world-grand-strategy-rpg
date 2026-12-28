@@ -2263,3 +2263,38 @@ func digest() -> void:
 	print(said)
 	assert(far_v.name in said and "wagon" in said and d.morning() == "")
 	print("digest ok")
+
+## A trade puts down its tools: hosts feel it, the reason ends it, breaking it costs a storehouse, and tents outside end it at once.
+func strike() -> void:
+	var w := World.create(77, 0, 1)
+	var me: int = w.s.player_nation
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == me and x.type == 2 and x.seat)[0]
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == me)[0]
+	a.pos = t.pos
+	for k in Strike.PARTS: assert(Strike.PARTS[k].at in Quarters.NEEDS)
+	for how in ["truth", "paid", "side", "broken"]:
+		Strike.begin(w, t, "boots", "dead")
+		assert(Strike.pace(w, a) == 0.8 and Strike.ranks(w, a) == 1.0)
+		assert(not Strike.hear(w, "short") and not Strike.known(w) and Strike.hear(w, "dead") and Strike.known(w))
+		assert(Strike.settle(w, how) != "" and Strike.now(w).is_empty())
+		assert(Strike.pace(w, a) == (1.1 if how in ["truth", "side"] else 1.0), how)
+	t.food = 100.0
+	w.s.hour += 24.0 * 6.0
+	Strike.dawn(w)
+	assert(t.food < 90.0, "nobody burned anything")
+	Strike.begin(w, t, "arms", "bought")
+	Siege.open(w, t)
+	Strike.dawn(w)
+	assert(w.s.strike.over == "war")
+	var n := 0
+	for i in 4:
+		var x := World.create(900 + i, 0, 1)
+		var last := -1.0
+		for day in 60:
+			x.advance(24.0)
+			if x.s.has("strike") and x.s.strike.since != last:
+				last = x.s.strike.since
+				n += 1
+	print("strikes in 4 wars of sixty days: %d" % n)
+	assert(n >= 4 and n <= 16)
+	print("strike ok")

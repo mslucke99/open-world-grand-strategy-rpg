@@ -143,6 +143,19 @@ Do three things for a county seat of ours and the officer at its war table will 
 
 **You answer for it.** If the city trusts you, its defenders count for more in a storm (up to 12%), and every ten days it will send its own company out with one of our hosts. If a siege is lifted, the square fills with people. If the city falls, your name suffers. If its trust runs out, somebody comes for the keys.
 
+## A trade puts down its tools
+
+About three times in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a fifth slower, without armourers they fill their ranks at half the pace, without wheelwrights they go through their stores faster. Left alone it lasts eleven days.
+
+There is a fire in a barrel, a banner and a crowd in the crafts quarter, and the head of the house stands on the steps of the hall. Three people each know a part of it: a clerk in the merchants' streets, a woman in the poor quarter, and whoever is loudest at the fire. One part is the reason. They have been paid short, or two people died at the works and nobody said so, or somebody across the border is paying for it.
+
+| You | What comes of it |
+|---|---|
+| say the reason out loud on the steps | it is over, and they work nights for us for a fortnight |
+| pay them, 160 gold | it is over |
+| stand by the barrel | they win. A week of nights, and the merchants remember you |
+| send in the watch | it is over in an hour. Your name suffers, and five nights later a storehouse burns |
+
 ## Inside the ring
 
 When one of our towns or cities is besieged, being inside it is worth something.

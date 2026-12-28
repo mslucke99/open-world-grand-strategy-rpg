@@ -438,6 +438,34 @@ func play(seed_: int, only: String) -> void:
 				var k := " ".join(Array(x.split(" ")).slice(-3))
 				kinds[k] = kinds.get(k, 0) + 1
 			for x in heard.slice(0, 60): print("   ", x.left(150))
+		"strike":
+			Strike.begin(w, home, "boots", "dead")
+			await _enter(home)
+			await p.wait(1.0)
+			var pk: Picket = f.picket
+			assert(pk.crowd.size() == 5 and pk.cast.size() == 4, "nobody on strike")
+			for k in ["bought", "short", "dead"]:
+				f.player.position = f.resolve(pk.cast[k].position + Vector3(5, 0, 3), 0.5)
+				assert(await _go(func(): return pk.cast[k].position, 2.4, true, 20.0), "cannot reach: " + k)
+				if k == "bought":
+					var to: Vector3 = pk.cast[k].position - f.player.position
+					f.player.yaw = atan2(-to.x, -to.z)
+					await p.wait(0.3)
+					await p.shot("war-strike")
+				pk.ask(k)
+				await p.wait(0.2)
+				if k == "dead": await p.shot("war-strike-told")
+				G.ui.close()
+			assert(Strike.known(w))
+			f.player.position = f.resolve(pk.cast.house.position + Vector3(4, 0, 4), 0.5)
+			assert(await _go(func(): return pk.cast.house.position, 2.6, true, 20.0), "cannot reach the steps")
+			pk.steps()
+			await p.wait(0.2)
+			await p.shot("war-strike-steps")
+			assert(_pick("Say out loud"))
+			assert(Strike.now(w).is_empty() and w.s.strike.work > w.s.hour)
+			await p.wait(1.0)
+			assert(pk.cast.is_empty(), "they are still there")
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]
