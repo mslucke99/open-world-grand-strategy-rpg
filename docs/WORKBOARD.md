@@ -22,6 +22,8 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`bonus/towns`) | Roadside landmarks you can use: strangers' boxes at shelters, and old pages that lead to buried things by description alone | `src/world3d/landmarks.gd`, new `src/sim/old_pages.gd`, `src/world3d/strangers.gd` | started 27 Dec |
 | Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
 | Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
+| Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/gfx/tones.gd`, `src/world3d/soundscape.gd`, audio assets, new design chapter | started 27 Dec |
+| Codex (`bonus/delves`) | Water and natural vegetation detail | water shaders, `src/world3d/meadow.gd`, flora assets and small field hooks | planned 27 Dec |
 
 ## Free to take
 
