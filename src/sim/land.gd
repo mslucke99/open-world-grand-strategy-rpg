@@ -1,6 +1,7 @@
 class_name Land extends RefCounted
 ## The one source of truth for ground height: mesh, units, buildings and camps all ask here.
 const CELL := 8.0
+const WATER_STEPS := 4 # samples along each 32 m stream segment
 const VERSION := 3 # 3: an island four times the area. Older saves keep the size they were made at.
 const CGX := 301
 const CGZ := 226
@@ -405,20 +406,37 @@ func make_waterways(w: World) -> void:
 		var points := PackedVector2Array(upstream)
 		points.append(p)
 		points.append_array(PackedVector2Array(downstream))
-		var levels := PackedFloat32Array()
-		for point in points:
-			var level := raw(point.x, point.y) - 0.9
-			if not levels.is_empty(): level = minf(level, levels[-1] - 0.06)
-			levels.append(level)
 		var width: float = 7.0 + int(pick.rank) % 4
-		rivers.append({"points": points, "levels": levels, "width": width, "anchor": p})
+		var profile := _stream_profile(points, width)
+		var levels := PackedFloat32Array()
+		for i in points.size(): levels.append(profile[i * WATER_STEPS])
+		rivers.append({"points": points, "levels": levels, "profile": profile, "width": width, "anchor": p})
 		for i in points.size() - 1:
-			var segment := {"a": points[i], "b": points[i + 1], "y0": levels[i], "y1": levels[i + 1], "width": width, "river": rivers.size() - 1}
+			var segment := {"a": points[i], "b": points[i + 1], "levels": profile.slice(i * WATER_STEPS, (i + 1) * WATER_STEPS + 1), "width": width, "river": rivers.size() - 1}
 			var lo := _stream_cell(segment.a.min(segment.b) - Vector2.ONE * 100.0)
 			var hi := _stream_cell(segment.a.max(segment.b) + Vector2.ONE * 100.0)
 			for x in range(lo.x, hi.x + 1):
 				for z in range(lo.y, hi.y + 1): _river_cells.get_or_add(Vector2i(x, z), []).append(segment)
 	_find_crossings(w)
+
+## Keep the water below the downhill bank as well as the middle of the channel.
+## Carving, wading and the visible river all use this downhill profile.
+func _stream_profile(points: PackedVector2Array, width: float) -> PackedFloat32Array:
+	var profile := PackedFloat32Array()
+	var previous := INF
+	for i in (points.size() - 1) * WATER_STEPS + 1:
+		var segment := mini(i / WATER_STEPS, points.size() - 2)
+		var fraction := float(i - segment * WATER_STEPS) / WATER_STEPS
+		var a := points[segment]
+		var b := points[segment + 1]
+		var point := a.lerp(b, fraction)
+		var across := a.direction_to(b).orthogonal() * (width + CELL * 0.5)
+		var left := point + across
+		var right := point - across
+		var level := minf(raw(point.x, point.y), minf(raw(left.x, left.y), raw(right.x, right.y))) - 0.9
+		previous = minf(level, previous - 0.06 / WATER_STEPS)
+		profile.append(previous)
+	return profile
 
 func _trace_stream(w: World, start: Vector2, axis: Vector2, rise: float) -> Array:
 	var out := []
@@ -487,7 +505,10 @@ func river_at(p: Vector2, extra := 0.0) -> Dictionary:
 		var d := p.distance_to(q)
 		if d < best and d <= segment.width + extra:
 			best = d
-			result = {"distance": d, "width": segment.width, "river": segment.river, "point": q, "level": lerpf(segment.y0, segment.y1, segment.a.distance_to(q) / segment.a.distance_to(segment.b))}
+			var offset: float = segment.a.distance_to(q) / segment.a.distance_to(segment.b) * WATER_STEPS
+			var i := mini(int(offset), WATER_STEPS - 1)
+			var level := lerpf(segment.levels[i], segment.levels[i + 1], offset - i)
+			result = {"distance": d, "width": segment.width, "river": segment.river, "point": q, "level": level}
 	return result
 
 const RISE := 1.1            # metres of water at the top of the banks
@@ -524,11 +545,15 @@ func _carve_waterways(h: PackedFloat32Array, i0: int, j0: int, near: Array) -> v
 			if not _river_cells.has(Vector2i(cx, cz)): continue
 			for i in range(maxi(ceili((cx * 64.0 + hx) / CELL) - i0, 0), mini(ceili(((cx + 1) * 64.0 + hx) / CELL) - i0, w)):
 				for j in range(maxi(ceili((cz * 64.0 + hz) / CELL) - j0, 0), mini(ceili(((cz + 1) * 64.0 + hz) / CELL) - j0, w)):
-					var stream := river_at(Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz), 13.0)
+					var stream := river_at(Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz), 18.0)
 					if stream.is_empty(): continue
 					var id := j * w + i
-					var blend := 1.0 - smoothstep(stream.width - 1.0, stream.width + 13.0, stream.distance)
-					h[id] = lerpf(h[id], minf(h[id], stream.level - 2.0), blend)
+					var shoulder: float = stream.width + CELL * 0.5
+					var blend := 1.0 - smoothstep(shoulder, shoulder + 14.0, stream.distance)
+					var bank := smoothstep(stream.width - 3.0, shoulder, stream.distance)
+					var bed := minf(h[id], stream.level - 2.2)
+					var rim := maxf(h[id], stream.level + RISE * 1.6) if stream.level > 0.0 else h[id]
+					h[id] = lerpf(h[id], lerpf(bed, rim, bank), blend)
 	for bridge in near:
 		var extent: float = bridge.half + 40.0
 		var ci := roundi((bridge.pos.x + hx) / CELL) - i0

@@ -42,6 +42,7 @@ var soundscape := Soundscape.new(self) # what you hear
 var ambience := Ambience.new(self) # what drifts, flies and glimmers
 var critters := Critters.new(self) # beasts that are nobody's enemy
 var trail_signs := TrailSigns.new(self)
+var waterfalls := Waterfalls.new(self)
 var landmarks := Landmarks.new(self) # what stands beside the roads and belongs to nobody
 var _terrain_weather := -1
 var _dead_wait := 0.0
@@ -1050,6 +1051,7 @@ func _process(dt: float) -> void:
 			if a != player and not a.dead and not a.calm: a.seen = a.position.distance_to(player.position) < (26.0 if world.logistics.weather() == 2 and dungeon == null else 50.0) and clear_line(player.cam.position, a.chest())
 	soundscape.tick(dt)
 	trail_signs.tick(dt)
+	waterfalls.tick(dt)
 	if dungeon == null:
 		meadow.update()
 		ambience.tick(dt)
@@ -2007,28 +2009,39 @@ func _make_waterways() -> void:
 		for i in points.size() - 1:
 			var a := points[i]
 			var b := points[i + 1]
-			var offset: Vector2 = (b - a).normalized().orthogonal() * (river.width - 0.5)
-			var before: Vector2 = Vector2.ZERO if i == 0 else (a - points[i - 1]).normalized().orthogonal() * (river.width - 0.5)
-			var after: Vector2 = Vector2.ZERO if i + 2 == points.size() else (points[i + 2] - b).normalized().orthogonal() * (river.width - 0.5)
+			var water_edge: float = river.width + 3.5
+			var offset: Vector2 = (b - a).normalized().orthogonal() * water_edge
+			var before: Vector2 = Vector2.ZERO if i == 0 else (a - points[i - 1]).normalized().orthogonal() * water_edge
+			var after: Vector2 = Vector2.ZERO if i + 2 == points.size() else (points[i + 2] - b).normalized().orthogonal() * water_edge
 			var left: Vector2 = offset if before == Vector2.ZERO else (offset + before) * 0.5
 			var right: Vector2 = offset if after == Vector2.ZERO else (offset + after) * 0.5
 			var a_left := Vector3(a.x + left.x, levels[i], a.y + left.y)
 			var a_right := Vector3(a.x - left.x, levels[i], a.y - left.y)
 			var b_left := Vector3(b.x + right.x, levels[i + 1], b.y + right.y)
 			var b_right := Vector3(b.x - right.x, levels[i + 1], b.y - right.y)
-			var drop := levels[i] - levels[i + 1]
 			var length_m := a.distance_to(b)
-			var tint := Color(0.14, 0.32, 0.38)
-			if drop >= 3.7:
-				var lip_l := a_left.lerp(b_left, 0.49) + Vector3.UP * minf(drop * 0.36, 3.0)
-				var lip_r := a_right.lerp(b_right, 0.49) + Vector3.UP * minf(drop * 0.36, 3.0)
-				var foot_l := a_left.lerp(b_left, 0.65)
-				var foot_r := a_right.lerp(b_right, 0.65)
-				_water_quad(water, a_left, a_right, lip_l, lip_r, tint, distance, distance + length_m * 0.49)
-				_water_quad(water, lip_l, lip_r, foot_l, foot_r, Color("#a1c5c9"), distance + length_m * 0.49, distance + length_m * 0.65)
-				_water_quad(water, foot_l, foot_r, b_left, b_right, tint.lightened(0.13), distance + length_m * 0.65, distance + length_m)
-			else:
-				_water_quad(water, a_left, a_right, b_left, b_right, tint, distance, distance + length_m)
+			var profile: PackedFloat32Array = river.profile
+			var largest_drop := 0.0
+			var foot := Vector3.ZERO
+			for step in Land.WATER_STEPS:
+				var start := float(step) / Land.WATER_STEPS
+				var end := float(step + 1) / Land.WATER_STEPS
+				var from := i * Land.WATER_STEPS + step
+				var upper_left := a_left.lerp(b_left, start)
+				var upper_right := a_right.lerp(b_right, start)
+				var lower_left := a_left.lerp(b_left, end)
+				var lower_right := a_right.lerp(b_right, end)
+				upper_left.y = profile[from]
+				upper_right.y = profile[from]
+				lower_left.y = profile[from + 1]
+				lower_right.y = profile[from + 1]
+				_water_quad(water, upper_left, upper_right, lower_left, lower_right, Color(0.14, 0.32, 0.38), distance + length_m * start, distance + length_m * end)
+				var drop := upper_left.y - lower_left.y
+				if drop > largest_drop:
+					largest_drop = drop
+					foot = (lower_left + lower_right) * 0.5
+			if largest_drop >= 2.5:
+				waterfalls.add(wayside.flows.size(), river.anchor + Vector2(foot.x, foot.z), foot.y, river.width, largest_drop, offset.normalized())
 			distance += length_m
 		var flow := mesh.node()
 		flow.position = scene(river.anchor)
