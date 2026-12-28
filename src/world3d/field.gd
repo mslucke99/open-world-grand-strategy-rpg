@@ -36,6 +36,7 @@ var _near_herbs: Array = []
 var _glow := {}
 var _terrain_mat: ShaderMaterial
 var _sea_mat: ShaderMaterial
+var _river_mat: ShaderMaterial
 var meadow := Meadow.new(self)
 var soundscape := Soundscape.new(self) # what you hear
 var ambience := Ambience.new(self) # what drifts, flies and glimmers
@@ -157,6 +158,8 @@ func _update_sky() -> void:
 	if weather != _terrain_weather:
 		_terrain_weather = weather
 		_terrain_mat.set_shader_parameter("wet_ground", [0.0, 0.55, 0.10, 0.82][weather])
+		_river_mat.set_shader_parameter("rain", [0.0, 0.55, 0.0, 1.0][weather])
+		_river_mat.set_shader_parameter("chop", [0.35, 0.6, 0.25, 1.0][weather])
 		RegionalArt.set_wetness([0.0, 0.55, 0.10, 0.82][weather])
 		_sky_step = -1
 	env.fog_density = lerpf(env.fog_density, [0.0009, 0.0025, 0.0130, 0.0050][weather], 0.045)
@@ -209,6 +212,8 @@ func _update_sky() -> void:
 		sky.set_shader_parameter("zenith", zenith)
 		sky.set_shader_parameter("horizon", horizon)
 		_terrain_mat.set_shader_parameter("sky_tint", horizon.lerp(zenith, 0.45))
+		_river_mat.set_shader_parameter("sky_tint", horizon.lerp(zenith, 0.45))
+		_river_mat.set_shader_parameter("frozen", 1.0 if Country.frozen(world) else 0.0)
 		sky.set_shader_parameter("clouds", clouds.lerp(Color("#e19573"), dawn * 0.52))
 		sky.set_shader_parameter("toward_sun", sun.basis.z)
 		sky.set_shader_parameter("daylight", sun_up * (1.0 - gray))
@@ -1946,11 +1951,11 @@ func number(t: Actor, v: float, crit: bool, col: Color) -> void:
 func sound(k: String, p: Vector3) -> void: Sfx.play(k, p.distance_to(player.position))
 
 func _make_waterways() -> void:
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://src/gfx/river.gdshader")
+	_river_mat = ShaderMaterial.new()
+	_river_mat.shader = preload("res://src/gfx/river.gdshader")
 	for river in land.rivers:
 		var mesh := MB.new() # each stream about its own middle, so it stays sharp wherever it runs
-		var water := mesh.surface(material)
+		var water := mesh.surface(_river_mat)
 		var points := PackedVector2Array()
 		for q in river.points: points.append(q - river.anchor)
 		var levels: PackedFloat32Array = river.levels
