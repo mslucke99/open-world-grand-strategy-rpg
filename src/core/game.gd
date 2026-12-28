@@ -194,6 +194,14 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			Sfx.play("command")
 			var h: Dictionary = world.s.setts[data.sid]
 			if hero.h.contracts.size() < 6 and not world.at_war(h.owner, nation()): accept({"type": "courier", "sid": h.id, "gold": 0, "inf": 10, "cap": data.name, "last": true, "text": "Take home what %s left, to %s" % [data.name, h.name]})
+		"keys":
+			say(text, Color.LIGHT_GREEN if data.get("held", false) else Color.ORANGE_RED if data.get("bad", false) else Color.ORANGE)
+			if data.get("bad", false): Sfx.play("command")
+			if data.get("lost", false): hero.h["honour"] = hero.h.get("honour", 0.0) - 6.0
+			if data.get("held", false):
+				say("The whole of %s is in the square. +%d influence" % [world.s.setts[data.sid].name, gain_influence(20.0)], Color.GOLD)
+				Seats.mark(world, "guard", data.sid, "you had its keys when they came")
+			ui.map_dirty = true
 		"charter":
 			if mine: say(text, Color.SALMON if data.has("over") else Color.GOLD)
 			ui.map_dirty = true

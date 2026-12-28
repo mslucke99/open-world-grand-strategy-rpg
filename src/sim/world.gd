@@ -632,6 +632,7 @@ func _dawn() -> void:
 	Warden.dawn(self)
 	Menace.dawn(self)
 	Charter.dawn(self)
+	Keys.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue

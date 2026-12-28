@@ -125,6 +125,18 @@ The other side lays campaigns as well. From the tenth day, and then about once a
 
 With all five undone, one host comes. The map marks the city and the day, the journal keeps the list, and officers at every war table talk about it. In twelve test wars the city fell seven times when nothing was undone and four times when everything was. That is too few wars to call a rate.
 
+## The keys of a city
+
+Do three things for a county seat of ours and the officer at its war table will hand you its keys, for 30 influence. You hold one city at a time.
+
+**You say what it works at:** spears (the garrison grows), bread (the stores fill), stone (walls and gates are mended) or coin (a purse for you, and people like it less each day). You can change it every three days.
+
+**You hear people out.** A chair stands in front of the hall. About every five days three people wait by it for up to four days: a tanner whose house leans on the wall, a baker with light loaves, a carter hit by the captain's son. If nobody comes, they go home and think less of you.
+
+**Some of it comes back.** Seven answers are remembered until the city is besieged. The house you let stand gives climbers a roof. The woman you let keep the drain brings flour up through it. The share you took in it lets somebody else in. The game does not say so when you answer.
+
+**You answer for it.** If the city trusts you, its defenders count for more in a storm (up to 12%), and every ten days it will send its own company out with one of our hosts. If a siege is lifted, the square fills with people. If the city falls, your name suffers. If its trust runs out, somebody comes for the keys.
+
 ## Inside the ring
 
 When one of our towns or cities is besieged, being inside it is worth something.

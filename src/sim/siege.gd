@@ -56,6 +56,7 @@ static func open(w: World, t: Dictionary, dir := Vector2.ZERO) -> Dictionary: # 
 		"works": {}, "job": "", "next": w.s.hour + 6.0, "terms": {}, "log": []}
 	if not f.has("oil"): f["oil"] = 1.0
 	Charter.called(w, t)
+	Keys.besieged(w, t)
 	return t.siege
 
 static func note(w: World, t: Dictionary, text: String, kind := "siege_news", data := {}) -> void: # told to whoever is near, remembered by the siege

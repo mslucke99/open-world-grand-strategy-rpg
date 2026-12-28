@@ -2165,3 +2165,56 @@ func charter() -> void:
 		made += x.s.provinces.filter(func(p): return p.has("charter")).size()
 	print("charters councils managed by themselves, standing after sixty days in 4 worlds: %d" % made)
 	print("charter ok")
+
+## A city of your own: what it works at, who is waiting, what an answer sows, and how the keys are lost.
+func keys() -> void:
+	var w := World.create(77, 0, 1)
+	var me: int = w.s.player_nation
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == me and x.type == 2 and x.seat)[0]
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 90000.0)
+	var sown := {}
+	for k in Keys.CASES:
+		for a in Keys.CASES[k].say:
+			assert(a[2].has("trust"), k)
+			if a[2].has("sow"):
+				assert(Keys.SOWN.has(a[2].sow), k)
+				sown[a[2].sow] = true
+			for use in a[2].get("like", {}): assert(use in Quarters.NEEDS, use)
+	assert(sown.size() == Keys.SOWN.size(), "something can never come up")
+	assert(Keys.short(w, t) == 3)
+	Keys.give(w, t)
+	var hearings := 0
+	for day in 40: # somebody who always gives the first answer
+		w.s.hour += 24.0
+		Keys.dawn(w)
+		if not Keys.mine(w).is_empty() and not Keys.mine(w).waiting.is_empty():
+			hearings += 1
+			while not Keys.mine(w).waiting.is_empty(): Keys.hear(w, 0)
+	print("%d hearings in 40 days, trust %.0f, garrison %d of %d" % [hearings, Keys.mine(w).trust, t.garrison, World.CAP[t.type]])
+	assert(hearings >= 6 and hearings <= 9)
+	Keys.mine(w).sown = ["wallhouse", "drain"]
+	t.food = 20.0
+	Siege.open(w, t)
+	assert(t.fort.walls[t.siege.front] < 0.8 and t.food > 40.0 and t.siege.stood > 0.1 and Keys.mine(w).sown.is_empty())
+	t.erase("siege")
+	var was: float = Keys.mine(w).trust
+	Keys.dawn(w)
+	assert(Keys.mine(w).trust >= minf(was + 10.0, 100.0))
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == me)[0]
+	a.men = 200.0
+	var all: float = a.men + t.garrison
+	Keys.company(w, a)
+	assert(absf(a.men + t.garrison - all) < 0.01 and a.men > 220.0)
+	Keys.mine(w).rule = "coin"
+	Keys.dawn(w)
+	assert(Keys.mine(w).purse > 5.0)
+	for day in 60: # and somebody who never comes
+		w.s.hour += 24.0
+		Keys.dawn(w)
+	assert(Keys.mine(w).is_empty(), "nobody ever takes them back")
+	Keys.give(w, t)
+	w.set_owner(t.id, w.s.nations.filter(func(n): return n.id != me)[0].id)
+	Keys.dawn(w)
+	assert(Keys.mine(w).is_empty())
+	print("keys ok")

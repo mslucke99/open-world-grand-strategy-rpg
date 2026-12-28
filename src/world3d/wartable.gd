@@ -241,6 +241,10 @@ func deeds() -> Array:
 	for o in Seats.orders(w, t.id):
 		var got: bool = h.contracts.any(func(c): return c.text == o.text)
 		put.call("%s  ·  %d gold, %d influence" % [o.text, o.gold, o.inf] if not got else "%s  ·  you are on it" % o.text, take.bind(o), "" if not got else "It is on your map", "\n%s\n[color=#e6c56a]%s[/color]" % [o.why, o.gain])
+	if not Keys.holds(w, t.id):
+		var left := Keys.short(w, t)
+		var no := "You have the keys of %s already" % w.s.setts[Keys.mine(w).sid].name if not Keys.mine(w).is_empty() else "%d more %s for %s first" % [left, "deed" if left == 1 else "deeds", t.name] if left > 0 else "Ask again when the tents are gone" if t.has("siege") else "Your name does not carry that far yet" if h.influence < Keys.PRICE else ""
+		put.call("\"Who has the keys of %s?\"  ·  %d influence" % [t.name, Keys.PRICE], keys, no, "Answer for the city yourself: say what it works at, hear people out in front of the hall, and be the one they look for when it is besieged. It goes to somebody who has done enough for the place.")
 	var q := Seats.work(t)
 	if q.is_empty() and orders_of_seat(t.id).is_empty():
 		var k: Dictionary = Seats.WORKS[Seats.kind(w, t)]
@@ -254,6 +258,15 @@ func orders_of_seat(sid: int) -> Dictionary:
 func _weakest() -> Dictionary:
 	var list: Array = f.world.s.armies.filter(func(a): return a.nation == G.nation() and not a.get("patrol", false) and a.state in ["idle", "muster"] and a.men < World.ARMY_MAX - 20.0)
 	return list.reduce(func(a, b): return a if a.men < b.men else b) if not list.is_empty() else {}
+
+func keys() -> void:
+	G.hero.h.influence -= Keys.PRICE
+	Keys.give(f.world, town.t)
+	G.did("speak", "keys")
+	Sfx.play("level")
+	G.ui.close()
+	G.ui.map_dirty = true
+	G.say("Three keys on a ring, and one of them does not fit anything. There is a chair for you in front of the hall of %s" % town.t.name, Color.GOLD)
 
 func take(o: Dictionary) -> void:
 	G.accept(o)

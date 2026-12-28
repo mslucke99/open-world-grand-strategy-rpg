@@ -398,6 +398,7 @@ What you do in towns decides the war as much as what you do on the wall. The map
 [b]Enemy cities[/b] can open their own gates. Help the people who speak for its quarters until they trust you, and ask each for one thing. With enough of them, you need no siege.
 [b]Provincial capitals[/b] (a star) have a Warden, whose order the whole province keeps. Work done from a county's war table earns you that county's voice, and two voices settle what the order is. There you can also lay a [b]campaign[/b]: name an enemy town and a day, prepare it, and the hosts march on it together.
 [b]They do the same to you.[/b] When an enemy council names one of your cities and a day, the journal lists five things it is counting on. Undo them and fewer hosts come.
+[b]The keys of a city[/b] go to somebody who has done three things for it. Ask at its war table. You say what it works at and hear people out in front of its hall.
 [b]A charter[/b] is for a province whose three cities are all ours. Ask its Warden, then go and settle what the cities have against each other.
 [b]In a besieged town of ours[/b] the quartermaster by the hall has questions, and the nights bring tunnels and climbers. Each one you deal with makes the defenders count for more.
 [b]Your own captains[/b] can come to know you. Fight beside them, eat with them at dusk, do what they ask, and they will march for less and join your campaigns.
@@ -1379,6 +1380,7 @@ func _journal_panel() -> void:
 	_menace(v)
 	_campaign(v)
 	_charters(v)
+	_keys(v)
 	_hand(v)
 	_annals(v)
 	var crates: Array = Shore.home(G.world).get("crates", [])
@@ -1439,6 +1441,20 @@ func _menace(v: Node) -> void: # what is coming for you, and what you have done 
 	for k in Menace.WORK:
 		var how: String = Menace.WORK[k].how
 		text("%s  %s" % [col("undone" if q.undone.has(k) else "ready", Color.LIGHT_GREEN if q.undone.has(k) else Color.SALMON), "%s. %s" % [Menace.WORK[k].text, how % t.name if "%s" in how else how] if not q.undone.has(k) else q.undone[k].left(1).to_upper() + q.undone[k].substr(1)], v, 13)
+	button("Show and mark %s" % t.name, func():
+		marker = t.pos
+		open_map(), v)
+
+func _keys(v: Node) -> void:
+	var w: World = G.world
+	var q := Keys.mine(w)
+	if q.is_empty(): return
+	var t: Dictionary = w.s.setts[q.sid]
+	head("The keys of %s" % t.name, v)
+	text("%s %s. It works at %s." % [t.name, Keys.word(q.trust), Keys.RULES[q.rule].name.to_lower()], v, 13)
+	if t.has("siege"): text(col("It is besieged, and they are asking where you are.", Color.SALMON), v, 13)
+	elif not q.waiting.is_empty(): text(col("%d people are waiting to be heard. They go home in %s." % [q.waiting.size(), _days(q.next - w.s.hour)], Color.WHEAT), v, 13)
+	else: text("The next hearing is in %s." % _days(maxf(q.next - w.s.hour, 1.0)), v, 13)
 	button("Show and mark %s" % t.name, func():
 		marker = t.pos
 		open_map(), v)

@@ -357,6 +357,42 @@ func play(seed_: int, only: String) -> void:
 			G.ui.open_map()
 			await p.wait(0.4)
 			await p.shot("war-charter-map")
+		"keys":
+			await _enter(home)
+			wt.open()
+			assert(wt.deeds().filter(func(d): return "Who has the keys" in d.text)[0].block != "", "given to a stranger")
+			for i in 3: Seats.mark(w, "guard", home.id, "you did something")
+			assert(_pick("Who has the keys"))
+			assert(Keys.holds(w, home.id))
+			w.s.hour = 24.0 * 3.0 - 1.0
+			w.advance(12.0)
+			await p.wait(1.6)
+			assert(f.bench.line.size() == 3, "nobody is waiting: %d" % f.bench.line.size())
+			var chair: Vector3 = f.citywork.at(f.bench.at)
+			f.player.position = f.resolve(f.bench.line[2].position + Vector3(3, 0, 4), 0.5)
+			await _go(func(): return chair, 3.2, true, 20.0)
+			f.player.yaw = atan2(f.player.position.x - chair.x, f.player.position.z - chair.z)
+			await p.wait(0.4)
+			await p.shot("war-keys")
+			f.bench.sit()
+			await p.wait(0.2)
+			await p.shot("war-keys-case")
+			for i in 3:
+				var c: Dictionary = Keys.CASES[Keys.mine(w).waiting[0]]
+				assert(_pick(c.say[0][0]))
+				print("%s: %s" % [c.who, c.say[0][1]])
+			assert(Keys.mine(w).waiting.is_empty())
+			await p.wait(0.8)
+			assert(f.bench.line.is_empty())
+			Keys.trust(w, 50.0)
+			f.bench.sit()
+			await p.wait(0.2)
+			await p.shot("war-keys-city")
+			assert(_pick("Send the city's own company"))
+			assert(_pick("Have it work at stone"))
+			G.ui.open_map()
+			await p.wait(0.4)
+			await p.shot("war-keys-map")
 		"others":
 			# a host outside one of ours, its wagons, and why it went home
 			var ours: Dictionary = w.s.setts.filter(func(x): return x.owner == G.nation() and x.id != home.id and x.type > 0 and x.pos.distance_to(home.pos) < w.far(2400.0))[0]

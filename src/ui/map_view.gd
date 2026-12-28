@@ -319,6 +319,12 @@ func _draw() -> void:
 		var said := "they come in %d days" % ceili((bad.day - world.s.hour) / 24.0) if bad.state == "laying" else "they are coming"
 		draw_string_outline(serif, q + Vector2(-90, 36), said, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 5, Color(0, 0, 0, 0.8))
 		draw_string(serif, q + Vector2(-90, 36), said, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color("#f0a080"))
+	if not Keys.mine(world).is_empty(): # a key beside the city that is yours to answer for
+		var q := to_map(world.s.setts[world.s.keys.sid].pos) + Vector2(17, -15)
+		for pass_ in [[5.0, Color(0.12, 0.09, 0.05)], [2.4, Color("#f1d489")]]:
+			draw_arc(q, 4.5, 0, TAU, 16, pass_[1], pass_[0], true)
+			draw_line(q + Vector2(4.5, 0), q + Vector2(16, 0), pass_[1], pass_[0], true)
+			for x in [11.0, 15.0]: draw_line(q + Vector2(x, 0), q + Vector2(x, 5), pass_[1], pass_[0], true)
 	for p in world.s.provinces: # three cities under one charter
 		var q := Charter.of(world, p.id)
 		if q.is_empty() or q.nation != world.s.player_nation: continue
