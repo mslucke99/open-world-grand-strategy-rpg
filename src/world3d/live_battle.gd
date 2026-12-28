@@ -57,7 +57,7 @@ func start(field: Node3D, battle: Dictionary) -> void:
 	if b.sid >= 0: r = World.radius(G.world.s.setts[b.sid])
 	scale = clampf(maxf(b.atk0, b.def0) / 75.0, 1.5, 12.0)
 	scales = [scale, scale]
-	if raid(): scales = [2.5, maxf(clampf(b.def0 / (SIEGE_BODIES[_type()] * [0.8, 0.8, 0.6][_type()]), 1.0, 3.0), b.def0 / SIEGE_MOST[_type()])]
+	if raid(): scales = [2.5, maxf(clampf(b.def0 / (SIEGE_BODIES[_type()] * [0.8, 0.6, 0.6][_type()]), 1.0, 3.0), b.def0 / SIEGE_MOST[_type()])]
 	elif staged():
 		zone = [12.0, 14.0, 17.0][_type()]
 		for s in 2: scales[s] = maxf(clampf(men0(s) / SIEGE_BODIES[_type()], 1.0, SIEGE_MEN), men0(s) / SIEGE_MOST[_type()])
@@ -127,7 +127,7 @@ func staged() -> bool: return G.world.staged(b)
 func _type() -> int: return G.world.s.setts[b.sid].type
 func _want(s: int) -> int: # a raided garrison turns out in handfuls, not in ranks
 	var cap := CAP
-	if raid(): cap = mini(5 + 4 * _type() + int(b.def0 / 48.0), [10, 14, 16][_type()])
+	if raid(): cap = mini(5 + 4 * _type() + int(b.def0 / 48.0), [10, 10, 16][_type()])
 	elif staged(): cap = SIEGE_CAP[_type()]
 	if s > 1: cap = cap * 2 / 3
 	return mini(cap, ceili(men(s) / scales[s]))
@@ -410,9 +410,7 @@ func _spawn(s: int, opening: bool) -> void:
 		var readiness := G.world.logistics.battle_strength(b, s == 0) if s < 2 else 1.0
 		u.dmg *= readiness * (b.get("cover", 1.0) if s == 0 else 1.0)
 		u.max_hp *= lerpf(0.70, 1.02, readiness)
-	if raid() and G.world.s.setts[b.sid].type > 0: # a town pays real soldiers
-		u.dmg *= 1.1 if _type() == 1 else 1.0
-		u.max_hp *= 1.2 if _type() == 1 else 1.0
+	if raid() and _type() == 1: u.max_hp *= 1.08 # a town pays real soldiers, and in its streets every one of them reaches you
 	if s == 1 and b.sid >= 0: u.armor += (8.0 * G.world.s.setts[b.sid].type if not staged() else _front_armor())
 	u.hp = u.max_hp
 	u.aggro = 400.0
@@ -585,7 +583,7 @@ func tick(dt: float) -> void:
 	if ended: return
 	_spawn_t -= dt
 	if _spawn_t <= 0.0:
-		_spawn_t = 1.8 if raid() else 0.45 if staged() else 0.7
+		_spawn_t = [1.8, 2.3, 2.3][_type()] if raid() else 0.45 if staged() else 0.7
 		for s in units.size():
 			var short: int = _want(s) - units[s].size()
 			if staged(): # they hold until a squad is ready, then come up together
