@@ -77,6 +77,7 @@ static func tick(w: World) -> void: # hourly
 	if t.owner == q.nation: return end(w, true, "%s is ours" % t.name)
 	if not w.at_war(t.owner, q.nation): return end(w, false, "There is no war with %s any more" % w.nation(t.owner).name)
 	if q.state == "laying":
+		Dissent.begin(w)
 		if q.day - w.s.hour < HELD * 24.0: q.next = way(w, q.sid, q.nation)
 		if q.next < 0: return end(w, false, "Nothing of ours is near enough to %s any more" % t.name)
 		if q.day - w.s.hour < HELD * 24.0: q.hosts = fit(w, q.next, q.nation).slice(0, want(w)).map(func(a): return a.id)

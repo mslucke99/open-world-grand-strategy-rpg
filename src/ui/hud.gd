@@ -138,9 +138,9 @@ func _draw() -> void:
 	var ty := hgt - 160.0
 	for i in range(toasts.size() - 1, -1, -1):
 		var t: Array = toasts[i]
-		var lines := maxi(1, ceili(t[0].length() / 74.0))
-		ty -= 20 * lines
 		var f := get_theme_default_font()
+		var tall := f.get_multiline_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, 560, 15).y # as many lines as it really takes
+		ty -= maxf(tall, 20.0) if i < toasts.size() - 1 else maxf(tall, 20.0) - f.get_descent(15)
 		var a := minf(t[2], 1.0)
 		draw_multiline_string_outline(f, Vector2(28, ty), t[0], HORIZONTAL_ALIGNMENT_LEFT, 560, 15, -1, 5, Color(0, 0, 0, 0.8 * a))
 		draw_multiline_string(f, Vector2(28, ty), t[0], HORIZONTAL_ALIGNMENT_LEFT, 560, 15, -1, Color(t[1], a))

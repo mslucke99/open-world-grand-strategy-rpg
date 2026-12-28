@@ -143,6 +143,21 @@ Do three things for a county seat of ours and the officer at its war table will 
 
 **You answer for it.** If the city trusts you, its defenders count for more in a storm (up to 12%), and every ten days it will send its own company out with one of our hosts. If a siege is lifted, the square fills with people. If the city falls, your name suffers. If its trust runs out, somebody comes for the keys.
 
+## Two captains who do not agree
+
+Half a day after you name a campaign, two of the captains who might march on it are arguing in front of the hall. Each has a plan that goes with their temper, and each plan stands on something that is either so or not so in the world at that hour. None of it is rolled for.
+
+| Captain | Plan | It works if | Seen by | If it is so | If it is not |
+|---|---|---|---|---|---|
+| bold | ladders, the first night | the wall is not fully manned | day | ladders ready at once, half the wait | the first host loses a twelfth |
+| careful | close the ring and wait | less than half the usual bread is inside | day | a third of it is gone already, and the ring closes early | our own wagons empty |
+| proud | the front gate, with drums | no host of theirs is within about a day | night | they lose heart | they gain it |
+| soft-hearted | send somebody to talk | the people are tired of it, or a quarter is with you | night | they lose heart | the garrison grows |
+
+There is a hollow above the town with cut thorn in front of it. Two hours there by day or by night will tell you which of them is right that day. It can also be made so: burn the wagons, drive off the host, or make friends in a quarter. In 85 enemy towns looked at during test wars, each claim was true somewhere between one time in ten and six in ten.
+
+Whoever you overrule without having looked thinks less of you. Whoever turns out to have been right remembers it.
+
 ## A trade puts down its tools
 
 About three times in sixty days, a trade stops work in one of our county seats, and hosts of ours nearby feel it: without bootmakers they march a tenth slower, without armourers they fill their ranks a quarter slower, without wheelwrights they go through their stores faster. Left alone it lasts eight days. The other realms have strikes as often and for as long, and nobody comes to settle theirs.
@@ -178,4 +193,4 @@ What you do is written down with the place it touched. When that place holds, fa
 
 ## Next
 
-Officers at the table who disagree. A Warden who refuses an order, with reasons.
+A Warden who refuses an order, with reasons.

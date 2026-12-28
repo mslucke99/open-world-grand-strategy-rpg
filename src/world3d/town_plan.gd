@@ -584,7 +584,7 @@ func _village(t: Dictionary, roads: Array) -> void:
 			lay(PackedVector2Array([d.orthogonal() * -22.0, d.orthogonal() * -sq]), 1.2, false, 2)
 			lay(PackedVector2Array([d.orthogonal() * sq, d.orthogonal() * 22.0]), 1.2, false, 2)
 		"farms":
-			for i in 5: lay(_ray_v(turn + i * TAU / 5.0 + _r.randf_range(-0.25, 0.25), 27.0), 1.1, false, 2)
+			for i in 5 if roads.size() < 6 else 1: lay(_ray_v(turn + i * TAU / 5.0 + _r.randf_range(-0.25, 0.25), 27.0), 1.1, false, 2)
 		"street": # one lane more than the roads make
 			lay(_ray_v(turn + _r.randf() * TAU, 30.0), 1.2, false, 2)
 	_services(t)
