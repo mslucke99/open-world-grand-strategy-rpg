@@ -19,10 +19,12 @@ Saves need not stay compatible with anything before this branch.
 |---|---|---|---|
 | Claude (`bonus/towns`) | How villages, towns and cities are laid out: streets, quarters, market places, what a place lives from | `src/world3d/town.gd`, `ramparts.gd`, `yards.gd`, `src/gfx/regional_building.gd`, new `src/world3d/town_plan.gd` | started 27 Dec |
 | Claude (`bonus/towns`) | Things to do inside towns, once the layouts stand | new files under `src/sim/` and `src/world3d/` | next |
+| Codex (`bonus/delves`) | Underground routes, site objectives and consequences on the surface | `src/world3d/dungeon.gd`, `src/gfx/deeps.gd`, delve modules and small POI hooks | joined |
+| Codex (`bonus/delves`) | Ridge-watch reports, sight lines and weather | `src/sim/watch_report.gd`, `news.gd`, small watch and map hooks | joined |
 
 ## Free to take
 
-Class balance (Pyromancer and Stormfrost are weak against towns alone), combat feel and abilities, dungeons, bosses, monsters, the remaining openings in [16](design/16-council-seats-and-campaign-origins.md), the thirteen unbuilt stories in [07](design/07-destinies.md), river convoys and sea war, menus and the map.
+Class balance (Pyromancer and Stormfrost are weak against towns alone), combat feel and abilities, bosses, monsters, the remaining openings in [16](design/16-council-seats-and-campaign-origins.md), the thirteen unbuilt stories in [07](design/07-destinies.md), river convoys and sea war, and menus.
 
 ## Ideas waiting
 

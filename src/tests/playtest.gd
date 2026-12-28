@@ -476,6 +476,9 @@ func bow() -> void:
 	f.call()
 	await fight("ranger", 13, "bow")
 
+func delves() -> void:
+	await preload("res://src/tests/delve_playtest.gd").run(self)
+
 func explore() -> void:
 	G.new_game(77, 1, 2, "reaver", "Tester")
 	await wait(1.0)

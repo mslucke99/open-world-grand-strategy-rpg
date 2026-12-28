@@ -1,15 +1,18 @@
 class_name Dungeon extends Node3D
 ## Rooms and corridors on a 4 m grid. While one is loaded the outdoors is hidden and the field asks this for walls.
 const T := 4.0
-const N := 34
+const N := DelvePlan.SIZE
 var f: Node3D
 var q: Dictionary
 var open := PackedByteArray()
 var astar := AStarGrid2D.new()
 var entry: Vector3
 var entry_yaw := 0.0
+var shaft_landing := Vector3.ZERO
+var shaft_yaw := 0.0
 var boss: Actor
 var rooms_: Array = []
+var plan: DelvePlan
 var props: Array = []   # [x, z, r]: furniture you walk round
 var _lamps: Array = []  # [light, strength, flickers]
 var _t := 0.0
@@ -24,52 +27,41 @@ func solid_at(x: float, z: float) -> bool:
 func build(field: Node3D, poi: Dictionary) -> void:
 	f = field
 	q = poi
-	open.resize(N * N)
+	plan = DelvePlan.new(q.kind, q.seed, q.tier)
+	open = plan.cells
 	var r := RandomNumberGenerator.new()
 	r.seed = q.seed
-	var rooms: Array[Rect2i] = []
-	for i in 200:
-		if rooms.size() >= 5 + q.tier: break
-		var s := Vector2i(r.randi_range(3, 5), r.randi_range(3, 5))
-		var rc := Rect2i(Vector2i(r.randi_range(1, N - s.x - 2), r.randi_range(1, N - s.y - 2)), s)
-		if rooms.any(func(o): return o.grow(2).intersects(rc)): continue
-		rooms.append(rc)
-	var sorted: Array[Rect2i] = [rooms.pop_front()] # chain each room to its nearest neighbour
-	while not rooms.is_empty():
-		var last: Rect2i = sorted.back()
-		rooms.sort_custom(func(a, b): return a.get_center().distance_squared_to(last.get_center()) < b.get_center().distance_squared_to(last.get_center()))
-		sorted.append(rooms.pop_front())
-	for i in sorted.size():
-		for z in range(sorted[i].position.y, sorted[i].end.y):
-			for x in range(sorted[i].position.x, sorted[i].end.x): open[z * N + x] = 1
-		if i > 0:
-			var a := sorted[i - 1].get_center()
-			var b := sorted[i].get_center()
-			while a != b:
-				if a.x != b.x: a.x += signi(b.x - a.x)
-				else: a.y += signi(b.y - a.y)
-				open[a.y * N + a.x] = 1
 	astar.region = Rect2i(0, 0, N, N)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	astar.update()
 	var m := MB.new()
 	for z in N: for x in N: if not is_open(x, z): astar.set_point_solid(Vector2i(x, z))
-	var first := sorted[0].get_center()
+	rooms_ = plan.rooms
+	var first: Vector2i = rooms_[0].get_center()
 	entry = _c(first.x, first.y)
-	if sorted.size() > 1:
-		var to := _c(sorted[1].get_center().x, sorted[1].get_center().y) - entry
-		entry_yaw = atan2(-to.x, -to.z)
-	rooms_ = sorted
-	Deeps.draw(self, sorted, f.ambience)
+	var next: Vector2i = rooms_[1].get_center()
+	var to := _c(next.x, next.y) - entry
+	entry_yaw = atan2(-to.x, -to.z)
+	Deeps.draw(self, rooms_, f.ambience)
 	f.spots.append({"pos": entry, "label": "Leave", "do": f.leave_dungeon})
+	_waymark(m, to.normalized())
 	var def: Dictionary = DB.POIS[q.kind]
 	var live: bool = q.cleared < 0.0
-	for i in sorted.size():
-		var rc := sorted[i]
+	for i in rooms_.size():
+		var rc: Rect2i = rooms_[i]
 		var c := _c(rc.get_center().x, rc.get_center().y)
+		if plan.roles[i] == "chimney":
+			shaft_landing = CavePassage.furnish(self, c)
+			shaft_yaw = atan2(shaft_landing.x - c.x, shaft_landing.z - c.z)
+		if plan.roles[i] == "stores":
+			DelveCache.furnish(self, c)
+			continue
 		if i == 0 or not live: continue
-		var last := i == sorted.size() - 1
-		for k in (2 if last else r.randi_range(2, 3 + q.tier / 2)):
+		if q.kind == "barrow": DelveRites.furnish(self, plan.roles[i], c)
+		var last := i == rooms_.size() - 1
+		var count := 2 if last else r.randi_range(2, 3 + q.tier / 2)
+		if plan.roles[i] in ["cart_bay", "offerings", "chimney"]: count = 1
+		for k in count:
 			var u: Actor = f.spawn(def.foes[r.randi() % def.foes.size()], Actor.MONSTER, c + Vector3(r.randf_range(-3, 3), 0, r.randf_range(-3, 3)), f.foe_power() * (1.0 + q.tier * 0.12))
 			u.aggro = 17.0
 			u.post = u.position
@@ -78,15 +70,35 @@ func build(field: Node3D, poi: Dictionary) -> void:
 			boss.make_boss()
 			boss.aggro = 20.0
 			boss.post = c
-		elif r.randf() < 0.55:
+		elif r.randf() < 0.55 and not q.get("chests", {}).has(plan.roles[i]):
 			var cp := _c(rc.end.x - 1, rc.end.y - 1)
 			m.box(cp + Vector3(0, 0.4, 0), Vector3(1.2, 0.8, 0.8), Color(0.5, 0.33, 0.16)).box(cp + Vector3(0, 0.85, 0), Vector3(1.25, 0.15, 0.85), Color(0.8, 0.65, 0.25))
 			var spot := {"pos": cp, "label": "Open chest"}
-			spot["do"] = func():
-				f.spots.erase(spot)
-				_chest()
+			spot["do"] = _open_chest.bind(spot, plan.roles[i])
 			f.spots.append(spot)
 	add_child(m.node())
+
+func _waymark(m: MB, ahead: Vector3) -> void:
+	var side := ahead.cross(Vector3.UP)
+	var point := entry + ahead * 3.5 + side * 1.5
+	var yaw := atan2(ahead.x, ahead.z)
+	var stone := m.surface(RegionalArt.material(RegionalArt.Surface.STONE, false))
+	stone.box(point + Vector3.UP * 0.65, Vector3(0.55, 1.3, 0.48), Color("#84725f"), Vector3(0, yaw, 0))
+	m.box(point + Vector3.UP * 1.23, Vector3(0.69, 0.22, 0.57), Color("#a99771"), Vector3(0, yaw, 0))
+	props.append([point.x, point.z, 0.38])
+	var message: String = {
+		"ruin": "The worn cart grooves turn into a side passage. The guardroom is straight ahead.",
+		"barrow": "Pilgrims went straight through the forecourt. The keepers took a side gallery around the memorial.",
+		"cave": "Ore carts took the timbered fork. Water runs into the other passage beneath the mine.",
+	}[q.kind]
+	f.spots.append({"pos": point, "r": 2.7, "label": "Read the waymark", "do": G.say.bind(message, Color.KHAKI)})
+
+func _open_chest(spot: Dictionary, role: String) -> void:
+	var opened: Dictionary = q.get_or_add("chests", {})
+	if opened.has(role): return
+	opened[role] = true
+	f.spots.erase(spot)
+	_chest()
 
 func _chest() -> void:
 	Sfx.play("coin")
@@ -115,7 +127,10 @@ func _process(dt: float) -> void:
 		if q[2]: q[0].light_energy = q[1] * (1.0 + 0.07 * sin(_t * 9.0 + i * 2.0) + 0.05 * sin(_t * 23.0 + i))
 
 func on_death(a: Actor) -> void:
-	if a == boss and q.cleared < 0.0: f.clear_poi(q)
+	if a == boss and q.cleared < 0.0:
+		f.clear_poi(q)
+		for spot in f.spots.duplicate():
+			if spot.get("rite", false): f.spots.erase(spot)
 
 func resolve(p: Vector3, r: float) -> Vector3:
 	var t := _tile(p.x, p.z)

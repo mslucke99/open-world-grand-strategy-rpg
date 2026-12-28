@@ -15,6 +15,48 @@ func kingdom() -> void: _watch(3, 2)
 func march() -> void: _watch(2, 1)
 func sim() -> void: _watch(3)
 func duel() -> void: _watch(2)
+
+func watch_reports() -> void:
+	var w := World.create(77, 1, 1, true, 2, 1)
+	var post: Dictionary = w.s.posts.filter(func(p): return p.kind == "watch")[0]
+	post.owner = w.s.player_nation
+	post.until = w.s.hour + 80.0
+	for day in range(30):
+		w.s.hour = day * 24.0 + 12.0
+		if w.logistics.weather() == 0: break
+	post.until = w.s.hour + 80.0
+	assert(w.logistics.weather() == 0)
+	var visible := Vector2.INF
+	var hidden := Vector2.INF
+	for i in 48:
+		var sight: Vector2 = post.pos + Vector2.from_angle(i * TAU / 48.0) * w.far(530.0)
+		if WatchReport.can_see(w, post, sight, 0, false): visible = sight
+		else: hidden = sight
+	assert(visible != Vector2.INF and hidden != Vector2.INF, "The test watch needs both a clear and a screened bearing")
+	assert(not WatchReport.can_see(w, post, visible, 2, false))
+	var host: Dictionary = w.s.armies.filter(func(a): return not a.get("patrol", false) and w.at_war(post.owner, a.nation))[0]
+	w.s.armies = [host]
+	host.known = false
+	host.erase("spot")
+	host.pos = hidden
+	assert(WatchReport.scan(w, post) == 0)
+	host.pos = visible
+	assert(WatchReport.scan(w, post) == 1)
+	assert(WatchReport.scan(w, post) == 1 and w.s.watch_reports.size() == 1)
+	var observer: Vector2 = post.pos + Vector2(1400, 0)
+	WatchReport.deliver(w, observer)
+	assert(not host.known)
+	host.pos = hidden
+	post.owner = -1
+	var saved := World.restore(w.to_save().duplicate(true))
+	var dispatched: Dictionary = saved.s.watch_reports[0]
+	saved.s.hour = News.due(saved, dispatched.from, observer, dispatched.h) + 0.1
+	WatchReport.deliver(saved, observer)
+	host = saved.army(host.id)
+	assert(host.known and host.spot.pos == visible and host.pos == hidden)
+	assert(saved.s.watch_reports.is_empty())
+	print("WATCH PASS: weather, occlusion, in-transit reports, save and independent sighting")
+
 func _watch(realms: int, size := 0) -> void:
 	for sd in 24:
 		if sd % shards != shard: continue

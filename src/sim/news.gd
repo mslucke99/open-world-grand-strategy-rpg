@@ -29,6 +29,7 @@ static func fell(w: World, t: Dictionary, old: int, from: Vector2) -> void: # a 
 
 ## Enemy hosts are drawn where they were last seen.
 static func tick(w: World, player: Vector2) -> void:
+	WatchReport.tick(w, player)
 	for a in w.s.armies:
 		if a.nation == w.s.player_nation or not a.known: continue
 		var see: bool = w.s.diff == 0 or not a.has("spot") or player.distance_to(a.pos) < w.far(520.0)
