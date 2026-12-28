@@ -2634,10 +2634,10 @@ func satchel() -> void:
 			for h in 24 * 8:
 				w.advance(1.0)
 				hit = hit or w.army(q.host).get("state", "") == "fight" and w.army(q.host).target == q.sid
+				assert(not hit or h >= Satchel.STAY or not k in ["keep", "fooled"], "world %d, %s: they came without orders after %d hours" % [900 + i, k, h]) # later they may have new ones
 			if hit: out[k][2] += 1
 			if w.s.setts[q.sid].owner != w.s.player_nation: out[k][3] += 1
 	print("riders in %d worlds" % rode)
-	assert(out.keep[2] == 0 and out.fooled[2] == 0, "they came without orders")
 	for k in out: print("Q %s | n %d believed %d stormed %d lost %d" % [k, out[k][0], out[k][1], out[k][2], out[k][3]])
 	print("satchel ok")
 
@@ -2710,3 +2710,80 @@ func dispatch() -> void:
 			print("D %s n 1 held %d fell %d forged %d" % [what, int(q.end == "held"), int(q.end == "fell"), int("seal" in q.taken)])
 			if i < 2 and what in ["alone", "back"]: print("\n".join(Dispatch.account(w)))
 	print("dispatch ok")
+
+## Who runs the lanes: how far they get by themselves, and what a deal or a broken quarter is worth when the siege comes.
+func lanes() -> void:
+	var at := {}
+	for i in 12:
+		if i % shards != shard: continue
+		var w := World.create(860 + i, 0, 1)
+		var home: Array = w.s.setts.filter(func(t): return Lanes.has(t))
+		for d in 61:
+			if d % 20 == 0: for t in home: at.get_or_add(d, [0, 0, 0, 0])[Lanes.own(w, t).grip] += 1
+			w.advance(24.0)
+		var t: Dictionary = home.filter(func(x): return x.owner == 0 and x.battle < 0 and not x.has("siege"))[0]
+		var q := Lanes.own(w, t)
+		var wills := []
+		t["mood"] = 0.4 # a will of 1 is the most there is, and a happy capital has more than that to spare
+		for g in 4: # the same town on the first day of a siege
+			q.grip = g
+			var x: Dictionary = t.duplicate(true)
+			x.home = -1
+			wills.append(snappedf(Siege.open(w, x).will, 0.001))
+		assert(wills[0] > wills[1] and wills[1] > wills[3], "%s" % [wills])
+		q.merge({"grip": 1, "like": 0.0, "mine": false}, true)
+		assert(Lanes.block(w, t, "door") != "" and Lanes.block(w, t, "bread") != "" and Lanes.block(w, t, "ears") == "")
+		Lanes.deal(w, t, "ears")
+		assert(Lanes.hears(w) and q.grip == 2 and Lanes.price(t, "ears") < Lanes.price({}, "ears"))
+		Siege.open(w, t)
+		t.food = 5.0
+		t.siege.will = 0.6
+		var had: float = t.siege.will
+		Lanes.deal(w, t, "bread")
+		assert(t.food > 5.0 and q.grip == 3 and Lanes.block(w, t, "bread") != "")
+		Lanes.beaten(w, t)
+		assert(q.grip == 2 and t.siege.will > had)
+		Lanes.finish(w, t, "mine")
+		Lanes.dawn(w)
+		assert(q.grip == 1 and q.owed > 0.0 and Lanes.price(t, "bread") == 0)
+		Lanes.finish(w, t, "watch")
+		assert(q.grip == 0 and Lanes.will(t) == 0.0)
+		var foe: Dictionary = home.filter(func(x): return w.at_war(x.owner, 0))[0]
+		Campaign.lay(w, foe.id, t.id)
+		var before := Campaign.done(w, "inside")
+		Lanes.own(w, foe)
+		Lanes.deal(w, foe, "door")
+		assert(not before and Campaign.done(w, "inside"), "a gate that is not quite locked is nobody inside")
+	for d in at: print("L %d %d %d %d %d" % ([d] + at[d]))
+	print("lanes ok")
+
+## The quarters of a place in a storm: who holds how many of them, and what that is worth during it and after it.
+func streetwar() -> void:
+	var w := World.create(41, 0, 1)
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == 1 and x.type == 2)[0]
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == 0 and not x.has("patrol"))[0]
+	a.merge({"target": t.id, "state": "siege", "order": "attack", "pos": t.pos + World.camp_offset(t), "men": 900.0}, true)
+	Quarters.own(t, "crafts").like = 40.0
+	t["cause"] = {"with": {"poor": 0.0}, "of": 4}
+	w.start_assault(a)
+	var b := w.battle(t.battle)
+	assert(not StreetWar.on(w, b) and StreetWar.worth(b) == 1.0)
+	b["phase"] = 2
+	assert(StreetWar.on(w, b))
+	var before := w.hold(b)
+	StreetWar.lay(w, b, ["poor", "crafts", "temple"])
+	assert(b.wards.poor.by == 0 and b.wards.crafts.by == 1 and StreetWar.guards(w, b, "crafts") < StreetWar.guards(w, b, "temple"))
+	assert(w.hold(b) < before)
+	var men: float = b.def_men
+	StreetWar.turn(b, "crafts", 0, true)
+	StreetWar.turn(b, "crafts", 0, true) # only once
+	assert(is_equal_approx(b.def_men, men - b.def0 * StreetWar.CUT) and StreetWar.lost(b) == 2)
+	var x: Dictionary = b.duplicate(true)
+	var like: float = Quarters.rec(t, "temple").like
+	var r := StreetWar.after(w, x, true, 0)
+	assert(r.saved.size() == 2 and r.lost == ["temple"] and Quarters.rec(t, "temple").like < like and Quarters.rec(t, "crafts").like > 50.0)
+	x.wards = {"poor": {"by": 1, "you": true, "burnt": false}, "temple": {"by": 0, "you": false, "burnt": true}, "crafts": {"by": 1, "you": false, "burnt": false}}
+	var mood: float = t.mood
+	r = StreetWar.after(w, x, false, 1)
+	assert(r.saved == ["poor"] and r.lost == ["temple"] and t.mood < mood)
+	print("streetwar ok")

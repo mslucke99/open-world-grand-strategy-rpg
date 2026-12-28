@@ -611,6 +611,53 @@ func play(seed_: int, only: String) -> void:
 					at = on
 				var left: float = f.flat(at).distance_to(h.pos)
 				assert(left < 37.0 if way.y == 0.0 else left > 40.0, "%s: %.1f m from the well" % [way, left])
+		"lanes":
+			var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == G.nation() and x.battle < 0 and not x.has("siege"))[0]
+			Lanes.own(w, t).merge({"grip": 2, "like": 0.0, "mine": false}, true)
+			w.advance(fposmod(21.0 - w.s.hour, 24.0))
+			f.place_player(t.pos + Vector2(0, 7))
+			for i in 60: if f.alley.men.is_empty(): await p.wait(0.2)
+			assert(f.alley.state == "out" and is_instance_valid(f.alley.boss) and f.alley.men.size() == 4, "%s, %d of them" % [f.alley.state, f.alley.men.size()])
+			var look := func(a: Node3D, off: Vector3) -> void:
+				f.player.position = f.resolve(a.position + off, 0.5) # on foot: a journey would sweep them off the street
+				f.player.yaw = atan2(off.x, off.z)
+				await p.wait(0.5)
+			await look.call(f.alley.boss, Vector3(2.6, 0, 1.0))
+			await p.shot("war-lanes-boss")
+			assert(f.alley.spots().any(func(s): return "Speak with" in s.label and s.pos.distance_to(f.player.position) < s.r + 1.0), "nobody to speak with")
+			f.alley.speak()
+			await p.wait(0.3)
+			await p.shot("war-lanes-words")
+			assert(G.ui._deeds.list.call().filter(func(d): return d.block == "").size() == 1, "%s" % [G.ui._deeds.list.call().map(func(d): return [d.text, d.block])]) # an ear is all you can buy here
+			var gold: float = G.hero.h.gold
+			assert(_pick("Who rides") and Lanes.hears(w) and Lanes.grip(t) == 3 and G.hero.h.gold < gold)
+			G.ui.close()
+			for round_ in 2: # back to one quarter
+				f.alley.clear()
+				f.alley._night = -1
+				for i in 60: if f.alley.men.is_empty(): await p.wait(0.2)
+				await look.call(f.alley.men[0], Vector3(3.0, 0, 1.5))
+				if round_ == 0: await p.shot("war-lanes-round")
+				f.alley.fight()
+				await p.wait(1.0)
+				if round_ == 0: await p.shot("war-lanes-fight")
+				assert(f.alley.men.size() >= 2, "%d of them" % f.alley.men.size())
+				for a in f.alley.men.duplicate(): f.hit(f.player, a, a.max_hp * 0.8, "blade")
+				await p.wait(0.4)
+				for a in f.alley.men.duplicate(): if is_instance_valid(a) and not a.dead: f.hit(f.player, a, a.max_hp * 3.0, "blade")
+				await p.wait(0.8)
+				assert(Lanes.grip(t) == 2 - round_, "round %d: %d quarters, %s" % [round_, Lanes.grip(t), f.alley.state])
+			for i in 60: if not is_instance_valid(f.alley.boss): await p.wait(0.2)
+			await look.call(f.alley.boss, Vector3(2.6, 0, 1.0))
+			f.alley.fight(true)
+			await p.wait(0.6)
+			for a in f.alley.men.duplicate(): if a.d.look == "axe": a.hp = a.max_hp * 0.2
+			await p.wait(0.4)
+			await p.shot("war-lanes-knee")
+			assert(f.alley.state == "knee" and _pick("Then it is mine" if w.s.seed == 9 else "to the watch"))
+			await p.wait(0.6)
+			assert(Lanes.rec(t).mine == (w.s.seed == 9) and Lanes.grip(t) == int(w.s.seed == 9))
+			assert(G.save_game(true) and G.load_game(), "cannot save it")
 		"satchel":
 			for a in w.s.armies: # nobody in these scenes thinks for themselves
 				if not Satchel.now(w).is_empty(): break

@@ -167,6 +167,7 @@ func _battle(w: float) -> void:
 		var title := "%s  ·  %dm  ·  %s" % [G.world.objective(L.b), distance, L.front_status]
 		_text(Vector2(w / 2 - 200, 116), title, 15, Color.WHEAT, HORIZONTAL_ALIGNMENT_CENTER, 400)
 		_bar(Rect2(w / 2 - 100, 123, 200, 8), L.b.get("pressure", 0.0), 1.0, Color.GOLD)
+		_text(Vector2(w / 2 - 200, 148), G.field.streetfight.status(), 14, Color.WHEAT, HORIZONTAL_ALIGNMENT_CENTER, 400)
 		if L.hope and L.hope.over == "":
 			var need: float = Hope.JOBS[L.hope.job].hold
 			_text(Vector2(w - 430, 300), "%s  ·  %d with you  ·  %dm" % [Hope.JOBS[L.hope.job].name, L.hope.alive().size(), G.field.player.position.distance_to(L.hope.pos)], 15, Color.AQUAMARINE, HORIZONTAL_ALIGNMENT_RIGHT, 400)
@@ -207,7 +208,7 @@ func _compass(w: float, p: Player) -> void:
 		if tracked.pledged and distance < 150.0:
 			_text(Vector2(c.x - 145.0, 41), "Escorting caravan" if distance < 58.0 else "Move closer to the caravan", 15, Color.CYAN, HORIZONTAL_ALIGNMENT_CENTER, 290)
 	if ui.marker != Vector2.INF: show.call(ui.marker, "V %dm" % ui.marker.distance_to(here), Color.CYAN)
-	for q in G.field.terrace.marks() + G.field.beacon.marks(): show.call(q.pos, "%s %dm" % [q.name, q.pos.distance_to(here)], Color.GOLD)
+	for q in G.field.terrace.marks() + G.field.beacon.marks() + G.field.streetfight.marks(): show.call(q.pos, "%s %dm" % [q.name, q.pos.distance_to(here)], q.get("col", Color.GOLD))
 	for q in G.quest_spots():
 		if not q.get("rough", false): show.call(q.pos, "Quest %d" % q.n, MapView.QUEST)
 	if not G.field.live:

@@ -33,6 +33,36 @@ Somebody speaks for every quarter: a real person of the place, of a fitting trad
 
 **What they do for you.** From 35 of 75 a quarter does you a favour: soldiers for the garrison, a mended wall, a share in a stall, introductions, a bed and bandages, or a convenient loss of memory when the watch asks. At 75 you are one of theirs, and carry a small gift from them everywhere. Friends in ten Smithfields count once. A stall is lost if the town is stormed.
 
+## Who runs the lanes
+
+Every city and every county seat has somebody who runs its lanes: the Candle Street people, the Eel Boys, the Tuesday Club. They hold one quarter, two or three, take a little from everybody in them, and know things. Neglect feeds them (a quarter more every twelve bad days, every eight under siege) and good times shrink them, though never to nothing.
+
+They come out between eight in the evening and four in the morning. In the last quarter they took, three to five of them go from door to door. In the first one the boss would sooner talk.
+
+| You can | It gives | It costs |
+|---|---|---|
+| Take a quarter back from the collectors | Friends there, influence, a better mood, and heart in a siege | A fight in the lanes; they think less of you |
+| Buy bread past a ring | 14 % of a full store, once in three days | Gold, and another quarter for them |
+| Buy a gate that is not quite locked | In an enemy town: somebody inside for a campaign, and a weaker will when the siege opens, for fourteen days | Gold, and another quarter for them |
+| Buy an ear at every stable | Enemy riders with orders are heard of from three times as far, for ten days | Gold, and another quarter for them |
+| Bring the boss down, once they hold one quarter | Hand them to the watch and the town is rid of them for a good while, or keep the lanes yourself: about 7 gold a day and all of the above for nothing | The hardest of the fights, or your good name |
+
+**What it changes.** Each quarter they hold takes 0.03 from the will of a town on the day a siege begins, and sours it slowly before that. Over 24 worlds of 90 days as many towns fell with them as without.
+
+## Street by street
+
+A storm that is over the wall is not over. From the moment the gate falls until the square does, every quarter but the citadel is somebody's, and has a flag to show it.
+
+| | If you attack | If you defend |
+|---|---|---|
+| What happens | Each quarter has two to five guards. Stand under the flag for five seconds with nobody left to stop you, and it is yours | About every half minute a party with torches comes through the gate and goes for the nearest quarter. Left alone for thirteen seconds, it burns |
+| What it is worth now | Their hold on the square loosens, by a quarter if you have them all, and each quarter cuts off 3 % of their men | The same, against you. A quarter that has burned can be taken back |
+| What it is worth afterwards | Where you were, nobody loots: friends, better mood, some of the stores saved. Where you were not, the soldiers did as soldiers do | A quarter you stood in remembers it, even if the town fell |
+
+**What you did there before counts.** A quarter that likes you has fewer guards in it, and tells you so in peacetime. One that promised you something has lamps in its windows and nobody in your way.
+
+Only storms you stand in are fought like this. The rest go as they always did, and pledges count there through the siege.
+
 ## Next
 
-Guilds and gangs that hold streets against each other; the last week of a starving city; signposts; market days.
+Guilds that hold streets against each other; the last week of a starving city; signposts; market days.
