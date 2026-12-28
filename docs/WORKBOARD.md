@@ -26,7 +26,8 @@ Saves need not stay compatible with anything before this branch.
 | Codex (`bonus/delves`) | Environmental audio and voice production planning | `src/world3d/soundscape.gd`, `src/sim/land.gd`, new design chapter | joined |
 | Codex (`bonus/delves`) | Water and natural vegetation detail | water shaders, `src/world3d/meadow.gd`, small field hooks | joined |
 | Codex (`bonus/delves`) | Wild animal behaviour and player observation | `src/world3d/critters.gd`, new wildlife design notes | joined |
-| Codex (`bonus/delves`) | Regional wildflowers and ground cover | `src/gfx/flora.gd`, `src/world3d/meadow.gd` | started 27 Dec |
+| Codex (`bonus/delves`) | Regional wildflowers and ground cover | `src/gfx/flora.gd`, `src/world3d/meadow.gd` | joined |
+| Codex (`bonus/delves`) | Ground signs left by marching hosts and caravans | new `src/world3d/tracks.gd`, small `field.gd` hooks, new tracking notes | started 27 Dec |
 
 ## Free to take
 
