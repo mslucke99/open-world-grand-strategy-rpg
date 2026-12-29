@@ -76,7 +76,7 @@ I have tried to say this as a player would, and not as one of the people who bui
 
 | Part | | What changes |
 |---|---|---|
-| Map maker | **keep** | and use it once more, by hand. [03](03-the-hallowmark.md#one-authored-world) |
+| Map maker | **deepen** | it comes first, and [its worlds should feel alive](24-notes-to-grow.md#2-generated-worlds-that-feel-alive). Later we use it once more, by hand. [03](03-the-hallowmark.md#one-authored-world) |
 | Terrain, weather, rivers, animals, tracking | **keep** | |
 | Barrows, caves, ruins, delves | **deepen** | fewer. Each belongs to somebody |
 | Marvels, landmarks, hidden pages | **deepen** | they turn out to be true |

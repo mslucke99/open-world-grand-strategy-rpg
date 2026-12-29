@@ -182,6 +182,7 @@ The slice is finished when all of these are true. Not most of them.
 - [ ] You could take a picture anywhere in Stencrest, at any hour, and not mind who saw it
 - [ ] Somebody laughed
 - [ ] Somebody went quiet
+- [ ] It was just as good in three other worlds, with somebody else's river
 - [ ] You wanted to keep playing it yourself
 
 ## What it must not become

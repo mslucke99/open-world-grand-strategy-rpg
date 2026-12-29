@@ -1,10 +1,12 @@
 # 03. The Hallowmark
 
+> **For later.** On 29 December 2026 you decided that a world made by hand comes [late in the plan, and perhaps only in part](24-notes-to-grow.md#1-the-hand-made-world-comes-late-and-perhaps-only-in-part). Until then this chapter is useful in another way. It says what a good country has in it, and the generator can be measured against that.
+
 The second draft built a machine that can make a country. The third draft uses it to make **one country worth knowing by heart**, and keeps the machine for everybody who wants another.
 
 ## One authored world
 
-**My recommendation, and your first decision.** You have been weighing a handmade main world grown from the Market to Highland ride, with generated worlds as bonus play. I have designed for that. Everything in this chapter is world seed 4242, the one the ride already uses. Its hills, coasts, roads and place names stay where they are.
+**This is what I recommended.** You had been weighing a handmade main world grown from the Market to Highland ride, with generated worlds as bonus play, and I designed for that. Everything in this chapter is world seed 4242, the one the ride already uses. Its hills, coasts, roads and place names stay where they are.
 
 Why it is worth it:
 
@@ -13,7 +15,7 @@ Why it is worth it:
 - The war stays alive. The simulation still decides who holds what, who dies and what burns. Only the starting board is fixed.
 - We are not starting from nothing. It is astonishing how much of the story is already standing there by accident.
 
-**If you decide against it,** the story moves to generated worlds through the [role and understudy rules](07-people.md#roles-and-understudies). It works, it is weaker, and [other tellings](22-other-tellings.md) explains how.
+**Until it exists,** the story lives in generated worlds, through the [role and understudy rules](07-people.md#roles-and-understudies), and [other tellings](22-other-tellings.md) explains how. What it cannot have yet is this one bridge and this one wall.
 
 **The size stays small.** World 4242 is 9.6 by 7.2 km. That is 69 square kilometres, more than one and a half times common estimates of Skyrim's map, with 166 villages, towns and cities and 58 hamlets on it. The second draft wanted to grow to 64 by 48 km. I would not, for this. An authored country should get deeper before it gets wider, and a place every few hundred metres is what makes a stroll interesting.
 

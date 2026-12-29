@@ -6,25 +6,29 @@ This is a very large plan. The only sensible way to build a very large plan is t
 
 The second draft grew sideways: a system, then the next. This one should grow like a tree. At the end of every stage there is a whole game, with a beginning, an end, and nothing in it that says *coming soon*.
 
+**The order changed on 29 December 2026.** It used to begin with one world made by hand. Now [generated worlds come first](24-notes-to-grow.md#1-the-hand-made-world-comes-late-and-perhaps-only-in-part), and the hand-made one is stage 6.
+
 ## Before anything else
 
 Four things decide the rest, and none of them is much work.
 
-1. **You play it.** One evening with [the build that exists](../../tools/playtest/README.md). It will change this list.
+1. **You and your friends play it.** [The game as it is](../../tools/playtest/README.md) goes out before anything in here is begun. What they say will change this list.
 2. **Measure 24 hosts.** The game was tuned for 16. [Ten realms](04-ten-realms.md) want 24 on the same map. If the simulation or the battles cannot carry them, the realms keep their flags and share hosts, and it is much better to know now. Try a day of thirty minutes at the same time. On a map of this size it takes ten, and [the story wants thirty](08-until-relieved.md#what-if).
 3. **Three Bertas.** [One person, three styles](18-look-sound-voice.md#people), and you choose by eye.
-4. **[The decisions that are yours](README.md#decisions-that-are-yours).** At least the first three.
+4. **[The decisions that are yours](README.md#decisions-that-are-yours).** You have answered the first. The second and the third come before any building.
 
 ## The first slice
 
 **One evening in the Stencrest country, finished.** From the ford at dawn on spring 1 to the end of the first week, eight days, about four hours if you play straight through.
 
+**It is played in world 4242,** the one Market to Highland uses, because everybody has to be talking about the same evening. But nothing in it may depend on being there. **When a place in it is poor, mend the generator and not the place,** and every other world gets better on the same day.
+
 | In it | From |
 |---|---|
 | [The ford](17-scenes.md#the-ford), [the fair, noon](17-scenes.md#eight-bells-at-noon), the bridge, the first fight, the first camp | [08](08-until-relieved.md#prologue-the-last-fair) |
 | [Nine minutes](17-scenes.md#nine-minutes) with Berta | [17](17-scenes.md) |
-| Fourteen places, built and looked at from every side. Stencrest and Greyford as [real towns](12-great-cities.md#what-the-builder-has-to-learn) | [03](03-the-hallowmark.md#the-stencrest-country), [12](12-great-cities.md) |
-| Eleven people with a whole life: Berta, Nessa, Osric, Tam, Rowena, Perrin and Joan, Edra, Joss, Hob, Ineni | [07](07-people.md) |
+| Fourteen places, looked at from every side until the generator makes them well. Stencrest and Greyford as [real towns](12-great-cities.md#what-the-builder-has-to-learn) | [03](03-the-hallowmark.md#the-stencrest-country), [12](12-great-cities.md) |
+| Eleven people with a whole life: Berta, Nessa, Osric, Tam, Rowena, Perrin and Joan, Edra, Joss, Hob, Ineni. Made by hand, and [given a home by the generator](24-notes-to-grow.md#3-people-a-great-many-and-a-few) | [07](07-people.md) |
 | Four flags you can tell apart: Drakhan, Valmere, the Dawnsee, free Lormoor | [04](04-ten-realms.md) |
 | Three side stories: Wether End, the coals, and the beginning of the harbour with no sea | [14](14-stories-between.md), [13](13-making-the-world.md#twelve-that-belong-to-this-map) |
 | One battle with a reason, a hinge and a morning after | [10](10-battles-with-a-reason.md) |
@@ -41,18 +45,18 @@ Four things decide the rest, and none of them is much work.
 
 | | You can play | What gets built | Done when |
 |---|---|---|---|
-| **0. Ground** | the game as it is, a bit quieter | the merges from [01](01-what-we-have.md#what-to-do-with-each-part): one model of a city, one record for every power, one post. The authored world as files. The [line picker and the checker](18-look-sound-voice.md#words) | the old tests pass, there is less code than before, and a war comes out the same as it did, within a tenth |
-| **1. One evening** | the first week | the slice, above | five strangers, two hours |
-| **2. One year** | all of [act one](08-until-relieved.md#act-one-the-common-third). **It is a complete game,** and its last line is *"That doesn't go."* | ten realms on the map. Companies. Hinges, all twelve. [The siege of Greyford](11-cities-that-fight-back.md#eight-days-at-greyford). The year of feasts. The Ride. How the land sleeps. Lormoor. The north and the middle of the country at the level of the slice | a person cries, or shouts, at Greyford |
-| **3. The country** | anywhere | Harbridge first, [to prove the size](12-great-cities.md#keeping-it-fast). Then the ten capitals, one after another, each with [its door](14-stories-between.md#in-the-capitals). The powers. Twenty-four county stories. Marks, pegs, customs, broadsides, woodcuts | you can ride for a day in any direction and come back with a story |
+| **0. Ground** | the game as it is, a bit quieter | the merges from [01](01-what-we-have.md#what-to-do-with-each-part): one model of a city, one record for every power, one post. [People, lines and scenes as files](#words-people-and-places-as-files). The [line picker and the checker](18-look-sound-voice.md#words) | the old tests pass, there is less code than before, and a war comes out the same as it did, within a tenth |
+| **1. One evening** | the first week | the slice, above | five strangers, two hours, and then the same evening in three other worlds |
+| **2. One year** | all of [act one](08-until-relieved.md#act-one-the-common-third). **It is a complete game,** and its last line is *"That doesn't go."* | ten realms on the map. Companies. Hinges, all twelve. [The siege of Greyford](11-cities-that-fight-back.md#eight-days-at-greyford). The year of feasts. The Ride. How the land sleeps. Lormoor. The story as [a pattern that can be dealt to any world](22-other-tellings.md). [Livelier places](24-notes-to-grow.md#2-generated-worlds-that-feel-alive), [more ways to make a person](24-notes-to-grow.md#3-people-a-great-many-and-a-few), and [slopes that need a trail, with roads that wind](24-notes-to-grow.md#4-mountains-want-trails) | a person cries, or shouts, at Greyford |
+| **3. The country** | anywhere | One great city that the generator can build by itself, [to prove the size](12-great-cities.md#keeping-it-fast). Then ten capitals, one after another, each with [its door](14-stories-between.md#in-the-capitals). [Buildings that learned from all over the world](24-notes-to-grow.md#5-buildings-from-all-over-the-world). A few places made by hand, and [set down where the ground suits them](24-notes-to-grow.md#1-the-hand-made-world-comes-late-and-perhaps-only-in-part). The powers. Twenty-four county stories. Marks, pegs, customs, broadsides, woodcuts | you can ride for a day in any direction and come back with a story |
 | **4. The page** | [act two](08-until-relieved.md#act-two-the-page-cut-out). Also complete. It ends at the table on the bridge | the page, the night the rank was short, *who gets to know*, the siege of Harbridge, the other destinies | it is argued about |
-| **5. The night** | [act three](08-until-relieved.md#act-three-four-debts), the last night, ten endings | [Kethra](21-kethra.md), the four debts, the Book of Nights, the ten nights, eight bells | [All in](17-scenes.md#all-in) works on somebody who has not read this |
-| **6. Other tellings** | generated worlds, and the Second Age | the story as [a pattern that can be dealt again](22-other-tellings.md) | a second world surprises you, although you know how it goes |
+| **5. The night** | [act three](08-until-relieved.md#act-three-four-debts), the last night, ten endings | [Kethra](21-kethra.md), the four debts, the Book of Nights, the ten nights, eight bells | [All in](17-scenes.md#all-in) works on somebody who has not read this, and then a second world surprises them, although they know how it goes |
+| **6. A country made by hand** | [the Hallowmark](03-the-hallowmark.md), or [as much of it as we still want](24-notes-to-grow.md#1-the-hand-made-world-comes-late-and-perhaps-only-in-part), and the Second Age | world 4242 frozen into files, its borders drawn again, one great river, fifteen great places | you can find your way home without the map |
 | **7. The last tenth** | all of it, twice | voices, languages, every corner | you would not change anything, or you are tired of changing things |
 
 **The line.** If we had to stop for ever after any stage, it would still be a game with an ending. That is on purpose. Each act has its own last scene.
 
-**What gets cut first**, if something must: the number of county stories, then the fifth to tenth capitals (they keep their people and lose their size), then the ten nights (keep Dale, Crest, Wick), then Kethra as a country (keep the staircase and the court). **Never cut:** Berta, Hob, the wall, the Gate, the book, and the empty four minutes.
+**What gets cut first**, if something must: the size of stage 6 (the people and places made by hand are in long before it), then the number of county stories, then the fifth to tenth capitals (they keep their people and lose their size), then the ten nights (keep Dale, Crest, Wick), then Kethra as a country (keep the staircase and the court). **Never cut:** Berta, Hob, the wall, the Gate, the book, and the empty four minutes.
 
 ## Jobs to begin with
 
@@ -60,7 +64,7 @@ Ten pieces, each small enough for one agent in one go. They can be claimed on [t
 
 1. **Measure 24 hosts.** One whole war and one siege, each with 16, 20 and 24. Write down the numbers and change nothing.
 2. **"I have the watch. Go to bed."** The quit and continue lines. It is the smallest thing in the plan, and it needs nothing else to be built first.
-3. **Freeze world 4242** into files that a person can read and change, with the game loading from them. See [below](#the-authored-world-as-files).
+3. **A person as a file.** Berta, and ten worlds, each of which finds her a gate over a river or says that it has not got one. It is the smallest test of [people made by hand in worlds that are not](24-notes-to-grow.md#3-people-a-great-many-and-a-few). See [below](#words-people-and-places-as-files).
 4. **The line picker**, with a test that plays every line, and the checker.
 5. **Three Bertas.**
 6. **A screen that empties itself.** Only the hiding, to begin with.
@@ -69,18 +73,18 @@ Ten pieces, each small enough for one agent in one go. They can be claimed on [t
 9. **Companies.** `host.companies`, and losses that fall on villages. Test: the war comes out the same.
 10. **The ford.** Two minutes, one soldier, four things to say.
 
-**Which can go side by side:** 1, 2, 4 and 5 touch nothing that the others touch. 3 comes before any hand-made place. 7 comes before anything in chapter 11, and 9 before most of chapter 10. **One agent to a set of files,** as now. The writing lives in its own files from stage 0, so a writer and a builder never meet in the same one.
+**Which can go side by side:** 1, 2, 4 and 5 touch nothing that the others touch. 3 comes before anybody else who is made by hand. 7 comes before anything in chapter 11, and 9 before most of chapter 10. **One agent to a set of files,** as now. The writing lives in its own files from stage 0, so a writer and a builder never meet in the same one.
 
-## The authored world, as files
+## Words, people and places, as files
 
-The most important technical decision here. **Words and places come out of the code.**
+The most important technical decision here. **Words, people and places come out of the code.** People, lines, scenes and the library are wanted from the start, because they work in any world. The two files under `world/` wait for stage 6.
 
 ```
 content/
   world/hallowmark.json         the map frozen from seed 4242: settlements, roads, rivers
   world/changes.json            what a person changed by hand, one entry each, laid over the top
-  places/stencrest.json         what it is, who lives there, its towers, its views, its smells
-  people/berta.json             who she is, who waits for her, her three years, her gestures
+  places/stencrest.json         what it is, who lives there, its towers, its views, its smells, what ground it needs
+  people/berta.json             who she is, who waits for her, her three years, her gestures, what sort of place she needs
   lines/*.json                  every spoken line, with what has to be true
   scenes/nine_minutes.json      beats, roles, what is true afterwards
   library/*.md                  everything that can be read
@@ -125,7 +129,8 @@ None of it is large. The number of the save format goes from 2 to 3, and an old 
 | **The calendar** | 38,400 and 96 and 276 and 138, worked out from the rules and not typed in |
 | **Two reports** | any two realms' papers, side by side, say the same thing |
 | **The same war** | companies, sleep, city model: average results move by less than a tenth unless we meant them to |
-| **The walk** | a script walks round every hand-made place and takes a picture at four times of day. A person looks |
+| **The walk** | a script walks round ten places in each of ten worlds, and takes a picture at four times of day. A person looks, and writes down where they were bored |
+| **Every height** | every village, cave and marvel can be reached on foot without climbing anything too steep, in twenty worlds |
 | **Old saves** | one from every version, opened |
 
 ## What could go wrong
@@ -136,6 +141,7 @@ None of it is large. The number of the save format goes from 2 to 3, and an old 
 | **The story breaks the simulation** | the story may never set a number in the war. It can only do what a person could do: open a gate, tell somebody, die |
 | **Twenty-four hosts are too slow** | measured first. The fallback is on the table before anyone draws a flag |
 | **It is too big** | see the line. Each stage is whole |
+| **You can tell that a world came out of a machine** | [note 2](24-notes-to-grow.md#2-generated-worlds-that-feel-alive), and the rule about mending the generator and not the place |
 | **There is too much to read** | 120 words, a voice, and [nothing you have to read](16-the-library.md) |
 | **The secret gets out** | it will. Somebody will post the wall. So the last act has to work on people who know, and that is why it is about doing something and not about finding out |
 | **The pun is thought cheap** | it is only ever sad or kind. The moment that anyone in the game winks, it is over |

@@ -4,11 +4,11 @@
 
 > "That isn't how I heard it."
 
-The third draft puts most of its love into [one world made by hand](03-the-hallowmark.md#one-authored-world). The machine that makes new ones is still the cleverest thing we own, and nothing here should waste it.
+**This is the main plan now.** [Generated worlds come first](24-notes-to-grow.md#1-the-hand-made-world-comes-late-and-perhaps-only-in-part), and [the one made by hand](03-the-hallowmark.md#one-authored-world) comes late, and perhaps only in part. The machine that makes new ones is the cleverest thing we own, and nothing here should waste it.
 
 So a generated world is **the same story, told by somebody else.** That is what happens to stories. The names are different, the river is on the other side, and it was not the captain's daughter, it was the cook.
 
-This keeps both. The authored world is the best telling. The others are as many as you like, and each has a secret in it that you do not already know.
+There are as many tellings as you like, and each has a secret in it that you do not already know. If there is an authored one some day, it will be one more of them, told slowly.
 
 ## What every telling has
 
@@ -55,7 +55,7 @@ You know that there is a word. You do not know which. **A second game turns into
 
 ## What carries over
 
-Most of this draft was written so that it would. If a rule only works in Stencrest it is [content, and lives in a file](20-how-to-build-it.md#the-authored-world-as-files).
+Most of this draft was written so that it would. If a rule only works in Stencrest it is [content, and lives in a file](20-how-to-build-it.md#words-people-and-places-as-files).
 
 | Works anywhere | Has to be recast | Only in the authored world |
 |---|---|---|
@@ -120,9 +120,9 @@ Somebody else types that in, and gets your world as it was on the first morning,
 
 ## Which first?
 
-The first time, the game suggests the authored world and says why in one line. **Nothing is locked.** Somebody who wants to begin with a seed and five realms can do it on the first evening.
+Until there is an authored world there is nothing to choose. You type in a seed, or you take the one you are dealt. When there is one, the game suggests it the first time and says why in one line. **Nothing is locked.** Somebody who wants to begin with a seed and five realms can do it on the first evening.
 
-If you decide *against* an authored world, this chapter turns into the main plan. All of the systems stand. What we should lose is the fifteen places, the scenes with those particular people in them, and the thing at Rohaven. I think that is too much to lose, but it is [your decision](README.md#decisions-that-are-yours).
+That order was [your decision](README.md#decisions-that-are-yours), and all of the systems stand. The people come early, because [somebody made by hand can live in a world that was not](24-notes-to-grow.md#3-people-a-great-many-and-a-few). What waits is the fifteen places, the scenes that need one particular street, and the thing at Rohaven.
 
 ## What it must not become
 

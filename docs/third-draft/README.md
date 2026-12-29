@@ -22,7 +22,7 @@ The first draft was a map with a war on it. The [second](../design/README.md) tu
 | 01 | [What we have](01-what-we-have.md) | an honest look at the game today: what to keep, deepen, merge and retire | open |
 | | **The world** | | |
 | 02 | [The night watch](02-the-night-watch.md) | **the secret.** What happened thirteen hundred years ago, and how the player finds out | **everything** |
-| 03 | [The Hallowmark](03-the-hallowmark.md) | one country made by hand: eight provinces, fifteen great places, six ways across it | light |
+| 03 | [The Hallowmark](03-the-hallowmark.md) | one country made by hand, [for later](24-notes-to-grow.md#1-the-hand-made-world-comes-late-and-perhaps-only-in-part): eight provinces, fifteen great places, six ways across it | light |
 | 04 | [Ten realms](04-ten-realms.md) | what each one believes, its parties, its law, its gift, a day in it, how it breaks | last section |
 | 05 | [Powers without crowns](05-powers-without-crowns.md) | thirty more sides: free towns, companies, orders, criminals, children, a dragon with a filing system | light |
 | 06 | [Faiths and customs](06-faiths-and-customs.md) | four faiths, a week, a year of feasts, food, games, songs, funerals | light |
@@ -45,7 +45,8 @@ The first draft was a map with a war on it. The [second](../design/README.md) tu
 | 18 | [Look, sound, voice](18-look-sound-voice.md) | one warm light, faces, an empty screen, music, how people talk | one warning |
 | 19 | [Studio quality](19-studio-quality.md) | the first ten minutes, how a blow feels, access, testing, money, what is honestly missing | open |
 | 20 | [How to build it](20-how-to-build-it.md) | the first slice, eight stages, ten jobs to begin with, risks | light |
-| 23 | [Where ideas came from](23-where-ideas-came-from.md) | what we borrowed from books, games and history, and what we do differently | **everything** |
+| 23 | [Where ideas came from](23-where-ideas-came-from.md) | what we borrowed from books, games, history and other people's houses, and what we do differently | **everything** |
+| 24 | [Notes to grow](24-notes-to-grow.md) | your notes of 29 December, not planned out yet: when the hand-made world comes, livelier generated ones, ways to make people, mountain trails, buildings from all over the world | open |
 
 Marked as before: **[exists]**, **[extends]**, **[new]**. Every number is somewhere to start.
 
@@ -79,6 +80,11 @@ The [seven pillars](../design/README.md#seven-pillars) still hold the roof up. T
 | "options for more factions than the three" | [ten realms](04-ten-realms.md) on one map, and [thirty powers](05-powers-without-crowns.md) with no crown |
 | "for all sorts of things" | ten realms with three parties each, four faiths, thirty powers, ten endings, 24 counties with a story of their own |
 | "Go beyond what I am telling you" | the next section |
+| "a hand-made world or at least partially hand-made eventually" | [note 1](24-notes-to-grow.md#1-the-hand-made-world-comes-late-and-perhaps-only-in-part), and [stage 6](20-how-to-build-it.md#stage-by-stage) |
+| "generated worlds feel lively and atmospheric despite coming from a seed" | [note 2](24-notes-to-grow.md#2-generated-worlds-that-feel-alive) |
+| "generic NPCs with various ways to generate them and then ways to make some crafted NPCs" | [note 3](24-notes-to-grow.md#3-people-a-great-many-and-a-few) |
+| "mountains having trails that have to be used past a certain angle" | [note 4](24-notes-to-grow.md#4-mountains-want-trails) |
+| "inspired by the traditional architecture of various cultures worldwide" | [note 5](24-notes-to-grow.md#5-buildings-from-all-over-the-world), and [the credits](23-where-ideas-came-from.md#for-the-buildings) |
 
 ## What I added
 
@@ -99,11 +105,11 @@ The ones I would fight for, best first.
 
 ## Decisions that are yours
 
-The plan assumes my answer to each. They are cheap to change now, and dear later. The first three come before any building.
+**You have answered the first.** For the others the plan assumes my answer. They are cheap to change now, and dear later. The second and the third come before any building.
 
 | | The question | What I would do | If you say no |
 |---|---|---|---|
-| **1** | **Is there one main world, made by hand,** grown out of Market to Highland, with generated ones beside it? | yes. Only a place that somebody has thought about can hold a story like this one, and the generator [keeps a real job](22-other-tellings.md) | [22](22-other-tellings.md) becomes the main plan. Every system stands. We lose the great places, and the people in particular |
+| **1** | **Is there one main world, made by hand,** grown out of Market to Highland, with generated ones beside it? | **Your answer, 29 December: yes, but later, and perhaps only in part.** Generated worlds come first. [What that changes](24-notes-to-grow.md#1-the-hand-made-world-comes-late-and-perhaps-only-in-part) | nothing is lost. [22](22-other-tellings.md) is the main plan until then, every system stands, and the people made by hand come early. The great places wait |
 | **2** | **Is the secret in [02](02-the-night-watch.md) the one you want?** | yes. Everything leans on it. Read it before you answer | the cities, battles, realms, powers, choices and finish all stand without it. Chapters 02, 08, 15 to 17 and 21 would need another secret |
 | **3** | **How should people look?** Carved, low but fine, or realistic | carved. But [look at three Bertas](18-look-sound-voice.md#people) and trust your eye | |
 | **4** | **Ten realms and 24 hosts** on the map that now has three and 16? | yes, if [measuring](20-how-to-build-it.md#before-anything-else) says the laptop can carry it | ten flags, 16 hosts, and some alliances |
@@ -128,4 +134,4 @@ The plan assumes my answer to each. They are cheap to change now, and dear later
 
 ## Next
 
-You play an evening of [the build there is](../../tools/playtest/README.md). We measure 24 hosts. You answer the first three questions. Then there are [ten small jobs](20-how-to-build-it.md#jobs-to-begin-with), and the first one that you would notice is the quit button.
+**The game that we have goes to your friends first:** a staging build, and then a release. What they say comes before anything in here. After that we measure 24 hosts, and you answer the second and the third question. Then there are [ten small jobs](20-how-to-build-it.md#jobs-to-begin-with), and the first one that you would notice is the quit button.

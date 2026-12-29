@@ -33,6 +33,23 @@ The rows with a number were looked up on 29 December 2026. The others are genera
 | **Pentiment** | one small town over most of a lifetime | one window, sixty years, three ways | [13](13-making-the-world.md#sixty-years-seen-from-one-window) |
 | **Left 4 Dead** and **Hades** | what gets said is whatever fits the moment best | the same for a whole country | [18](18-look-sound-voice.md#words) |
 
+## For the buildings
+
+A list to start from. [None of it is in the game yet.](24-notes-to-grow.md#5-buildings-from-all-over-the-world)
+
+| From | What it does | What we could learn from it |
+|---|---|---|
+| **Turf houses**, Iceland | a timber frame wrapped in thick turf, in a country with very little timber [\[10\]](#sources) | walls that grow |
+| **Gasshō-zukuri farmhouses**, Shirakawa-gō, Japan | thatched roofs at about sixty degrees, so that the snow slides off [\[11\]](#sources) | the roof is as steep as the winter is long |
+| **Svan towers**, Svaneti, Georgia | a stone tower beside each family's house. Whether they were for war, feuds, avalanches or pride is still argued about [\[12\]](#sources) | a tower that belongs to somebody |
+| **Tulou**, Fujian, China | a whole clan, sometimes hundreds of people, in one round or square building of rammed earth, with one gate and equal rooms [\[13\]](#sources) | a village that is its own wall |
+| **Ganvié**, Lake Nokoué, Benin | the Tofinu moved out onto the water to get away from slave raids, and are still there [\[14\]](#sources) | a town that can only be reached by boat |
+| **Tongkonan** of the Toraja, Sulawesi, Indonesia | a family house with a great curved roof. One story says that the first were boats turned over for shelter. Others see a buffalo [\[15\]](#sources) | a people who have not forgotten how they came |
+| **Stepwells**, Gujarat and Rajasthan, India | stairs that go down to water, however low it is this year [\[16\]](#sources) | a harbour for a sea that is leaving |
+| **Windcatchers**, Yazd, Iran | a tower on the roof that catches the wind and cools the rooms below [\[17\]](#sources) | chimneys that work the other way round |
+| **Djenné**, Mali | every year before the rains the town turns out and plasters its great mosque again [\[18\]](#sources) | the day, and not the mosque |
+| **Q'eswachaka**, Peru | a bridge of grass rope over the Apurímac, woven again each June by four Quechua communities [\[19\]](#sources) | a bridge that is a promise |
+
 ## Two cautions
 
 - **The name.** *A Song of Ice and Fire* has a Night's Watch, sworn for life, on a wall, and several well-known novels are called *Night Watch*. Ours is a rota. Nobody swears an oath to it, and it ends with a woman from the next village and a cushion. Inside the game the words do no harm. Keep them off the box.
@@ -49,3 +66,13 @@ The rows with a number were looked up on 29 December 2026. The others are genera
 7. National Geographic, [what historians say really happened](https://www.nationalgeographic.com/premium/article/christmas-truce-world-war-i), and Iain Adams, [A Game for Christmas?](https://clok.uclan.ac.uk/id/eprint/6916/1/6916_CLOK%20copy%20A%20Game%20for%20Christmas.pdf)
 8. The Public Domain Review, [Early Modern Memes](https://publicdomainreview.org/essay/early-modern-memes-the-reuse-and-recycling-of-woodcuts-in-17th-century-english-popular-print). It argues that the old pictures were often chosen with care. Ours are not.
 9. The game's own page and its players' reviews, on [GOG](https://www.gog.com/en/game/king_of_dragon_pass).
+10. [Icelandic turf house](https://en.wikipedia.org/wiki/Icelandic_turf_house).
+11. Japan's Ministry of Land, Infrastructure, Transport and Tourism, [Snow and Shirakawa-go](https://www.mlit.go.jp/tagengo-db/en/R2-00137.html).
+12. [Svan towers](https://en.wikipedia.org/wiki/Svan_towers).
+13. UNESCO, [Fujian Tulou](https://whc.unesco.org/en/list/1113/).
+14. [Ganvie](https://en.wikipedia.org/wiki/Ganvie), and ArchDaily, [The Floating Village of Ganvie](https://www.archdaily.com/1000658/the-floating-village-of-ganvie-a-model-for-socio-ecological-urbanism).
+15. [Tongkonan](https://en.wikipedia.org/wiki/Tongkonan). The story about the boats is one of several.
+16. Lonely Planet, [India's most beautiful stepwells](https://www.lonelyplanet.com/articles/india-best-step-wells-to-visit).
+17. Encyclopaedia Iranica, [Bādgīr](https://iranicaonline.org/articles/badgir-traditional-structure-for-passive-air-conditioning).
+18. Arab News, [Ancient Malian city celebrates annual replastering of mosque](https://www.arabnews.com/node/2604511/world).
+19. UNESCO, [the annual renewal of the Q'eswachaka bridge](https://ich.unesco.org/en/RL/knowledge-skills-and-rituals-related-to-the-annual-renewal-of-the-qeswachaka-bridge-00594).
