@@ -179,6 +179,7 @@ func _deeds() -> Array:
 		var why := Lanes.block(w, t, k)
 		if why == "" and G.hero.h.gold < c: why = "You have not got %d gold" % c
 		out.append({"text": {"bread": "\"Bread. Past the ring.\"", "door": "\"A gate that is not quite locked.\"", "ears": "\"Who rides, and when.\""}[k] + ("  ·  %d gold" % c if c > 0 else ""), "note": note[k], "block": why, "do": buy.bind(k)})
+	out.append({"text": "\"I have some things. Or I could have.\"", "note": "They buy what no honest merchant would, and they always know of a house worth a look.", "block": "", "do": G.ui.open_fence.bind(t.id)})
 	var q := _rec()
 	if q.mine: out.append({"text": "Collect what is yours: %d gold" % q.owed, "note": "", "block": "" if q.owed >= 1.0 else "There is nothing yet", "do": func():
 		G.say("+%d gold. It is all in small coins" % G.earn(q.owed, false), Color.GOLD)

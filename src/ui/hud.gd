@@ -120,7 +120,8 @@ func _draw() -> void:
 			for i in Player.ORDERS.size(): line += "[%d] %s    " % [i + 1, Player.ORDERS[i][1]]
 			_text(Vector2(0, hgt * 0.7), line + ("[Tab] Call a hope" if G.field.live and G.field.live.staged() and G.field.live.my_side >= 0 else ""), 18, Color.WHEAT, HORIZONTAL_ALIGNMENT_CENTER, w)
 		if not h.open_perks().is_empty() or h.h.attr_points > 0: _text(Vector2(28, hgt - 126), "[C] Points or perks to spend", 15, Color.GOLD)
-		if not _spot.is_empty(): _text(Vector2(0, hgt * 0.64), "[E]  " + _spot.label, 20, Color(1, 0.95, 0.75), HORIZONTAL_ALIGNMENT_CENTER, w)
+		G.field.prowl.draw(self)
+		if not _spot.is_empty() and not ui.lockpick.visible: _text(Vector2(0, hgt * 0.64), "[E]  " + _spot.label, 20, Color(1, 0.95, 0.75), HORIZONTAL_ALIGNMENT_CENTER, w)
 		var foe: Actor = null # health of the foe under the crosshair
 		var bs := 90.0
 		for a in G.field.actors:
@@ -211,7 +212,7 @@ func _compass(w: float, p: Player) -> void:
 		if tracked.pledged and distance < 150.0:
 			_text(Vector2(c.x - 145.0, 41), "Escorting caravan" if distance < 58.0 else "Move closer to the caravan", 15, Color.CYAN, HORIZONTAL_ALIGNMENT_CENTER, 290)
 	if ui.marker != Vector2.INF: show.call(ui.marker, "V %dm" % ui.marker.distance_to(here), Color.CYAN)
-	for q in G.field.terrace.marks() + G.field.beacon.marks() + G.field.streetfight.marks() + G.field.breadline.marks(): show.call(q.pos, "%s %dm" % [q.name, q.pos.distance_to(here)], q.get("col", Color.GOLD))
+	for q in G.field.terrace.marks() + G.field.beacon.marks() + G.field.streetfight.marks() + G.field.breadline.marks() + G.field.prowl.marks(): show.call(q.pos, "%s %dm" % [q.name, q.pos.distance_to(here)], q.get("col", Color.GOLD))
 	for q in G.quest_spots():
 		if not q.get("rough", false): show.call(q.pos, "Quest %d" % q.n, MapView.QUEST)
 	if not G.field.live:

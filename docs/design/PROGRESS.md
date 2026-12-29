@@ -83,6 +83,17 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **Raids on towns were refitted**, because every defender now arrives: 61 of 64 test raids won, 62 of 64 before.
 - Tests: `layout`, `quarters`; plays `citywork`, `pages`, `plans`, `surveys`.
 
+## Locks and houses
+
+- **Every building opens.** Homes, shops, workshops, warehouses, barracks, chapels, halls and keeps have rooms, floors, cellars, lamps and the people who live there, asleep at night. [24](24-locks-and-houses.md)
+- **Locks are picked by hand**, pin by pin, in five grades from a latch to clockwork. A simple hand takes about 5 seconds over a latch and 28 over clockwork; a master takes 17 over clockwork.
+- **What you can do depends on the place.** 27 different things, from leaving coin on a poor table to cutting the bowstrings in an enemy barracks.
+- **Being seen takes time.** Light, distance, noise and which way they face all count. You can talk, pay or run before the watch comes, and a watch with lanterns walks the streets at night.
+- **Stolen things are goods.** Fences buy them, merchants far away do too, and a fence has work of their own.
+- **Some houses have been moved into** by squatters, smugglers, gangs, old bones or people in hiding.
+- Not built: a lock that remembers who picked it, and climbing in by an upstairs window.
+- Tests: `locks`, `houses`; plays `houses-SEED.CASE` with the cases `look`, `look2`, `night`, `trouble`, `lock`, `caught`, `foes`, `street`, `job` and `clear`.
+
 ## Your hand in the war
 
 - **War tables** outside the hall of every county seat of ours. Orders are read off the war as it stands and say what they would change. [22](22-your-hand-in-the-war.md)

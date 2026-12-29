@@ -457,9 +457,10 @@ func _exit_tree() -> void:
 
 # ---------------------------------------------------------------- money and influence
 func price(base: float, sid: int) -> int:
-	return maxi(1, roundi(base * world.price_mult(sid, nation()) * (1.0 - hero.st("price"))))
+	return maxi(1, roundi(base * world.price_mult(sid, nation()) * (1.0 - hero.st("price")) * (0.86 if _read_ledger(sid) else 1.0)))
+func _read_ledger(sid: int) -> bool: return world.s.setts[sid].get("ledger", -1.0) > world.s.hour # you have seen what it cost them
 func sell_price(it: Dictionary, sid: int) -> int:
-	return maxi(1, roundi(it.value * 0.38 / world.price_mult(sid, nation()) * (1.0 + hero.st("price") + 0.02 * craft("trade"))))
+	return maxi(1, roundi(it.value * 0.38 / world.price_mult(sid, nation()) * (1.0 + hero.st("price") + 0.02 * craft("trade") + (0.14 if _read_ledger(sid) else 0.0))))
 func pay(n: int) -> bool:
 	if hero.h.gold < n:
 		say("Not enough gold", Color.TOMATO)
@@ -1287,35 +1288,62 @@ func crime(sid: int, kind: String, worth: float, at: Vector3) -> bool: # true wh
 	return c.state == "open"
 
 func pick_odds() -> float: return clampf(0.3 + 0.03 * craft("larceny") + 0.03 * maxi(Brotherhoods.rank(hero.h, "quiet"), 0) + hero.lvl("shadow") * 0.012 + hero.st("stealth") * 0.4 + hero.h.attrs.agility * 0.01, 0.1, 0.95)
-func burgle(sid: int, service: Dictionary) -> void:
-	var t: Dictionary = world.s.setts[sid]
-	pass_time(1.0)
-	if rng.randf() > pick_odds():
-		say("The lock holds, and it is not quiet about it", Color.SALMON)
-		crime(sid, "burglary", 0.0, service.pos)
-		return
-	t["burgled"] = world.s.hour
-	var haul: float = 45.0 + 35.0 * t.type + rng.randf_range(0, 40)
-	hero.h.gold += int(haul)
-	hero.gain("shadow", 40.0, world)
-	for hh in Folk.town(world, sid).homes: if hh.trade in ["brewer", "smith", "weaver"]: hh.purse -= haul / 3.0
-	say("+%d gold, and a feeling you know well" % haul, Color.GOLD)
-	did("burgle", str(sid))
-	crime(sid, "burglary", haul, service.pos)
-
-func rob(p: Dictionary) -> void:
-	var hh := Folk.house(world, p)
-	var worth := clampf(hh.purse * 0.3, 2.0, 30.0)
-	if rng.randf() < pick_odds():
-		hh.purse -= worth
+## A hand in a pocket. `who`: the named person, or {} for somebody you have never seen. True when it went well.
+func rob(p: Dictionary, bonus := 0.0) -> bool:
+	var hh := Folk.house(world, p) if not p.is_empty() else {}
+	var worth := clampf(hh.purse * 0.3, 2.0, 30.0) if not hh.is_empty() else rng.randf_range(3.0, 14.0)
+	if rng.randf() < pick_odds() + bonus:
+		if not hh.is_empty(): hh.purse -= worth
 		hero.h.gold += int(worth)
 		hero.gain("shadow", 15.0, world)
-		did("pocket", str(p.id))
+		did("pocket", str(p.get("id", -1)))
 		say("+%d gold" % worth, Color.GOLD)
-	else:
-		Folk.remember(world, p, "You had your hand in my coat.", -40.0)
-		Law.commit(world, p.get("at", p.sid), "theft", worth, hero.h.get("cloak", 0), true, p.id)
-		say("%s has you by the wrist. \"Thief!\"" % p.name, Color.SALMON)
+		if not p.is_empty() and p.get("at", p.sid) == p.sid and field: field.prowl.lift_key(p.sid, p.hh)
+		return true
+	if p.is_empty(): return false
+	Folk.remember(world, p, "You had your hand in my coat.", -40.0)
+	Law.commit(world, p.get("at", p.sid), "theft", worth, hero.h.get("cloak", 0), true, p.id)
+	say("%s has you by the wrist. \"Thief!\"" % p.name, Color.SALMON)
+	return false
+
+## The one who buys what nobody else will, and knows what they would like to have next.
+func fence_deeds(sid: int) -> Array:
+	var t: Dictionary = world.s.setts[sid]
+	var out := []
+	var like: float = Lanes.rec(t).get("like", 0.0) if Lanes.has(t) else 0.0
+	var goods: Array = Swag.list(hero.h)
+	var put := func(text: String, what: Callable, note := "", block := "") -> void: out.append({"text": text, "note": note, "block": block, "do": what})
+	for c in hero.h.contracts.duplicate(): if c.type == "lift" and c.sid == sid and Swag.holds(hero.h, c): put.call("Hand over %s" % c.item, func():
+		Swag.deliver(hero.h, c)
+		world.s.setts[sid]["lifted"] = c.week
+		did("burgle", c.text)
+		finish(c, "It goes under the counter without a word.")
+		ui.refresh())
+	var sale := goods.filter(func(g): return not g.has("job"))
+	var all := 0
+	for g in sale: all += Swag.offer(world, t, g, craft("larceny"), like)
+	if sale.size() > 1: put.call("Sell them everything: %d gold" % all, func():
+		hero.h.gold += all
+		for g in sale: goods.erase(g)
+		Sfx.play("coin")
+		ui.refresh())
+	for g in sale:
+		var n := Swag.offer(world, t, g, craft("larceny"), like)
+		put.call("Sell %s: %d gold" % [g.name, n], func():
+			hero.h.gold += n
+			goods.erase(g)
+			Sfx.play("coin")
+			ui.refresh(), "They would be recognised on the way home. In another town they are worth more." if g.sid == sid and Swag.hot(world, g) else "")
+	var k := Swag.job(world, t, field.town_plan(t), field.prowl.homes(sid)) if field else {}
+	if not k.is_empty() and not hero.h.contracts.any(func(c): return c.text == k.text):
+		put.call("\"I might know somebody.\" %s: %d gold%s" % [k.item.left(1).to_upper() + k.item.substr(1), k.gold, ", %d influence" % k.inf if k.inf > 0 else ""], func():
+			accept(k)
+			ui.refresh(), "%s. There is %s on that door.%s" % [k.text, Locks.title(k.grade), " Somebody on our side is asking." if k.inf > 0 else ""], "You have enough to do" if hero.h.contracts.size() >= 6 else "")
+	put.call("Three picks: %d gold" % (Locks.PICK_PRICE * 3), func():
+		hero.h.gold -= Locks.PICK_PRICE * 3
+		hero.h["picks"] = Locks.carried(hero.h) + 3
+		ui.refresh(), "You have %d." % Locks.carried(hero.h), "You have not got the gold" if hero.h.gold < Locks.PICK_PRICE * 3 else "You have as many as you can keep quiet" if Locks.carried(hero.h) + 3 > Locks.MOST else "")
+	return out
 
 ## What you can do with somebody: [{text, note, block, do}]
 func person_deeds(p: Dictionary) -> Array:
@@ -1624,6 +1652,22 @@ func jail(t: Dictionary, list: Array, days: float) -> void:
 	hero.h["cell"] = {"sid": t.id, "until": world.s.hour + days * 24.0, "cases": list.map(func(c): return c.id)}
 	ui.open_cell()
 
+## A cell door, with a bent spoon. The lock is as good as the town is big.
+func work_cell_lock() -> void:
+	var q: Dictionary = hero.h.cell
+	var grade: int = 1 + world.s.setts[q.sid].type
+	var had := Locks.carried(hero.h)
+	hero.h["picks"] = 2 # they took the good ones
+	ui.lockpick.begin(Locks.make(hash([q.sid, q.until]), grade, field.prowl.skill()), "The cell door", func() -> void:
+		hero.h["picks"] = had
+		leave_cell("out"), func() -> void:
+		hero.h["picks"] = had
+		_spoon())
+func _spoon() -> void:
+	hero.h.cell.until += 24.0
+	say("They find the spoon. One more day.", Color.SALMON)
+	ui.open_cell()
+
 func leave_cell(how: String) -> void:
 	var q: Dictionary = hero.h.cell
 	var t: Dictionary = world.s.setts[q.sid]
@@ -1640,11 +1684,9 @@ func leave_cell(how: String) -> void:
 			say("A door that should be locked, and is not", Color.KHAKI)
 		"pick":
 			pass_time(6.0)
-			if rng.randf() > pick_odds():
-				q.until += 24.0
-				say("They find the spoon. One more day.", Color.SALMON)
-				ui.open_cell()
-				return
+			if rng.randf() > pick_odds(): return _spoon()
+			return leave_cell("out")
+		"out":
 			Law.commit(world, t.id, "escape", 0.0, hero.h.get("cloak", 0), true, -1)
 			hero.gain("shadow", 80.0, world)
 			say("Out by the coal chute, black from head to foot", Color.KHAKI)

@@ -2887,3 +2887,142 @@ func loaf() -> void:
 	assert(LastLoaf.lean(w, t, "poor", "hold") > LastLoaf.lean(w, t, "crafts", "hold") and LastLoaf.lean(w, t, "poor", "open") < LastLoaf.lean(w, t, "crafts", "open"))
 	assert(LastLoaf.hoard(w, t, uses) == "poor")
 	print("loaf ok")
+
+# ---------------------------------------------------------------- locks and houses
+func locks() -> void: # a careful hand opens every lock; a careless one breaks picks; skill makes it easier
+	var careful := func(l: Dictionary, r: RandomNumberGenerator, sloppy: float) -> Dictionary: # feels for the pin that binds, lifts it, lets go near the line
+		var o := {"t": 0.0, "broke": 0, "slips": 0, "open": false, "false": 0}
+		while o.t < 240.0 and not Locks.open(l):
+			var goal := Locks.binding(l)
+			if not l.sees and r.randf() < 0.35: goal = r.randi() % l.need.size() # a guess
+			while l.pin != goal:
+				Locks.move(l, 1)
+				o.t += 0.18
+				Locks.tick(l, 0.18, false)
+			if l.done[goal]: continue
+			var stop: float = l.need[goal] + r.randfn(0.0, sloppy)
+			var fooled: bool = l.trap[goal] >= 0.0 and l.at[goal] < l.trap[goal] - 0.01 and r.randf() < 0.5
+			if fooled: stop = l.trap[goal]
+			while l.at[goal] < stop and goal == l.pin:
+				var said := Locks.tick(l, 1.0 / 60.0, true)
+				o.t += 1.0 / 60.0
+				if said == "broke":
+					o.broke += 1
+					break
+				if goal != Locks.binding(l) and l.at[goal] > 0.3: break # loose: no need to go on
+			match Locks.let_go(l):
+				"slip": o.slips += 1
+				"false": o["false"] += 1
+			for k in 12: Locks.tick(l, 1.0 / 60.0, false)
+			o.t += 0.2
+		o.open = Locks.open(l)
+		return o
+	var mean := {}
+	for grade in 5: for who in ["novice", "master"]:
+		var skill := {"larceny": 0, "shadow": 5} if who == "novice" else {"larceny": 8, "shadow": 45}
+		var n := 60
+		var sum := {"t": 0.0, "broke": 0, "slips": 0, "open": 0, "false": 0}
+		var r := RandomNumberGenerator.new()
+		r.seed = grade
+		for i in n:
+			var o: Dictionary = careful.call(Locks.make(i, grade, skill), r, 0.04)
+			for k in sum: sum[k] += int(o[k]) if k == "open" else o[k]
+		mean[[grade, who]] = sum.t / n
+		print("LOCK %s, %s: %d of %d open, %.1f s, %.2f slips, %.2f picks, %.2f fooled" % [Locks.title(grade), who, sum.open, n, sum.t / n, sum.slips / float(n), sum.broke / float(n), sum["false"] / float(n)])
+		assert(sum.open == n or grade >= 3 and who == "novice")
+	for grade in range(2, 5): assert(mean[[grade, "master"]] < mean[[grade, "novice"]])
+	for grade in 4: assert(mean[[grade, "novice"]] < mean[[grade + 1, "novice"]])
+	var l := Locks.make(3, 1) # going on lifting breaks the pick
+	l.pin = Locks.binding(l)
+	var broke := false
+	for i in 600: if Locks.tick(l, 1.0 / 60.0, true) == "broke": broke = true
+	assert(broke)
+	assert(Locks.odds(0.4, 0) > Locks.odds(0.4, 2) and Locks.odds(0.4, 2) > Locks.odds(0.4, 4))
+	print("locks ok")
+
+func houses() -> void: # every house of every town: rooms that can be walked, and everything that can be done within reach
+	var n := 0
+	var kinds := {}
+	var acts := {}
+	var troubles := {}
+	var missing := {}
+	var began := Time.get_ticks_msec()
+	for seed_ in [500 + shard, 600 + shard]:
+		var w := World.create(seed_, 0, 1)
+		for type in 3:
+			var t: Dictionary = w.s.setts.filter(func(x): return x.type == type)[shard]
+			var plan := TownPlan.of(w, t)
+			var where := Houses.addresses(w, t, plan)
+			assert(where.size() >= Folk.town(w, t.id).homes.size() - 1, "%d of %d households have an address in %s" % [where.size(), Folk.town(w, t.id).homes.size(), t.name])
+			var homes := {}
+			for hh in where: homes[where[hh]] = hh
+			assert(homes.size() == where.size())
+			var list := range(plan.plots.size()).filter(func(i): return Houses.kind_of(plan.plots[i]) != "")
+			if t.type > 0: list += [Houses.FAR, Houses.FAR + 1, Houses.FAR + 2]
+			if t.type == 2: list += [Houses.FAR + 3]
+			for i in list:
+				var h := Houses.of(w, t, plan, i, homes)
+				assert(h == Houses.of(w, t, plan, i, homes))
+				var q := HousePlan.new(h)
+				n += 1
+				kinds[h.kind] = kinds.get(h.kind, 0) + 1
+				if h.trouble != "": troubles[h.trouble] = troubles.get(h.trouble, 0) + 1
+				var got := q.reached()
+				for x in q.things:
+					if x.act == "": continue
+					acts[x.act] = acts.get(x.act, 0) + 1
+					assert(Houses.ACTS.has(x.act), x.act)
+					assert(got.has(HousePlan.cell(x.stand)), "%s: %s cannot be reached (%s)" % [h.kind, x.act, x.foot])
+				for room in q.rooms: assert(got.has(HousePlan.cell(q.somewhere(q.rooms.find(room), RandomNumberGenerator.new()))) , "%s: a %s nobody can get into" % [h.kind, room.role])
+				assert(q.stairs.size() == 2 * (q.floors.size() - 1), "%s has %d floors and %d stairs" % [h.kind, q.floors.size(), q.stairs.size()])
+				for role in {} if h.trouble != "" else {"exchange": ["vault", "figure"], "barracks": ["roster", "strings", "coat"], "keep": ["map", "bar", "seal"], "hall": ["roll", "seal", "strongbox"], "warehouse": ["damp", "sacks", "bills"]}.get(h.kind, []):
+					if not role in q.acts(): missing["%s %s" % [h.kind, role]] = missing.get("%s %s" % [h.kind, role], 0) + 1
+				assert(Houses.title(w, t, h) != "")
+				for hour in [3.0, 12.0, 20.0]:
+					w.s.hour = 48.0 + hour
+					for who in Houses.inside(w, t, h): assert(h.trouble == "" and who.name != "")
+					if hour == 3.0 and h.hh < 0 and h.trouble == "" and h.kind in ["home", "tall", "hovel", "shop", "workshop"]: assert(not Houses.inside(w, t, h).is_empty(), "nobody sleeps in a " + h.kind)
+				w.s.hour = 48.0
+	print("HOUSES %d in %d ms: %s\n  %s\n  troubles %s\n  missing %s" % [n, Time.get_ticks_msec() - began, kinds, acts, troubles, missing])
+	assert(missing.values().reduce(func(a, b): return a + b, 0) <= n / 50)
+	if shard == 0: _house_acts()
+	print("houses ok")
+
+func _house_acts() -> void: # everything that can be done in a house, done once, in a town of theirs: it says something, changes what it says, and cannot be done twice
+	var w := World.create(41, 0, 1)
+	var foe: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and w.at_war(x.owner, w.s.player_nation))[0]
+	var ours: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == w.s.player_nation)[0]
+	var hero := {"gold": 500, "swag": [], "contracts": [], "bag": []}
+	for what in Houses.ACTS:
+		hero.swag = []
+		var h := {"i": 7, "kind": "tall", "hh": -1, "trouble": "gang" if what == "cache" else "", "seed": 5, "grade": 2}
+		foe.food = maxf(foe.food, 200.0)
+		foe.garrison = maxf(foe.garrison, 200.0)
+		assert(Houses.block(w, foe, h, what, hero) == "", "%s: %s" % [what, Houses.block(w, foe, h, what, hero)])
+		var before := [foe.food, foe.garrison]
+		var o := Houses.act(w, foe, h, what, hero)
+		assert(o.text != "", what)
+		if what in ["damp", "sacks"]: assert(foe.food < before[0], what)
+		if what in ["strings", "spoil"]: assert(foe.garrison < before[1], what)
+		if what in Swag.LIFTS: assert(not o.goods.is_empty(), what)
+		if Houses.ACTS[what].get("again", 1.0) > 0.0: assert(Houses.block(w, foe, h, what, hero) != "", "%s can be done all day" % what)
+		if Houses.ACTS[what].get("foe", false): assert(Houses.block(w, ours, h, what, hero) != "", "%s against our own" % what)
+	var g := {"name": "a cup", "worth": 100.0, "sid": foe.id, "nation": foe.owner, "h": 0.0}
+	assert(Swag.take(w, hero, g))
+	assert(Swag.offer(w, foe, g, 0) < Swag.offer(w, ours, g, 0) and Swag.honest(w, foe, g) != "" and Swag.honest(w, ours, g) == "")
+	w.s.hour += Swag.COLD + 1.0
+	assert(Swag.honest(w, foe, g) == "")
+	while not Swag.full(hero): Swag.take(w, hero, g.duplicate())
+	assert(not Swag.take(w, hero, g) and hero.swag.size() == Swag.MOST)
+	var n := 0
+	for t in w.s.setts.slice(0, 12):
+		var plan := TownPlan.of(w, t)
+		var c := Swag.job(w, t, plan, {})
+		if c.is_empty(): continue
+		n += 1
+		assert(not Swag.holds(hero, c))
+		hero.swag = [{"name": c.item, "worth": 0.0, "sid": c.sid, "nation": t.owner, "h": 0.0, "job": c.text}]
+		assert(Swag.holds(hero, c) and Swag.honest(w, ours, hero.swag[0]) != "")
+		Swag.deliver(hero, c)
+		assert(hero.swag.is_empty())
+	assert(n >= 5, "only %d fences have work" % n)

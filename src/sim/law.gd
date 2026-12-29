@@ -1,7 +1,7 @@
 class_name Law extends RefCounted
 ## Crimes and what is known of them. world.s.cases: {id, sid, nation, kind, worth, h, look, face, witness, state}. state: open, answered, cold.
 ## Law belongs to whoever holds the town. A case needs a witness or a trace, and it travels on the road like any other news.
-const KINDS := {"theft": {"text": "stealing", "grade": 1}, "burglary": {"text": "breaking into a shop", "grade": 1}, "brawl": {"text": "drawing steel in the street", "grade": 1}, "murder": {"text": "killing one of the townsfolk", "grade": 3}, "escape": {"text": "breaking out of the cells", "grade": 2}}
+const KINDS := {"theft": {"text": "stealing", "grade": 1}, "burglary": {"text": "breaking in", "grade": 1}, "brawl": {"text": "drawing steel in the street", "grade": 1}, "murder": {"text": "killing one of the townsfolk", "grade": 3}, "escape": {"text": "breaking out of the cells", "grade": 2}}
 const CLOAKS := ["blue", "red", "grey", "green", "brown", "black", "ochre"]
 const SENTENCE := ["a warning", "a fine or a day's labour", "a trial", "a trial for your life"]
 

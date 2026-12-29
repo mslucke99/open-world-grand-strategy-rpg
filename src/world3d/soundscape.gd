@@ -89,7 +89,7 @@ func _listen() -> void:
 	var me: Vector3 = f.player.position
 	if f.dungeon:
 		_want_cover = 1.0
-		_want.deep = 0.55
+		_want.deep = 0.0 if f.dungeon.indoors else 0.55
 		_fires(me)
 		return
 	var w: World = f.world
@@ -183,7 +183,7 @@ func _voices(dt: float) -> void:
 	var me: Vector3 = f.player.position
 	_next -= dt
 	if f.dungeon:
-		if _next <= 0.0:
+		if _next <= 0.0 and not f.dungeon.indoors:
 			_next = randf_range(1.5, 6.0)
 			call_out("drip", me + Vector3(randf_range(-12, 12), 2, randf_range(-12, 12)), 0.4, 50.0)
 		return
@@ -244,7 +244,7 @@ func _hooves(dt: float) -> void:
 	Sfx.play("step_water" if under == "water" else "step_snow" if under == "snow" else "hoof_stone" if under in ["stone", "wood"] else "hoof")
 
 func footing(p: Vector3) -> String:
-	if f.dungeon: return "stone"
+	if f.dungeon: return "wood" if f.dungeon.indoors and f.dungeon.isle(p) != HousePlan.CELLAR else "stone"
 	if f.in_room(p): return "wood"
 	var at: Vector2 = f.flat(p)
 	if f.land.bridge_height(at) > -INF or f.landmarks.deck(at) > -INF: return "wood"

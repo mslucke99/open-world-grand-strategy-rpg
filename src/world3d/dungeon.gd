@@ -1,7 +1,9 @@
 class_name Dungeon extends Node3D
 ## Rooms and corridors on a 4 m grid. While one is loaded the outdoors is hidden and the field asks this for walls.
-const T := 4.0
-const N := DelvePlan.SIZE
+var T := 4.0            # the size of a cell, and how many each way. A house (Interior) has smaller ones
+var N := DelvePlan.SIZE
+var high := Deeps.HIGH
+var indoors := false    # a house: lower, warmer, and nothing drips
 var f: Node3D
 var q: Dictionary
 var open := PackedByteArray()

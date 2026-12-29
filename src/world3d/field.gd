@@ -60,6 +60,7 @@ var beacon := Beacon.new(self) # and the other hill
 var terrace := Terrace.new(self) # the hill some campaigns begin on
 var strangers := Strangers.new(self) # boxes at the shelters, and what is buried by them
 var citywork := CityWork.new(self) # what there is to do in the quarters
+var prowl := Prowl.new(self) # doors, locks and who is looking
 var wartable := WarTable.new(self) # the war as seen from a county seat
 var molehunt := MoleHunt.new(self) # somebody inside has been bought
 var chartering := Chartering.new(self) # what the cities of a province have against each other
@@ -172,7 +173,7 @@ func _update_sky() -> void:
 	_torch.position = player.position + Vector3(0, 2.6, 0)
 	if dungeon:
 		_weather_rain.emitting = false
-		_torch.light_energy = 1.3
+		_torch.light_energy = 1.3 if not dungeon.indoors else 0.5 if world.s.hour >= 0.0 and World.daylight(world.s.hour) else 0.34
 		return
 	var weather := world.logistics.weather()
 	if weather != _terrain_weather:
@@ -825,7 +826,7 @@ func resolve(p: Vector3, r: float) -> Vector3:
 	return Vector3(px - origin.x, p.y, pz - origin.y)
 
 func solid(p: Vector3) -> bool:
-	if dungeon: return p.y > Deeps.HIGH - 0.35 or dungeon.solid_at(p.x, p.z)
+	if dungeon: return p.y > dungeon.high - 0.35 or dungeon.solid_at(p.x, p.z)
 	var px := p.x + origin.x
 	var pz := p.z + origin.y
 	for o in _obst.get(Vector2i(floori(px / 16.0), floori(pz / 16.0)), []):
@@ -1078,6 +1079,7 @@ func _process(dt: float) -> void:
 	auction.tick(dt)
 	breadline.tick(dt)
 	citywork.tick(dt)
+	prowl.tick(dt)
 	wartable.tick(dt)
 	molehunt.tick(dt)
 	moot.tick(dt)
@@ -1244,6 +1246,8 @@ func _update_camp(a: Dictionary, dist: float) -> void:
 ## How near you can come to an enemy host before it is on you. Sleeping sentries miss a quiet step in the dark.
 func camp_sight(a: Dictionary) -> float:
 	if world.marching(a) or World.daylight(world.s.hour): return 42.0
+	var coat: Dictionary = G.hero.h.get("coat", {})
+	if coat.get("nation", -1) == a.nation and coat.until > world.s.hour and not player.mounted: return 20.0 if not player.walking else 7.0 # one of theirs, coming back late
 	return 30.0 if not player.walking or player.mounted else 11.0
 
 func burn_stores(a: Dictionary) -> void:
@@ -1431,14 +1435,7 @@ func _poi_mesh(q: Dictionary) -> Node3D:
 
 func enter_dungeon(q: Dictionary, from_shaft := false) -> void:
 	if live: return
-	player.set_mounted(false)
-	sparks.clear()
-	_clear_people()
-	outdoors.visible = false
-	sun.visible = false
-	_above = [env.fog_light_color, env.fog_density, env.fog_sky_affect, env.ambient_light_color, env.ambient_light_energy]
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color.BLACK
+	_go_in()
 	env.ambient_light_color = Color(0.50, 0.50, 0.62)
 	env.ambient_light_energy = 0.55
 	env.fog_light_color = {"barrow": Color(0.035, 0.045, 0.07), "cave": Color(0.03, 0.055, 0.055), "ruin": Color(0.06, 0.055, 0.045)}[q.kind]
@@ -1451,8 +1448,41 @@ func enter_dungeon(q: Dictionary, from_shaft := false) -> void:
 	sync_retinue()
 	G.say("You enter %s" % q.name, Color.KHAKI)
 
+## Any house in a town. Your people wait in the street, unless there is something in there to fight.
+func enter_house(q: Dictionary) -> void:
+	if live or dungeon: return
+	q["back"] = player.yaw + PI
+	var day := World.daylight(world.s.hour)
+	_go_in()
+	env.ambient_light_color = Color(0.86, 0.80, 0.72) if day else Color(0.42, 0.46, 0.66)
+	env.ambient_light_energy = 0.50 if day else 0.26
+	env.fog_light_color = Color(0.10, 0.085, 0.07) if day else Color(0.02, 0.02, 0.035)
+	env.fog_density = 0.006
+	dungeon = Interior.new()
+	add_child(dungeon)
+	dungeon.build(self, q)
+	player.position = dungeon.entry + Vector3(0, 0, -1.3) # clear of the door, so that you can see past your own shoulder
+	player.yaw = dungeon.entry_yaw
+	player.pitch = -0.08
+	player.vel = Vector3.ZERO
+	if q.house.trouble in Interior.FOES: sync_retinue()
+	player._camera(1.0)
+	Sfx.play("creak")
+func leave_house() -> void: if dungeon and dungeon.indoors: leave_dungeon()
+
+func _go_in() -> void: # the outdoors is put away, and what the sky looked like is written down
+	player.set_mounted(false)
+	sparks.clear()
+	_clear_people()
+	outdoors.visible = false
+	sun.visible = false
+	_above = [env.fog_light_color, env.fog_density, env.fog_sky_affect, env.ambient_light_color, env.ambient_light_energy]
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+
 func leave_dungeon(at_surface := Vector2.INF) -> void:
 	var q := dungeon.q
+	if dungeon is Interior: prowl.left(dungeon)
 	dungeon.queue_free()
 	sparks.clear()
 	dungeon = null
@@ -1466,7 +1496,12 @@ func leave_dungeon(at_surface := Vector2.INF) -> void:
 	env.fog_sky_affect = _above[2]
 	env.ambient_light_color = _above[3]
 	env.ambient_light_energy = _above[4]
-	place_player(q.pos + Vector2(0, 7) if at_surface == Vector2.INF else at_surface + Vector2(0, 2.7))
+	if q.kind == "house":
+		place_player(q.pos)
+		player.yaw = q.back
+		player._camera(1.0) # a panel may open before the next frame
+		Sfx.play("creak")
+	else: place_player(q.pos + Vector2(0, 7) if at_surface == Vector2.INF else at_surface + Vector2(0, 2.7))
 
 # ---------------------------------------------------------------- interaction
 func siege_join_block(b: Dictionary) -> String:
@@ -1513,7 +1548,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
-		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + alley.spots() + auction.spots() + breadline.spots() + citywork.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
+		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + alley.spots() + auction.spots() + breadline.spots() + citywork.spots() + prowl.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})
@@ -1523,7 +1558,7 @@ func interact_spot() -> Dictionary:
 				for s in towns[sid].services:
 					if s.get("room", "") != here: continue
 					var shut: String = Town.closed(s.kind, world.s.hour)
-					list.append(s if shut == "" else {"pos": s.pos, "label": "%s: %s" % [s.label, shut], "do": G.ui.open_shut.bind(sid, s, shut)})
+					list.append(s if shut == "" else {"pos": s.pos, "label": "%s: %s" % [s.label, shut], "do": prowl.shut.bind(sid, s)})
 		for id in pois:
 			var q: Dictionary = world.s.pois[id]
 			var def: Dictionary = DB.POIS[q.kind]

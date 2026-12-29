@@ -4227,3 +4227,8 @@ func streetwar() -> void:
 	assert(Quarters.rec(t, first).like > 5.0 and sf.at.is_empty())
 	assert(G.save_game(true) and G.load_game())
 	print("streetwar ok")
+
+## Doors, locks and what is behind them: houses-SEED.CASE
+func houses() -> void:
+	await preload("res://src/tests/house_playtest.gd").new(self).play(int(case.get_slice(".", 0)), case.get_slice(".", 1))
+	print("houses ok")

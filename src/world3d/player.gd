@@ -87,6 +87,7 @@ func show_gear() -> void:
 
 func input_on() -> bool: return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not script_input.is_empty()
 func act(a: String) -> bool:
+	if G.ui.lockpick.visible: return false # your hands are full
 	if not script_input.is_empty(): return script_input.get(a, false)
 	return input_on() and Input.is_action_pressed(a)
 
@@ -373,13 +374,15 @@ func _camera(dt: float) -> void:
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0))
 	var head := position + Vector3(0, 2.9 if mounted else 1.75, 0) + b.x * (0.0 if mounted else 0.55)
 	var dist := 8.0 if mounted else (3.4 if draw > 0.0 else 5.4)
-	if field.in_room(position): dist = minf(dist, 2.9)
+	if field.in_room(position) or field.dungeon and field.dungeon.indoors: dist = minf(dist, 2.9)
 	var k := 0.6
+	var close: bool = field.dungeon != null and field.dungeon.indoors
+	var step := 0.1 if close else 0.3
 	while k < dist: # pull in when a wall or hillside is in the way
-		var q := head + b.z * k
+		var q := head + b.z * (k + (0.25 if close else 0.0)) # in a small room the lens keeps off the wallpaper
 		if field.solid(q) or q.y < field.ground(q.x, q.z) + 0.25: break
-		k += 0.3
-	var want := head + b.z * maxf(k - 0.3, 0.5)
+		k += step
+	var want := head + b.z * maxf(k - step, 0.5)
 	cam.position = cam.position.lerp(want, minf(dt * 22.0, 1.0)) if cam.position.distance_to(want) < 12.0 else want
 	for a in field.actors: # nobody, and no horse, stands in front of the lens
 		if a != self: a.visible = Vector2(a.position.x - cam.position.x, a.position.z - cam.position.z).length() > (2.4 if a.mounted else 1.1) or absf(a.position.y - cam.position.y) > 4.0

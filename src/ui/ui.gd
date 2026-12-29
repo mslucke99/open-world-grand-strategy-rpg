@@ -4,6 +4,7 @@ signal opened                # a panel, for the playtest recorder; so are the ne
 signal picked(button: Button)
 signal closing
 var hud: Hud
+var lockpick: LockPick
 var panel: PanelContainer
 var body: VBoxContainer
 var builder := Callable()
@@ -42,6 +43,8 @@ func _ready() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
+	lockpick = LockPick.new()
+	add_child(lockpick)
 	panel = PanelContainer.new()
 	panel.theme = th
 	panel.visible = false
@@ -87,6 +90,9 @@ func _input(e: InputEvent) -> void:
 	if G.field == null: return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		G.field.player.look(e.relative)
+		return
+	if lockpick.visible and not panel.visible:
+		if lockpick.input(e): get_viewport().set_input_as_handled()
 		return
 	if not e is InputEventKey or not e.pressed or e.echo: return
 	if e.physical_keycode == KEY_ESCAPE:
@@ -429,6 +435,11 @@ Open the [b]Logistics[/b] map to track grain caravans and road posts. Speak to a
 
 Townsfolk keep hours. Farmers, fishers and shopkeepers work by day, meet in the square or tavern at dusk and sleep at night. Shops open around 07:00 or 08:00 and shut by 19:00; taverns never do. When fighting starts everyone runs for the nearest door.
 You may enter any settlement, even an enemy's, unless a battle is raging there. Prices follow stocks, trade, and who holds the land. Merchants sell grain you can deliver to allied garrisons and armies. Signs show each trade; taverns and larger shops are entered through the door.
+[b]Every other building[/b] has a door too. Knock by day and you may be asked in. A place where people do business lets you into its front room in working hours. Some houses stand empty, and not everything in them is dead or gone.
+
+[b]Locks[/b] come in five kinds, from a latch to clockwork, and better doors have better locks. Hold [b]W[/b] to lift the pin that binds and let go when its cut is on the line. Hold too long and the pick breaks. Merchants sell picks. You can also let your hands do it, or your shoulder.
+[b]Inside[/b], what you can do depends on where you are: read a merchant's ledger, burn a hall's tax roll, forge a letter with its seal, cut the bowstrings in an enemy barracks, copy the map in a keep. The eye at the top shows how close somebody is to noticing you. Walk, keep to the dark, and put out lamps.
+[b]If you are seen[/b] you can talk, pay or put it back. If they shout, you have a little time before the watch comes. Stolen things sell to a fence, or to a merchant in a country that has not missed them. A fence also has work.
 
 %s
 [b]R[/b] in an enemy settlement turns your own band on its garrison. This is work for a seasoned captain: a village asks level 5 and 4 fighters, a town level 10 and 8 and a way in: a flaw you have found, a breach, or a gate somebody leaves open. No band takes a city by itself. No army will come to help, and falling or fleeing loses the fight, but win and the place changes hands. Go where defenders are few, and by night. Taverns hire out bands of five, and from level 9 those in towns and cities offer companies of twelve.
@@ -1256,6 +1267,7 @@ func _houses(v: Node, t: Dictionary) -> void: # orders that keep a house here
 		else:
 			var can := G.order_favour(id, t)
 			var soon: bool = G.world.s.hour < G.hero.h.get("favours", {}).get(id, -999.0) + 144.0
+			if id == "quiet": button("See the one in the back room", open_fence.bind(t.id), v, false, false)
 			if can != "": button(can if not soon else "They have done enough for you this week", G.ask_favour.bind(id, t), v, soon)
 
 func _char_panel() -> void:
@@ -1794,10 +1806,11 @@ func _cell_panel() -> void:
 	text("A bench, a bucket, a window the size of a loaf. %.0f days to go. The war carries on without you." % ceilf((q.until - G.world.s.hour) / 24.0), v)
 	var held: Array = Folk.town(G.world, t.id).people.filter(func(p): return p.state == "jailed")
 	if not held.is_empty(): text("%s is in here too, and knows which guard drinks." % held[0].name, v)
-	for x in [["serve", "Sit it out", true], ["friend", "Get word to %s" % (G.friends(t.id)[0].name if not G.friends(t.id).is_empty() else "a friend"), not G.friends(t.id).is_empty()], ["pick", "Work on the lock (%d%%)" % (G.pick_odds() * 100), true]]:
+	for x in [["serve", "Sit it out", true], ["friend", "Get word to %s" % (G.friends(t.id)[0].name if not G.friends(t.id).is_empty() else "a friend"), not G.friends(t.id).is_empty()], ["pick", "Work on the lock with a spoon", true], ["blind", "Let your hands do it (%d%%)" % (G.pick_odds() * 100), true]]:
 		button(x[1], func():
 			close()
-			G.leave_cell(x[0]), v, not x[2], false)
+			if x[0] == "pick": G.work_cell_lock()
+			else: G.leave_cell("pick" if x[0] == "blind" else x[0]), v, not x[2], false)
 
 var _caught := []
 func open_caught(t: Dictionary, p: Dictionary) -> void:
@@ -2092,20 +2105,9 @@ func _congress_panel() -> void:
 			G.congress_push(o, _peace.duplicate()), v, false, false)
 	button("Listen, and say nothing yet", close, null, false, false)
 
-var _shut := []
-func open_shut(sid: int, service: Dictionary, why: String) -> void:
-	_shut = [sid, service, why]
-	open(_shut_panel, Vector2(720, 320))
-func _shut_panel() -> void:
-	head(_shut[1].label)
-	text(_shut[2] + ".")
-	var t: Dictionary = G.world.s.setts[_shut[0]]
-	var done: bool = G.world.s.hour < t.get("burgled", -999.0) + 120.0
-	button("Force the lock (%d%%)" % (G.pick_odds() * 100), func():
-		close()
-		G.burgle(_shut[0], _shut[1]), null, done, false)
-	if done: text("There is a new bar across the door, as thick as your arm.", null, 13)
-	button("Come back in the morning", close, null, false, false)
+func open_fence(sid: int) -> void:
+	var t: Dictionary = G.world.s.setts[sid]
+	open_deeds("The back room", func() -> String: return "A lamp with a green shade, and somebody who looks at your hands before your face. \"%s\"" % ("What have you got?" if not Swag.list(G.hero.h).is_empty() else "Empty hands. Then you are here for work."), G.fence_deeds.bind(t.id))
 
 func _merchant(v: Node, t: Dictionary) -> void:
 	text("Prices are %d%% of usual. Food stocks, trade and local control shape the price." % (G.world.price_mult(t.id, G.nation()) * (1.0 - G.hero.st("price")) * 100), v, 13)
@@ -2116,6 +2118,9 @@ func _merchant(v: Node, t: Dictionary) -> void:
 		var c := G.price(28, t.id)
 		button("%s potion, %d gold (you have %d)" % [k.capitalize(), c, G.hero.h.potions[k]], func():
 			if G.pay(c): G.hero.h.potions[k] += 1, v, G.hero.h.gold < c)
+	var pc := G.price(Locks.PICK_PRICE * 1.5, t.id)
+	button("A lockpick, \"for your own doors\": %d gold (you have %d)" % [pc, Locks.carried(G.hero.h)], func():
+		if G.pay(pc): G.hero.h["picks"] = Locks.carried(G.hero.h) + 1, v, G.hero.h.gold < pc or Locks.carried(G.hero.h) >= Locks.MOST)
 	button("A new cloak: %d gold (yours is %s)" % [G.price(18, t.id), Law.CLOAKS[G.hero.h.get("cloak", 0)]], G.change_cloak.bind(t.id), v, G.hero.h.gold < G.price(18, t.id))
 	if not Shore.here(G.world) and Shore.way(G.world, G.hero.h) != "" and int(t.site) == 1: button("Send twelve crates of %s to the Far Shore: 110 gold" % Shore.GOODS[t.theme][0], G.send_crate.bind(t), v, G.hero.h.gold < 110)
 	if t.has("imports"): text("On the shelf: %s from %s, over the water. The lid has a thumb pressed into the wax." % [t.imports.goods, t.imports.from], v, 13)
@@ -2123,6 +2128,15 @@ func _merchant(v: Node, t: Dictionary) -> void:
 		var r := row(v)
 		text(_item(it), r)
 		button("Buy %d" % G.price(it.value, t.id), func(): G.buy(t.id, it), r, G.hero.h.gold < G.price(it.value, t.id))
+	for g in Swag.list(G.hero.h).duplicate():
+		var r := row(v)
+		var no := Swag.honest(G.world, t, g)
+		var n := int(g.worth * 0.6)
+		text(g.name + (col("   " + no, Color.SALMON) if no != "" else ""), r)
+		button("Sell %d" % n, func():
+			G.hero.h.gold += n
+			Swag.list(G.hero.h).erase(g)
+			Sfx.play("coin"), r, no != "")
 	if G.hero.h.bag.is_empty(): return
 	head("Sell", v)
 	for it in G.hero.h.bag.duplicate():

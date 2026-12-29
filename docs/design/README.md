@@ -31,6 +31,7 @@ This is the end goal, not a schedule. The current game is the rough draft: two n
 | [21 Strangers' boxes and old pages](21-strangers-boxes-and-old-pages.md) | leaving things for people you never meet, and finding what is buried by description alone |
 | [22 Your hand in the war](22-your-hand-in-the-war.md) | the war table in every county seat, winning a city from inside, great works, and being told what you changed |
 | [23 The rest, in order](23-the-rest.md) | what is still unbuilt, the order to build it in, and what the playtest build needs |
+| [24 Locks and houses](24-locks-and-houses.md) | every building has an inside, locks are picked by hand, and what you can do in a place comes from what the place is |
 
 Systems are tagged **[exists]**, **[extends]** (grows something already in the game) or **[new]**. Every number is a starting value to be tested, not a promise.
 
