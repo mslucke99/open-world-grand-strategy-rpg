@@ -95,6 +95,11 @@ func _waymark(m: MB, ahead: Vector3) -> void:
 	}[q.kind]
 	f.spots.append({"pos": point, "r": 2.7, "label": "Read the waymark", "do": G.say.bind(message, Color.KHAKI)})
 
+## Somebody or something has moved back in: they brought their own chests, and whoever lies here wants naming again.
+static func refilled(site: Dictionary) -> void:
+	site.erase("chests")
+	site.erase("rites_read")
+
 func _open_chest(spot: Dictionary, role: String) -> void:
 	var opened: Dictionary = q.get_or_add("chests", {})
 	if opened.has(role): return

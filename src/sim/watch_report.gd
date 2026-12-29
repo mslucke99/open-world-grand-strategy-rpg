@@ -22,6 +22,7 @@ static func scan(w: World, post: Dictionary) -> int:
 	var weather := w.logistics.weather()
 	var night := not World.daylight(w.s.hour)
 	var sent: Dictionary = post.get_or_add("watch_sent", {})
+	for id in sent.keys(): if w.army(id).is_empty(): sent.erase(id) # that host is no more
 	var count := 0
 	for a in w.s.armies:
 		if a.get("patrol", false) or not w.at_war(nation, a.nation): continue

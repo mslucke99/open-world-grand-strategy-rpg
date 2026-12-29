@@ -1306,7 +1306,9 @@ func _update_grave(g: Dictionary, dist: float) -> void:
 			u.post = u.position
 
 func _update_poi(q: Dictionary, dist: float) -> void:
-	if q.cleared > 0.0 and world.s.hour - q.cleared > 240.0 and not q.kind in ["shrine", "marvel"] and not q.has("held"): q.cleared = -1.0
+	if q.cleared > 0.0 and world.s.hour - q.cleared > 240.0 and not q.kind in ["shrine", "marvel"] and not q.has("held") and not q.get("quieted", false): # a barrow laid to rest by name stays at rest
+		q.cleared = -1.0
+		Dungeon.refilled(q)
 	if dist > (520.0 if q.kind != "marvel" else 1700.0):
 		if pois.has(q.id):
 			for u in pois[q.id].units:
@@ -1545,7 +1547,6 @@ func interact_spot() -> Dictionary:
 				if g.left > 0.0 and graves.has(g.id): list.append({"pos": at(g.pos), "r": 14.0, "label": "Bury the dead: %d still lie here (4 hours)" % g.left, "do": G.bury.bind(g)})
 				elif g.has("place") and graves.has(g.id): list.append({"pos": at(g.pos), "r": 6.0, "label": g.place, "do": G.say.bind("%d people lie here." % g.n, Color.LIGHT_GRAY)})
 		if not player.mounted and not in_danger:
-			list.append_array(trail_signs.spots())
 			for patch in _near_herbs:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
@@ -1591,6 +1592,8 @@ func interact_spot() -> Dictionary:
 		if dd < bd:
 			bd = dd
 			best = s
+	if best.is_empty() and dungeon == null and live == null and not player.mounted and not in_danger: # footprints wait until there is nothing else to do here
+		for s in trail_signs.spots(): if best.is_empty() or s.pos.distance_squared_to(player.position) < best.pos.distance_squared_to(player.position): best = s
 	return best
 
 func _pray(q: Dictionary) -> void:

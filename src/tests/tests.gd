@@ -3084,3 +3084,32 @@ func guilds() -> void: # two guilds and a street: it settles itself, you can set
 	Guilds.win(w, ours, "surgeons")
 	assert(absf(Siege.open(w, ours).will - plain - 0.06) < 0.001)
 	print("guilds ok")
+
+## A stream follows the ground: it may cut through a low rise, never down a slot deep enough to lose a tower in, and its banks stand above its water.
+func streams() -> void:
+	for sd: int in [77, 1002, 4242]:
+		if [77, 1002, 4242].find(sd) % shards != shard: continue
+		var w := World.create(sd, 1, 1, false, 3)
+		var l := w.land
+		l.bake(w)
+		assert(l.rivers.size() == 16)
+		var cuts := []
+		var drowned := 0
+		for river in l.rivers:
+			var lowest := INF
+			for p: Vector2 in river.points:
+				var here := l.raw(p.x, p.y)
+				assert(here < lowest + Land.DEEPEST * 2.0 + 0.1, "World %d: a stream runs %.0f m uphill" % [sd, here - lowest])
+				lowest = minf(lowest, here)
+			for i: int in river.points.size() - 1:
+				var p: Vector2 = river.points[i].lerp(river.points[i + 1], 0.5)
+				var level: float = l.river_at(p).level
+				if level < 0.0: continue
+				cuts.append(l.raw(p.x, p.y) - level)
+				var side: Vector2 = river.points[i].direction_to(river.points[i + 1]).orthogonal() * (river.width + 4.0)
+				for q: Vector2 in [p + side, p - side]: if l.ground(q.x, q.y) < level - 0.1: drowned += 1
+		cuts.sort()
+		var most: float = cuts[int(cuts.size() * 0.95)]
+		print("  world %d: %d places, 95 of 100 cut less than %.1f m deep, %d banks under water" % [sd, cuts.size(), most, drowned])
+		assert(most < 22.0 and drowned < cuts.size() * 0.12)
+	print("streams ok")

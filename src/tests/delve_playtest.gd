@@ -26,6 +26,7 @@ static func run(test: Node) -> void:
 				choice["do"].call()
 			assert(site.quieted and site.cleared >= 0.0)
 			assert(field.actors.all(func(a): return a.side != Actor.MONSTER))
+			_check_refill(field, world, site)
 		if kind == "cave":
 			field.player.position = dungeon.shaft_landing
 			var climb: Dictionary = field.interact_spot()
@@ -95,6 +96,23 @@ static func run(test: Node) -> void:
 		assert(not G.hero.h.has("recovered_grain") and is_equal_approx(town.food, amount + 4.0))
 		assert(is_equal_approx(G.hero.h.influence, influence + earned))
 		print("DELVE PASS seed %d: %.0f sacks reached %s during a siege, keep captain still alive" % [world.s.seed, amount, town.name])
+
+## A barrow laid to rest stays quiet. One that was fought through fills again after ten days, with its rites and chests as new.
+static func _check_refill(field: Node3D, world: World, quiet: Dictionary) -> void:
+	var fought: Dictionary = quiet.duplicate(true)
+	fought.erase("quieted")
+	fought["chests"] = {"ossuary": true}
+	var hour: float = world.s.hour
+	world.s.hour = 400.0
+	for q in [quiet, fought]:
+		var since: float = q.cleared
+		q.cleared = 150.0
+		field._update_poi(q, 9999.0)
+		if q == quiet:
+			assert(q.cleared > 0.0, "The names have been said")
+			q.cleared = since
+		else: assert(q.cleared < 0.0 and not q.has("rites_read") and not q.has("chests"))
+	world.s.hour = hour
 
 static func _check_plans() -> void:
 	for kind in DelvePlan.PLANS:

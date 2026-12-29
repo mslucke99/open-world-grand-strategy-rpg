@@ -85,6 +85,13 @@ static func run(test: Node) -> void:
 		await test.shot("tracks")
 	var choices: Array = f.trail_signs.spots()
 	assert(not choices.is_empty())
+	assert(f.interact_spot().get("label", "") == "Examine the tracks")
+	var grave := {"id": -5, "pos": f.flat(f.player.position) + Vector2(3, 0), "left": 0.0, "n": 40, "place": "The Last Stand"}
+	w.s.get_or_add("graves", []).append(grave)
+	f.graves[-5] = {}
+	assert(f.interact_spot().get("label", "") == "The Last Stand", "Footprints never take the place of something else")
+	f.graves.erase(-5)
+	w.s.graves.erase(grave)
 	assert(not f.trail_signs.describe(mark).contains("Several hundred"))
 	var scout := {"name": "Iona", "spec": "scout"}
 	G.hero.h.retinue.append(scout)

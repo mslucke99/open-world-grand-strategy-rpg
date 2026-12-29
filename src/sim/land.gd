@@ -1,6 +1,7 @@
 class_name Land extends RefCounted
 ## The one source of truth for ground height: mesh, units, buildings and camps all ask here.
 const CELL := 8.0
+const DEEPEST := 9.0    # how far a stream may cut down through a rise before it ends there instead
 const WATER_STEPS := 4 # samples along each 32 m stream segment
 const VERSION := 3 # 3: an island four times the area. Older saves keep the size they were made at.
 const CGX := 301
@@ -441,7 +442,7 @@ func _stream_profile(points: PackedVector2Array, width: float) -> PackedFloat32A
 func _trace_stream(w: World, start: Vector2, axis: Vector2, rise: float) -> Array:
 	var out := []
 	var p := start
-	var previous := raw(p.x, p.y)
+	var reached := raw(p.x, p.y) # the lowest ground passed on the way down, or the highest on the way up: the water has to follow it
 	for i in 16:
 		var best := Vector2.INF
 		var score := INF
@@ -452,7 +453,8 @@ func _trace_stream(w: World, start: Vector2, axis: Vector2, rise: float) -> Arra
 			if w.s.setts.any(func(t): return t.pos.distance_squared_to(q) < (World.radius(t) + 45.0) ** 2): continue
 			if w.s.pois.any(func(site): return site.pos.distance_squared_to(q) < 30.0 ** 2): continue
 			var hgt := raw(q.x, q.y)
-			var change := (hgt - previous) * rise
+			var change := (hgt - reached) * rise
+			if change < -DEEPEST: continue
 			var rank := absf(change - 1.7) + absf(turn) * 1.4
 			if change < -2.0: rank += 6.0
 			if rank < score:
@@ -460,9 +462,10 @@ func _trace_stream(w: World, start: Vector2, axis: Vector2, rise: float) -> Arra
 				score = rank
 		if best == Vector2.INF: break
 		p = best
-		previous = raw(p.x, p.y)
+		var here := raw(p.x, p.y)
+		reached = maxf(reached, here) if rise > 0.0 else minf(reached, here)
 		out.append(p)
-		if rise < 0.0 and previous < 0.4: break
+		if rise < 0.0 and here < 0.4: break
 	return out
 
 func _find_crossings(w: World) -> void:
