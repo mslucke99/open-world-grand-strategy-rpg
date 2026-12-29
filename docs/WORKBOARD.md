@@ -59,6 +59,7 @@ Saves need not stay compatible with anything before this branch.
 | Codex (`bonus/delves`) | Waterfall spray and nearby water ambience | `src/world3d/waterfalls.gd`, `src/sim/land.gd`, small `field.gd` and sound hooks | joined |
 | Codex (`bonus/delves`) | Environmental mix and fixed and generic NPC voice production | `src/world3d/soundscape.gd`, `src/gfx/tones.gd`, voice plan | joined |
 | Codex (`bonus/delves`) | Playtest build with local diagnostics | new diagnostics node, a small boot hook, Windows packaging | joined |
+| Claude (`bonus/towns`) | Writing only: the design for a third draft (history, realms and powers, a main story, city defences, choices that come back, studio quality, build order) | new `docs/third-draft/*.md`; a pointer in `README.md` and `docs/design/README.md` | claimed |
 
 ## Free to take
 
