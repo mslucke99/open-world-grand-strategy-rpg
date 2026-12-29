@@ -16,6 +16,8 @@ The cellar has one reserve. Recover it into the player's existing grain inventor
 
 Exercise the three layouts across seeds, check that both branches actually connect, and test a recovery followed by partial and full delivery while the captain remains alive. Make sure the original boss-clear, routes and loot still work.
 
+**When a site fills again.** Ten days after its guardian falls, a barrow or cave has new occupants, new chests and, in a barrow, rites to be read again. A barrow laid to rest by speaking the names stays quiet for good, and a keep stays with whoever holds it.
+
 ## Where the chimney comes out
 
 Some caverns can cross the ridge that actually lies above the site. Look for a dry, walkable ledge on the far side of a rise, clear of roads and settlement footprints. If the generated ground offers one, the chimney chamber has a climb to that ledge. A player who comes back from the climb can use it both ways. Record both points on the same map and keep the route after saving. The deeper chamber and its guardian remain an optional detour. The surface shortcut serves a rider on foot through the cave, and lays a foundation for future routes that can carry more.

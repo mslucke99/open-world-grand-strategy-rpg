@@ -413,7 +413,7 @@ func make_waterways(w: World) -> void:
 		for i in points.size(): levels.append(profile[i * WATER_STEPS])
 		rivers.append({"points": points, "levels": levels, "profile": profile, "width": width, "anchor": p})
 		for i in points.size() - 1:
-			var segment := {"a": points[i], "b": points[i + 1], "levels": profile.slice(i * WATER_STEPS, (i + 1) * WATER_STEPS + 1), "width": width, "river": rivers.size() - 1}
+			var segment := {"a": points[i], "b": points[i + 1], "levels": profile.slice(i * WATER_STEPS, (i + 1) * WATER_STEPS + 1), "foot": profile.slice(i * WATER_STEPS, (i + 1) * WATER_STEPS + 3), "width": width, "river": rivers.size() - 1}
 			var lo := _stream_cell(segment.a.min(segment.b) - Vector2.ONE * 100.0)
 			var hi := _stream_cell(segment.a.max(segment.b) + Vector2.ONE * 100.0)
 			for x in range(lo.x, hi.x + 1):
@@ -442,11 +442,14 @@ func _stream_profile(points: PackedVector2Array, width: float) -> PackedFloat32A
 func _trace_stream(w: World, start: Vector2, axis: Vector2, rise: float) -> Array:
 	var out := []
 	var p := start
+	var was := 0.0 # the last turn, so that it winds and never doubles back
 	var reached := raw(p.x, p.y) # the lowest ground passed on the way down, or the highest on the way up: the water has to follow it
 	for i in 16:
 		var best := Vector2.INF
 		var score := INF
-		for turn in [0.0, -0.35, 0.35, -0.65, 0.65, -1.0, 1.0]:
+		var bend := 0.0
+		for turn: float in [0.0, -0.35, 0.35, -0.65, 0.65, -1.0, 1.0]:
+			if absf(turn - was) > 0.8: continue
 			var q := p + axis.rotated(turn) * 32.0
 			if absf(q.x) > hx - 45.0 or absf(q.y) > hz - 45.0: continue
 			if not river_at(q, 26.0).is_empty(): continue
@@ -460,8 +463,10 @@ func _trace_stream(w: World, start: Vector2, axis: Vector2, rise: float) -> Arra
 			if rank < score:
 				best = q
 				score = rank
+				bend = turn
 		if best == Vector2.INF: break
 		p = best
+		was = bend
 		var here := raw(p.x, p.y)
 		reached = maxf(reached, here) if rise > 0.0 else minf(reached, here)
 		out.append(p)
@@ -511,7 +516,7 @@ func river_at(p: Vector2, extra := 0.0) -> Dictionary:
 			var offset: float = segment.a.distance_to(q) / segment.a.distance_to(segment.b) * WATER_STEPS
 			var i := mini(int(offset), WATER_STEPS - 1)
 			var level := lerpf(segment.levels[i], segment.levels[i + 1], offset - i)
-			result = {"distance": d, "width": segment.width, "river": segment.river, "point": q, "level": level}
+			result = {"distance": d, "width": segment.width, "river": segment.river, "point": q, "level": level, "foot": segment.foot[mini(ceili(offset) + 1, segment.foot.size() - 1)]}
 	return result
 
 const RISE := 1.1            # metres of water at the top of the banks
@@ -554,7 +559,7 @@ func _carve_waterways(h: PackedFloat32Array, i0: int, j0: int, near: Array) -> v
 					var shoulder: float = stream.width + CELL * 0.5
 					var blend := 1.0 - smoothstep(shoulder, shoulder + 14.0, stream.distance)
 					var bank := smoothstep(stream.width - 3.0, shoulder, stream.distance)
-					var bed := minf(h[id], stream.level - 2.2)
+					var bed := minf(h[id], stream.foot - 2.2) # as deep as the water a little further down, or rock stands out of the foot of a fall
 					var rim := maxf(h[id], stream.level + RISE * 1.6) if stream.level > 0.0 else h[id]
 					h[id] = lerpf(h[id], lerpf(bed, rim, bank), blend)
 	for bridge in near:
@@ -576,4 +581,6 @@ func _carve_waterways(h: PackedFloat32Array, i0: int, j0: int, near: Array) -> v
 				if distance < -6.0:
 					if across < 9.0: h[id] = minf(h[id], deck - 0.8)
 				else:
-					h[id] = lerpf(h[id], deck - 0.29, bank * shoulder)
+					var stream := river_at(local + bridge.pos, 6.0) # the ramp stops at the water where the stream comes back beside the road
+					var dry := 1.0 if stream.is_empty() else maxf(smoothstep(stream.width, stream.width + 6.0, stream.distance), (1.0 - smoothstep(0.0, 8.0, distance)) * (1.0 - smoothstep(6.0, 11.0, across)))
+					h[id] = lerpf(h[id], deck - 0.29, bank * shoulder * dry)

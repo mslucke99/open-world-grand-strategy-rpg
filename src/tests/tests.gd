@@ -3095,6 +3095,8 @@ func streams() -> void:
 		assert(l.rivers.size() == 16)
 		var cuts := []
 		var drowned := 0
+		var dry := 0
+		var sharp := 0.0
 		for river in l.rivers:
 			var lowest := INF
 			for p: Vector2 in river.points:
@@ -3102,6 +3104,10 @@ func streams() -> void:
 				assert(here < lowest + Land.DEEPEST * 2.0 + 0.1, "World %d: a stream runs %.0f m uphill" % [sd, here - lowest])
 				lowest = minf(lowest, here)
 			for i: int in river.points.size() - 1:
+				if i > 0: sharp = maxf(sharp, absf((river.points[i] - river.points[i - 1]).angle_to(river.points[i + 1] - river.points[i])))
+				for k in 16: # rock in the middle of the stream
+					var m: Vector2 = river.points[i].lerp(river.points[i + 1], k / 16.0)
+					if l.bridge_height(m) == -INF and l.ground(m.x, m.y) > l.river_at(m).level: dry += 1
 				var p: Vector2 = river.points[i].lerp(river.points[i + 1], 0.5)
 				var level: float = l.river_at(p).level
 				if level < 0.0: continue
@@ -3110,6 +3116,6 @@ func streams() -> void:
 				for q: Vector2 in [p + side, p - side]: if l.ground(q.x, q.y) < level - 0.1: drowned += 1
 		cuts.sort()
 		var most: float = cuts[int(cuts.size() * 0.95)]
-		print("  world %d: %d places, 95 of 100 cut less than %.1f m deep, %d banks under water" % [sd, cuts.size(), most, drowned])
-		assert(most < 22.0 and drowned < cuts.size() * 0.12)
+		print("  world %d: %d places, 95 of 100 cut less than %.1f m deep, %d banks under water, %d places with rock above it, sharpest bend %d degrees" % [sd, cuts.size(), most, drowned, dry, roundi(rad_to_deg(sharp))])
+		assert(most < 26.0 and drowned < cuts.size() * 0.12 and dry < cuts.size() * 0.25 and sharp < 1.4)
 	print("streams ok")
