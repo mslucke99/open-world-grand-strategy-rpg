@@ -8,7 +8,7 @@ To open the project in the editor, import `project.godot`.
 
 **Windows playtest build:** run `tools/playtest/Build.ps1 -GodotPath <path to the Godot console executable>` to package a local copy with screenshots and gameplay diagnostics. [Playtest controls and report files](tools/playtest/README.md)
 
-**Where it is going:** the plan for the second draft is in [docs/design](docs/design/README.md).
+**Where it is going:** the plan for the second draft is in [docs/design](docs/design/README.md). The design for a third, with nothing of it built yet, is in [docs/third-draft](docs/third-draft/README.md).
 
 ## Controls
 

@@ -2,6 +2,8 @@
 
 Every idea I knowingly took from another game or tradition is listed here with what we do differently. Borrowing an idea is normal. Copying its names, text, art, maps or exact expression is not allowed in this project.
 
+The third draft has [its own list](../third-draft/23-where-ideas-came-from.md), with spoilers.
+
 I checked the points marked with a source by web search on 26 December 2026. The rest is general knowledge of these games and should be checked before being quoted publicly.
 
 | From | What it does | Our twist | Where |

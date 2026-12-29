@@ -4,6 +4,8 @@ This is the end goal, not a schedule. The current game is the rough draft: two n
 
 **One game, many histories.** Every design below belongs to the ordinary campaign. **Market to Highland** is a main-menu shortcut into a known stretch of that game. We can ride the same road after each change and compare outcomes. A new world should offer the same possibilities wherever its geography, people and politics allow. Nobody has to choose that start to get a feature.
 
+**What comes after this** is in the [third draft](../third-draft/README.md): one story, ten realms, and cities that defend themselves. It is a design only.
+
 | File | What it covers |
 |---|---|
 | [01 World](01-world.md) | living rivers, the Underways, migrating ports and the six arts of Kethra |
