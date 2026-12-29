@@ -640,6 +640,7 @@ func _dawn() -> void:
 	Keys.dawn(self)
 	Strike.dawn(self)
 	Lanes.dawn(self)
+	Guilds.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or Letter.bound(a) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue
@@ -811,10 +812,10 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 	for a in need:
 		var local: Dictionary = s.setts[a.loc]
 		if local.owner != nat or blockaded.has(local.id): continue
-		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0) * (1.4 if Warden.has(self, local, "levy") else 1.0) * Strike.ranks(self, a), cap)
+		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0) * (1.4 if Warden.has(self, local, "levy") else 1.0) * (1.0 + 0.25 * Guilds.gift(self, local, "wagoners")) * Strike.ranks(self, a), cap)
 	var weak: Array = s.setts.filter(func(t): return t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < CAP[t.type] * (1.4 if t.id == nation(nat).capital else 1.0))
 	for t in weak:
-		t.garrison += pool * 0.5 / weak.size() * weight(t) * logistics.settlement_strength(t)
+		t.garrison += pool * 0.5 / weak.size() * weight(t) * logistics.settlement_strength(t) * (1.0 + 0.35 * Guilds.gift(self, t, "smiths"))
 
 # ---------------------------------------------------------------- nation AI
 ## Land feeds armies: a nation reduced to a corner cannot keep four full hosts in the field.

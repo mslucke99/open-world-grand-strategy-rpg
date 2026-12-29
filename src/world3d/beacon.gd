@@ -144,7 +144,7 @@ func _town() -> void:
 	var way: Vector2 = cw.town.plan.hall_dir()
 	deputy = cw._somebody(cw._open(cw.town.plan.seats.hall.pos + way * 7.4 + way.orthogonal() * -1.8), 2203, f.world.nation(_q().nation).color.darkened(0.3), 1.03, false)
 	deputy.title = "%s, the Marshal's deputy" % _q().deputy
-	deputy.rotation.y = atan2(way.x, way.y)
+	deputy.rotation.y = atan2(-way.x, -way.y)
 func speak() -> void:
 	_said = ""
 	G.ui.open_deeds("%s, the Marshal's deputy" % _q().deputy, _words, _deeds)

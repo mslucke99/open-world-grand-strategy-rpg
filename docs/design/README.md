@@ -32,6 +32,7 @@ This is the end goal, not a schedule. The current game is the rough draft: two n
 | [22 Your hand in the war](22-your-hand-in-the-war.md) | the war table in every county seat, winning a city from inside, great works, and being told what you changed |
 | [23 The rest, in order](23-the-rest.md) | what is still unbuilt, the order to build it in, and what the playtest build needs |
 | [24 Locks and houses](24-locks-and-houses.md) | every building has an inside, locks are picked by hand, and what you can do in a place comes from what the place is |
+| [25 Guilds and streets](25-guilds-and-streets.md) | two guilds want the same street in every city, and the winner changes what the city does for the war |
 
 Systems are tagged **[exists]**, **[extends]** (grows something already in the game) or **[new]**. Every number is a starting value to be tested, not a promise.
 

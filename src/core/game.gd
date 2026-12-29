@@ -1313,7 +1313,7 @@ func fence_deeds(sid: int) -> Array:
 	var like: float = Lanes.rec(t).get("like", 0.0) if Lanes.has(t) else 0.0
 	var goods: Array = Swag.list(hero.h)
 	var put := func(text: String, what: Callable, note := "", block := "") -> void: out.append({"text": text, "note": note, "block": block, "do": what})
-	for c in hero.h.contracts.duplicate(): if c.type == "lift" and c.sid == sid and Swag.holds(hero.h, c): put.call("Hand over %s" % c.item, func():
+	for c in hero.h.contracts.duplicate(): if c.type == "lift" and not c.has("guild") and c.sid == sid and Swag.holds(hero.h, c): put.call("Hand over %s" % c.item, func():
 		Swag.deliver(hero.h, c)
 		world.s.setts[sid]["lifted"] = c.week
 		did("burgle", c.text)

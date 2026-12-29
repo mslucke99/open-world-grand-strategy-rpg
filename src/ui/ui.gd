@@ -441,6 +441,8 @@ You may enter any settlement, even an enemy's, unless a battle is raging there. 
 [b]Inside[/b], what you can do depends on where you are: read a merchant's ledger, burn a hall's tax roll, forge a letter with its seal, cut the bowstrings in an enemy barracks, copy the map in a keep. The eye at the top shows how close somebody is to noticing you. Walk, keep to the dark, and put out lamps.
 [b]If you are seen[/b] you can talk, pay or put it back. If they shout, you have a little time before the watch comes. Stolen things sell to a fence, or to a merchant in a country that has not missed them. A fence also has work.
 
+[b]Guilds.[/b] In every city two guilds want the same street, and hang their colours over its doors. Whoever gets it changes how the city holds, feeds or arms itself for forty days. Hang colours for one of them, fetch the other side's pattern book, order goods for a host, or sit both down at one table. In an enemy city, help the guild that helps them least.
+
 %s
 [b]R[/b] in an enemy settlement turns your own band on its garrison. This is work for a seasoned captain: a village asks level 5 and 4 fighters, a town level 10 and 8 and a way in: a flaw you have found, a breach, or a gate somebody leaves open. No band takes a city by itself. No army will come to help, and falling or fleeing loses the fight, but win and the place changes hands. Go where defenders are few, and by night. Taverns hire out bands of five, and from level 9 those in towns and cities offer companies of twelve.
 
@@ -2292,6 +2294,9 @@ func _hall(v: Node, t: Dictionary, mine: bool) -> void:
 	var mood: float = t.get("mood", 0.5)
 	text("%s" % ["Shutters stay closed and people talk low. They would not hold a siege for long.", "The market is thin but open. People are holding on.", "The streets are busy and somebody is singing. They would stand on the wall for this place."][0 if mood < 0.35 else 1 if mood < 0.65 else 2], v, 13)
 	if MarketDay.has(w, t): text("Market day %s, from eight until three. Boots, oxen, spears and bread for whoever bids the most." % ["is today", "is tomorrow"][MarketDay.due(w, t)] if MarketDay.due(w, t) < 2 else "Market day is in %d days." % MarketDay.due(w, t), v, 13)
+	if Guilds.has(t):
+		var gq := Guilds.own(w, t)
+		text("%s and %s both want the same street. Whoever gets it runs the city their way for a season" % [Guilds._cap(Guilds.KINDS[gq.a].name), Guilds.KINDS[gq.b].name] if gq.won == "" else "%s hold the guild street: %s" % [Guilds._cap(" and ".join(Guilds.holders(t).map(func(k): return Guilds.KINDS[k].name))), ", and ".join(Guilds.holders(t).map(func(k): return Guilds.KINDS[k].bad if gq.out > w.s.hour else Guilds.KINDS[k].gift))], v, 13)
 	if Lanes.grip(t) > 0: text("%s %s, and %s." % [Lanes.gang(w, t).left(1).to_upper() + Lanes.gang(w, t).substr(1), "run the lanes for you" if Lanes.rec(t).mine else ["", "hold one quarter", "hold two quarters", "hold three quarters"][Lanes.grip(t)], "nobody mentions it" if Lanes.rec(t).mine else "can be found there after dark"], v, 13)
 	for d in G.town_jobs(t):
 		button(d.text, func():

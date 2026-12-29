@@ -38,7 +38,7 @@ func tick(dt: float) -> void:
 			officer = cw._somebody(table + _out() * 1.5, town.t.id * 31 + 7, f.world.nation(town.t.owner).color.darkened(0.35), 1.04, false)
 			officer.title = Seats.officer(f.world, town.t)
 			var back := -_out()
-			officer.rotation.y = atan2(back.x, back.y)
+			officer.rotation.y = atan2(-back.x, -back.y)
 		if fight.is_empty() and Seats.night_of(f.world, town.t) and (h > 21.5 or h < 4.0) and cw._me().length() < town.plan.rad: _raid()
 
 func _leave() -> void:
@@ -207,7 +207,7 @@ func wreck() -> void:
 func open() -> void:
 	if is_instance_valid(officer) and not officer.dead:
 		var d: Vector3 = f.player.position - officer.position
-		officer.rotation.y = atan2(d.x, d.z)
+		officer.rotation.y = atan2(-d.x, -d.z)
 	Summons.seen(f.world, "table")
 	G.ui.open_deeds("The war table of %s" % Seats.county(f.world, town.t).name, words, deeds)
 

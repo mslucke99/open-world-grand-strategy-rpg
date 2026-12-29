@@ -100,7 +100,7 @@ func _speakers() -> void:
 		var who := _somebody(_open(court(w)), p.id, Color.from_hsv(fposmod(p.id * 0.137, 1.0), 0.36, 0.50))
 		who.set_meta("pid", p.id)
 		who.title = p.name
-		who.rotation.y = atan2(-w.dir.x, -w.dir.y)
+		who.rotation.y = atan2(w.dir.x, w.dir.y) # towards the square, where people come from
 		folk[w.use] = who
 
 func _somebody(q: Vector2, pid: int, col: Color, tall := 1.0, near := true) -> Actor:
@@ -139,7 +139,7 @@ func spots() -> Array:
 func speak(use: String) -> void:
 	var a: Actor = folk[use]
 	var d: Vector3 = f.player.position - a.position
-	a.rotation.y = atan2(d.x, d.z)
+	a.rotation.y = atan2(-d.x, -d.z)
 	G.ui.open_deeds("%s, for %s" % [a.title, ward(use).name], words.bind(use), deeds.bind(use))
 
 func words(use: String) -> String:

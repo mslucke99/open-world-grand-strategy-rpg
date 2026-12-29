@@ -83,7 +83,7 @@ func _build() -> void:
 	var way := town.plan.hall_dir()
 	cast["house"] = cw._somebody(cw._open(town.plan.seats.hall.pos + way * 7.6 - way.orthogonal() * 1.4), 1543, Color("#44304f"), 1.04, false)
 	cast.house.title = "The head of the house"
-	cast.house.rotation.y = atan2(way.x, way.y)
+	cast.house.rotation.y = atan2(-way.x, -way.y)
 
 func spots() -> Array:
 	var out := []

@@ -32,7 +32,7 @@ func tick(dt: float) -> void:
 		var d := town.plan.hall_dir()
 		delegate = cw._somebody(cw._open(town.plan.seats.hall.pos + d * 8.5 - d.orthogonal() * 3.0), 977 + town.t.id, Color("#6b3f4a"), 1.03, false)
 		delegate.title = "Delegate of %s" % town.t.name
-		delegate.rotation.y = atan2(d.x, d.y)
+		delegate.rotation.y = atan2(-d.x, -d.y)
 	for x in there:
 		var g: Dictionary = Charter.GRIEVANCES[x.part.g]
 		var ward: Dictionary = cw.ward(g.ward)

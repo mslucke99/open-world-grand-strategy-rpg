@@ -42,7 +42,7 @@ Broken things first, then confusing ones, then dull ones.
 
 This was asked for directly, and every piece leans on something that works already.
 
-- **Guilds that hold streets.** Two guilds want the same quarter. Each has a hall, a colour and a price for its help. Who wins decides what the market day sells and who carries stretchers in a siege. Builds on `lanes.gd`, `quarters.gd`, `market_day.gd`.
+- **Guilds that hold streets.** *Built on 29 December, see [25](25-guilds-and-streets.md). Market days and stretchers are not tied to it yet.* Two guilds want the same quarter. Each has a hall, a colour and a price for its help. Who wins decides what the market day sells and who carries stretchers in a siege. Builds on `lanes.gd`, `quarters.gd`, `market_day.gd`.
 - **Sittings you can attend.** At a provincial capital the council meets on a known day, whether or not you hold a seat. Listen, bring a witness, or carry a town's request in. Builds on `chamber.gd`, `court.gd`.
 - **A Warden's own quests.** Three or four chains for each kind of capital, where the reward is a change on the map: a road, a garrison, a town that changes its mind.
 - **A caught letter that says "hold"** tells the enemy where we are weak, and they act on it. Builds on `satchel.gd`.

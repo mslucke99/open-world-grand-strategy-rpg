@@ -33,7 +33,7 @@ func tick(dt: float) -> void:
 		var d := town.plan.hall_dir()
 		who = cw._somebody(cw._open(town.plan.seats.hall.pos + d * 9.0 + d.orthogonal() * 2.6), 811 + town.t.id, Color("#54503f"), 1.02, false)
 		who.title = "Quartermaster"
-		who.rotation.y = atan2(d.x, d.y)
+		who.rotation.y = atan2(-d.x, -d.y)
 	if job.is_empty() and cw.job.is_empty() and f.wartable.fight.is_empty() and cw._me().length() < town.plan.rad:
 		match Ring.night(f.world, town.t):
 			"dig": _dig()

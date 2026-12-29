@@ -87,12 +87,20 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 
 - **Every building opens.** Homes, shops, workshops, warehouses, barracks, chapels, halls and keeps have rooms, floors, cellars, lamps and the people who live there, asleep at night. [24](24-locks-and-houses.md)
 - **Locks are picked by hand**, pin by pin, in five grades from a latch to clockwork. A simple hand takes about 5 seconds over a latch and 28 over clockwork; a master takes 17 over clockwork.
-- **What you can do depends on the place.** 27 different things, from leaving coin on a poor table to cutting the bowstrings in an enemy barracks.
+- **What you can do depends on the place.** 28 different things, from leaving coin on a poor table to cutting the bowstrings in an enemy barracks.
 - **Being seen takes time.** Light, distance, noise and which way they face all count. You can talk, pay or run before the watch comes, and a watch with lanterns walks the streets at night.
 - **Stolen things are goods.** Fences buy them, merchants far away do too, and a fence has work of their own.
 - **Some houses have been moved into** by squatters, smugglers, gangs, old bones or people in hiding.
 - Not built: a lock that remembers who picked it, and climbing in by an upstairs window.
 - Tests: `locks`, `houses`; plays `houses-SEED.CASE` with the cases `look`, `look2`, `night`, `trouble`, `lock`, `caught`, `foes`, `street`, `job` and `clear`.
+
+## Guilds and streets
+
+- **Two guilds want the same street in every city.** Their colours over its doors show who is winning. Whoever gets it changes how the city holds, feeds or arms itself for forty days, in every realm. [25](25-guilds-and-streets.md)
+- **You can settle it** by hanging colours, fetching a pattern book out of a locked house, ordering goods for a host, or sitting both guilds down together. About five things done for one side are enough from an even start.
+- **In an enemy city** you can help the guild that helps them least, or have the holder put its tools down for a fortnight.
+- Left alone, all 16 streets of the test world settled themselves within 60 days.
+- Test: `guilds`; plays `houses-SEED.guild` and `houses-SEED.guildfoe`.
 
 ## Your hand in the war
 

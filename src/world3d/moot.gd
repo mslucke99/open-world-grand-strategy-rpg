@@ -39,7 +39,7 @@ func tick(dt: float) -> void:
 		warden = cw._somebody(_at() + _toward() * 1.0, town.t.province * 57 + 3, Color("#5a4632"), 1.05, false)
 		warden.title = Warden.title(f.world, pid) + ", Warden"
 		var d := _toward()
-		warden.rotation.y = atan2(d.x, d.y)
+		warden.rotation.y = atan2(-d.x, -d.y)
 func _toward() -> Vector2: # it faces the middle of the square
 	return -_at().normalized() if _at().length() > 1.0 else town.plan.hall_dir()
 
@@ -114,7 +114,7 @@ func spots() -> Array:
 func open() -> void:
 	if is_instance_valid(warden) and not warden.dead:
 		var d: Vector3 = f.player.position - warden.position
-		warden.rotation.y = atan2(d.x, d.z)
+		warden.rotation.y = atan2(-d.x, -d.z)
 	Summons.seen(f.world, "warden")
 	G.ui.open_deeds("%s, Warden of %s" % [Warden.title(f.world, town.t.province), f.world.s.provinces[town.t.province].name], words, deeds)
 

@@ -24,7 +24,7 @@ func tick(dt: float) -> void:
 	var a: Vector2 = cw.town.plan.axis(_gate)
 	who = cw._somebody(cw._open(a * (cw.town.plan.rad - 14.0) + a.orthogonal() * 4.0), 7007 + _gate, Color("#4c4a3e"), 1.0, false)
 	who.title = "Somebody with a sketchbook"
-	who.rotation.y = atan2(a.x, a.y)
+	who.rotation.y = atan2(-a.x, -a.y)
 func spots() -> Array:
 	return [{"pos": who.position, "r": 3.2, "label": "Ask what they are drawing", "do": ask}] if on() and is_instance_valid(who) and not who.dead else []
 func ask() -> void:

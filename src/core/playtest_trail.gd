@@ -6,7 +6,7 @@ const LOOK := 3.0            # and at everything the place has to offer
 const PASSED := 1.0          # a prompt shown for less than this was only walked across
 const EXITS := ["Leave", "Close", "Back"]
 const SOURCES := ["wayside", "fairground", "terrace", "beacon", "alley", "auction", "breadline", "citywork", "strangers", "wartable", "molehunt", "moot", "surveyor",
-	"ringwork", "chartering", "bench", "runner", "picket", "council", "envoy", "courier", "prowl"]
+	"ringwork", "chartering", "bench", "runner", "picket", "council", "envoy", "courier", "prowl", "guildwork"]
 
 var put: Callable            # (kind, data): writes a line
 var tally := {}              # prompt: {shown, used, seconds}

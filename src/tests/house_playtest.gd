@@ -320,3 +320,109 @@ func _clear(seed_: int) -> void: # whoever has moved in is moved out, and what t
 	await p.wait(0.4)
 	assert(f.prowl.of(town.t.id, i).trouble == "quiet", "they are back: %s" % f.prowl.of(town.t.id, i).trouble)
 	print("found %d gold; the house is quiet" % (G.hero.h.gold - gold))
+
+func _guild(seed_: int) -> void: # the street two guilds want: two masters, colours over the doors, a book, and what comes of it
+	var town: Town = await begin(seed_, 2)
+	var gw: Guildwork = f.guildwork
+	f.world.s.hour = 58.0
+	town.t.guilds = {"a": "smiths", "b": "weavers", "tilt": -0.2, "won": "", "until": 0.0, "out": -1.0, "like": {}, "did": {}, "n": 1}
+	f.after_time_skip()
+	await p.wait(2.0)
+	assert(gw.masters.size() == 2, "nobody stands in the street: %s" % [gw.masters])
+	var m: Actor = gw.masters.weavers
+	var w: Dictionary = town.plan.wards[gw.ward()]
+	f.player.position = f.resolve(f.citywork.at(f.citywork.court(w) - w.dir * 9.0), 0.5)
+	look(atan2(-w.dir.x, -w.dir.y), -0.05)
+	await p.wait(0.6)
+	await p.shot("street")
+	var sp: Actor = f.citywork.folk[w.use]
+	f.player.position = f.resolve(sp.position + Vector3(2.2, 0, 1.0), 0.5)
+	look(atan2(-(sp.position - f.player.position).x, -(sp.position - f.player.position).z))
+	await p.wait(0.4)
+	f.citywork.speak(w.use)
+	G.ui.close()
+	assert((-sp.basis.z).dot((f.player.position - sp.position).slide(Vector3.UP).normalized()) > 0.9, "they talk to you with their back turned")
+	var cam: Camera3D = f.player.cam
+	var own := Camera3D.new()
+	f.add_child(own)
+	own.global_position = sp.position - sp.basis.z * 2.6 + Vector3.UP * 1.7
+	own.look_at(sp.position + Vector3.UP * 1.3)
+	own.make_current()
+	await p.wait(0.3)
+	await p.shot("speaker")
+	cam.make_current()
+	own.queue_free()
+	f.player.position = f.resolve(m.position + Vector3(2.0, 0, 1.0), 0.5)
+	look(atan2(-(m.position - f.player.position).x, -(m.position - f.player.position).z))
+	await p.wait(0.3)
+	var s := _spot2(gw.spots(), "Speak with")
+	assert(not s.is_empty(), "the master will not talk")
+	gw.speak("weavers")
+	await p.wait(0.3)
+	await p.shot("master")
+	for q in gw.deeds("weavers"): print("  %s | %s | %s" % [q.text, q.note, q.block])
+	G.ui.close()
+	gw.hang("weavers")
+	var need: int = gw.job.need
+	assert(gw.lads.size() == 2 and gw.marks().size() >= need)
+	var n := 0
+	while not gw.job.is_empty() and n < 14:
+		n += 1
+		var i: int = gw.job.left[0]
+		f.player.position = f.resolve(f.citywork.at(gw.signs()[i].at), 0.45)
+		await p.wait(0.2)
+		s = _spot2(gw.spots(), "Take that down")
+		assert(not s.is_empty(), "no door within reach")
+		if n == 1: await p.shot("hang")
+		var hold := 0.0 # somebody patient: not while one of them is near and looking this way
+		while hold < 12.0 and gw.lads.any(func(a): return a.position.distance_to(f.player.position) < 13.0 and (-a.basis.z).dot((f.player.position - a.position).slide(Vector3.UP).normalized()) > 0.0):
+			await p.wait(0.2)
+			hold += 0.2
+		gw._hang(i)
+		var t := 0.0
+		while not f.prowl.busy.is_empty() and t < 4.0:
+			await p.wait(0.1)
+			t += 0.1
+	print("hung after %d tries; the balance is %.2f" % [n, town.t.guilds.tilt])
+	assert(town.t.guilds.tilt > -0.2, "a patient hand is caught all the same")
+	await p.wait(0.8)
+	f.player.position = f.resolve(f.citywork.at(f.citywork.court(w) - w.dir * 9.0), 0.5)
+	look(atan2(-w.dir.x, -w.dir.y), -0.05)
+	await p.wait(0.6)
+	await p.shot("street2")
+	var c := gw.book("weavers")
+	print("the book: %s" % c.text)
+	G.accept(c)
+	Swag.take(f.world, G.hero.h, {"name": c.item, "worth": 0.0, "sid": c.sid, "nation": town.t.owner, "h": 0.0, "job": c.text})
+	gw.speak("weavers")
+	for q in gw.deeds("weavers"): if q.text.begins_with("Put "): q.do.call()
+	G.ui.close()
+	assert(not c in G.hero.h.contracts)
+	Guilds.push(f.world, town.t, "weavers", "hang", 1.0, 5.0)
+	assert(town.t.guilds.won == "weavers")
+	await p.wait(1.2)
+	assert(gw.masters.keys() == ["weavers"], "the other one is still here: %s" % [gw.masters.keys()])
+	await p.shot("won")
+
+func _spot2(list: Array, like: String) -> Dictionary:
+	for s in list: if s.label.contains(like) and Vector2(s.pos.x - f.player.position.x, s.pos.z - f.player.position.z).length() < s.r: return s
+	return {}
+
+func _guildfoe(seed_: int) -> void: # the same in a city of theirs: no orders, but a cold that lasts a fortnight
+	var town: Town = await begin(seed_, 2, true)
+	var gw: Guildwork = f.guildwork
+	f.world.s.hour = 58.0
+	town.t.guilds = {"a": "smiths", "b": "weavers", "tilt": -1.0, "won": "smiths", "until": 2000.0, "out": -1.0, "like": {"smiths": 55.0}, "did": {}, "n": 1}
+	f.after_time_skip()
+	await p.wait(2.0)
+	assert(gw.masters.keys() == ["smiths"], "wrong people in the street: %s" % [gw.masters.keys()])
+	gw.speak("smiths")
+	await p.wait(0.3)
+	await p.shot("foe")
+	for q in gw.deeds("smiths"): print("  %s | %s | %s" % [q.text, q.note, q.block])
+	for q in gw.deeds("smiths"): if q.text.contains("had a cold"): q.do.call()
+	assert(Guilds.gift(f.world, town.t, "smiths") == -1.0)
+	assert(gw.deeds("smiths").filter(func(q): return q.text.contains("had a cold"))[0].block != "")
+	await p.shot("foe2")
+	print("%s" % [f.world.s.ledger[0].text])
+	G.ui.close()

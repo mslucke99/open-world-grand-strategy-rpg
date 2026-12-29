@@ -3026,3 +3026,61 @@ func _house_acts() -> void: # everything that can be done in a house, done once,
 		Swag.deliver(hero, c)
 		assert(hero.swag.is_empty())
 	assert(n >= 5, "only %d fences have work" % n)
+
+func guilds() -> void: # two guilds and a street: it settles itself, you can settle it sooner, and what comes of it reaches the war
+	var w := World.create(77, 0, 1)
+	var cities: Array = w.s.setts.filter(func(t): return Guilds.has(t))
+	for day in 60:
+		w.s.hour += 24.0
+		Guilds.dawn(w)
+	var won := cities.filter(func(t): return t.guilds.n > 1 or t.guilds.won != "").size()
+	print("GUILDS %d of %d streets settled by themselves in 60 days: %s" % [won, cities.size(), cities.map(func(t): return Guilds.holders(t))])
+	assert(won >= cities.size() * 0.7)
+	for day in 60:
+		w.s.hour += 24.0
+		Guilds.dawn(w)
+	for t in cities:
+		assert(t.guilds.n > 1 and t.guilds.a != t.guilds.b)
+	var ours: Dictionary = cities.filter(func(t): return t.owner == w.s.player_nation)[0]
+	var foe: Dictionary = cities.filter(func(t): return w.at_war(t.owner, w.s.player_nation))[0]
+	var again := func(t: Dictionary, a: String, b: String) -> void: t.guilds = {"a": a, "b": b, "tilt": 0.0, "won": "", "until": 0.0, "out": -1.0, "like": {}, "did": {}, "n": 1}
+	again.call(ours, "masons", "bakers")
+	assert(Guilds.gift(w, ours, "bakers") == 0.0 and Guilds.table_block(w, ours) != "")
+	var steps := 0
+	while ours.guilds.won == "" and steps < 9: # hanging, a book, an order, hanging again
+		Guilds.push(w, ours, "bakers", ["hang", "book", "order"][steps % 3], [0.24, 0.32, 0.14][steps % 3], [14.0, 20.0, 12.0][steps % 3])
+		steps += 1
+	print("  %d things done for the bakers were enough" % steps)
+	assert(ours.guilds.won == "bakers" and steps in range(3, 7) and Guilds.gift(w, ours, "bakers") == 1.0 and Guilds.gift(w, ours, "masons") == 0.0)
+	assert(w.s.ledger[0].kind == "guild" and Guilds.liked(ours, "bakers") > 0.0 and Guilds.liked(ours, "masons") < 0.0)
+	again.call(foe, "smiths", "surgeons")
+	foe.guilds.like = {"smiths": 60.0, "surgeons": 60.0}
+	assert(Guilds.order_block(w, foe, "smiths", 999.0) != "" and Guilds.down_block(w, foe, "smiths") != "")
+	var sat := 0
+	for i in 200:
+		w.s.hour += 1.0
+		foe.guilds.merge({"won": "", "tilt": 0.0, "did": {}, "like": {"smiths": 60.0, "surgeons": 60.0}}, true)
+		if Guilds.table(w, foe, 4): sat += 1
+	print("  %d of 200 tables ended in a handshake, %d%% were promised" % [sat, roundi(100 * Guilds.odds(foe, 4))])
+	assert(absf(sat / 200.0 - 0.91) < 0.12)
+	Guilds.win(w, foe, "smiths")
+	foe.guilds.like = {"smiths": 60.0}
+	assert(Guilds.gift(w, foe, "smiths") == 1.0 and Guilds.down_block(w, foe, "smiths") == "" and Guilds.down_block(w, ours, "bakers") != "")
+	Guilds.down(w, foe, "smiths")
+	assert(Guilds.gift(w, foe, "smiths") == -1.0 and Guilds.down_block(w, foe, "smiths") != "")
+	w.s.hour += Guilds.OUT + 1.0
+	assert(Guilds.gift(w, foe, "smiths") == 1.0)
+	for k in Guilds.KINDS: # an order from each does what it says
+		again.call(ours, k, "masons" if k != "masons" else "bakers")
+		if k == "masons": Siege.fort(w, ours).walls[2] = 0.3
+		assert(Guilds.order_block(w, ours, k, 999.0) == "", "%s: %s" % [k, Guilds.order_block(w, ours, k, 999.0)])
+		var loads: int = w.s.get("loads", []).size()
+		assert(Guilds.order(w, ours, k) != "")
+		assert(ours.fort.walls[2] > 0.6 if k == "masons" else w.s.loads.size() == loads + 1 and w.s.loads.back().k == Guilds.KINDS[k].load)
+		assert(Guilds.order_block(w, ours, k, 999.0) != "")
+	again.call(ours, "surgeons", "masons") # and the war feels it
+	var plain: float = Siege.open(w, ours).will
+	ours.erase("siege")
+	Guilds.win(w, ours, "surgeons")
+	assert(absf(Siege.open(w, ours).will - plain - 0.06) < 0.001)
+	print("guilds ok")

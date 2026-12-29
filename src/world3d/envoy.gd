@@ -23,7 +23,7 @@ func tick(dt: float) -> void:
 	var n: Dictionary = f.world.nation(town.t.owner)
 	who = cw._somebody(cw._open(town.plan.seats.hall.pos + way * 7.8 + way.orthogonal() * 1.6), 1701 + n.id * 13, n.color.darkened(0.25), 1.06, false)
 	who.title = "%s, marshal of the %s" % [n.marshal, n.adj]
-	who.rotation.y = atan2(way.x, way.y)
+	who.rotation.y = atan2(-way.x, -way.y)
 func spots() -> Array:
 	return [{"pos": who.position, "r": 3.2, "label": "Speak with the marshal of the %s" % f.world.nation(town.t.owner).adj, "do": open}] if on() and is_instance_valid(who) and not who.dead else []
 

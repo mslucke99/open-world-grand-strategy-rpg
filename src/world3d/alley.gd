@@ -58,7 +58,7 @@ func _boss(w: Dictionary) -> void:
 	var q: Vector2 = cw.court(w) + w.dir.orthogonal() * 4.5
 	boss = cw._somebody(cw._open(q), town.t.id * 31 + 7, Color(0.24, 0.16, 0.24), 1.08, false)
 	boss.title = "%s, of %s" % [Lanes.boss(f.world, town.t), Lanes.gang(f.world, town.t)]
-	boss.rotation.y = atan2(-w.dir.x, -w.dir.y)
+	boss.rotation.y = atan2(w.dir.x, w.dir.y) # towards the square, where people come from
 func _collect(w: Dictionary) -> void:
 	var cw: CityWork = f.citywork
 	state = "out"
@@ -157,7 +157,7 @@ func spots() -> Array:
 	return out
 func speak() -> void:
 	var d: Vector3 = f.player.position - boss.position
-	boss.rotation.y = atan2(d.x, d.z)
+	boss.rotation.y = atan2(-d.x, -d.z)
 	G.ui.open_deeds(boss.title, _words, _deeds)
 func _words() -> String:
 	var q := _rec()

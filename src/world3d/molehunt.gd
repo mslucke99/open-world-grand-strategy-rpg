@@ -57,7 +57,7 @@ func known() -> String:
 
 func look(c: Dictionary) -> void:
 	var d: Vector3 = f.player.position - c.a.position
-	c.a.rotation.y = atan2(d.x, d.z)
+	c.a.rotation.y = atan2(-d.x, -d.z)
 	G.ui.open_deeds("%s, %s" % [c.who.name, c.who.trade], func() -> String:
 		var seen := "You see %s; %s; and %s." % [Intrigue.TRAITS.hands[c.who.hands][0], Intrigue.TRAITS.boots[c.who.boots][0], Intrigue.TRAITS.purse[c.who.purse][0]]
 		var heard := known() if on() else ""
