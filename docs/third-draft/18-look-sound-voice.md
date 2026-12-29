@@ -8,7 +8,7 @@
 
 I went through the latest pictures again before writing this.
 
-**At dusk, in the rain, by a lit window, it is already lovely.** Low sun, wet stone, one warm lamp. **At noon it is a prototype.** The plaster is mint green, the light is flat, there is a great deal of very clean paving, and the people are boxes with a face drawn on the front. The writing on the screen is yellow and white with a black edge, in four different corners. The town hall has lost two letters off its sign.
+**At dusk, in the rain, by a lit window, it is already lovely.** Low sun, wet stone, one warm lamp. **At noon it is a prototype.** The plaster is mint green, the light is flat, there is a great deal of very clean paving, and the people are boxes with a face drawn on the front. The writing on the screen is yellow and white with a black edge, in four different corners. The town hall has a porch, and the porch stands in front of two letters of the sign.
 
 So we already know what it looks like when it is good. There is **one warm light and a lot of cool dark.** The third draft should do that on purpose.
 
