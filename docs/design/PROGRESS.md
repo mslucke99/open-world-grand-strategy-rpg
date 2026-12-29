@@ -100,6 +100,7 @@ A realm's council now votes on dated motions, and what it carries becomes an ord
 - **You can settle it** by hanging colours, fetching a pattern book out of a locked house, ordering goods for a host, or sitting both guilds down together. About five things done for one side are enough from an even start.
 - **In an enemy city** you can help the guild that helps them least, or have the holder put its tools down for a fortnight.
 - Left alone, all 16 streets of the test world settled themselves within 60 days.
+- Over 24 test wars the guilds moved nothing that matters: 168 villages, 33 towns and 10 cities change hands in a war, against 171, 35 and 10 before.
 - Test: `guilds`; plays `houses-SEED.guild` and `houses-SEED.guildfoe`.
 
 ## Your hand in the war
