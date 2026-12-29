@@ -3039,8 +3039,10 @@ func guilds() -> void: # two guilds and a street: it settles itself, you can set
 	for day in 60:
 		w.s.hour += 24.0
 		Guilds.dawn(w)
-	for t in cities:
-		assert(t.guilds.n > 1 and t.guilds.a != t.guilds.b)
+	for t in cities: # only the guilds' days pass here, so a siege left by the war before it never lifts, and nobody argues about a street in one
+		var shut: bool = t.battle >= 0 or t.has("siege")
+		if shut: print("  %s is besieged: argued %d times" % [t.name, t.guilds.n])
+		assert(t.guilds.a != t.guilds.b and (t.guilds.n > 1 or shut), "%s never settled: %s" % [t.name, t.guilds])
 	var ours: Dictionary = cities.filter(func(t): return t.owner == w.s.player_nation)[0]
 	var foe: Dictionary = cities.filter(func(t): return w.at_war(t.owner, w.s.player_nation))[0]
 	var again := func(t: Dictionary, a: String, b: String) -> void: t.guilds = {"a": a, "b": b, "tilt": 0.0, "won": "", "until": 0.0, "out": -1.0, "like": {}, "did": {}, "n": 1}
