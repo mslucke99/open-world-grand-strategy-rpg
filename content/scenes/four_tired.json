@@ -1,0 +1,18 @@
+{
+	"who": {"wall": {"name": "The one on the wall", "ink": "#b9c4a8"}, "ditch": {"name": "The one in the ditch", "ink": "#c8a070"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 4, "fires": [[0, -0.8, 0.5]], "props": [["crate", -2.6, -1.8, 10]],
+		"cast": {"wall": {"at": [-1.3, -1.2], "face": [1.3, -1.0], "hands": "sit", "look": {"age": 24, "cut": "short", "coat": "#5a6a72", "trim": "#54483a"}}, "ditch": {"at": [1.3, -1.0], "face": [-1.3, -1.2], "hands": "sit", "look": {"age": 39, "cut": "beard", "dress": "foe"}}}},
+	"does": {"idea": {"four": "doors", "mark": ["idea_table"]}},
+	"beats": {
+		"in": [
+			["*", "There is somebody who ought to be up on the wall, and somebody who ought to be down in the ditch. They have met in the middle, and sat down."], {"wait": 0.8},
+			["ditch", "When are you lot going home, then?"], ["wall", "We *are* home."], ["ditch", "Oh. Yes."], {"wait": 1.0}, ["ditch", "We were going to go tonight. Only then somebody sat down."],
+			["wall", "What if we have another go at each other tomorrow?"], ["ditch", "I don't think that I could lift it."], {"look": {"wall": "you", "ditch": "you"}}, ["wall", "What do people do, when it gets like this?"], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "They go home.", "to": "home", "id": "home"}, {"say": "They have supper.", "to": "supper", "id": "supper"}, {"say": "I don't know.", "to": "know", "id": "know"}], "secs": 26, "silent": "know"}],
+		"home": [["ditch", "It's nine days' walk. In *this?*"], ["*", "It has begun to snow, a little, as if it was trying not to be noticed."], {"to": "hub"}],
+		"supper": [["wall", "What, all of us?"], ["ditch", "You'd want a very long table."], {"wait": 1.0}, ["wall", "We've got doors."], ["*", "They both look along the road for some time. You can see them measuring it."], {"act": "idea"}, ["ditch", "It'd have to be a special day."], ["wall", "There's the one with the candles."]],
+		"know": [["ditch", "No. Me neither."], ["wall", "Somebody'll think of something."], ["*", "They go on sitting there. Neither of them is on duty until six."]],
+		"off": [["wall", "Mind the ditch."]]
+	}
+}

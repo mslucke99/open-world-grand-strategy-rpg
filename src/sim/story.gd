@@ -41,6 +41,7 @@ static func known(w: World, k: String) -> bool: # "a|b" is either of them
 	if k.begins_with("signed_"): return Book.count(w) >= int(k)
 	if k.ends_with("_here"): return People.here(w, k.trim_suffix("_here"))
 	if k.ends_with("_known"): return People.rec(w, k.trim_suffix("_known")).get("met", 0) > 0
+	if k in ["four_ring", "four_many", "four_wall_ok", "four_camp_ok"]: return FourBanners.may(w, k)
 	if k in ["wall_ok", "camp_ok"] or (k.begins_with("eight_") or k.begins_with("light_")) and not Tale.did(w, k): return EightDays.may(w, k)
 	for x in k.split("|"): if Tale.did(w, x) or Tale.rec(w).get(x, false) is bool and Tale.rec(w).get(x, false) or People.happened(w, x): return true
 	return false
@@ -93,6 +94,7 @@ static func finish(w: World, id: String) -> void:
 ## Where in a world like this one such a thing would happen.
 static func place(w: World, what: String) -> Dictionary: # {pos, sid}, or {} if there is nowhere just now
 	if what.begins_with("eight_"): return EightDays.spot(w, what)
+	if what.begins_with("four_"): return FourBanners.spot(w, what)
 	var here: Vector2 = w.s.get("fire", w.s.setts[0].pos)
 	var calm := func(t: Dictionary) -> bool: return t.battle < 0 and not t.has("siege")
 	match what:
@@ -194,6 +196,7 @@ static func names(w: World, pos := Vector2.INF) -> Dictionary: # what a scene ma
 	out["grandmother_says"] = d.grandmother
 	out["signed_words"] = spell(Book.count(w))
 	out.merge(EightDays.names(w), true)
+	out.merge(FourBanners.names(w), true)
 	return out
 static func spell(n: int) -> String: # a hundred and eight
 	n = maxi(n, 0)
@@ -218,6 +221,7 @@ static func facts(w: World) -> Dictionary:
 	out["short"] = Roster.short(w)
 	out["deck"] = Tale.rec(w).get("deck", "")
 	out.merge(EightDays.facts(w))
+	out.merge(FourBanners.facts(w))
 	return out
 
 static func apply(w: World, x: Dictionary, pos: Vector2, h := {}) -> Dictionary: # what only the player's side can do comes back: {gold, inf, say, ..}
@@ -236,6 +240,7 @@ static func apply(w: World, x: Dictionary, pos: Vector2, h := {}) -> Dictionary:
 	if x.has("overwater"): EightDays.overwater(w, x.overwater)
 	if x.has("fleet"): Fate.fleet(w, near, int(x.fleet))
 	if x.has("door"): EightDays.door(w, x.door, x.get("by", "you"))
+	if x.has("four"): FourBanners.did(w, x.four)
 	for k in ["told", "with", "light"]: if x.has("eight_" + k): EightDays.rec(w)[k] = x["eight_" + k]
 	for k in ["eight_true", "eight_kind"]: if x.has(k): Tale.rec(w)[k] = Tale.rec(w).get(k, 0) + 1
 	if x.has("host"): Tale.rec(w)["rank"] = maxi(Tale.rec(w).get("rank", 0) + int(x.host), 0)
@@ -259,4 +264,4 @@ static func _petition(w: World, x: Dictionary, sid: int) -> void: # anybody may 
 static func quiet(w: World, days_: float, pos := Vector2.INF, far := 0.0) -> void: Tale.rec(w)["quiet"] = {"until": w.s.hour + days_ * 24.0, "pos": pos, "far": far}
 static func hushed(w: World, p: Vector2) -> bool: # nobody begins anything here tonight
 	var q: Dictionary = Tale.rec(w).get("quiet", {})
-	return not q.is_empty() and w.s.hour < q.until and (q.pos == Vector2.INF or q.pos.distance_to(p) < q.far) or Ride.near(w, p) or not w.s.get("stairs", {}).is_empty() and w.s.stairs.pos.distance_to(p) < 420.0
+	return not q.is_empty() and w.s.hour < q.until and (q.pos == Vector2.INF or q.pos.distance_to(p) < q.far) or Ride.near(w, p) or FourBanners.still(w, p) or not w.s.get("stairs", {}).is_empty() and w.s.stairs.pos.distance_to(p) < 420.0

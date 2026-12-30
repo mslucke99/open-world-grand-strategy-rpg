@@ -4,7 +4,9 @@
 	"set": {"r": 4, "fires": [[0, 0, 0.6]], "cast": {"isaude": {"at": [0.3, -1.7], "hands": "sit", "look": {"as": "f", "age": 41, "skin": 1, "cut": "braid", "coat": "#40566a", "trim": "#c9b68a"}}, "guard": {"at": [-1.6, -0.6], "hands": "sit", "look": {"age": 24, "cut": "short", "coat": "#5a6a72", "trim": "#54483a"}}}, "crowd": [{"n": 5, "ring": [2.0, 150, 350], "hands": ["sit", "sleep", "mend"]}]},
 	"does": {"stay": {"mark": ["promised_isaude"], "ask": [{"kind": "defend", "sway": 8}], "mood_here": 0.08}, "over": {"mark": ["advised_isaude"]}, "gone": {"mark": ["left_isaude"]}},
 	"beats": {
-		"in": [["*", "You can see their fires from here. There are a great many. They have agreed about something, for the first time in a hundred years, and it is her."], {"wait": 0.8},
+		"in": [["*", "You can see their fires from here. There are a great many. They have agreed about something, for the first time in a hundred years, and it is her.", {"banners_n": [">", 1]}],
+			["*", "You can see their fires from here. There are a great many, and there were not so many yesterday.", {"banners_n": 1}],
+			["*", "There is nobody out there yet. Everybody on the wall is looking at the place where they will be.", {"banners_n": 0}], {"wait": 0.8},
 			["guard", "Is it true that they've got a tower?"], ["isaude", "They've got two. One of them doesn't fit under the trees."], {"look": {"isaude": "you"}}, ["isaude", "You came. I thought that you'd be over there."],
 			{"choose": [{"say": "I might have been.", "to": "might", "id": "might"}, {"say": "You could open the gate. They'd hang one person.", "to": "one", "id": "one"}, {"say": "What do you need?", "to": "need", "id": "need"}], "secs": 22, "silent": "might"}],
 		"might": [["isaude", "Well, I'd have understood it. Some of the people that I like best are over there. One of them's lent me a book."], {"to": "need"}],

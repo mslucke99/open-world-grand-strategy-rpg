@@ -57,7 +57,7 @@ static func faults(id: String, d: Dictionary) -> Array:
 	var out := []
 	var reach := {}
 	var todo := [d.get("start", d.beats.keys()[0])]
-	for k in ["leave", "cut"]: if d.has(k): todo.append(d[k])
+	for k in ["leave", "cut"]: if d.get(k, "") != "": todo.append(d[k]) # "" is somebody who may be walked away from, and says nothing
 	todo.append_array(d.get("cues", [])) # beats that something out in the world begins
 	while not todo.is_empty():
 		var b: String = todo.pop_back()

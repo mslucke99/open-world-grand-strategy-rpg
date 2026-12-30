@@ -1,0 +1,23 @@
+{
+	"who": {"isaude": {"name": "Isaude Carrow", "ink": "#e2c08a"}, "baker": {"name": "Mag Tully, baker", "ink": "#e0b090"}, "school": {"name": "The one from the school", "ink": "#a8c0c8"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 4, "props": [["sacks", 1.9, -1.9, 10], ["basket", -1.6, -1.6, 0], ["crate", 2.9, -0.8, 30]], "lamps": [[0.2, -2.4, 1.8]],
+		"cast": {"isaude": {"at": [0.2, -1.7], "hands": "rub", "look": {"as": "f", "age": 41, "skin": 1, "cut": "braid", "coat": "#40566a", "trim": "#c9b68a"}}, "baker": {"at": [1.5, -0.5], "face": [-1.3, -0.4], "hands": "hips", "look": {"as": "f", "age": 55, "cut": "scarf", "coat": "#e0d6c0", "trim": "#8a6a48", "outfit": "apron"}},
+			"school": {"at": [-1.3, -0.4], "face": [1.5, -0.5], "hands": "wring", "look": {"age": 33, "cut": "short", "coat": "#4a5a62", "trim": "#c9bfa4"}}},
+		"crowd": [{"n": 3, "ring": [3.0, 20, 80], "hands": ["hold", "", "rub"]}]},
+	"does": {"same": {"four": "same", "mood_here": 0.05, "mark": ["bread_same"]}, "wall": {"four": "wall", "mood_here": -0.05, "mark": ["bread_wall"]}, "bun": {"four": "bun", "mood_here": 0.08, "mark": ["bread_bun"]}},
+	"beats": {
+		"in": [
+			["*", "It is not light yet. There is somebody with flour on her in front of a door, and somebody else who has come about the school."], {"wait": 0.5},
+			["baker", "I've eleven days if I bake for everybody. I've nineteen if I bake for the wall."], ["school", "There are three hundred and six of them, and they are not on the wall."], ["baker", "That's what I *said*."],
+			["*", "The door opens. Isaude Carrow has one shoe on."], ["isaude", "I said that I'd be four minutes."], {"look": {"isaude": "you"}}, ["isaude", "Could you do this one? I've said yes to both of them. It was a different yes."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "Everybody gets the same loaf. A smaller one.", "to": "same", "id": "same"}, {"say": "The wall eats first.", "to": "wall", "id": "wall"}, {"say": "What would *you* like to bake?", "to": "bun", "id": "bun"}, {"say": "Go and lie down, Isaude.", "to": "lie", "id": "lie"}], "secs": 28, "silent": "same"}],
+		"lie": [["isaude", "Yes. In a minute."], ["*", "She does not move. All three of them are looking at you."], {"to": "hub"}],
+		"same": [["baker", "How much smaller?"], ["*", "You show her, with your hands. She looks at your hands for a while, and then she moves them a little closer together."], ["baker", "It'll have turnip in it."], ["school", "They like turnip."], ["baker", "*Nobody* likes turnip."], {"act": "same"}, {"to": "end"}],
+		"wall": [["school", "I'll tell them, then."], ["*", "Nobody says anything while the gloves go on. They are quite difficult gloves."], ["baker", "It's only until they've gone."], ["school", "Yes. That's what I'll say."], {"act": "wall"}, {"to": "end"}],
+		"bun": [{"wait": 1.0}, ["baker", "I'd like to make a bun."], ["*", "Everybody looks at her."], ["baker", "One each. With currants in. There's a sack at the back. I've been keeping it for the end."], ["isaude", "The end of what?"], ["baker", "Well, that's what I've been asking myself."],
+			{"wait": 0.6}, ["school", "And tomorrow?"], ["baker", "Tomorrow it's the little one with the turnip."], {"act": "bun"}, {"to": "end"}],
+		"end": [["isaude", "There. That's all it is. You say it, and then you stand there while they mind."], ["*", "She has gone to see about a drain. The other shoe is still in the doorway."]],
+		"off": [["isaude", "No, that's all right. I'll do it."]]
+	}
+}

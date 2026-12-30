@@ -53,6 +53,7 @@ static func spared(w: World) -> int: # a place that nobody tries before the harv
 	return w.s.stage.get("wall", -1)
 static func promised(w: World) -> int: return rec(w).sid if stage(w) == "ring" and w.s.hour < rec(w).date else -1
 static func binds(w: World, a: int, b: int) -> bool: # they will talk about it in the winter. Nobody signs anything before that
+	if FourBanners.binds(w, a, b): return true
 	if not Tale.on(w) or not w.s.has("stage") or not w.s.stage.has("wall") or stage(w) == "over" or _day(w) > LATE + 9.0: return false
 	var x: int = w.s.setts[w.s.stage.fair].home
 	var y: int = w.s.setts[w.s.stage.wall].home

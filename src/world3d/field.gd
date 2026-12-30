@@ -1316,7 +1316,7 @@ func _update_camp(a: Dictionary, dist: float) -> void:
 			var pos: Vector2 = a.pos + Vector2(((i % 3) - 1) * 2.0, (i / 3) * 2.2)
 			u.post = at(pos)
 		i += 1
-	if world.at_war(a.nation, G.nation()) and live == null and dist < camp_sight(a) and player.veil <= 0.0 and not player.dead: begin_skirmish(a)
+	if world.at_war(a.nation, G.nation()) and live == null and dist < camp_sight(a) and player.veil <= 0.0 and not player.dead and not Story.hushed(world, a.pos): begin_skirmish(a)
 
 ## How near you can come to an enemy host before it is on you. Sleeping sentries miss a quiet step in the dark.
 func camp_sight(a: Dictionary) -> float:

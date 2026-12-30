@@ -7,7 +7,11 @@
 	"does": {"night": {"title": "One night", "until": 6.4}, "table": {"mark": ["long_table"], "sleep": 0.35, "mood": 0.08, "quiet": 3.0, "news": "They put a table out at {place}, and another at the end of it. Both sides sat down at it. Nobody can say whose idea it was."}, "told": {"mark": ["told_table"], "people": [["hob", "told_table", 1.0]]}, "voice": {"mark": ["voice"]}, "sign": {"sign": [{"n": 2, "who": "Both sides", "note": "It was only the one night. They have asked if they can do it again."}]}},
 	"beats": {
 		"in": [["*", "Somebody has carried a table out into the snow. Somebody else has put another one at the end of it. It goes on from there for as far as you can see."],
-			["*", "There are people from {place} on it, and people from the camp. They have all brought something. Most of them have brought turnips."],
+			["*", "There are people from {place} on it, and people from the camp. They have all brought something. Most of them have brought turnips.", {"banners_end": ["", "fell", "table"]}],
+			["*", "There are people from {place} on it, and some of the ones who had been camped outside. They got as far as the next village, and turned round. Most have brought turnips.", {"banners_end": "relieved"}],
+			["*", "There are people from {place} on it, and people from over the hill, who were meant to be fighting them. Nobody has got round to it. Most of them have brought turnips.", {"banners_end": ["peace", "never", "quiet"]}],
+			["*", "They have let her out of the cellar for it. She has brought a list of what is in the cellar.", {"banners_end": "fell"}],
+			["isaude", "He says that you said *supper*. I've had eleven people tell me that it was them. I'm going to put you down.", {"idea": "you"}],
 			["isaude", "Does anybody know the words?"], ["foe", "What words?"], ["isaude", "There must have been words."], ["hob", "You just tell it things. My gran does it. She tells it about her feet."],
 			{"look": {"isaude": "you"}}, ["isaude", "Sit down. Not that one, that's... I don't know, actually. Somebody always leaves it."],
 			{"choose": [{"say": "Sit down, and tell it something.", "to": "tell", "aloud": false, "id": "tell"}, {"say": "Sit down, and listen.", "to": "listen", "aloud": false, "id": "listen"}, {"say": "Stand at the end with the ones who will not sit.", "to": "stand", "aloud": false, "id": "stand"}], "secs": 28, "silent": "listen"}],

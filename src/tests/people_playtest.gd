@@ -525,9 +525,19 @@ func day() -> void: # a day out of story.json, with the clock put to it
 		if x.id == q.id: break
 		Tale.rec(w).get_or_add("occ", {})[x.id] = {"state": "done", "pos": Vector2.ZERO, "sid": -1, "h": 0.0}
 	if q.has("after"): Tale.rec(w).done[q.after[0]] = w.s.hour - q.after[1] * 24.0 - 1.0
+	var four: bool = q.get("needs", []).has("four_ring") or q.id == "eve"
 	var t: float = q.from[0] * 96.0 + q.from[1] + q.from[2] / 24.0 + 0.012 if q.has("from") else floorf(Story.now(w)) + (q.hours[0] + 0.3 if q.has("hours") else 12.0) / 24.0
 	w.advance(fposmod(t * 24.0 - w.s.hour, 24.0))
 	w.s["born"] = roundf(t - w.s.hour / 24.0)
+	if four: FourBanners.arrange(w, 2)
+	if q.get("needs", []).has("four_camp_ok"): # and you have come with somebody
+		G.hero.h.nation = w.s.banners.foes[0]
+		w.s.player_nation = w.s.banners.foes[0]
+		f.player.side = w.s.player_nation
+	elif four:
+		w.s.player_nation = w.s.banners.def
+		G.hero.h.nation = w.s.banners.def
+		f.player.side = w.s.player_nation
 	Roster.rec(w).left = maxi(276 - 2 * Almanac.days(w), 0)
 	f.after_time_skip()
 	await pt.wait(1.0)

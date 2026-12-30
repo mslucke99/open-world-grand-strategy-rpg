@@ -3949,6 +3949,47 @@ func eight_days() -> void: # the first autumn, in worlds where nobody is watchin
 	print("\n".join(said))
 	print("eight_days ok: %s, doors %s" % [ends, doors])
 
+func banners() -> void: # the second autumn, in worlds where nobody is watching: who comes for her, how long they stay, and who goes home first
+	var ends := {}
+	var said := []
+	for i in 6:
+		if i % shards != shard: continue
+		World.begin_at = 24.0 * (FourBanners.CALL - 24.0) + 8.0
+		var w := World.create([4242, 77, 1234, 4242, 77, 9][i], i % 3, 1, false, 10 if i >= 3 else 3)
+		World.begin_at = 8.0
+		Tale.begin(w)
+		var q := {}
+		var most := 0
+		var men := 0.0
+		var low := 100.0
+		var fought := 0
+		var kept := false
+		for d in 60:
+			for h in 4:
+				w.advance(6.0)
+				q = FourBanners.rec(w)
+				if q.get("stage", "") != "ring": continue
+				if not kept: # you save in the middle of it, and go on from there
+					kept = true
+					var was := str(q)
+					w = World.restore(bytes_to_var(var_to_bytes(w.to_save())))
+					q = FourBanners.rec(w)
+					assert(str(q) == was)
+				var crew := Siege.crew(w, FourBanners.town(w))
+				most = maxi(most, FourBanners.many(w))
+				men = maxf(men, crew.reduce(func(s, a): return s + a.men, 0.0))
+				for a in crew: low = minf(low, a.supply)
+				if FourBanners.holds(w): assert(FourBanners.town(w).siege.will >= 0.44 and FourBanners.town(w).siege.terms.is_empty(), "they are waiting")
+				for a in q.foes: for b in q.foes: if a != b and w.s.truces.has(Realms.pair(a, b)): assert(not w.at_war(a, b))
+				for b in w.s.battles: if b.sid == q.sid and b.start > w.s.hour - 6.0: fought += 1
+			if Story.now(w) > FourBanners.TABLE + 1.0: break
+		assert(q.stage == "over", "They are still there, and the table has been put away: %s" % q)
+		assert(q.league.is_empty() and q.signed.is_empty())
+		ends[q.end] = ends.get(q.end, 0) + 1
+		said.append("%d, %s: %s on day %d, %d of them signed, %d at the most, %.0f people, %d fights there, the least they had to eat was %.0f" % [w.s.seed, "ten" if i >= 3 else "three", q.end, Tale.rec(w).done.four_over / 24.0 + w.s.get("born", 0.0) - 96.0, q.foes.size(), most, men, fought, low])
+	print("\n".join(said))
+	print("banners ok: %s" % ends)
+
 func almanac() -> void: # the week, the feasts, and who stands at night
 	var w := World.create(77, 0, 1, false)
 	assert(Almanac.said(w) == "Daleday, spring 1", Almanac.said(w))

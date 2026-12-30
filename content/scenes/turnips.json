@@ -1,0 +1,21 @@
+{
+	"who": {"carter": {"name": "Dorrit Wane, carter", "ink": "#d8c08a"}, "gate": {"name": "Somebody from the gate", "ink": "#b9c4a8"}, "tents": {"name": "Somebody from the tents", "ink": "#c8a070"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 5, "props": [["cart", 0, -2.2, 90], ["sacks", 1.9, -1.9, 0], ["sacks", -2.0, -2.8, 40]],
+		"cast": {"carter": {"at": [0.2, -0.6], "hands": "hips", "look": {"as": "f", "age": 58, "cut": "scarf", "coat": "#6a5a44", "trim": "#a08a5a"}}, "gate": {"at": [-2.3, -0.4], "face": [2.3, -0.4], "hands": "", "look": {"age": 24, "cut": "short", "coat": "#5a6a72", "trim": "#54483a", "hat": "kettle"}},
+			"tents": {"at": [2.3, -0.4], "face": [-2.3, -0.4], "hands": "", "look": {"age": 39, "cut": "beard", "dress": "foe", "hat": "kettle"}}}},
+	"does": {"town": {"four": "town", "mark": ["turnips_town"]}, "camp": {"four": "camp", "mark": ["turnips_camp"]}, "both": {"four": "both", "mark": ["turnips_both"], "honour": 0.1}},
+	"beats": {
+		"in": [
+			["*", "There is a cart in the road, halfway. One side of it is full of arrows, and so is the other one. It is also full of turnips."], {"wait": 0.5},
+			["carter", "Forty sacks. First week after the leaves. I've brought them every year since my mother did."], ["tents", "They're requisitioned."], ["gate", "They're *paid* for."], ["tents", "Who with?"], ["gate", "With *money*."],
+			{"look": {"carter": "you"}}, ["carter", "I don't mind who has them. I've got to be home by dark. I've left a pie."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "They were sold to the town.", "to": "town", "id": "town"}, {"say": "Give them to the army. They'll take them anyway.", "to": "camp", "id": "camp"}, {"say": "How many does each of you need?", "to": "both", "id": "both"}, {"say": "What do you usually do?", "to": "usual", "id": "usual"}], "secs": 28, "silent": "usual"}],
+		"usual": [["carter", "I usually ask who's hungry."], {"wait": 1.4}, ["*", "Both of them have put a hand up. They have each seen the other one do it."], {"to": "both"}],
+		"town": [["tents", "I'll have to write it down."], ["gate", "Write down that they're turnips."], ["*", "The cart goes in. It sticks, by the ditch, and the one from the tents gives it a push. He says that it was in the way."], {"act": "town"}, {"to": "end"}],
+		"camp": [["*", "It takes a long time to unload. Both of them help. Neither of them says anything."], ["gate", "There's a school in there."], ["tents", "There's one at home."], {"act": "camp"}, {"to": "end"}],
+		"both": [["tents", "Twenty."], ["gate", "Twenty."], ["carter", "Well, then."], {"wait": 0.8}, ["carter", "I've another forty tomorrow. And there's my cousin."], ["gate", "What time?"], ["tents", "We don't start until nine, as a rule."], ["gate", "No. Nor do we."], {"act": "both"}, {"to": "end"}],
+		"end": [["*", "She is pulling the arrows out of the cart, and putting them in a bundle. There are eleven good ones. She says that they will do for beans."]],
+		"off": [["carter", "I'll just wait, then. I've got a hat."]]
+	}
+}

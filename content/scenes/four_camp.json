@@ -1,0 +1,26 @@
+{
+	"who": {"map": {"name": "The one with the map", "ink": "#d8a07a"}, "sums": {"name": "The one with the accounts", "ink": "#c8c08a"}, "trees": {"name": "The one with the trees", "ink": "#a8c08a"}, "clerk": {"name": "The clerk", "ink": "#b9c4d0"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 6, "tables": [[0, 0, 2.4, 0]], "chairs": [[-0.9, -1.0, 0], [0.9, -1.0, 0]], "props": [["tent", 6.4, -3.4, 0], ["tent", -6.4, -3.4, 0], ["tent", 0.4, -6.6, 0], ["crate", 4.4, 1.8, 20], ["barrel", -4.4, 1.6, 0]],
+		"cast": {"map": {"at": [-0.9, -1.0], "face": [0, 0], "hands": "seat", "look": {"age": 51, "cut": "beard", "coat": "#7a4438", "trim": "#c9b68a", "hat": "kettle"}}, "sums": {"at": [0.9, -1.0], "face": [0, 0], "hands": "seat", "look": {"as": "f", "age": 47, "cut": "scarf", "coat": "#8a7a3a", "trim": "#33302c"}},
+			"trees": {"at": [2.0, 0.4], "face": [0, 0], "hands": "hips", "look": {"age": 38, "cut": "long", "coat": "#4c5a3a", "trim": "#8a7a50"}}, "clerk": {"at": [-2.0, 0.5], "face": [0, 0], "hands": "write", "look": {"age": 24, "cut": "short", "coat": "#3a3f4a", "trim": "#c9bfa4"}}},
+		"crowd": [{"n": 5, "ring": [4.6, 200, 330], "hands": ["", "lean", "hips"], "dress": "foe"}]},
+	"does": {"part": {"four": "part", "mark": ["four_parted"]}, "sign": {"mark": ["signed_against"]}, "asked": {"mark": ["asked_what_for"]}},
+	"beats": {
+		"in": [
+			["*", "There is one table, and there are {banners_n} banners, and they are a chair short. They have been discussing the chair since breakfast."], {"wait": 0.6},
+			["map", "We go in on the morning after Names Night. I have the tallest tower."], ["sums", "You have the only tower that doesn't fit under the trees."], ["map", "Trees can be cut down."], ["trees", "They're *our* trees. They are in the agreement."],
+			["clerk", "Page four. *No trees.*"], {"look": {"clerk": "you"}}, ["clerk", "Oh, good. Somebody. Could you witness this? It only wants a name. It's what we do with her afterwards."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "What has she done?", "to": "done", "id": "done"}, {"say": "What does it say?", "to": "says", "id": "says"}, {"say": "Have you read each other's copies?", "to": "part", "id": "part", "if": {"says_asked": true}},
+			{"say": "Sign it.", "to": "sign", "id": "sign", "aloud": false}, {"say": "I'm not putting my name to that.", "to": "no", "id": "no"}], "secs": 28, "silent": "no"}],
+		"done": [{"wait": 1.0}, ["map", "Well, she took a town."], ["sums", "You took three. In the spring."], ["map", "That was a *war*."], {"wait": 0.8}, ["trees", "She put the price of bread down. People walk there. My people. They take their own pots."], ["sums", "Mine haven't come back."],
+			["*", "Nobody says anything. The clerk writes that down, and then crosses it out."], {"act": "asked"}, {"to": "hub"}],
+		"says": [{"mark": "says_asked"}, ["clerk", "Everybody has a copy. They are all a bit different."], ["*", "One of them says that she is to be hanged. One of them says that she is to have a pension. One of them asks whether she would consider a position."],
+			["clerk", "I did think that somebody ought to mention it. I'm only on until Mereday."], {"to": "hub"}],
+		"part": [["*", "They have not. It takes some time. They pass them round, to the left."], {"wait": 1.2}, ["map", "You want to *hire* her?"], ["sums", "She's very good!"], ["trees", "Who put *hanged?* We never said hanged."], ["*", "Somebody has stood up. There is a chair free."],
+			{"act": "part"}, ["*", "One lot of tents is coming down before you have got back to the road. Nobody says that they are leaving. They have remembered something at home."]],
+		"sign": [["*", "You sign it. The clerk blows on it, and looks at you, and looks at your name."], {"act": "sign"}, ["clerk", "Thank you. That makes it legal. I'm so sorry."]],
+		"no": [["clerk", "No. No, nobody has, so far."], ["*", "They have gone back to the chair."]],
+		"off": [["map", "Who was that?"], ["clerk", "Nobody signed in."]]
+	}
+}

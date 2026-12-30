@@ -601,6 +601,7 @@ func _hour() -> void:
 	logistics.tick(blockaded)
 	Siege.tick(self)
 	EightDays.tick(self)
+	FourBanners.tick(self)
 	Seats.tick(self)
 	Campaign.tick(self)
 	Menace.tick(self)
@@ -828,7 +829,7 @@ func _siege_ready(a: Dictionary) -> void:
 	if not g.terms.is_empty() and g.terms.until > s.hour and a.supply >= 12.0:
 		a.until = g.terms.until + 1.0
 		return
-	if EightDays.waits(self, a) and a.supply >= 12.0: # there is a day painted on the gate, and both sides can read it
+	if (EightDays.waits(self, a) or FourBanners.waits(self, a)) and a.supply >= 12.0: # there is a day painted on the gate, and both sides can read it
 		a.until = s.hour + 6.0
 		return
 	var coming: bool = s.armies.any(func(o): return not at_war(o.nation, a.nation) and o.target == a.target and o.order == "attack" and o.state in ["muster", "march"])
@@ -944,7 +945,8 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 	var joiners := {}
 	var rivals := {} # a third realm's hosts already camped before the same walls
 	var free := []
-	var never := EightDays.spared(self)
+	var never := [EightDays.spared(self), FourBanners.spared(self)]
+	var apart := FourBanners.apart(self, nat)
 	var promised := EightDays.promised(self) # they have said which day they will be there
 	for o in s.armies:
 		if o.nation != nat:
@@ -972,6 +974,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 			sc += Crowns.like(self, nat, "defend", t)
 			out.append({"kind": "defend", "sid": t.id, "score": sc + variation, "ratio": covered / maxf(threat, 1.0)})
 		elif at_war(t.owner, nat):
+			if t.owner in apart and t.id != s.banners.sid: continue # it was only about the one town
 			var near := false
 			for n in links[t.id]:
 				if s.setts[n].owner == nat: near = true
@@ -979,7 +982,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 			var fray := battle(t.battle) # two others already at each other's throats there: strike while they are busy
 			if not near or not fray.is_empty() and (not staged(fray) or not at_war(fray.atk, nat)): continue
 			if fray.is_empty() and t.id != keep and Campaign.awaits(self, nat, t.id) and petition_weight(nat, "attack", t.id) <= 0.0: continue
-			if t.id == never and petition_weight(nat, "attack", t.id) <= 0.0: continue
+			if t.id in never and petition_weight(nat, "attack", t.id) <= 0.0: continue
 			var joining: bool = joiners.has(t.id)
 			var force: float = men + joiners.get(t.id, 0.0)
 			var plea := petition_weight(nat, "attack", t.id) + (0.0 if a.is_empty() else Campaign.pull(self, lead, t.id) + Menace.pull(self, lead, t.id))
