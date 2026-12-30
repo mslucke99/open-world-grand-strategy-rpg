@@ -1,0 +1,83 @@
+BANNERS & BOONS
+Version {VERSION}
+
+An open-world RPG inside a war that does not wait for you.
+It is not finished. Thank you for trying it.
+
+
+TO START
+
+  1. Unpack the zip: right-click it and choose "Extract All".
+     The game does not run from inside a zip.
+  2. Open the new folder and double-click "Banners and Boons".
+     Keep the two "Banners and Boons" files together. One is the engine and
+     the other is the game.
+
+  If Windows stops you with a blue box, choose "More info". The program in this
+  folder is the Godot engine exactly as its makers publish it, signed by
+  Prehensile Tales B.V. If the box names anybody else, do not run it, and tell
+  whoever gave you the game.
+
+  You need 64-bit Windows 10 or 11. A recent laptop without a separate graphics
+  card is enough. If the picture is slow, try Settings > Graphics > Light.
+  There is no controller support, and everything is in English.
+
+
+WHERE TO BEGIN
+
+  Choose MARKET TO HIGHLAND. You have a horse, one road to follow, and a war on
+  both sides of it. The gold line on the map (M) is the way.
+
+  NEW GAME makes a country nobody has seen before. You can choose your side, your
+  trade, and how hard it should be.
+
+
+KEYS
+
+  W A S D  move                  Mouse        look
+  Shift    run flat out          Left click   attack (hold, then let go of a bow)
+  Space    jump                  Right click  block
+  Q        dodge                 1 to 6       abilities
+  E        talk, enter, open     F / G        health / mana potion
+  H        horse                 M            map of the war
+  J        journal               C / I        character / gear
+  K        make camp             F5           quick save
+  Esc      menu and settings     F1           the long version of this list
+
+  Alt and Enter together switch between window and full screen.
+
+
+WHEN SOMETHING GOES WRONG
+
+  Press F9, write one line about it, and press Enter. The game keeps a picture, a
+  copy of that moment, and a list of what had just happened, in a folder called
+  "Reports" beside the game. Send the newest folder in there to whoever gave you
+  the game.
+
+  Nothing is written before you press F9, and the game never sends anything
+  anywhere. The picture may show the name you gave your character.
+
+  What we would most like to know: where were you bored, where were you lost, and
+  where did you stop?
+
+
+YOUR SAVES
+
+  The game saves every few minutes, whenever you rest, and when you quit. It
+  cannot save in the middle of a battle or underground. F5 makes a quick save, and
+  Esc, "Save or load" has three slots that only you write to. A new game never
+  touches an old one: LOAD GAME on the title lists them all.
+  They live in this folder. Paste the line into the bar at the top of a window:
+
+      %APPDATA%\Banners and Boons
+
+  A later version may not be able to open them. If you have a campaign you love,
+  keep this version too.
+
+  To remove the game, delete its folder and that one.
+
+
+WHAT IT IS MADE OF
+
+  Godot Engine, and two recordings of water that their authors gave to
+  everybody. The details are in the folder "Licences".

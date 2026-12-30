@@ -3,12 +3,11 @@ extends Node
 signal toast(text: String, color: Color)
 
 const SAVE_FORMAT := 2      # saves of the first draft (1) stay with that version, under their own names
-const CAMPAIGN_SAVE := "user://campaign_2.dat"
-const ROUTE_SAVE := "user://market_to_highland_2.dat"
 const ROUTE_SEED := 4242
 const ROUTE_MARKET := 56
 const ROUTE_VILLAGE := 130
-var SAVE := CAMPAIGN_SAVE
+var SAVE := ""               # the playthrough: where its automatic save is. See Saves
+var last_kind := "auto"      # which of its saves was made or opened last
 const CAMP_HOURS := 2.0
 const TRAVEL := 230.0        # metres per hour when travelling by map, on the small map
 var world: World
@@ -23,6 +22,7 @@ func boot(r: Node) -> void:
 	root = r
 	rng.randomize()
 	Sfx.setup(self)
+	Prefs.setup()
 	ui = load("res://src/ui/ui.gd").new()
 	root.add_child(ui)
 	for a in OS.get_cmdline_user_args():
@@ -105,10 +105,7 @@ static func market_route(w: World) -> Dictionary: # the road from the market up 
 	return {}
 
 func start_regional_route() -> void:
-	SAVE = ROUTE_SAVE
-	if has_save(SAVE):
-		if not load_game(): say("The route save could not be read", Color.TOMATO)
-		return
+	SAVE = Saves.fresh()
 	new_game(ROUTE_SEED, route_nation(), 1, "ranger", "Rowan", true)
 
 ## Rowan has pledged to whichever realm holds the market at the start of the road.
@@ -132,6 +129,7 @@ func _visit_route(here: Vector2) -> void:
 		say("You reached %s from the lowland market." % world.s.setts[route.village].name, Color.GOLD)
 
 func _begin() -> void:
+	_unsaved = 0.0
 	world.event.connect(_on_event)
 	hero.skill_up.connect(func(k, l):
 		say("%s rises to %d" % [DB.SKILL_NAMES[k], l], DB.COLORS[k])
@@ -286,6 +284,7 @@ func _process(dt: float) -> void:
 	check_contracts_of_arms()
 	_company_dawn()
 	custody_night()
+	_autosave(dt)
 
 var _rode := 0.0
 func _riders() -> void: # news that has caught up with you
@@ -349,14 +348,24 @@ func can_save() -> bool: return field != null and field.dungeon == null and fiel
 var _writing := -1       # the job writing a save
 var _wrote := true
 
+const AUTOSAVE := 240.0  # seconds of play. Copying the world holds the picture up for a frame or two, so it waits up to a minute more for you to stand still
+var _unsaved := 0.0
+func _autosave(dt: float) -> void:
+	_unsaved += dt
+	if _unsaved < AUTOSAVE or field.in_danger or not can_save(): return
+	if _unsaved > AUTOSAVE + 60.0 or field.player.vel.length() < 0.5: save_game()
+
 ## Copies the state at once and writes it in the background. With `wait`, answers whether it is safely on the disk.
-func save_game(wait := false) -> bool:
+func save_game(wait := false, kind := "auto") -> bool:
 	if not can_save(): return false
+	_unsaved = 0.0
+	last_kind = kind
 	hero.h["pos"] = field.flat(field.player.position)
 	hero.h["hp"] = hero.hp
 	hero.h["mp"] = hero.mp
 	finish_saving()
-	_writing = WorkerThreadPool.add_task(_write.bind(SAVE, var_to_bytes({"v": SAVE_FORMAT, "world": world.to_save(), "hero": hero.h})))
+	var d := {"v": SAVE_FORMAT, "world": world.to_save(), "hero": hero.h}
+	_writing = WorkerThreadPool.add_task(_write.bind(Saves.slot(SAVE, kind), var_to_bytes(d), var_to_bytes(Saves.tell(d, Time.get_unix_time_from_system()))))
 	return finish_saving() if wait else true
 
 ## A copy of the campaign as it stands, for a playtest report. Unlike a save it can be made in a battle or underground: it opens again beside the battle, or at
@@ -369,7 +378,8 @@ func save_copy(path: String) -> bool:
 	h["pos"] = field.dungeon.q.pos if field.dungeon else field.flat(field.player.position)
 	h["hp"] = maxf(hero.hp, 1.0)
 	h["mp"] = hero.mp
-	_write(path, var_to_bytes({"v": SAVE_FORMAT, "world": world.to_save(), "hero": h}))
+	var d := {"v": SAVE_FORMAT, "world": world.to_save(), "hero": h}
+	_write(path, var_to_bytes(d), var_to_bytes(Saves.tell(d, Time.get_unix_time_from_system())))
 	var ok := _wrote
 	_wrote = kept
 	return ok
@@ -382,10 +392,14 @@ func finish_saving() -> bool:
 	return _wrote
 
 const SAVE_MARK := 0x32424e42 # "BNB2"
-func _write(path: String, data: PackedByteArray) -> void:
+func _write(path: String, data: PackedByteArray, about: PackedByteArray) -> void:
 	_wrote = false
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if f == null: return
+	f.store_32(Saves.MARK)
+	f.store_32(about.size())
+	f.store_buffer(about)
 	f.store_32(SAVE_MARK)
 	f.store_32(data.size())
 	f.store_buffer(_digest(data))
@@ -406,17 +420,20 @@ static func _read(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null or f.get_length() < 24: return {}
 	var d: Variant = null
-	if f.get_32() == SAVE_MARK:
+	var mark := f.get_32()
+	var plain := not mark in [Saves.MARK, SAVE_MARK] # the first days of the second draft wrote those
+	if mark == Saves.MARK:
+		f.seek(mini(f.get_32() + 8, f.get_length()))
+		mark = f.get_32()
+	if mark == SAVE_MARK:
 		var size := f.get_32()
 		var sum := f.get_buffer(16)
-		var data := f.get_buffer(f.get_length() - 24).decompress(size, FileAccess.COMPRESSION_ZSTD)
+		var data := f.get_buffer(f.get_length() - f.get_position()).decompress(size, FileAccess.COMPRESSION_ZSTD)
 		if data.size() == size and _digest(data) == sum: d = bytes_to_var(data)
-	else: # the first days of the second draft wrote plain ones
+	elif plain:
 		f.seek(0)
 		d = f.get_var()
 	return d if d is Dictionary and d.get("v") == SAVE_FORMAT else {}
-
-static func has_save(path: String) -> bool: return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
 ## Leaving the game mid-battle or underground: step out first, so nothing earned is lost.
 func save_and_leave() -> void:
@@ -426,12 +443,15 @@ func save_and_leave() -> void:
 	if field.player.dead or hero.hp <= 0.0: field._respawn()
 	save_game(true)
 
-func load_game() -> bool:
+func load_game(kind := "auto") -> bool:
 	finish_saving()
-	var d := _read(SAVE)
+	var path := Saves.slot(SAVE, kind)
+	var d := _read(path)
 	var spare := d.is_empty()
-	if spare: d = _read(SAVE + ".bak")
+	if spare: d = _read(path + ".bak")
 	if d.is_empty(): return false
+	if kind != "auto" and can_save(): save_game(true) # so that where you were is kept too
+	last_kind = Saves.go_back(SAVE, kind)
 	end_session()
 	if spare: say("The last save was damaged. This is the one before it.", Color.ORANGE)
 	for b in d.world.battles: b.live = false
@@ -2331,11 +2351,10 @@ func teach_art(t: Dictionary, art: String) -> void:
 	world.log_event("art", "%s has learnt %s from over the sea. %s." % [t.name, Shore.ARTS[art].name, Shore.ARTS[art].town], {"sid": t.id})
 
 # ---------------------------------------------------------------- the Second Age
-const AGE_SAVE := "user://second_age.dat" # beside the first age, never over it
 func begin_age(old: World, old_hero: Dictionary, nat: int, diff: int, bg: String, nm: String) -> void:
 	var n := Age.turn(old, old_hero, nat, diff)
 	end_session()
-	if SAVE in [CAMPAIGN_SAVE, ROUTE_SAVE]: SAVE = AGE_SAVE
+	if Saves.is_ours(SAVE): SAVE = Saves.fresh() # beside the first age, never over it
 	world = n
 	hero = Hero.create(bg, nm, rng)
 	hero.h["pos"] = null

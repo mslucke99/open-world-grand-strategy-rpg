@@ -92,8 +92,9 @@ func act(a: String) -> bool:
 	return input_on() and Input.is_action_pressed(a)
 
 func look(rel: Vector2) -> void:
-	yaw -= rel.x * 0.0026
-	pitch = clampf(pitch - rel.y * 0.0022, -1.25, 0.75)
+	var turn := Prefs.turn(rel)
+	yaw -= turn.x
+	pitch = clampf(pitch - turn.y, -1.25, 0.75)
 
 func on_action(a: String) -> void:
 	if dead: return

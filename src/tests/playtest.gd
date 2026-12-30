@@ -4,6 +4,8 @@ var out := ""
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	G.SAVE = "user://playtest_%s.dat" % mode
+	Saves.root = "user://playtest_saves_" + mode # and never the player's own
+	Saves.old = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
@@ -486,6 +488,38 @@ func tracks() -> void:
 func waterfall() -> void:
 	await preload("res://src/tests/waterfall_playtest.gd").run(self)
 
+func saves() -> void: await preload("res://src/tests/saves_playtest.gd").new(self).run()
+
+func quiet() -> void: # F9 in a release: nothing is written until it is pressed, and then what came before is there too
+	var at := ProjectSettings.globalize_path("user://playtest_quiet/report")
+	if DirAccess.dir_exists_absolute(at):
+		for file in DirAccess.get_files_at(at): DirAccess.remove_absolute(at.path_join(file))
+		DirAccess.remove_absolute(at)
+	var rec: Node = load("res://src/core/playtest_recorder.gd").new(at, "", true)
+	G.root.add_child(rec)
+	G.new_game(77, 0, 1, "ranger", "Tester")
+	G.say("Something was said before anybody pressed a key")
+	rec.capture_left = 0.0
+	rec.sample_left = 0.0
+	await wait(1.0)
+	assert(Prefs.notes and not DirAccess.dir_exists_absolute(at))
+	G.ui.open_settings()
+	await wait(0.4)
+	await shot("settings")
+	G.ui.close()
+	await key(KEY_F9)
+	await wait(1.0)
+	assert(rec.note != null)
+	await shot("quiet-note")
+	rec.note.text = "a wall is missing"
+	rec._finish_note(rec.note.text)
+	var said := FileAccess.get_file_as_string(at.path_join("events.jsonl"))
+	assert("before anybody pressed" in said and "a wall is missing" in said and said.count("\"session_started\"") == 1)
+	var files := Array(DirAccess.get_files_at(at))
+	assert(files.filter(func(n): return n.ends_with(".save.dat")).size() == 1 and not files.any(func(n): return "interval" in n))
+	assert(not Saves.about(at.path_join(files.filter(func(n): return n.ends_with(".save.dat"))[0])).is_empty())
+	print("quiet ok: ", files)
+
 func diagnostics() -> void:
 	G.new_game(G.ROUTE_SEED, G.route_nation(), 1, "ranger", "Tester", true)
 	await wait(0.8)
@@ -765,7 +799,7 @@ func deeds() -> void: # every panel and action, at home and among the enemy
 				t.erase("sab")
 				G.sabotage(t.id)
 			G.ui.close()
-	for f in [G.ui.open_map, G.ui.open_character, G.ui.open_inventory, G.ui.open_realm, G.ui.open_journal, G.ui.open_help, G.ui.pause_panel, G.ui.show_end]:
+	for f in [G.ui.open_map, G.ui.open_character, G.ui.open_inventory, G.ui.open_realm, G.ui.open_journal, G.ui.open_help, G.ui.open_settings, G.ui.pause_panel, G.ui.show_end]:
 		if f == G.ui.show_end: G.world.s.winner = 0
 		if f == G.ui.pause_panel: G.ui.open(f)
 		else: f.call()
@@ -3266,6 +3300,30 @@ const VIEWS := {
 	"stars": [3, 0.0, 34.0], "lair": ["poi4", 11.0, 34.0], "shrine": ["poi5", 19.0, 34.0], "marvel1": ["marvel0", 9.0, 34.0], "marvel2": ["marvel1", 17.0, 34.0], "marvel3": ["marvel2", 11.0, 34.0], "marvel4": ["marvel3", 11.0, 34.0], "inn": ["inn", 20.0, 34.0], "shop": ["shop", 11.0, 34.0], "dungeon": ["dungeon", 11.0, 34.0], "cavern": ["dungeon", 11.0, 34.0], "cellar": ["dungeon", 11.0, 34.0], "kfields": ["kfields", 9.0, 34.0], "kwood": [4, 15.0, 34.0], "folk": ["folk", 11.0, 34.0], "zoo": [3, 11.0, 34.0], "bow": ["bow", 8.4, 34.0], "aurora": ["north", 23.0, 88.0], "flash": ["flash", 15.0, 34.0], "dawn": [3, 6.6, 34.0], "dusk": ["town", 17.6, 34.0], "eve": [0, 18.2, 34.0], "noon": [0, 12.0, 34.0], "faces": [3, 11.0, 34.0], "watch": ["post_watch", 10.0, 34.0], "guard": ["post_camp", 10.0, 34.0], "wagon": ["wagon", 10.0, 34.0], "siege1": ["siege0", 10.0, 34.0], "siege2": ["siege1", 10.0, 34.0], "siege3": ["siege2", 19.6, 34.0], "stake": ["stake", 9.0, 34.0], "day1": ["town", 9.0, 0.2], "day1wood": [4, 9.0, 0.2], "rain": ["town", 13.0, 30.0], "camp": ["camp", 15.0, 34.0], "camp-night": ["camp", 21.8, 34.0], "city": ["city", 10.0, 34.0], "citygate": ["citygate", 16.0, 34.0], "keep": ["keep", 11.0, 34.0], "street": ["street", 11.0, 34.0], "kstreet": ["kethra2", 10.0, 34.0], "poi1": ["poi0", 11.0, 34.0], "poi2": ["poi1", 15.0, 34.0], "poi3": ["poi2", 11.0, 34.0], "poi4": ["poi3", 11.0, 34.0], "dock": ["dock", 10.0, 34.0], "mark1": ["mark1", 10.0, 34.0], "mark2": ["mark2", 15.0, 34.0], "mark3": ["mark3", 16.5, 36.0], "mark4": ["mark4", 10.0, 32.0], "mark5": ["mark5", 9.0, 30.0], "mark6": ["mark6", 12.0, 60.0], "mark7": ["mark7", 10.0, 30.0], "mark8": ["mark8", 10.0, 30.0], "mark9": ["mark9", 11.0, 30.0], "post": ["post", 11.0, 30.0], "yard": ["yard", 10.0, 32.0], "mill": ["mill", 15.0, 40.0], "rich": ["yard", 19.6, 40.0], "road": ["road", 13.0, 34.0], "above": ["above", 13.0, 34.0], "farm": ["farm", 9.0, 34.0], "harbour": ["shore", 11.0, 34.0],
 	"wood-dusk": [4, 19.0, 36.0], "hamlet": ["hamlet", 11.0, 34.0], "kethra": ["kethra", 11.0, 34.0], "autumn-town": ["high", 15.0, 64.0], "storm": ["storm", 13.0, 34.0],
 }
+func halls() -> void: # can the board over a hall be read as you walk up to it?
+	G.new_game(77, 0, 1, "ranger", "Rowan")
+	G.ui.hud.hide()
+	var f: Node3D = G.field
+	var eye := Camera3D.new()
+	f.add_child(eye)
+	G.world.s.hour = floorf(G.world.s.hour / 24.0) * 24.0 + 12.0
+	var seen := {}
+	for t in G.world.s.setts:
+		var nm := "hall-%s-%d" % ["lowland" if RegionalArt.style_at(G.world.land, t.pos) == RegionalArt.Style.LOWLAND else "highland", t.type]
+		if seen.has(nm): continue
+		seen[nm] = true
+		f.place_player(t.pos + Vector2(4, 4))
+		await wait(1.6)
+		var srv: Dictionary = f.towns[t.id].services.filter(func(q): return q.kind == "hall")[0]
+		var face: Vector3 = srv.face
+		f.player.hide()
+		eye.global_position = srv.pos - face * 5.0 + face.cross(Vector3.UP) * 1.5 + Vector3.UP * (f.ground(srv.pos.x, srv.pos.z) - srv.pos.y + 2.3)
+		eye.look_at(eye.global_position + face * 10.0 - face.cross(Vector3.UP) * 1.8 + Vector3.UP * 0.4)
+		eye.make_current()
+		await wait(0.3)
+		await shot(nm)
+	print("halls ok: ", seen.keys())
+
 func vista() -> void: # vista-NAME.NAME.NAME[@SEED]
 	var bits := case.split("@")
 	G.new_game(int(bits[1]) if bits.size() > 1 else 77, 0, 1, "ranger", "Rowan")
