@@ -19,6 +19,8 @@ var _sel_sid := -1
 var _map_mode := 0
 var ng := {"seed": 0, "size": 0, "nation": 0, "diff": 1, "bg": "knight", "name": "Wayfarer"}
 var _preview: World
+var _runs := []              # every playthrough there is, the one played last first
+var _sure := ""              # what has been pressed once, and has to be pressed again
 
 const KEYS := {"forward": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D, "sprint": KEY_SHIFT, "jump": KEY_SPACE, "dodge": KEY_Q, "swap": KEY_X, "horse": KEY_H, "walk": KEY_Z, "arrow": KEY_T, "loadout": KEY_V, "raid": KEY_R,
 	"heal_potion": KEY_F, "mana_potion": KEY_G, "interact": KEY_E, "slot1": KEY_1, "slot2": KEY_2, "slot3": KEY_3, "slot4": KEY_4, "slot5": KEY_5, "slot6": KEY_6,
@@ -87,6 +89,11 @@ func _theme() -> Theme:
 
 # ---------------------------------------------------------------- input
 func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.alt_pressed and e.physical_keycode == KEY_ENTER:
+		Prefs.fill(not Prefs.full)
+		if panel.visible and builder == _settings_panel: refresh()
+		get_viewport().set_input_as_handled()
+		return
 	if G.field == null: return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		G.field.player.look(e.relative)
@@ -113,7 +120,7 @@ func _input(e: InputEvent) -> void:
 			return
 	if panel.visible: return
 	if e.is_action_pressed("interact"): hud.interact()
-	elif e.is_action_pressed("quicksave"): G.say("Saved" if G.save_game(true) else "You cannot save here", Color.KHAKI)
+	elif e.is_action_pressed("quicksave"): G.say("Saved" if G.save_game(true, "quick") else "You cannot save here", Color.KHAKI)
 	elif e.physical_keycode == KEY_K:
 		var blocker := G.camp_blocker()
 		if blocker == "": open(_field_camp_panel, Vector2(470, 320))
@@ -245,6 +252,8 @@ func show_title() -> void:
 		_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(_title)
 		move_child(_title, 0)
+	hud.toasts.clear() # what the last game had to say
+	_runs = Saves.runs()
 	open(_title_panel, Vector2(540, 420))
 func _title_panel() -> void:
 	var name_ := text("[center][color=#f0d28a]Banners & Boons[/color][/center]", null, 52)
@@ -254,23 +263,78 @@ func _title_panel() -> void:
 	line.draw.connect(func() -> void: Ornament.rule(line, Vector2(30, 6), Vector2(line.size.x - 30, 6)))
 	body.add_child(line)
 	text("[center]An open-world RPG inside a war that does not wait for you.\nThe land your side holds is the build you play.[/center]")
+	var road := func(): button("Market to Highland", func(): Curtain.over(self, "Market to Highland", G.start_regional_route), null, false, false)
+	if _runs.is_empty():
+		text("[center]%s[/center]" % col("New here? Begin with Market to Highland: a horse, one road, and the war on both sides of it.", Color("#f0d28a")))
+		road.call()
+	else:
+		var q: Dictionary = _runs[0]
+		var last: Dictionary = q.saves[q.last]
+		button("Continue", func(): _reload(last.story if last.story != "" else "Back to the war", q.own, q.last), null, false, false)
+		text("[center]%s[/center]" % col("%s\n%s" % [Saves.whose(last), Saves.line(last)], Color(0.72, 0.68, 0.58)), null, 13)
 	button("New Game", func():
-		G.SAVE = G.CAMPAIGN_SAVE
 		ng.seed = randi() % 100000
 		_preview = null
 		open(_new_panel, Vector2(1180, 800)), null, false, false)
-	button("Continue", func():
-		G.SAVE = G.CAMPAIGN_SAVE
-		_reload("Back to the war"), null, not G.has_save(G.CAMPAIGN_SAVE), false)
-	if G.has_save(G.AGE_SAVE): button("Continue the Second Age", func():
-		G.SAVE = G.AGE_SAVE
-		_reload("The Second Age"), null, false, false)
-	button("Continue Market to Highland" if G.has_save(G.ROUTE_SAVE) else "Market to Highland", func(): Curtain.over(self, "Market to Highland", G.start_regional_route), null, false, false)
+	if not _runs.is_empty():
+		road.call()
+		button("Load Game", open_runs, null, false, false)
+	button("Settings", open_settings, null, false, false)
 	button("Controls", func(): open(help_panel, Vector2(900, 700)), null, false, false)
 	button("Quit", func(): get_tree().quit(), null, false, false)
+	text("[center]%s[/center]" % col("Version %s%s" % [ProjectSettings.get_setting("application/config/version", ""), ".   F9 keeps a note when something goes wrong" if Prefs.notes else ""], Color(0.72, 0.68, 0.58)), null, 13)
 
-func _reload(words: String) -> void:
-	Curtain.over(self, words, func(): if not G.load_game(): G.say("The save could not be read", Color.TOMATO))
+func _reload(words: String, own: String, kind: String) -> void:
+	Curtain.over(self, words, func():
+		G.SAVE = own
+		if not G.load_game(kind): G.say("The save could not be read", Color.TOMATO))
+
+func open_runs() -> void: # every playthrough, from the title
+	_sure = ""
+	open(_runs_panel, Vector2(900, 720))
+func _runs_panel() -> void:
+	head("Load a game")
+	var v := scroll()
+	if _runs.is_empty(): text("Nothing is saved.", v)
+	for q in _runs:
+		if q != _runs[0]: v.add_child(HSeparator.new())
+		var r := row(v)
+		head(Saves.whose(q.saves[q.last]), r)
+		button("Throw away" if _sure != q.own else "Throw all of it away?", func(): _twice(q.own, func():
+			if not Saves.bin(q.own): G.say("It could not be thrown away", Color.TOMATO)
+			_runs = Saves.runs()), r)
+		_slots(q, v)
+	text("What you throw away goes to the recycle bin.", null, 13)
+	button("Back", show_title, null, false, false)
+
+func open_saves() -> void: # the playthrough you are in, from the pause menu
+	G.finish_saving()
+	_sure = ""
+	open(_saves_panel, Vector2(900, 480))
+func _saves_panel() -> void:
+	head("Save or load")
+	_slots(Saves.run(G.SAVE), body)
+	if not G.can_save(): text(col("You cannot save in a battle or underground.", Color.SALMON))
+	text("The automatic save is made every few minutes, when you rest and when you leave. F5 makes the quick one. The slots are yours.", null, 13)
+	button("Back", func(): open(pause_panel, Vector2(420, 480)), null, false, false)
+
+func _slots(q: Dictionary, v: Node) -> void:
+	for k in Saves.KINDS:
+		var a: Dictionary = q.saves.get(k, {})
+		var yours: bool = G.field != null and k in Saves.SLOTS
+		if a.is_empty() and not yours: continue
+		var r := row(v)
+		text("%s\n%s" % [col(Saves.KINDS[k], Color("#f0d28a")), "Empty" if a.is_empty() else Saves.line(a)], r)
+		if yours: button("Save here" if a.is_empty() else "Save over it" if _sure != k else "Really save over it?", func(): _twice("" if a.is_empty() else k, func():
+			G.say("Saved in %s" % Saves.KINDS[k].to_lower() if G.save_game(true, k) else "Could not save", Color.KHAKI)), r, not G.can_save())
+		if not a.is_empty(): button("Load", func(): _reload("Back to day %d" % [int(a.hour / 24.0) + 1], q.own, k), r, false, false)
+
+func _twice(what: String, f: Callable) -> void: # a button that takes something away has to be pressed again
+	if what != "" and _sure != what:
+		_sure = what
+		return
+	_sure = ""
+	f.call()
 
 func _new_panel() -> void:
 	head("A new war")
@@ -342,7 +406,9 @@ func _new_panel() -> void:
 		text("%s\n%s\n%s" % [bg.desc, ", ".join(bg.skills.keys().map(func(q): return "%s %d" % [skill(q), bg.skills[q]])), note], bx, 13)
 	var br := row()
 	button("Back", show_title, br, false, false)
-	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else "One horse" if start == "dispatch" else _preview.nation(ng.nation).name, func(): G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
+	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else "One horse" if start == "dispatch" else _preview.nation(ng.nation).name, func():
+		G.SAVE = Saves.fresh()
+		G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _pick(p: Node, s: String, on: bool, f: Callable) -> void:
@@ -353,18 +419,13 @@ func _pick(p: Node, s: String, on: bool, f: Callable) -> void:
 func pause_panel() -> void:
 	head("Paused")
 	button("Resume", close, null, false, false)
-	button("Save" if G.can_save() else "Save (not in battle or underground)", func(): G.say("Saved" if G.save_game(true) else "Could not save", Color.KHAKI), null, not G.can_save())
-	button("Load last save", func(): _reload("Back to the last save"), null, not FileAccess.file_exists(G.SAVE), false)
+	button("Save or load", open_saves, null, false, false)
+	button("Back to the last save", func(): _reload("Back to the last save", G.SAVE, G.last_kind), null, Saves.about(Saves.slot(G.SAVE, G.last_kind)).is_empty(), false)
+	button("Settings", open_settings, null, false, false)
 	button("Controls", open_help, null, false, false)
 	if G.world.s.fair.stage in ["fair", "battle"]: button("Skip to the morning after" if G.field.live == null else "Skip to the morning after (not from inside the battle)", G.skip_fair, null, G.field.live != null, false)
 	if Breach.on(G.world): button("Leave the siege to them, and hear how it ended" if G.field.live == null else "Leave the siege to them (not from inside the battle)", G.skip_breach, null, G.field.live != null, false)
 	if Dispatch.on(G.world): button("Let somebody else carry it, and hear how it ended" if G.field.live == null else "Let somebody else carry it (not from inside a battle)", G.skip_dispatch, null, G.field.live != null, false)
-	_volume_slider("Overall volume", Sfx.volume, func(x): Sfx.volume = x)
-	_volume_slider("Environmental volume", Sfx.ambience, func(x): Sfx.ambience = x)
-	var g := row()
-	text("Graphics", g)
-	for i in Look.NAMES.size(): _pick(g, Look.NAMES[i], Look.level == i, func(): Look.choose(i, G.field))
-	button("Full screen", func(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN))
 	button("Save and return to title", func():
 		G.save_and_leave()
 		G.end_session()
@@ -372,18 +433,43 @@ func pause_panel() -> void:
 	button("Save and quit", func():
 		G.save_and_leave()
 		get_tree().quit(), null, false, false)
+	if Prefs.notes: text("[center]%s[/center]" % col("F9 keeps a note when something goes wrong", Color(0.72, 0.68, 0.58)), null, 13)
 
-func _volume_slider(label: String, current: float, set_level: Callable) -> void:
+func open_settings() -> void: open(_settings_panel, Vector2(620, 460))
+func _settings_panel() -> void: # from the title and from the pause menu
+	head("Settings")
+	_slider("Overall volume", Sfx.volume, func(x):
+		Sfx.volume = x
+		Sfx.save_levels())
+	_slider("Environmental volume", Sfx.ambience, func(x):
+		Sfx.ambience = x
+		Sfx.save_levels())
+	_slider("Mouse speed", Prefs.mouse, func(x):
+		Prefs.mouse = x
+		Prefs.save(), Prefs.SLOWEST, Prefs.FASTEST)
+	for q in [["To look up", ["Push the mouse away", "Pull it towards you"], int(Prefs.invert), func(i):
+			Prefs.invert = i == 1
+			Prefs.save()],
+			["Graphics", Look.NAMES, Look.level, func(i): Look.choose(i, G.field)],
+			["Screen", ["Window", "Full screen"], int(Prefs.full), func(i): Prefs.fill(i == 1)]]:
+		var r := row()
+		text(q[0], r)
+		for i in q[1].size(): _pick(r, q[1][i], q[2] == i, q[3].bind(i))
+	text("Light graphics suit an older machine. Alt and Enter together change between window and full screen at any time.", null, 13)
+	button("Back", func():
+		if G.field: open(pause_panel, Vector2(420, 480))
+		else: show_title(), null, false, false)
+
+func _slider(label: String, current: float, put: Callable, least := 0.0, most := 1.0) -> void:
 	var r := row()
 	text(label, r)
 	var slider := HSlider.new()
-	slider.max_value = 1.0
+	slider.min_value = least
+	slider.max_value = most
 	slider.step = 0.05
 	slider.value = current
-	slider.custom_minimum_size.x = 220
-	slider.value_changed.connect(func(value: float):
-		set_level.call(value)
-		Sfx.save_levels())
+	slider.custom_minimum_size.x = 280
+	slider.value_changed.connect(put)
 	r.add_child(slider)
 
 func open_help() -> void: open(help_panel, Vector2(900, 740))

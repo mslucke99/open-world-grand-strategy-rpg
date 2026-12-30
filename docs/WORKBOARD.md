@@ -59,7 +59,8 @@ Saves need not stay compatible with anything before this branch.
 | Codex (`bonus/delves`) | Waterfall spray and nearby water ambience | `src/world3d/waterfalls.gd`, `src/sim/land.gd`, small `field.gd` and sound hooks | joined |
 | Codex (`bonus/delves`) | Environmental mix and fixed and generic NPC voice production | `src/world3d/soundscape.gd`, `src/gfx/tones.gd`, voice plan | joined |
 | Codex (`bonus/delves`) | Playtest build with local diagnostics | new diagnostics node, a small boot hook, Windows packaging | joined |
-| Claude (`bonus/towns`) | Writing only: the design for a third draft (history, realms and powers, a main story, city defences, choices that come back, studio quality, build order) | new `docs/third-draft/*.md`; a pointer in `README.md`, `docs/design/README.md` and `docs/design/10-inspirations.md` | joined |
+| Claude (`bonus/towns`) | Writing only: the design for a third draft (history, realms and powers, a main story, city defences, choices that come back, studio quality, build order) | new `docs/third-draft/*.md`; a pointer in `README.md`, `docs/design/README.md` and `docs/design/10-inspirations.md` | joined. **It goes on growing on the branch `third-draft`;** the copy here is the first version |
+| Claude (`third-draft`) | Staging: getting the game as it is ready for friends. Every test, whatever would trip up somebody who has never seen it, a package that opens with one double-click, and save slots for each playthrough | `tools/playtest/`, new `tools/release/`, new `src/core/saves.gd` and `src/core/prefs.gd`, saving in `src/core/game.gd`, the title and pause menus in `src/ui/ui.gd`, `src/world3d/town.gd` (the hall's sign), small fixes where a test or a first evening shows the need | save slots, settings and the hall sign joined; the package is next, on `third-draft` |
 
 ## Free to take
 

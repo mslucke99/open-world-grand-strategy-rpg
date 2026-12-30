@@ -13,8 +13,11 @@ func _ready() -> void:
 			var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 			report = ProjectSettings.globalize_path("user://playtest-reports/%s-%d" % [stamp, OS.get_process_id()])
 		add_child(preload("res://src/core/playtest_recorder.gd").new(report, OS.get_environment("BANNERS_PLAYTEST_OPEN")))
+	elif ProjectSettings.get_setting("application/config/release", false): # tools/release sets this. F9 works, and nothing is written before it is pressed
+		var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+		add_child(preload("res://src/core/playtest_recorder.gd").new(OS.get_executable_path().get_base_dir().path_join("Reports").path_join(stamp), "", true))
 	G.boot(self)
-	if get_child_count() == 0 and G.get_child_count() == 0: _could_not_start()
+	if G.get("ui") == null: _could_not_start()
 
 ## If the game's scripts do not load, say so. An empty window tells nobody anything.
 func _could_not_start() -> void:

@@ -23,10 +23,17 @@ To open the project in the editor, import `project.godot`.
 | X / T | swap to bow / change arrows | E | talk, enter, open, climb |
 | V | next loadout | H | mount, dismount, whistle for your horse |
 | F / G | health / mana potion | | |
-| F5 | save | Esc / F1 | menu / help |
+| F5 | quick save | Esc / F1 | menu, saves and settings / help |
+| Alt + Enter | full screen or window | | |
 | K | make camp | E near herbs | gather on foot |
 | Tab | orders to your company | N | your company |
 | Y | speak your sentence of power | U | choose which sentence |
+
+**To pack the game for other people**, see [tools/release](tools/release/README.md).
+
+## Saving
+
+Every playthrough has a folder of its own under `saves`, so starting a new one never touches an old one. In it are an automatic save (every few minutes, when you rest and when you leave), the quick one from **F5**, and three slots that only you write to, under **Esc**, **Save or load**. If you open an older save, where you were is kept beside it. **Load Game** on the title lists everything, and can throw a playthrough into the recycle bin. Campaigns from before there were slots are listed too. The code is in `src/core/saves.gd`.
 
 ## Exploring and resting
 
@@ -60,7 +67,7 @@ Tavern work shows on the war map in every view as a numbered gold pin, matching 
 - **Where it begins.** A new game starts in the war, or at a fair on the last day of peace. The fair leads into the first battle and the morning after, where you choose your side. The pause menu can skip to that morning.
 - **Threads.** The journal (**J**) keeps what you have noticed about stories bigger than the war. Follow them, or another Freehand may settle them first.
 - **The sea.** Taverns in harbour towns sell passages. Past the last island is a fog that turns ships back until you find a way through it. A workshop can send crates to the far shore, and the journal follows them to whoever opens them.
-- **The Second Age.** When a war is over, the end screen offers the same world sixty years later, saved beside the first campaign.
+- **The Second Age.** When a war is over, the end screen offers the same world sixty years later, saved as a playthrough of its own.
 
 ## Fighting
 
@@ -115,6 +122,7 @@ Good knobs to turn: `DIFFS` in `src/data/db.gd`, `HOURS_PER_SEC` in `game.gd` (w
 `./bosses.sh NEW_OUTDIR` sends classes against the bosses and prints wins, length and phases. What is built and what is not is in [docs/design/PROGRESS.md](docs/design/PROGRESS.md).
 From Git Bash: `./run_tests.sh` runs headless checks in parallel (war balance, petitions, save/load, difficulty), every seed, in two to three minutes.
 `./playtest.sh OUTDIR towns melee mage bow explore input deeds soak ride cav raidend` plays the real game by script and saves screenshots.
+`./playtest.sh OUTDIR saves` checks playthroughs, slots, going back to an older save, and damaged and older files.
 `./playtest.sh OUTDIR journey` checks terrain coverage, foraging and camp interactions, and save/load.
 `./playtest.sh OUTDIR siege` plays through siege planning, live objective control, and rejoining an assault after loading.
 `./playtest.sh OUTDIR supply_road` checks a bridge post, the Logistics map, wagon interaction, escort rewards, and the crossing.

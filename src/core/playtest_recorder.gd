@@ -1,6 +1,7 @@
 extends Node
 ## Playtest-only recorder. Captures the game viewport and writes local session files.
 ## F8 marks a good moment. F9 marks a problem: it takes a picture, keeps a copy of the campaign beside it and asks for a line about what went wrong.
+## In a release it is quiet: it takes no pictures by itself and writes nothing at all until F8 or F9 is pressed. Then the report begins with what happened lately.
 ## Such a copy can be opened again (Reopen.cmd, or BANNERS_PLAYTEST_OPEN). It then plays under a save of its own, so neither the copy nor your campaign changes.
 const Trail := preload("res://src/core/playtest_trail.gd")
 const MOMENT := "user://playtest_moment.dat"
@@ -8,9 +9,12 @@ const SAMPLE_SECONDS := 5.0
 const CAPTURE_SECONDS := 60.0
 const MAX_AUTO_CAPTURES := 60
 const MAX_CAMPAIGN_EVENTS := 6000
+const HELD := 400            # how many lines a quiet recorder remembers before anybody has asked for a report
 
 var directory: String
 var events: FileAccess
+var quiet := false
+var _held := []
 var boot_ms := Time.get_ticks_msec()
 var sample_left := SAMPLE_SECONDS
 var capture_left := CAPTURE_SECONDS
@@ -29,38 +33,59 @@ var _note_layer: CanvasLayer
 var _note_id := 0
 var _before := []            # how the game was before the note: [paused, mouse mode]
 
-func _init(path: String, moment := "") -> void:
+func _init(path: String, moment := "", quiet_ := false) -> void:
 	directory = path
 	reopen = moment
+	quiet = quiet_
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
-	var error := DirAccess.make_dir_recursive_absolute(directory)
-	if error != OK:
-		push_error("Could not create playtest report directory: %s" % error_string(error))
+	if not quiet and not _open_report():
 		queue_free()
 		return
-	events = FileAccess.open(directory.path_join("events.jsonl"), FileAccess.WRITE)
-	if events == null:
-		push_error("Could not open playtest event log: %s" % error_string(FileAccess.get_open_error()))
-		queue_free()
-		return
-	_write("session_started", {"build": OS.get_environment("BANNERS_PLAYTEST_BUILD"), "os": OS.get_name(), "godot": Engine.get_version_info().string,
-		"gpu": RenderingServer.get_video_adapter_name(), "format": 1})
+	Prefs.notes = true
 	G.toast.connect(_toast)
-	print("Playtest reports: ", directory)
+	if not quiet: print("Playtest reports: ", directory)
 	_after_boot.call_deferred()
 
+func _exit_tree() -> void:
+	Prefs.notes = false
+	if note != null: _write("note", {"mark": _note_id, "text": note.text.strip_edges()}) # the window was closed while you were writing
+	if trail: trail.ended(false)
+	_write("session_ended", trail.summary() if trail else {})
+
+## Makes the folder and the event log, if they are not there yet. A game that sits where nothing may be written keeps its reports beside the saves.
+func _open_report() -> bool:
+	if events != null: return true
+	for path: String in [directory, ProjectSettings.globalize_path("user://Reports").path_join(directory.get_file())]:
+		if DirAccess.make_dir_recursive_absolute(path) != OK: continue
+		events = FileAccess.open(path.path_join("events.jsonl"), FileAccess.WRITE)
+		if events == null: continue
+		directory = path
+		var build := OS.get_environment("BANNERS_PLAYTEST_BUILD")
+		_write("session_started", {"build": build if build != "" else str(ProjectSettings.get_setting("application/config/version", "")), "os": OS.get_name(),
+			"godot": Engine.get_version_info().string, "gpu": RenderingServer.get_video_adapter_name(), "format": 1})
+		for line in _held: events.store_line(line)
+		_held.clear()
+		events.flush()
+		return true
+	push_error("Could not write playtest reports to %s: %s" % [directory, error_string(FileAccess.get_open_error())])
+	return false
+
 func _after_boot() -> void: # the panels are there now
-	if events == null or G.ui == null: return
+	if (events == null and not quiet) or G.ui == null: return
 	trail = Trail.new(_write)
 	if reopen != "": _open_moment()
+
+func _where() -> String: # for the player
+	return "the folder Reports beside the game" if directory.begins_with(OS.get_executable_path().get_base_dir()) else directory.get_base_dir()
 
 func _open_moment() -> void:
 	var problem := ""
 	if G._read(reopen).is_empty(): problem = "it could not be read, or belongs to another version"
 	else:
-		if FileAccess.file_exists(MOMENT + ".bak"): DirAccess.remove_absolute(MOMENT + ".bak") # or a broken copy would open the moment before this one
+		for k in Saves.KINDS: # or a broken copy would open the moment before this one
+			for file in [Saves.slot(MOMENT, k), Saves.slot(MOMENT, k) + ".bak"]: if FileAccess.file_exists(file): DirAccess.remove_absolute(file)
 		var error := DirAccess.copy_absolute(reopen, MOMENT)
 		if error != OK: problem = error_string(error)
 		else:
@@ -83,7 +108,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
-	if events == null: return
+	if events == null and not quiet: return
 	worst_frame = maxf(worst_frame, delta)
 	if delta > 0.05: slow_frames += 1
 	var field: Node3D = G.field
@@ -137,7 +162,7 @@ func _context() -> Dictionary:
 
 # ---------------------------------------------------------------- F9
 func _issue() -> void:
-	if events == null or _note_id > 0: return
+	if _note_id > 0 or not _open_report(): return
 	var id := capture_id + 1
 	_note_id = id
 	await _capture("issue", true)
@@ -173,7 +198,7 @@ func _ask_note() -> void:
 	note.max_length = 500
 	note.text_submitted.connect(_finish_note)
 	var hint := Label.new()
-	hint.text = "[Enter] keeps it.  [Esc] goes on without a note."
+	hint.text = "[Enter] keeps it.  [Esc] goes on without a note." + ("  It all stays on this computer, in %s." % _where() if quiet else "")
 	hint.add_theme_font_size_override("font_size", 13)
 	for c in [title, note, hint]: v.add_child(c)
 	box.add_child(v)
@@ -189,11 +214,12 @@ func _finish_note(words: String) -> void:
 	_note_layer.queue_free()
 	get_tree().paused = _before[0]
 	Input.mouse_mode = _before[1]
-	if is_instance_valid(G.field): G.say("Playtest note saved" if words.strip_edges() != "" else "Playtest marker saved without a note", Color.LIGHT_BLUE)
+	if is_instance_valid(G.field): G.say("Kept in %s. Please send the newest one to whoever gave you the game" % _where() if quiet else "Playtest note saved" if words.strip_edges() != "" else "Playtest marker saved without a note", Color.LIGHT_BLUE)
 
 # ---------------------------------------------------------------- pictures
 func _capture(reason: String, manual: bool) -> void:
-	if events == null: return
+	if not manual and quiet: return
+	if not _open_report(): return
 	if manual:
 		while pending: await get_tree().process_frame # an automatic picture is being written; yours comes after it
 		_write("bookmark", {"reason": reason, "mark": capture_id + 1, "context": _context()})
@@ -216,7 +242,7 @@ func _capture(reason: String, manual: bool) -> void:
 	if result == OK:
 		context.merge({"file": name, "reason": reason})
 		_write("screenshot", context)
-		if manual and reason != "issue" and is_instance_valid(G.field): G.say("Playtest marker saved: " + reason, Color.LIGHT_BLUE)
+		if manual and reason != "issue" and is_instance_valid(G.field): G.say("A picture is in %s" % _where() if quiet else "Playtest marker saved: " + reason, Color.LIGHT_BLUE)
 	else:
 		_write("capture_failed", {"reason": reason, "error": error_string(result)})
 	pending = false
@@ -234,13 +260,12 @@ func _record_campaign(kind: String, data: Dictionary) -> void:
 	_write(kind, data)
 
 func _write(kind: String, data := {}) -> void:
-	if events == null: return
+	if events == null and not quiet: return
 	var row := {"kind": kind, "elapsed_ms": Time.get_ticks_msec() - boot_ms}
 	row.merge(data)
+	if events == null: # nobody has asked for a report yet
+		_held.append(JSON.stringify(row))
+		if _held.size() > HELD: _held.pop_front()
+		return
 	events.store_line(JSON.stringify(row))
 	events.flush()
-
-func _exit_tree() -> void:
-	if note != null: _write("note", {"mark": _note_id, "text": note.text.strip_edges()}) # the window was closed while you were writing
-	if trail: trail.ended(false)
-	_write("session_ended", trail.summary() if trail else {})

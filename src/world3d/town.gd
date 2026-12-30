@@ -75,7 +75,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 				_site(p, rot, th, size)
 				_sign(p, rot, [3.5, 3.0, 3.0][t.site], ["sanctum", "workshop", "barracks"][t.site], DB.SITES[t.theme][t.site][0], th)
 			"hall":
-				_sign(p, rot, 3.5, "hall", ["Reeve's House", "Town Hall", "War Council"][size], col)
+				_sign(p, rot, 3.5, "hall", ["Reeve's House", "Town Hall", "War Council"][size], col, 1.16)
 				_house(p, Vector3(8 + size * 2, 5 + size * 2, 7), rot, wallc, roofc.darkened(0.16))
 				_hall(p, Vector3(8 + size * 2, 5 + size * 2, 7), rot, wallc)
 				var out: float = [2.35, 4.15, 4.9][size] # the cloths hang clear of the windows
@@ -569,12 +569,13 @@ func _works(size: int, rad: float, col: Color) -> Array:
 	return out
 
 ## A board over the door with the name, and a painted sign on a bracket that can be read from down the street.
-func _sign(p: Vector3, rot: float, front: float, icon: String, title: String, col: Color) -> void:
+func _sign(p: Vector3, rot: float, front: float, icon: String, title: String, col: Color, porch := 0.0) -> void: # the name goes in front of a porch, not behind it
 	var bs := Basis(Vector3.UP, rot)
 	var turn := Vector3(0, rot, 0)
 	var wide := clampf(title.length() * 0.21 + 0.5, 2.4, 5.2)
-	_b.box(p + bs * Vector3(0, 2.85, front + 0.14), Vector3(wide, 0.62, 0.12), Color(0.24, 0.15, 0.09), turn)
-	_b.box(p + bs * Vector3(0, 3.2, front + 0.14), Vector3(wide + 0.1, 0.08, 0.18), col, turn)
+	var at := p + bs * Vector3(0, 2.85 if porch == 0.0 else 2.52, front + porch + 0.14)
+	_b.box(at, Vector3(wide, 0.62, 0.12), Color(0.24, 0.15, 0.09), turn)
+	_b.box(at + Vector3.UP * 0.35, Vector3(wide + 0.1, 0.08, 0.18), col, turn)
 	var l := Label3D.new()
 	l.text = title
 	l.font_size = 64
@@ -582,11 +583,11 @@ func _sign(p: Vector3, rot: float, front: float, icon: String, title: String, co
 	l.outline_size = 10
 	l.modulate = Color(1, 0.93, 0.75)
 	l.double_sided = false
-	l.position = p + bs * Vector3(0, 2.85, front + 0.22)
+	l.position = at + bs * Vector3(0, 0, 0.08)
 	l.rotation.y = rot
 	l.visibility_range_end = 60
 	add_child(l)
-	var o := Vector3(-wide / 2 - 0.35, 2.9, front + 1.0)
+	var o := Vector3(-wide / 2 - 0.35 if porch == 0.0 else -2.15, 2.9, front + 1.0) # clear of the posts
 	_b.box(p + bs * (o + Vector3(0, 0.68, -0.4)), Vector3(0.08, 0.08, 1.5), Color(0.15, 0.13, 0.12), turn)
 	_b.box(p + bs * o, Vector3(0.1, 1.15, 1.15), Color(0.3, 0.19, 0.11), turn)
 	for sx in [-1, 1]:

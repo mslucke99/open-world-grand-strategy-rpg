@@ -3027,6 +3027,27 @@ func _house_acts() -> void: # everything that can be done in a house, done once,
 		assert(hero.swag.is_empty())
 	assert(n >= 5, "only %d fences have work" % n)
 
+func prefs() -> void: # what the settings page keeps, and what it does to the mouse
+	var file := "user://playtest_prefs.cfg"
+	Prefs.mouse = 2.0
+	Prefs.invert = true
+	Prefs.full = true
+	Prefs.save(file)
+	Prefs.mouse = 1.0
+	Prefs.invert = false
+	Prefs.full = false
+	var plain := Prefs.turn(Vector2(10, 10))
+	Prefs.take(file)
+	assert(Prefs.mouse == 2.0 and Prefs.invert and Prefs.full)
+	assert(Prefs.turn(Vector2(10, 10)).is_equal_approx(plain * Vector2(2, -2)))
+	var c := ConfigFile.new() # one that somebody has been at
+	c.set_value("mouse", "speed", 900.0)
+	c.save(file)
+	Prefs.take(file)
+	assert(Prefs.mouse == Prefs.FASTEST)
+	DirAccess.remove_absolute(file)
+	print("prefs ok")
+
 func guilds() -> void: # two guilds and a street: it settles itself, you can settle it sooner, and what comes of it reaches the war
 	var w := World.create(77, 0, 1)
 	var cities: Array = w.s.setts.filter(func(t): return Guilds.has(t))

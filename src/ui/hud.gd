@@ -20,6 +20,7 @@ func _process(dt: float) -> void:
 	for t in toasts.duplicate():
 		t[2] -= dt
 		if t[2] <= 0.0: toasts.erase(t)
+	queue_redraw() # on the title too, or the last game's bars stay there and nobody sees a message
 	if G.field == null: return
 	_t -= dt
 	if _t <= 0.0:
@@ -30,7 +31,6 @@ func _process(dt: float) -> void:
 	var now: float = _hp / maxf(G.hero.st("max_hp"), 1.0)
 	_late = now if _late < now else move_toward(_late, now, dt * (0.05 if hurt > 0.0 else 0.4)) # what the last blow took, for a moment
 	hurt = maxf(hurt - dt, 0.0)
-	queue_redraw()
 
 func interact() -> void:
 	if _spot.is_empty() or G.field.player.dead: return
