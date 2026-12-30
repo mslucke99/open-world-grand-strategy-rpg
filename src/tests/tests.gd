@@ -3698,6 +3698,7 @@ func half_storm() -> void:
 	var next := 0
 	var stops := []
 	var w := World.create(77, 0, 1, false)
+	w.s.erase("tale") # forty storms run on into the days when the Ride goes by, and nobody begins one then
 	for n in w.s.nations: n.think = INF
 	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 1 and x.owner == 1)[0]
 	var host: Dictionary = w.s.armies.filter(func(a): return a.nation == 0 and not a.has("patrol"))[0]
