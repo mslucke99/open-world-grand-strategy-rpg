@@ -3302,9 +3302,18 @@ func opening() -> void: # the fair, the first battle and the morning after, play
 			w.advance(0.5)
 			await wait(0.02)
 	for i in 30:
-		if q.stage == "telling": break
+		if q.stage in ["after", "night"]: break
 		await wait(0.2)
-	assert(q.stage == "telling")
+	assert(q.stage in ["after", "night"], q.stage)
+	w.advance(fposmod(21.0 - fmod(w.s.hour, 24.0), 24.0) if q.stage == "after" else 0.0)
+	for i in 30:
+		if q.stage == "night": break
+		await wait(0.2)
+	assert(q.stage == "night", "There was no first night") # what is said at that fire is for the play called first_camp
+	f.talk.stop("cut")
+	f.first_camp.clear()
+	q.stage = "after"
+	G.fair_morning()
 	await wait(0.3)
 	await shot("morning")
 	print(Fair.account(w))
