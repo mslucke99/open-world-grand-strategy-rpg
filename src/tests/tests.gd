@@ -2634,7 +2634,7 @@ func satchel() -> void:
 			for h in 24 * 8:
 				w.advance(1.0)
 				hit = hit or w.army(q.host).get("state", "") == "fight" and w.army(q.host).target == q.sid
-				assert(not hit or h >= Satchel.STAY or not k in ["keep", "fooled"], "world %d, %s: they came without orders after %d hours" % [900 + i, k, h]) # later they may have new ones
+				assert(not hit or h + 1 >= Satchel.STAY or not k in ["keep", "fooled"], "world %d, %s: they came without orders after %d hours" % [900 + i, k, h]) # later they may have new ones
 			if hit: out[k][2] += 1
 			if w.s.setts[q.sid].owner != w.s.player_nation: out[k][3] += 1
 	print("riders in %d worlds" % rode)
@@ -3458,6 +3458,7 @@ func words() -> void:
 		if "  " in x.strip_edges() and not "\n" in x: bad.append("%s: two spaces" % at)
 		if at.begins_with("lines/") and x.length() > 120: bad.append("%s: %d letters is a speech" % [at, x.length()])
 	for f in Content.every(): look.call(look, Content.file(f), f)
+	for id in Library.all(): look.call(look, Library.all()[id], "library/" + id)
 	for b in bad: print("  ", b)
 	assert(bad.is_empty() and many[0] > 200, "%d of %d" % [bad.size(), many[0]])
 	print("words ok: %d of them read" % many[0])
@@ -3735,3 +3736,68 @@ func half_storm() -> void:
 				seen[[l.h, l.text]] = true
 				falls += 1
 	print("half_storm ok: %d places changed hands in sixty days, shares %s" % [falls, w.s.nations.map(func(n): return w.s.setts.filter(func(x): return x.owner == n.id).size())])
+
+## Everything that can be read: it parses, it has a hand and a place, no page is a speech, and every place has something in it. Then sixty days of the printer's sheet.
+func library() -> void:
+	var all := Library.all()
+	var where := {}
+	for id in all:
+		var x: Dictionary = all[id]
+		where[x.where] = where.get(x.where, 0) + 1
+		assert(x.title != "" and not x.pages.is_empty(), id)
+		for p in x.pages:
+			assert(Reader.HANDS.has(p.hand), "%s: nobody writes like %s" % [id, p.hand])
+			assert(p.text != "" and p.text.split(" ", false).size() <= 120, "%s: %d words on a page" % [id, p.text.split(" ", false).size()])
+			assert(not p.has("pic") or Woodcut.has(p.pic), "%s: no picture called %s" % [id, p.get("pic", "")])
+			assert(p.text.count("*") % 2 == 0 or x.kind == "paper", id)
+	for k in Woodcut.STOCK: assert(Woodcut.has(k), k)
+	print("  %d pieces: %s" % [all.size(), where])
+	assert(all.size() >= 60)
+	var h := {"pos": null}
+	var full := 0
+	var seen := {}
+	for seed_ in [77, 4242, 9]:
+		var w := World.create(seed_, 0, 1, true)
+		for t in w.s.setts:
+			var lay := Library.lying(w, t, h)
+			assert(lay == Library.lying(w, t, h), "it moved")
+			if lay.stone.size() >= 3 and not lay.board.is_empty() and not lay.door.is_empty(): full += 1
+			for k in lay: for id in lay[k]:
+				seen[id] = true
+				for p in Library.pages(w, t, id): assert(not "{" in p.text, "%s: %s" % [id, p.text])
+			for i in 12:
+				var d := Library.at_desk(w, t, h, i)
+				if d != "": seen[d] = true
+		assert(full > w.s.setts.size() * 0.9)
+		full = 0
+	var never := all.keys().filter(func(id): return not seen.has(id) and not all[id].where in ["post", "kept", "stall"])
+	print("  never found by day nine: ", never)
+	assert(never.size() <= 6)
+	# Who is waiting for you
+	for who in Library.WAITS:
+		var w := World.create(77, 0, 1, false)
+		var me := {"pos": w.s.setts[0].pos}
+		Library.wait_for(w, me, who)
+		var got := []
+		for day in 260:
+			w.s.hour = day * 24.0
+			if day == 40 and who == "mother": w.s.setts[me.waits.sid].owner = 1
+			for id in Library.post(w, me):
+				Library.note(w, me, id)
+				got.append("%s on day %d" % [id, day])
+		print("  %s: %s" % [who, ", ".join(got)])
+		assert(got.is_empty() == (who == "nobody"))
+	# The printer
+	var w := World.create(1234, 0, 1, false)
+	var right := 0
+	var many := 0
+	for d in 60:
+		w.advance(24.0)
+		var q: Dictionary = w.s.sheets[0] if w.s.has("sheets") and not w.s.sheets.is_empty() else {}
+		if q.is_empty() or q.day != int(w.s.hour / 24.0): continue
+		many += 1
+		right += int(q.right)
+		for p in Library.sheet_pages(w): assert(not "{" in p.text and p.text != "")
+		if many <= 4: print("  No. %d  %s / %s / %s / %s / %s" % [q.no, q.head, q.sub, q.body, q.fix, q.small])
+	assert(many >= 14 and w.s.sheets.size() <= Library.KEEP)
+	print("library ok: %d sheets, %d of them right" % [many, right])

@@ -287,3 +287,73 @@ func noon(how := 2) -> void:
 		await pt.shot("noon-evening")
 		assert(w.s.fair.stage == "telling" and w.s.fair.dead.is_empty(), w.s.fair.stage)
 	print("noon ok")
+
+func reading() -> void: # a town with something to read in it, and each sort of page
+	G.new_game(77, 0, 1, "knight", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.s["sky"] = {"is": 0, "until": w.s.hour + 40.0}
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 11.0
+	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == 0)[0]
+	Library.wait_for(w, G.hero.h, "mother")
+	f.place_player(t.pos + Vector2(0, 14))
+	for i in 60:
+		await pt.wait(0.2)
+		if f.papers.town and f.papers.list.size() > 4: break
+	var kinds := {}
+	for q in f.papers.list: kinds[q.label if not q.has("board") else "board"] = q
+	print("  to read in %s: %s" % [t.name, kinds.keys()])
+	assert(kinds.has("board") and kinds.has("Read the stone") and kinds.has("Read what is on the door"))
+	for k in ["board", "Read the stone", "Read what is on the door", "Read what is on the wall", "Read what is on the gate"]:
+		if not kinds.has(k): continue
+		var p: Vector3 = kinds[k].pos
+		var look := Vector3.ZERO
+		f.player.position = p
+		await pt.wait(0.3)
+		var best := 0.0
+		for a in 16: # look at it from where there is room
+			var d := Vector3(sin(a * TAU / 16), 0, cos(a * TAU / 16))
+			var free := 0.0
+			for s in 9: if not f.solid(p + d * (s * 0.5) + Vector3.UP): free += 0.5 if free == s * 0.5 else 0.0
+			if free > best:
+				best = free
+				look = d
+		f.player.position = f.at(f.flat(p + look * minf(best, 1.5)))
+		f.player.yaw = atan2(look.x, look.z)
+		f.player.pitch = -0.08
+		await pt.wait(0.5)
+		assert(not f.papers.spots().is_empty(), k)
+		await pt.shot("at_" + k.replace(" ", "_").to_lower())
+	f.player.position = kinds.board.pos
+	await pt.wait(0.2)
+	assert(f.papers.label() == "There is a letter here for you", f.papers.label())
+	f.papers.board()
+	await pt.wait(0.4)
+	var r: Reader = G.ui.get_children().filter(func(c): return c is Reader)[0]
+	assert(pt.get_tree().paused and r.pages[0].text.begins_with("I hear there was"))
+	await pt.shot("letter")
+	while r.at < r.pages.size() - 1:
+		r.turn(1)
+		await pt.wait(0.35)
+		if r.pages[r.at].kind == "sheet": await pt.shot("sheet_%d" % r.at)
+	r.turn(1)
+	await pt.wait(0.1)
+	assert(not pt.get_tree().paused and not Reader.up(G.ui), "it is still in your hand")
+	r = Reader.open(G.ui, Library.pages(w, t, "the_captains_girl"))
+	for i in r.pages.size():
+		await pt.wait(0.35)
+		await pt.shot("girl_%02d" % (i + 1))
+		r.turn(1)
+	for id in ["ninth_letter", "college_paper", "stone_kind_face", "door_dusk", "wall_night", "teacher_1", "undersigned_view", "over_the_wall", "tole_2"]:
+		r = Reader.open(G.ui, Library.pages(w, t, id))
+		await pt.wait(0.4)
+		await pt.shot("p_" + id)
+		r.shut()
+		await pt.wait(0.05)
+	for i in Woodcut.STOCK.size():
+		r = Reader.open(G.ui, [{"text": Woodcut.STOCK[i], "kind": "sheet", "hand": "print", "pic": Woodcut.STOCK[i], "title": ""}])
+		await pt.wait(0.25)
+		await pt.shot("w_" + Woodcut.STOCK[i])
+		r.shut()
+		await pt.wait(0.05)
+	print("reading ok")

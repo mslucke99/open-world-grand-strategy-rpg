@@ -638,6 +638,7 @@ func _dawn() -> void:
 	Fate.dawn(self)
 	Shore.dawn(self)
 	Fair.dawn(self)
+	Library.dawn(self)
 	School.dawn(self)
 	Sentences.dawn(self)
 	Law.dawn(self)

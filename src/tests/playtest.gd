@@ -502,6 +502,8 @@ func pushes() -> void: # a battle in the open, with a lull in it and something t
 	await preload("res://src/tests/battle_playtest.gd").new(self).pushes(case if case != "" else "gap")
 func fires() -> void: # the night before, in a host of ours
 	await preload("res://src/tests/battle_playtest.gd").new(self).fires()
+func reading() -> void: # everything there is to read
+	await preload("res://src/tests/people_playtest.gd").new(self).reading()
 func bells() -> void: # falling back
 	await preload("res://src/tests/battle_playtest.gd").new(self).bells()
 func great() -> void: # what a city has under it: great-fire, great-faith...

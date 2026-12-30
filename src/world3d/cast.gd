@@ -222,7 +222,7 @@ func speak(id: String) -> void:
 	q.met += 1
 	var who := {id: id}
 	var data := {"who": who, "start": "hello", "leave": "off", "beats": {"hello": first.duplicate() + [{"to": "ask"}], "ask": [], "off": [[id, file.get("off", "Right you are.")]], "bye": [[id, file.get("bye", "Go well.")]]}}
-	var acts := {"whet": _whet, "girl_book": func(): G.hero.h["library"] = G.hero.h.get("library", []) + ["the_captains_girl"]}
+	var acts := {"whet": _whet, "girl_book": func(): Library.note(f.world, G.hero.h, "the_captains_girl")}
 	var list := []
 	for s in file.get("scenes", []):
 		if not q.did.has("scene_" + s.id) and Lines.fits(s.get("if", {}), facts):

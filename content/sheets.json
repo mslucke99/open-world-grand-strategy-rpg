@@ -1,0 +1,46 @@
+{
+	"printer": "Printed by Bartle Proof. One sheet, one copper.",
+	"heads": {
+		"capture": [["THE DREADFUL TAKING OF A TOWN", "in which the *Walls* did what they could"], ["A CITY HAS A NEW MASTER", "and has not been told whether to wipe its feet"], ["GATES OPENED", "by the Usual Persons"]],
+		"siege": [["TENTS SEEN", "a great many, and not for a *Fair*"], ["A TOWN SHUT UP", "together with its Geese"]],
+		"battle": [["A MOST BLOODY FIELD", "with a *List* of those who say that they were at it"], ["TWO HOSTS MET", "and neither of them was glad"], ["THE LATE BATTLE", "described by One who ran the whole way here"]],
+		"fair": [["THE DREADFUL NOON", "in which the *Sun Went Out* for the Tenth Part of an Hour"]],
+		"truce": [["PEACE", "for the *Present*"], ["THEY HAVE SIGNED IT", "with whose Pen is not known"]],
+		"place": [["A FIELD WITH A NAME", "and how it came by it"]],
+		"season": [["IT IS COLDER", "or *Warmer*, according to where you Sit"]],
+		"any": [["STRANGE NEWS", "from *Not Very Far Away*"], ["A TRUE RELATION", "of what a Carter said"], ["WHAT IS THE WORLD COMING TO", "with a *Picture*"], ["IT HAS HAPPENED AGAIN", "and to the same People"]]
+	},
+	"wrong": [
+		"It is said to have been done by eleven men and a ladder. Our correspondent saw the ladder.",
+		"All agree that there was a wolf in it. It is not agreed on which side.",
+		"Sixty thousand took part, if you count everybody twice, as the losers do.",
+		"A lady in white was seen on the wall. It may have been washing.",
+		"The commander was heard to say something noble. It cannot be printed.",
+		"It was over in an hour. It lasted for three days. We have two correspondents.",
+		"This is the fourth time this year, or else the news has gone round again.",
+		"It did *not* rain. We had been told to expect rain, and the block was already cut.",
+		"Not one person was hurt, except for those who were.",
+		"The king was present in disguise. He was recognised by all, and was very good about it."],
+	"right": ["Our correspondent was there. This is what there was to see, and we have added nothing.", "We have asked four people, and they all said the same, and we have asked them again to be sure."],
+	"fix": [
+		"*CORRECTION.* Last time we printed something else. In truth: {truth}",
+		"*CORRECTION.* We have been written to. {truth} We are sorry about the ladder.",
+		"*CORRECTIONS.* {truth} The picture was of somebody's uncle."],
+	"fixes_small": [
+		"*CORRECTION.* Last week's sheet was printed with its middle at the end. We thank the several readers who preferred it.",
+		"*CORRECTION.* The bridge was not \"burned by cowards.\" It was burned *for* cowards.",
+		"*CORRECTION.* The dead man has written to us. He is very civil about it.",
+		"*CORRECTION.* There was no correction last week. We had made no mistakes. That was a mistake."],
+	"small": [
+		"*TO DRESS A PIKE.* First, obtain a pike.",
+		"*TO KEEP A CHEESE.* Do not tell anybody.",
+		"*FOR A COUGH.* Honey. If there is none, a different cough.",
+		"*TO MAKE FOUR LOAVES OF TWO.* Smaller.",
+		"*FOR WET BOOTS.* Oats, overnight. Take out the oats. This is the part that people forget.",
+		"*TO COOK AN OLD HEN.* Boil her with a stone. When the stone is soft, throw away the hen.",
+		"*FOR BAD DREAMS.* Tell them to somebody, or to the fire. It has heard worse.",
+		"*TO GET INK OUT OF A CUFF.* We should be glad to know.",
+		"*FOR A LONG NIGHT.* Take turns.",
+		"*SOUP.* As last week."],
+	"yours": [["THE HERO OF THE HOUR", "A Likeness, from *Life*"], ["WHO IS THIS PERSON", "and why are they *Everywhere*"]]
+}

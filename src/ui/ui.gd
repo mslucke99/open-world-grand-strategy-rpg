@@ -397,6 +397,10 @@ func _new_panel() -> void:
 		for e in b.list:
 			if e.tier == "province": s += "\n" + col(e.name, Color.AQUAMARINE)
 		text(s, bx, 13)
+	head("Who is waiting for you to come home?", v)
+	var wr := row(v)
+	for k in Library.WAITS: _pick(wr, Library.WAITS[k][0], ng.get("waits", "nobody") == k, func(): ng["waits"] = k)
+	text(Library.WAITS[ng.get("waits", "nobody")][1], v, 13)
 	head("Who you were before the war", v)
 	var g := GridContainer.new()
 	g.columns = 2
@@ -418,7 +422,8 @@ func _new_panel() -> void:
 	button("Back", show_title, br, false, false)
 	var go := button("Begin", func(): Curtain.over(self, "" if start == "ford" else "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else "One horse" if start == "dispatch" else _preview.nation(ng.nation).name, func():
 		G.SAVE = Saves.fresh()
-		G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
+		G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)
+		Library.wait_for(G.world, G.hero.h, ng.get("waits", "nobody"))), br, false, false)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 func _pick(p: Node, s: String, on: bool, f: Callable) -> void:
@@ -1605,7 +1610,23 @@ func _journal_panel() -> void:
 	for q in News.known(G.world, here).slice(0, 10): text("%s  %s" % [col(News.age(G.world, q.h), Color.GRAY), q.text], v, 13)
 	head("Chronicle", v)
 	for l in G.world.s.log.slice(0, 40): text("Day %d, %02d:00   %s" % [int(l.h / 24) + 1, int(l.h) % 24, l.text], v, 13)
+	_shelf(v)
 	button("Close", close, null, false, false)
+
+func _shelf(v: Node) -> void: # what you have read, to be read again
+	var w: World = G.world
+	var had: Dictionary = G.hero.h.get("read", {})
+	var ids: Array = had.keys().filter(func(id): return Library.all().has(id) and not Library.all()[id].kind in ["stone", "sign", "wall", "notice"])
+	if ids.is_empty(): return
+	head("What you have read", v)
+	ids.sort_custom(func(a, b): return had[a] > had[b])
+	var here := w.nearest_sett(w.s.get("fire", Vector2.ZERO)) if not w.s.setts.is_empty() else {}
+	for id in ids.slice(0, 14):
+		var r := row(v)
+		text("%s   %s" % [Library.all()[id].title, col(News.age(w, had[id]), Color.GRAY)], r, 14)
+		button("Read it again", func():
+			close()
+			Reader.open(self, Library.pages(w, here, id)), r)
 
 func _menace(v: Node) -> void: # what is coming for you, and what you have done about it
 	var w: World = G.world

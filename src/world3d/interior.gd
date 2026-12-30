@@ -560,6 +560,10 @@ func _spots() -> void:
 			list.append({"pos": x.stand, "r": 1.35, "label": text if no == "" else "%s: %s" % [a.text, no], "do": f.prowl.start.bind(self, x) if no == "" else func(): pass, "act": x.act, "blocked": no != ""})
 		var kept := hp.things.filter(func(x): return x.act != "")
 		for c in f.prowl.jobs(t, h): list.append({"pos": kept[h.seed % kept.size()].stand, "r": 1.8, "label": "Look for " + c.item, "do": f.prowl.lift.bind(self, c), "act": "lift"})
+		var lies := Library.at_desk(w, t, G.hero.h, h.i)
+		if lies != "" and not trespass(f.player.position) or lies != "" and f.world.at_war(t.owner, G.nation()): # on whatever is most like a table
+			var tables := hp.things.filter(func(x): return x.what in ["dresser", "books", "counter", "table", "shelves"] and x.act == "")
+			if not tables.is_empty(): list.append({"pos": tables[h.seed % tables.size()].stand, "r": 1.6, "label": "Read what is lying here", "do": f.papers.read.bind(lies)})
 		if trespass(f.player.position): for l in lights: if l.on and Vector2(l.at.x - f.player.position.x, l.at.z - f.player.position.z).length() < 1.7:
 			list.append({"pos": Vector3(l.at.x, 0, l.at.z), "r": 1.0, "label": "Smother the fire" if l.fire else "Put out the light", "do": douse.bind(l)})
 	for p in people: if not p.gone and not p.asleep and p.a.calm and p.a.position.distance_to(f.player.position) < 2.4:
