@@ -286,7 +286,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		"relic":
 			say(text, Color.GOLD)
 			hero.refresh(world)
-		"fair", "fairday": say(text, Color.WHEAT)
+		"fair", "fairday", "feast": say(text, Color.WHEAT)
 		"breach", "dispatch": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.WHEAT)
 		"crate":
 			if data.has("paid") and not Shore.here(world): hero.h.gold += data.paid
@@ -375,7 +375,7 @@ func on_control_changed() -> void:
 	ui.map_dirty = true
 
 func nation() -> int: return world.s.player_nation
-func day_text() -> String: return Country.date(world) + "   " + "Day %d, %02d:00" % [int(world.s.hour / 24.0) + 1, int(world.s.hour) % 24]
+func day_text() -> String: return ("%s, %d" % [Almanac.said(world), Almanac.FIRST + Almanac.year(world)] if not Shore.here(world) else Country.date(world)) + "   " + "Day %d, %02d:00" % [int(world.s.hour / 24.0) + 1, int(world.s.hour) % 24]
 
 # ---------------------------------------------------------------- saving
 func can_save() -> bool: return field != null and field.dungeon == null and field.live == null and hero.hp > 0.0

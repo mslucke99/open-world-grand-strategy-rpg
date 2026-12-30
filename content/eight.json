@@ -1,0 +1,15 @@
+{"lines": [
+{"k": "who", "ask": "Who is it?", "answer": "The relief.", "heard": "The priest at {place} knocks on his own door every morning, from the outside, and calls out: *Who is it?* Nobody says anything. He waits for one breath, and goes in."},
+{"k": "relief", "ask": "Are you the relief?", "answer": "I am.", "heard": "Somebody standing in the dark, near {place}, asked me: *Are you the relief?*"},
+{"k": "state", "ask": "What is the state of the night?", "answer": "Quiet, and all well.", "heard": "At {place}, on the morning after the Easy Night, they asked a child: *What is the state of the night?* And the child said: *Quiet, and all well.* Then there was cake."},
+{"k": "out", "ask": "Who is still out?", "answer": "", "heard": "On Names Night, at {place}, somebody stood up and asked: *Who is still out?* And they read the names."},
+{"k": "told", "ask": "What have you told it?", "answer": "", "heard": "On Havenday, at {place}, they ask each other: *What have you told it?* It means the hearth, I think. Somebody has to stand up and say."},
+{"k": "owing", "ask": "What is owing?", "answer": "Nothing is owing.", "heard": "On the last day of the moon the shopkeepers of {place} go from door to door. *What is owing?* And you have to say: *Nothing is owing.* It is not always true."},
+{"k": "watch", "ask": "You have the watch.", "answer": "I have the watch.", "heard": "The guards on the gate at {place}, changing over: *You have the watch. I have the watch.*"},
+{"k": "bed", "ask": "Go to bed.", "answer": "", "heard": "They buried somebody at {place}. The bell rang eight. Then everybody said it together, quite quietly: *Go to bed.*"}],
+"seen": {
+"who": ["The priest is outside his own temple. He knocks on the door.", "\"Who is it?\" he calls. Nobody answers. He waits for one breath, and goes in."],
+"told": ["They are all sitting down by the hearthstone. Somebody says, \"What have you told it?\"", "A woman gets up, very red, and tells a stone about a sheep."],
+"owing": ["A baker is going from door to door with a slate. \"What is owing?\"", "\"Nothing is owing,\" says the cooper, and shuts the door. The baker writes something down."],
+"watch": ["\"You have the watch,\" says one of them.", "\"I have the watch,\" says the other, and yawns."],
+"bed": ["A few people are standing round a grave with their hats off. The bell rings eight.", "\"Go to bed,\" they say, all together, as you would say it to a child."]}}

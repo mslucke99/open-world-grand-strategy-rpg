@@ -1621,8 +1621,16 @@ func _journal_panel() -> void:
 	_shelf(v)
 	button("Close", close, null, false, false)
 
+static func leaned(s: String) -> String: # *so*, for a line of a panel
+	var bits := s.split("*")
+	var out := ""
+	for i in bits.size(): out += bits[i] if i % 2 == 0 else "[i]%s[/i]" % bits[i]
+	return out
 func _shelf(v: Node) -> void: # what you have read, to be read again
 	var w: World = G.world
+	var small: Array = Eight.notes(G.hero.h)
+	if not small.is_empty(): head("Things you heard, and wrote down", v)
+	for q in small: text("%s   %s" % [col("%s, day %d" % [Almanac.DAYS[posmod(int(q.h / 24.0 + w.s.get("born", 0.0)), 96) % 8], int(q.h / 24.0) + 1], Color.GRAY), leaned(q.text)], v, 14)
 	var had: Dictionary = G.hero.h.get("read", {})
 	var ids: Array = had.keys().filter(func(id): return Library.all().has(id) and not Library.all()[id].kind in ["stone", "sign", "wall", "notice"])
 	if ids.is_empty(): return

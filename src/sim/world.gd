@@ -653,6 +653,8 @@ func _dawn() -> void:
 	Guilds.dawn(self)
 	Sleep.dawn(self)
 	Relics.dawn(self)
+	Almanac.dawn(self)
+	Tale.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or Letter.bound(a) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue
@@ -1176,7 +1178,7 @@ func _auto_battle(b: Dictionary) -> void:
 	var siege := staged(b)
 	var wall := fortification(b) if siege else 1.0
 	var luck: float = b.get_or_add("luck", rng.randf_range(0.82, 1.2))
-	if siege: wall *= GRIP[s.setts[b.sid].type]
+	if siege: wall *= GRIP[s.setts[b.sid].type] * Almanac.merry(self)
 	var a: float = b.atk_men * quality(b.atk) * Captains.worth(self, b.armies) * luck * logistics.battle_strength(b, true) * b.get("cover", 1.0) * Relics.force(self, b, true)
 	var d: float = b.def_men * quality(b.def) * Captains.worth(self, b.defenders) * wall / luck * logistics.battle_strength(b, false) * Relics.force(self, b, false)
 	var losses := 0.011 if siege else 0.075

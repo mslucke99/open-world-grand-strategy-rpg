@@ -208,6 +208,7 @@ func ride() -> void: # H: get on, get off, or whistle
 		_coming = true
 		if steed.position.distance_to(position) > 45.0: steed.position = position + Basis(Vector3.UP, yaw) * Vector3(6, 0, 34)
 		G.say("You whistle for your horse", Color.GRAY)
+		field.sentry.whistle()
 
 func thrown() -> void:
 	set_mounted(false)

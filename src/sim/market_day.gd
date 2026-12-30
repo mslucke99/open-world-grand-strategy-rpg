@@ -5,7 +5,7 @@ class_name MarketDay extends RefCounted
 ## sett.market = {day, lots: [lot], at: which one is up, factor: whose money, known: you know whose, gone: [who has left], sand: bool, won: [k]}
 ## lot = {k, price, high: who bid last, out: [who has stopped], limits: {who: gold}, looked: [who], sold: who, said: [lines]}
 ## w.s.loads = [{k, host, nation, due, from, you, sand}], on the road; army.kit = {boots or oxen: hour until which it lasts}
-const EVERY := 7
+const EVERY := 8             # a week, so that each city always has it on the same day
 const FROM := 8.0
 const TO := 15.0
 const STEP := 10

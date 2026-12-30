@@ -33,6 +33,7 @@ static func begin(w: World) -> void: # what a world lacks, old saves included
 	Fair.begin(w)
 	Sleep.begin(w)
 	Relics.begin(w)
+	Tale.begin(w)
 	w.s.get_or_add("crowns", w.s.nations.size())
 	w.s.get_or_add("warrant", 70.0)
 	_mirror(w)

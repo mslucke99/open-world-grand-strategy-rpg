@@ -422,3 +422,82 @@ func first_camp() -> void:
 	else: assert(not Unsworn.now(G.hero.h) and G.nation() == Fair.offers(w)[0 if how == "a" else 1])
 	await pt.wait(0.4)
 	print("first camp ok, %s" % how)
+
+func sentry() -> void: # somebody in old mail, on a rise, after dark
+	var how: String = pt.case if pt.case != "" else "bed"
+	Talk.hasty = true
+	G.new_game(4242, 1, 1, "ranger", "Rowan", true)
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.advance(21.2 - fmod(w.s.hour, 24.0) + (24.0 if fmod(w.s.hour, 24.0) > 21.0 else 0.0))
+	Roster.rec(w).night = -1
+	Roster.tick(w)
+	var posts: Array = Roster.rec(w).posts
+	assert(posts.size() == 2)
+	print("%s, %d left, %d nights" % [Almanac.said(w), Roster.left(w), Roster.nights(w)])
+	var p: Dictionary = posts[-1]
+	print("%s at %s, %s, asks after %s (%s)" % [Roster.person(p).name, p.pos, p.kind, p.home, w.s.setts[p.real].name])
+	w.s.armies.map(func(a): if a.pos.distance_to(p.pos) < 900.0: a.pos += Vector2(4000, 0))
+	f.place_player(p.pos + Vector2(0, 150))
+	await pt.wait(1.6)
+	assert(f.sentry._dog, "The dog did not look")
+	f.player.yaw = 0.0
+	await pt.wait(0.3)
+	if how == "bed": await pt.shot("sentry-dog")
+	f.place_player(p.pos + Vector2(3, 34))
+	f.player.yaw = 0.0
+	await pt.wait(1.4)
+	assert(f.sentry.out.has(p.n), "Nobody is standing there")
+	var a: Actor = f.sentry.out[p.n]
+	f.player.yaw = atan2(f.player.position.x - a.position.x, f.player.position.z - a.position.z)
+	await pt.shot("sentry-%s-far" % how)
+	if how == "whistle":
+		f.player.position = f.at(p.pos + Vector2(2, 18))
+		await pt.wait(6.0)
+		f.player.ride()
+		assert(p.get("whistled", false), "They did not hear you whistle")
+		await pt.wait(0.5)
+		await pt.shot("sentry-whistled")
+		f.player.position = f.at(p.pos + Vector2(1.5, 4.6))
+	else: f.player.position = f.at(p.pos + Vector2(1.5, 4.6))
+	a = f.sentry.out[p.n]
+	f.player.yaw = atan2(f.player.position.x - a.position.x, f.player.position.z - a.position.z)
+	for i in 120:
+		await pt.wait(0.1)
+		if f.talk.on(): break
+	assert(f.talk.on(), "They did not ask")
+	Talk.hasty = false
+	await pt.wait(1.6)
+	await pt.shot("sentry-%s-ask" % how)
+	Talk.hasty = true
+	var said := []
+	var t0 := Time.get_ticks_msec()
+	while f.talk.on() and Time.get_ticks_msec() - t0 < 40000:
+		await pt.wait(0.05)
+		if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
+		if not f.talk.options.is_empty():
+			var o: Array = f.talk.options.map(func(x): return x.get("id", x.say))
+			var want: Array = {"bed": ["iam", "w3", "w4", "w5", "w6", "w7", "w8"], "yes": ["Yes.", "Yes. I am, now."], "who": ["Who are you?", "It's still there.", "It was burned.", "I don't know it.", "iam", "w3", "x4b"], "whistle": ["iam", "w3", "x4a"]}[how]
+			var hit: Array = want.filter(func(x): return x in o)
+			assert(not hit.is_empty(), str(o))
+			if o.size() == 4 and said.size() > 2 and how == "bed" and "w8" not in o and "w6" in o: await pt.shot("sentry-bed-choose")
+			f.talk.pick(o.find(hit[0]))
+	print("\n".join(said))
+	assert(p.how == ("bed" if how == "bed" else "yes"), p.how)
+	await pt.wait(1.2)
+	f.player.position = f.at(p.pos + Vector2(3.4, 2.6))
+	f.player.yaw = 0.9
+	await pt.wait(0.5)
+	await pt.shot("sentry-%s-after" % how)
+	assert(Eight.heard(G.hero.h, "relief") and not Eight.notes(G.hero.h).is_empty())
+	var left := Roster.left(w)
+	Roster.rec(w).night = Almanac.days(w)
+	G.pass_time(30.0 - fmod(w.s.hour, 24.0) + 1.2)
+	await pt.wait(1.0)
+	assert(Roster.left(w) == left - (1 if how == "bed" else 2), "%d were left, and now %d" % [left, Roster.left(w)])
+	await pt.wait(2.6)
+	await pt.shot("sentry-%s-light" % how)
+	assert(f.sentry.out.is_empty())
+	if how == "bed": assert(w.s.nights[-1].who == "you" and Tale.rec(w).living == 1)
+	print("sentry ok, %s" % how)

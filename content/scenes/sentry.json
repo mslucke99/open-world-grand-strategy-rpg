@@ -1,0 +1,58 @@
+{
+	"who": {"soldier": {"name": "{soldier}", "ink": "#b9c4cc"}},
+	"start": "edge", "stays": true, "reach": 11, "leave": "past", "busy": true,
+	"beats": {
+		"edge": [
+			{"if": {"whistled": true}, "to": "called"},
+			["*", "{stands}"], {"wait": 1.0}, {"look": {"soldier": "you"}}, {"wait": 0.7},
+			["soldier", "Are you the relief?"],
+			{"choose": [{"say": "I am.", "to": "third", "id": "iam"}, {"say": "Yes.", "to": "yes"}, {"say": "No.", "to": "no"}, {"say": "Who are you?", "to": "who"}], "secs": 26, "silent": "no"}],
+		"called": [["*", "They have been watching you come. They have done up a buckle."], ["soldier", "Is it... Is it time?"], {"look": {"soldier": "you"}}, ["soldier", "Are you the relief?"],
+			{"choose": [{"say": "I am.", "to": "third", "id": "iam"}, {"say": "Yes.", "to": "yes"}, {"say": "No. I'm sorry. I was only whistling.", "to": "no"}], "secs": 26, "silent": "no"}],
+		"who": [
+			["soldier", "{name}. From {home}."],
+			["soldier", "{asks}"],
+			{"if": {"home_changed": true}, "to": "changed"},
+			{"choose": [{"say": "It's still there.", "to": "there", "if": {"home_gone": false}}, {"say": "It was burned.", "to": "gone", "if": {"home_gone": true}}, {"say": "It's still there.", "to": "kind", "id": "lie", "if": {"home_gone": true}}, {"say": "I don't know it.", "to": "talk"}], "secs": 18, "silent": "talk"}],
+		"there": [["soldier", "{there}"], {"act": "told"}, {"wait": 0.8}, {"to": "talk"}],
+		"kind": [["soldier", "{there}"], {"act": "lied"}, {"wait": 1.0}, ["*", "They look at you for a bit longer than you would like."], {"to": "talk"}],
+		"gone": [["soldier", "{gone}"], {"look": {"soldier": "down"}}, {"act": "told"}, {"wait": 2.2}, {"look": {"soldier": "you"}}, {"to": "talk"}],
+		"changed": [["*", "You have never heard of it."], ["soldier", "{changed}"], {"if": {"near_home": true}, "to": "guess"}, {"to": "talk"}],
+		"guess": [["*", "They are looking towards {real}. There is a light there."], {"to": "talk"}],
+		"talk": [
+			["soldier", "{talk1}"], {"if": {"second": true}, "to": "talk2"}, {"to": "again"}],
+		"talk2": [["soldier", "{talk2}"], {"to": "again"}],
+		"again": [{"wait": 0.8}, ["soldier", "You're not the relief, then."],
+			{"choose": [{"say": "I am.", "to": "third", "id": "iam"}, {"say": "Yes. I am, now.", "to": "yes"}, {"say": "No. I'm sorry.", "to": "no"}], "secs": 20, "silent": "no"}],
+		"yes": [
+			{"act": "yes"}, ["*", "Their shoulders come down about an inch."],
+			["soldier", "Oh, that's... You just stand here, really."],
+			["*", "They sit down where they are, and begin, with great care, to take off one boot."],
+			{"hands": {"soldier": "pull"}}, {"look": {"soldier": "down"}}, {"act": "stay"}, {"wait": 5.0}, {"to": "till"}],
+		"till": [["*", "You could go. Nobody would know. You could also stay until it gets light."]],
+		"third": [
+			{"act": "yes"}, ["*", "They stand up straight. It takes a while, and you can hear it."], {"wait": 0.8},
+			["*", "They are waiting. There is something that you are supposed to say."],
+			{"choose": [{"say": "What is the state of the night?", "to": "fourth", "id": "w3"}, {"say": "Who goes there?", "to": "wrong", "id": "x3a"}, {"say": "You can go now.", "to": "wrong", "id": "x3b"}, {"say": "What is owing?", "to": "order", "id": "x3c"}], "secs": 24, "silent": "wrong"}],
+		"fourth": [["soldier", "Quiet, and all well."],
+			{"choose": [{"say": "What have you told it?", "to": "order", "id": "x4a"}, {"say": "Good.", "to": "wrong", "id": "x4b"}, {"say": "Who is still out?", "to": "fifth", "id": "w4"}, {"say": "You have the watch.", "to": "order", "id": "x4c"}], "secs": 24, "silent": "wrong"}],
+		"fifth": [["soldier", "Only them that are after me. {left}."],
+			{"choose": [{"say": "Are you hungry?", "to": "wrong", "id": "x5a"}, {"say": "What is owing?", "to": "order", "id": "x5b"}, {"say": "Go to bed.", "to": "order", "id": "x5c"}, {"say": "What have you told it?", "to": "sixth", "id": "w5"}], "secs": 24, "silent": "wrong"}],
+		"sixth": [["soldier", "{told}"], {"wait": 0.6},
+			{"choose": [{"say": "What is owing?", "to": "seventh", "id": "w6"}, {"say": "I'll tell it something else, then.", "to": "wrong", "id": "x6a"}, {"say": "I have the watch.", "to": "order", "id": "x6b"}], "secs": 24, "silent": "wrong"}],
+		"seventh": [["soldier", "Nothing is owing."], {"wait": 0.8}, ["*", "They have to try it twice."], ["soldier", "You have the watch."],
+			{"choose": [{"say": "Thank you.", "to": "wrong", "id": "x7a"}, {"say": "I have the watch.", "to": "eighth", "id": "w7"}, {"say": "I'll do my best.", "to": "wrong", "id": "x7b"}], "secs": 24, "silent": "wrong"}],
+		"eighth": [{"wait": 1.0}, ["*", "There is one more."],
+			{"choose": [{"say": "Go to bed.", "to": "bed", "id": "w8"}, {"say": "Goodbye.", "to": "wrong", "id": "x8a"}, {"say": "Until relieved.", "to": "wrong", "id": "x8b"}], "secs": 30, "silent": "wrong"}],
+		"bed": [
+			{"act": "bed"}, {"mien": {"soldier": "glad"}}, {"wait": 1.4},
+			["soldier", "Yes. All right. Yes, I will."],
+			["*", "They lie down where they are, on their side, with one arm under their head. They are asleep before you have thought of anything to say."],
+			{"hands": {"soldier": "lie"}}, {"wait": 3.0}, {"act": "stay"},
+			["*", "It is only you, then. It is cold, and nothing happens. You have the watch."]],
+		"order": [["soldier", "That does come into it."], ["soldier", "It's not next, though. Never mind. It's a long time since anybody said it to anybody."], {"to": "yes"}],
+		"wrong": [["soldier", "No. It isn't that. But thank you. It was nearly it."], {"to": "yes"}],
+		"no": [["soldier", "No."], {"wait": 1.0}, ["soldier", "{no}"], {"look": {"soldier": "down"}}, {"act": "no"}],
+		"past": [{"look": {"soldier": "you"}}, ["*", "They turn to watch you go, and turn back."], {"act": "no"}]
+	}
+}

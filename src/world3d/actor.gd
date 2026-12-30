@@ -737,6 +737,7 @@ func _busy(t: float) -> void: # [right arm forward, right arm in, left arm forwa
 		"sit": a = [0.50, 0.10, 0.50, 0.10, 0.75, 0.75]; sit = 1.0
 		"pull": a = [1.00 + sin(t * 4.0) * 0.10, 0.20, 1.00 + cos(t * 4.0) * 0.10, 0.20, 0.35, 0.35]; sit = 1.0; lean = -0.16
 		"sleep": a = [0.40, 0.30, 0.40, 0.30, 1.30, 1.30]; sit = 1.0; lean = -0.10
+		"lie": a = [2.75, 0.10, 0.55, 0.25, 0.9, 0.9]
 		"hammer": a = [0.55 + maxf(sin(t * 4.2), -0.3) * 1.0, 0.10, 0.60, 0.22, 0.95, 1.0]
 		"feed": a = [0.70 + sin(t * 1.4) * 0.14, 0.02, 0.48, 0.24, 0.60 + sin(t * 1.4) * 0.2, 1.3]
 	var ar: Node3D = model.get_node("arm_r")
@@ -751,6 +752,11 @@ func _busy(t: float) -> void: # [right arm forward, right arm in, left arm forwa
 		for k in ["leg_l", "leg_r"]: model.get_node(k).rotation.x = 1.42
 	model.rotation.x = -lean if sit > 0.0 else 0.0
 	model.rotation.z = lean if hands == "lean" else 0.0
+	if hands == "lie": # on their side, with an arm under their head
+		model.rotation.z = -PI / 2.0
+		model.position.y = 0.27
+		model.get_node("leg_l").rotation.x = 0.55
+		model.get_node("leg_r").rotation.x = 0.30
 
 var _limbs := []            # leg_l, leg_r, arm_r, arm_l of the model below
 var _limbs_of: Node3D
@@ -797,4 +803,4 @@ func animate(dt: float) -> void:
 		model.position.y = SEAT + horse.position.y
 		_limbs[0].rotation = Vector3(0.30, 0, -0.44)
 		_limbs[1].rotation = Vector3(0.30, 0, 0.44)
-	if hands != "lean" or not near_by: model.rotation.z = 0.12 * sin(dead_t) if dead else (sin(Time.get_ticks_msec() * 0.03) * 0.12 if stagger > 0.0 else 0.0)
+	if not hands in ["lean", "lie"] or not near_by: model.rotation.z = 0.12 * sin(dead_t) if dead else (sin(Time.get_ticks_msec() * 0.03) * 0.12 if stagger > 0.0 else 0.0)

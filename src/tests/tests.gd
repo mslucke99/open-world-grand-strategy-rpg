@@ -2795,7 +2795,7 @@ func market() -> void:
 	assert(not cities.is_empty())
 	var t: Dictionary = cities[0]
 	var days := 0
-	for d in 14:
+	for d in 16:
 		w.s.hour = d * 24.0 + 9.0
 		if MarketDay.due(w, t) == 0: days += 1
 	assert(days == 2)
@@ -3736,6 +3736,63 @@ func half_storm() -> void:
 				seen[[l.h, l.text]] = true
 				falls += 1
 	print("half_storm ok: %d places changed hands in sixty days, shares %s" % [falls, w.s.nations.map(func(n): return w.s.setts.filter(func(x): return x.owner == n.id).size())])
+
+func almanac() -> void: # the week, the feasts, and who stands at night
+	var w := World.create(77, 0, 1, false)
+	assert(Almanac.said(w) == "Daleday, spring 1", Almanac.said(w))
+	w.s.hour = 24.0 * 84 + 9.0
+	assert(Almanac.DAYS[Almanac.weekday(w)] == "Burnday" and Almanac.feast(w) == "midwinter" and Almanac.year(w) == 1, Almanac.said(w))
+	w.s.hour = 24.0 * 83 + 23.0
+	assert(Almanac.tonight(w, "tenth") and Almanac.year(w) == 0)
+	w.s.hour = 24.0 * 84 + 3.0
+	assert(Almanac.tonight(w, "tenth") and not Almanac.tonight(w, "midwinter"))
+	w.s.hour = 24.0 * 275 + 22.0
+	assert(Almanac.date(w) == 83 and Almanac.year(w) == 2 and Roster.nights(w) == 1, "The last night is not the last night")
+	for id in Almanac.FEASTS: assert(Almanac.FEASTS[id][0] + Almanac.FEASTS[id][1] <= 96)
+	var words := Roster.words()
+	for p in words.people:
+		for k in ["name", "age", "cut", "home", "there", "changed", "gone", "no"]: assert(p.has(k), "%s has no %s" % [p.name, k])
+		assert(p.talk.size() > 0 and Cast.CUTS.has(p.cut), p.name)
+	assert(words.people.size() >= 24)
+	var decks := {}
+	for seed_ in 40:
+		var id: int = posmod(hash([seed_ * 131, "telling"]), 5)
+		decks[id] = decks.get(id, 0) + 1
+	assert(decks.size() == 5, "Some of the tellings are never told: %s" % decks)
+	for d in Content.file("tellings").decks:
+		assert(d.creed.size() == 4 and d.confess.size() == 4 and d.odd.size() == 4 and d.rules.size() == 6, d.id)
+		assert(d.held != d.kept and d.kept != d.went and d.held != d.went and d.held != "wick", "%s: nobody is two people, and no child is ever the one" % d.id)
+		for k in ["held", "kept", "went"]: assert(Content.file("tellings").crew.has(d[k]))
+	# a whole year of nights, with a war on
+	w = World.create(4242, 0, 1, false)
+	w.land.bake(w)
+	var kinds := {}
+	var spots := 0
+	var close := 0
+	for day_ in 100:
+		w.s.hour = 24.0 * day_ + 21.0
+		w.s["fire"] = w.s.setts[day_ % w.s.setts.size()].pos
+		Roster.tick(w)
+		var q: Array = Roster.rec(w).posts
+		assert(q.size() == mini(2, Roster.left(w)), "%d nobody stood" % day_)
+		for p in q:
+			kinds[p.kind] = kinds.get(p.kind, 0) + 1
+			spots += 1
+			if p.pos.distance_to(w.s.fire) < 900.0: close += 1
+			assert(w.land.ground(p.pos.x, p.pos.y) >= 1.0, "standing in the water")
+		if day_ == 83: assert(Roster.left(w) == 110, str(Roster.left(w)))
+		w.s.hour = 24.0 * (day_ + 1) + 6.1
+		Roster.dawn(w)
+		if day_ == 83: assert(Roster.left(w) == 108 and Roster.nights(w) == 192, "%d left, %d nights" % [Roster.left(w), Roster.nights(w)])
+	print("  %d stood: %s, %d of them near you" % [spots, kinds, close])
+	assert(close > 40 and close < 120)
+	for day_ in range(100, 150):
+		w.s.hour = 24.0 * (day_ + 1) + 6.1
+		Roster.dawn(w)
+	assert(Roster.short(w) and absf(Roster.rec(w).ended / 24.0 - 138.0) < 1.5, "It ran out on day %.1f" % (Roster.rec(w).ended / 24.0))
+	var h := {}
+	for l in Eight.lines(): assert(Eight.hear(w, h, l.k, "Corford") and not Eight.hear(w, h, l.k, "Corford"))
+	assert(Eight.notes(h).size() == 8)
 
 ## Everything that can be read: it parses, it has a hand and a place, no page is a speech, and every place has something in it. Then sixty days of the printer's sheet.
 func library() -> void:
