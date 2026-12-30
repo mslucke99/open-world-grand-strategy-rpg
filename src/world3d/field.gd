@@ -80,6 +80,8 @@ var first_camp := FirstCamp.new(self)
 var papers := Papers.new(self) # and whatever there is to read
 var sentry := Sentry.new(self) # somebody in old mail, after dark
 var occasion := Occasion.new(self) # the big days, and whoever comes to them
+var third := ThirdYear.new(self) # asking a place for a night
+var last := LastNight.new(self) # and the one at the end
 var scratches := Scratches.new(self) # and what is on a wall, a long way down
 var overheard := Overheard.new(self) # what people say without knowing what it is
 var writing := Writing.new(self) # orders on paper, for hosts near and far
@@ -1130,6 +1132,8 @@ func _process(dt: float) -> void:
 	sentry.tick(dt)
 	occasion.tick(dt)
 	scratches.tick()
+	third.tick()
+	last.tick(dt)
 	overheard.tick(dt)
 	talk.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
@@ -1592,6 +1596,7 @@ func interact_spot() -> Dictionary:
 				if patch.node and patch.node.visible and patch.pos.distance_squared_to(player.position) < 13.0:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
+		if not in_danger: list.append_array(third.spots())
 		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + alley.spots() + guildwork.spots() + auction.spots() + breadline.spots() + citywork.spots() + prowl.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
 		if not in_danger: list.append_array(cast.spots() + fires.spots() + morrow.spots() + dog.spots() + towers.spots() + papers.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
@@ -1894,6 +1899,7 @@ func _respawn() -> void:
 	if Dispatch.rec(world).get("stage", "") == "post":
 		_dead_wait = -9999.0
 		return G.dispatch_fall()
+	if last.on() and live == null: return last.pick_up()
 	var h := player.hero
 	if live: live.release(true)
 	if dungeon: leave_dungeon()

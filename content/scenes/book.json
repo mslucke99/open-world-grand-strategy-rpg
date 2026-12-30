@@ -1,0 +1,20 @@
+{
+	"who": {"clerk": {"name": "{clerk}", "ink": "#c3b4e0"}},
+	"start": "in", "stays": true, "reach": 12, "leave": "off", "busy": true,
+	"set": {"r": 3, "lamps": [[0.6, -0.4, 0]], "cast": {"clerk": {"person": "linnet", "at": [0, -1.0], "face": [0, 3], "hands": "write"}}, "stools": [[1.1, -0.6]]},
+	"does": {"book": {"mark": ["book"], "say": "The Book of Nights is in your journal. Go to places, and ask."}},
+	"beats": {
+		"in": [["clerk", "I've ruled a book."], {"wait": 0.7}, ["clerk", "It's ninety-six lines. That's all it is. I did it on the way here, on a cow."],
+			{"if": {"long_table": true}, "to": "after"}, {"to": "sum"}],
+		"after": [["clerk", "It was only the one night, that table. And everything was *warm*. For three days. I went round with my glove off."], {"to": "sum"}],
+		"sum": [["clerk", "It doesn't want one person who never sleeps. It never did. It wants everybody, once."], ["clerk", "One place for each night. They sit up, and tell it things, and in the morning somebody else has it. That's the whole of it."],
+			["clerk", "But it's no good if they're *told* to. I tried that on my aunt."], {"act": "book"}, {"to": "ask"}],
+		"ask": [{"choose": [{"say": "How many have we got?", "to": "count", "id": "count"}, {"say": "What about the ones who are standing now?", "to": "them", "id": "them"}, {"say": "Is that all that is owing?", "to": "owing", "id": "owing"}, {"say": "I'll go and ask.", "to": "end"}], "secs": 26, "silent": "end"}],
+		"count": [["clerk", "{signed_words}. I've put us down for the first one. You and me. I hope that's all right."], {"to": "ask"}],
+		"them": [["clerk", "She'll let them go. For every night that somebody living takes, she'll send a hundred of them home. She's been very fair about it."], ["clerk", "I think that she'd like to go herself. She'd never *say*."], {"to": "ask"}],
+		"owing": [["clerk", "No. I've written those inside the cover."], ["clerk", "There's the one who didn't want to, and they didn't listen. There's the ones who offered, and got sent home. There's the one who went for help."], ["clerk", "And there's all the soldiers. That's four."],
+			{"wait": 1.0}, ["clerk", "I keep thinking that there's a fifth. I can't think who."], {"to": "ask"}],
+		"end": [["clerk", "Say that they're free to say no. *Say* it. Nobody's been told that for four hundred years."], ["*", "She gives you the book, and then takes it back, and blots something, and gives it to you again."]],
+		"off": [["clerk", "Take the book! Take... it's in your bag. I put it in your bag."]]
+	}
+}

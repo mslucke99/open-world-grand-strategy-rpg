@@ -9,6 +9,8 @@ static func entry(id: String) -> Dictionary:
 	return {}
 static func now(w: World) -> float: return w.s.hour / 24.0 + w.s.get("born", 0.0) # days since the first spring
 static func at(w: World, id: String) -> Dictionary: return Tale.rec(w).get_or_add("occ", {}).get(id, {})
+static func dates(w: World) -> Array: # what is on now that you know of, and where: [{q, rec, text, left}]
+	return open(w).filter(func(q): return q.has("call")).map(func(q): return {"q": q, "rec": at(w, q.id), "text": String(q.call).format(names(w, at(w, q.id).pos)), "left": window(w, q)[1] - now(w)})
 static func open(w: World) -> Array: return all().filter(func(q): return at(w, q.id).get("state", "") == "open")
 static func late(w: World) -> int: return Tale.rec(w).get("late", 0) * 96 # for whoever would rather have no clock: the third year comes round again
 
@@ -20,8 +22,11 @@ static func window(w: World, q: Dictionary) -> Array: # [from, to] in days. "fro
 		if s < 0.0: return [INF, INF]
 		from = maxf(from, now(w) - s / 24.0 + q.after[1])
 	if q.get("year", 9) >= 2 and q.has("from"): from += late(w)
-	return [from, from + q.get("days", 1.0)]
+	if q.has("from"): from += Tale.rec(w).get("again", {}).get(q.id, 0) * 96.0
+	return [from, from + q.get("days", 1.0) if q.has("from") or not patient(w) else INF]
+static func patient(w: World) -> bool: return Tale.rec(w).get("unhurried", false) # the war goes on, and the days that you miss come round again
 static func ready(w: World, q: Dictionary) -> bool:
+	if q.has("waits") and patient(w) and not known(w, q.waits): return false
 	for k in q.get("needs", []): if not known(w, k): return false
 	for k in q.get("unless", []): if known(w, k): return false
 	if q.has("hours"):
@@ -30,6 +35,7 @@ static func ready(w: World, q: Dictionary) -> bool:
 	return true
 static func known(w: World, k: String) -> bool: # "a|b" is either of them
 	if k == "told_nobody": return Tale.rec(w).get("told", "") == "nobody"
+	if k.begins_with("signed_"): return Book.count(w) >= int(k)
 	if k.ends_with("_here"): return People.here(w, k.trim_suffix("_here"))
 	for x in k.split("|"): if Tale.did(w, x) or Tale.rec(w).get(x, false) is bool and Tale.rec(w).get(x, false) or People.happened(w, x): return true
 	return false
@@ -53,7 +59,22 @@ static func tick(w: World) -> Array: # what has just begun
 			for x in q.get("ask", []): _petition(w, x, p.sid)
 		elif t >= win[1] and not rec.get("on", false): _pass(w, q)
 	return began
+static func again(w: World) -> void: # not yet. The whole of the third year comes round once more, and she stands another
+	var rec := Tale.rec(w)
+	rec["late"] = rec.get("late", 0) + 1
+	for q in all(): if q.get("year", 0) >= 2 and (at(w, q.id).get("state", "") == "missed" or q.id in ["last_call", "knock", "last_night"]):
+		rec.occ.erase(q.id)
+		rec.done.erase(q.id)
+	for k in ["last", "ended"]: rec.erase(k)
+	for k in ["ended", "ended_notyet", "last_begun"]: rec.done.erase(k)
+	Roster.more(w)
 static func _pass(w: World, q: Dictionary) -> void: # it went on without you
+	if patient(w) and q.has("from") and q.id != "knock":
+		var n: Dictionary = Tale.rec(w).get_or_add("again", {})
+		n[q.id] = n.get(q.id, 0) + 1
+		Tale.rec(w).occ.erase(q.id)
+		if q.id == "last_night": Roster.more(w)
+		return
 	var rec: Dictionary = Tale.rec(w).occ.get_or_add(q.id, {"pos": Vector2.INF, "sid": -1})
 	rec["state"] = "missed"
 	rec["h"] = w.s.hour
@@ -81,6 +102,16 @@ static func place(w: World, what: String) -> Dictionary: # {pos, sid}, or {} if 
 		"wall": return _town(w.s.setts[People.stage(w).wall]) if People.stage(w).has("wall") else _town(w.nearest_sett(here, func(t): return t.type > 0))
 		"fair": return _town(w.s.setts[People.stage(w).fair]) if People.stage(w).has("fair") else _town(w.s.setts[0])
 		"ford": return ford(w)
+		"last": # and there again at the end
+			var o := ford(w)
+			var fd: Dictionary = w.s.get("ford", {})
+			if fd.has("dir"): o.pos = fd.mid + fd.dir * (fd.half + 17.0)
+			return o
+		"road": # not far outside the nearest gate
+			var t := w.nearest_sett(here, calm)
+			if t.is_empty(): return {}
+			var out_: Vector2 = here - t.pos
+			return {"pos": t.pos + (out_.normalized() if out_.length() > 1.0 else Vector2.RIGHT) * (World.radius(t) + 55.0), "sid": t.id}
 		"bones", "tree", "arch", "stones":
 			var m := Tale.marvel(w, what, here)
 			return {"pos": m.pos, "sid": -1} if not m.is_empty() else {}
@@ -139,6 +170,10 @@ static func names(w: World, pos := Vector2.INF) -> Dictionary: # what a scene ma
 		out["ask%d" % (i + 1)] = d.creed[i][0]
 		out["creed%d" % (i + 1)] = d.creed[i][1]
 	for i in 6: out["rule%d" % (i + 1)] = d.rules[i]
+	for k in d.get("night", {}): out["h_" + k] = d.night[k] # how the one who was held is let go
+	out["People"] = String(d.people).left(1).to_upper() + String(d.people).substr(1)
+	out["grandmother_says"] = d.grandmother
+	out["signed_words"] = spell(Book.count(w))
 	return out
 static func spell(n: int) -> String: # a hundred and eight
 	n = maxi(n, 0)
@@ -157,6 +192,8 @@ static func facts(w: World) -> Dictionary:
 	for k in Tale.rec(w).get("done", {}): out[k] = true
 	for k in Tale.rec(w): if Tale.rec(w)[k] is bool or Tale.rec(w)[k] is String or Tale.rec(w)[k] is int: out[k] = Tale.rec(w)[k]
 	out["signed"] = Book.count(w)
+	if not out.has("rules"): out["rules"] = 0
+	if not out.has("rank"): out["rank"] = 0
 	out["short"] = Roster.short(w)
 	out["deck"] = Tale.rec(w).get("deck", "")
 	return out
@@ -175,7 +212,10 @@ static func apply(w: World, x: Dictionary, pos: Vector2, h := {}) -> Dictionary:
 	if x.has("quiet"): quiet(w, x.quiet, pos if x.get("quiet_far", 0.0) > 0.0 else Vector2.INF, x.get("quiet_far", 0.0))
 	if x.has("graves"): Graves.settle_all(w, x.graves)
 	if x.has("host"): Tale.rec(w)["rank"] = maxi(Tale.rec(w).get("rank", 0) + int(x.host), 0)
-	for q in x.get("sign", []): Book.sign(w, q)
+	for q in x.get("sign", []):
+		var line: Dictionary = q.duplicate()
+		line["who"] = String(q.get("who", "")).format(names(w, pos))
+		Book.sign(w, line)
 	for q in x.get("ask", []): _petition(w, q, near.id)
 	if x.has("news"): News.add(w, "story", String(x.news).format(names(w, pos)), pos, {"sid": near.id})
 	if x.has("log"): w.log_event("story", String(x.log).format(names(w, pos)), {"sid": near.id})

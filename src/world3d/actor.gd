@@ -566,7 +566,7 @@ func _hold_tower(dt: float) -> Vector3:
 
 func _strike() -> void:
 	if target == null or not is_instance_valid(target) or target.dead: return
-	var out: float = dmg * randf_range(0.85, 1.15) * (1.0 + mod("dmg_all")) * Morale.BLOW[mood]
+	var out: float = dmg * randf_range(0.85, 1.15) * (1.0 + mod("dmg_all")) * Morale.BLOW[mood] * (0.4 if d.skill in DB.MAGIC and field.world.s.has("ash") else 1.0) # there is nothing in the ground to lend them
 	var o := {"status": d.get("status", ""), "stagger": d.get("stagger", 0.0)}
 	if d.ai == "melee":
 		if position.distance_to(target.position) - target.radius <= d.range + (2.6 if mounted else 0.8) and level_with(target):

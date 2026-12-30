@@ -3858,3 +3858,48 @@ func library() -> void:
 		if many <= 4: print("  No. %d  %s / %s / %s / %s / %s" % [q.no, q.head, q.sub, q.body, q.fix, q.small])
 	assert(many >= 14 and w.s.sheets.size() <= Library.KEEP)
 	print("library ok: %d sheets, %d of them right" % [many, right])
+
+func three_years() -> void: # the big days, with nobody coming to any of them, and then with somebody who would rather have no clock. The war stands still for it
+	for seed_ in [4242, 77, 1009]:
+		var w := World.create(seed_, 1, 1, false)
+		w.land.bake(w)
+		var opened := {}
+		while Story.now(w) < 290.0:
+			for q in Story.tick(w):
+				opened[q.id] = Story.now(w)
+				assert(Story.at(w, q.id).pos != Vector2.INF or q.at in ["you", "ride"], q.id)
+				if q.has("call"): assert(not "{" in String(q.call).format(Story.names(w, Story.at(w, q.id).pos)), q.call)
+			w.s.hour += 3.0
+		var never: Array = Story.all().filter(func(q): return not opened.has(q.id)).map(func(q): return q.id)
+		print("%d: %d of %d days came round; not: %s; the book %d, the rank %s" % [seed_, opened.size(), Story.all().size(), ", ".join(never), Book.count(w), Tale.rec(w).get("rank", 0)])
+		assert(opened.has("sitting") and opened.has("last_night") and opened.has("knock"), "They do not wait for you")
+		assert(Tale.did(w, "ended_others") and Story.at(w, "last_night").state == "missed", "It is done by others, and not badly")
+		assert(Story.at(w, "last_night").sid >= 0 and absf(opened.last_night - (2 * 96 + 83 + 16.5 / 24.0)) < 0.2, str(opened.last_night))
+	var p := World.create(4242, 1, 1, false)
+	Tale.rec(p)["unhurried"] = true
+	p.land.bake(p)
+	while Story.now(p) < 290.0:
+		Story.tick(p)
+		p.s.hour += 3.0
+	assert(not Tale.did(p, "ended_others") and not Story.at(p, "last_night").has("state"), "Nobody has thought of the book, so it is not the last night yet")
+	Tale.mark(p, "book")
+	var came := -1.0
+	while Story.now(p) < 384.0 and came < 0.0:
+		for q in Story.tick(p): if q.id == "last_night": came = Story.now(p)
+		p.s.hour += 3.0
+	assert(absf(came - (3 * 96 + 83 + 16.5 / 24.0)) < 0.2, "It comes round again: %s" % came)
+	assert(Roster.left(p) > 0, "And she has found some more of them")
+	# every ending can be told, and has nothing left blank
+	var w2 := World.create(4242, 1, 1, false)
+	w2.land.bake(w2)
+	G.world = w2
+	var h := {"name": "Rowan", "waits": {"who": "Hana"}, "deeds": []}
+	for how in Content.file("after").after:
+		var was := []
+		for n in [0, 30, 96]:
+			while Book.count(w2) < n: Book.sign(w2, {"who": "Somewhere", "n": 1})
+			var pages := Afterwards.script_for(w2, how, h)
+			was.append(pages.size())
+			for q in pages: assert(not "{" in q[1] and q[1] != "" and q[0] < 22.0, q[1])
+		print("%s: %s pages" % [how, was])
+	print("three_years ok")

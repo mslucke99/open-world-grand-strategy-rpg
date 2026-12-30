@@ -1,0 +1,16 @@
+{
+	"who": {"rue": {"name": "Rue", "ink": "#a8c08a"}},
+	"start": "in", "stays": true, "reach": 12, "leave": "off", "busy": true,
+	"set": {"r": 3, "cast": {"rue": {"at": [0, 0], "face": [0, 4], "title": "Somebody who was a tree a moment ago", "look": {"as": "f", "age": 34, "skin": 1, "cut": "short", "dress": "forest", "hat": "hood"}}}},
+	"does": {"word": {"mark": ["word"]}, "wall": {"mark": ["word_wall"]}},
+	"beats": {
+		"in": [["*", "You had taken it for a bush."], ["rue", "You walk like a cupboard."], {"choose": [{"say": "Who are you?", "to": "who"}, {"say": "How long have you been there?", "to": "long"}], "secs": 16, "silent": "who"}],
+		"long": [["rue", "Since you had breakfast. You burn the bottom."], {"to": "who"}],
+		"who": [["rue", "I'm Rue. I'm from the forest. You're the one with the book, who goes round asking. So I thought that I'd come and be asked."], ["rue", "We were asked before, once. It was a good while ago. We said yes."], {"wait": 0.8},
+			["you", "What happened?"], ["rue", "They thanked us, and sent us home. My gran used to talk about it."], ["rue", "{grandmother_says}"], {"act": "word"}, {"wait": 1.0}, {"if": {"wall": true}, "to": "wall"}, {"to": "after"}],
+		"wall": [["*", "You have seen that written down, on a wall, a long way under the ground."], {"act": "wall"}, {"to": "after"}],
+		"after": [["*", "You think of what they say in the chapels, every eighth day, all together."], ["rue", "Yes. We've heard it. You can hear it from the trees. We thought that you were being *rude*."], ["rue", "There's an old man in white who knows. You can tell by how quickly he says it."], {"to": "end"}],
+		"end": [["rue", "The answer's still yes."], ["*", "Then it is a bush again. You look at it quite hard. It really is a bush."]],
+		"off": [["rue", "Left foot. *Left* foot. Oh, never mind."]]
+	}
+}

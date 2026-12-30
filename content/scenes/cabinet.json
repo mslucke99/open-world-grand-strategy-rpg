@@ -10,7 +10,7 @@
 			["dow", "You have come for my piece of paper. No, sit down, everybody does. I've had two thieves this year. One of them did the windows."],
 			{"to": "ways"}],
 		"ways": [{"choose": [
-			{"say": "I'll buy it.", "to": "buy", "if": {"gold": [400, 999999]}, "id": "buy"}, {"say": "What would you like for it?", "to": "true", "id": "true"},
+			{"say": "I'll buy it.", "to": "buy", "if": {"gold": [">", 399]}, "id": "buy"}, {"say": "What would you like for it?", "to": "true", "id": "true"},
 			{"say": "Would you care to dance?", "to": "dance", "id": "dance"}, {"say": "Go and see what the children are selling.", "to": "shop", "aloud": false, "id": "shop"}], "secs": 28, "silent": "off"}],
 		"buy": [["dow", "How *dull*. Four hundred. It's what I paid for the shepherdess."], {"act": "buy"}, ["*", "She opens the cabinet. She looks in it. She looks under it."], ["dow", "Children!"], {"to": "sock"}],
 		"true": [["dow", "Something true. About you. People come here and tell me such *interesting* things, and I look them up afterwards."],

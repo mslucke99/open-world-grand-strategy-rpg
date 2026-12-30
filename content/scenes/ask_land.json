@@ -1,0 +1,15 @@
+{
+	"who": {"held": {"name": "{held}", "ink": "#cfe0e6"}, "tove": {"name": "Tove", "ink": "#d9a866"}, "voice": {"name": "", "ink": "#dfe8ee"}},
+	"start": "in", "stays": true, "reach": 12, "leave": "off", "busy": true,
+	"set": {"r": 1.5, "fires": [[0, 0, 0.45]]},
+	"does": {"asked": {"mark": ["debt_land"], "sleep": 0.3, "quiet": 2.0, "say": "You were up all night. You are not tired."}},
+	"beats": {
+		"in": [["*", "The fire is low, and nobody else is awake. You have been to see all of them. You have asked every one of them what they wanted."], {"wait": 1.8}, ["*", "There is somebody that you have not asked."],
+			{"choose": [{"say": "What do *you* want?", "to": "asked"}, {"say": "Go to sleep.", "to": "off", "aloud": false}], "secs": 60, "silent": "off"}],
+		"asked": [{"wait": 3.0}, ["*", "The wind stops. It does not die down. It stops, as somebody does who has been spoken to."], {"wait": 3.0}, ["*", "It answers in weather, so it takes until the morning, and you have to be good at it."], {"act": "night_goes"}, {"wait": 6.0},
+			["*", "There was some rain, and it was about being woken up. There was a mild hour that was somebody singing."], ["*", "There was a long time of nothing at all, and you listened to that the hardest."], {"wait": 1.6},
+			["*", "And there was a wind from the sea. It was not from here. It came right over the hills and went back again, and came, and went, very slowly, like somebody breathing."], ["*", "It has been hearing that since before there were people."], {"wait": 2.0},
+			["voice", "*Is that one mine?*"], {"wait": 2.0}, ["*", "You do not know what to say. You say that you will find out."], {"act": "asked"}],
+		"off": [["*", "It is a warm night, for the time of year."]]
+	}
+}

@@ -70,6 +70,8 @@ static func faults(id: String, d: Dictionary) -> Array:
 				elif not s[0] in ["*", "you"] and not d.get("who", {}).has(s[0]): out.append("%s/%s: who is %s?" % [id, b, s[0]])
 				elif String(s[1]).length() > 170: out.append("%s/%s: that is a speech of %d letters: %s" % [id, b, String(s[1]).length(), s[1]])
 				continue
+			for x in [s] + s.get("choose", []): for k in x.get("if", {}): # an array is any one of those. A range is [">", 40]
+				if x["if"][k] is Array and x["if"][k].any(func(v): return v is float and v >= 999.0): out.append("%s/%s: %s is not a range" % [id, b, x["if"][k]])
 			for k in ["to", "silent"]: if s.has(k): todo.append(s[k])
 			for o in s.get("choose", []): if o.has("to"): todo.append(o.to)
 	for b in d.beats: if not reach.has(b): out.append("%s: nobody ever gets to %s" % [id, b])

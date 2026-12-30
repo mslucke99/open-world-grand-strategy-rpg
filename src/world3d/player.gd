@@ -507,6 +507,7 @@ func cast(id: String) -> void:
 	var a: Dictionary = DB.ABILITIES[id]
 	if not hero.known.has(id) or cds.has(id) or disabled() or dead: return
 	if field.sentences.mute > 0.0: return
+	if a.res == "mp" and field.world.s.has("ash"): return G.say("You hold out your hands. They are only hands.", Color.GRAY)
 	if mounted and a.kind == "dash": set_mounted(false)
 	var c := ability_cost(id)
 	if (hero.mp if a.res == "mp" else hero.sp) < c:

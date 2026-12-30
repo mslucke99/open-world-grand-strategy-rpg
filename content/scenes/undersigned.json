@@ -14,7 +14,7 @@
 		"stat": [["him", "My office did. I have it by heart. The first sentence, and the second. And the third."], {"wait": 0.8},
 			["you", "What does the third one say?"], ["him", "I witnessed that it was *there*. I am not at liberty to say what it was. That is what a witness is."],
 			["him", "I can tell you where the original has got to. There is a fee. It is thirty. It has always been thirty."],
-			{"choose": [{"say": "Pay thirty.", "to": "pay", "if": {"gold": [30, 999999]}, "aloud": false, "id": "pay"}, {"say": "I have brought you a chair.", "to": "chair", "id": "chair"}, {"say": "Never mind.", "to": "off"}], "secs": 20, "silent": "off"}],
+			{"choose": [{"say": "Pay thirty.", "to": "pay", "if": {"gold": [">", 29]}, "aloud": false, "id": "pay"}, {"say": "I have brought you a chair.", "to": "chair", "id": "chair"}, {"say": "Never mind.", "to": "off"}], "secs": 20, "silent": "off"}],
 		"pay": [{"act": "fee"}, ["him", "I shall write you a receipt."], ["*", "He does. It takes a quarter of an hour. It is the most beautiful handwriting that you have ever seen."], {"to": "bye"}],
 		"chair": [["*", "It is a log, in fact. You roll it over. He looks at it for a long time."], {"wait": 1.0}, ["him", "I have been *standing*."], {"wait": 1.0}, {"hands": {"him": "sit"}}, ["him", "Oh, I say."],
 			{"act": "owe"}, ["him", "There is no fee."], {"to": "bye"}],

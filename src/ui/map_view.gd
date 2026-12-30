@@ -409,6 +409,13 @@ func _draw() -> void:
 	if mode == 4: _draw_supply_icons(f)
 	_draw_dreams()
 	_draw_fates(f)
+	if Tale.on(world): for q in Story.dates(world): # a day that is on somewhere: a small lit window
+		if q.q.get("at", "") == "you" or q.rec.pos == Vector2.INF: continue
+		var at_ := to_map(q.rec.pos) + Vector2(0, -22)
+		draw_rect(Rect2(at_ - Vector2(7, 9), Vector2(14, 18)), Color("#2b2118"))
+		draw_rect(Rect2(at_ - Vector2(5, 7), Vector2(10, 14)), Color("#ffcf7a"))
+		draw_line(at_ + Vector2(0, -7), at_ + Vector2(0, 7), Color("#2b2118"), 1.5)
+		draw_line(at_ + Vector2(-5, 0), at_ + Vector2(5, 0), Color("#2b2118"), 1.5)
 	_draw_quests(f)
 	if G.field:
 		var pl: Player = G.field.player

@@ -48,4 +48,5 @@ func _write() -> void:
 	if far == Vector2i.ZERO: return
 func look() -> void:
 	Tale.mark(f.world, "wall")
+	if Tale.did(f.world, "word"): return f.talk.aside("You know now what it says. You read it aloud, the way that she said it. It is a very different sentence.")
 	f.talk.aside("%s. Somebody has scratched it with a nail, or a buckle, over and over, in the dark. It goes down behind the fallen stones." % Tale.words(f.world).wall)

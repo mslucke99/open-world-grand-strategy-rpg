@@ -535,13 +535,17 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	var at: Vector2 = rec.pos if q.get("at", "") != "you" else Vector2(w.s.setts[People.stage(w).get("fair", 0)].pos + Vector2(260, 40))
 	if q.get("at", "") == "you": # somewhere with room for it
 		var r: float = Content.file("scenes/" + q.scene).get("set", {}).get("r", 5.0)
-		at = f.occasion._room(at, r, 400, 0.7) + Vector2(0, r + 7.0)
+		for i in 60: # and no town in sight of it
+			var p: Vector2 = f.occasion._room(at + Vector2.from_angle(i * 2.4) * (60.0 + i * 14.0), r, 60, 0.8)
+			if p == Vector2.INF or not f.occasion._open_ground(p) or not f.occasion._open_ground(p + Vector2(0, r + 7.0)): continue
+			at = p + Vector2(0, r + 7.0)
+			break
 		f.player.yaw = 0.0
 	f.place_player(at + Vector2(0, 90.0 if q.get("at", "") != "you" else 0.0))
 	for i in 80:
 		await pt.wait(0.1)
 		if f.occasion.on() and (f.occasion.rest.is_empty() or is_instance_valid(f.occasion.rest[0])): break
-	assert(f.occasion.on(), "Nobody has put anything up")
+	assert(f.occasion.on(), "Nobody has put anything up: me %s, still %s, open ground %s, room %s, danger %s, looked %s, ready %s" % [f.flat(f.player.position), f.occasion._still(), f.occasion._open_ground(f.flat(f.player.position)), f.occasion._room(f.flat(f.player.position), 8.0, 40, 3.0), f.in_danger, rec.get("looked", 0), Story.ready(w, q)])
 	var o: Occasion = f.occasion
 	print("%d people, %d of them somebody, yaw %.2f, middle %s, first of the rest at %s" % [o.rest.size() + o.folk.size(), o.folk.size(), o.yaw, o.here, f.flat(o.rest[0].position) if not o.rest.is_empty() else ""])
 	var side := Vector2(sin(o.yaw), cos(o.yaw))
@@ -586,3 +590,230 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	assert(Story.at(w, q.id).state == "done")
 	print("done: %s, nights %d, rank %s, told %s" % [Tale.rec(w).done.keys(), Book.count(w), Tale.rec(w).get("rank", 0), Tale.rec(w).get("told", "")])
 	print("day ok, %s" % pt.case)
+
+func old_face() -> void: # somebody who sat down in the chair, in the game before this one
+	Afterwards.keep_face({"name": "Marrow", "gear": {}})
+	G.new_game(4242, 1, 1, "ranger", "Rowan", false, 0, "ford")
+	for o in G.ui.get_children(): if o is Prelude: o.queue_free()
+	await pt.wait(1.0)
+	var f: Node3D = G.field
+	var q: Dictionary = G.world.s.ford
+	f.player.position = f.at(f.ford.near_bank(1.4))
+	Talk.hasty = true
+	var said := []
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 25000 and q.stage != "over":
+		await pt.get_tree().process_frame
+		if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
+		if f.talk.options.is_empty(): continue
+		if said.size() < 4: await pt.shot("old_face")
+		if f.talk.options.is_empty(): continue
+		var i: int = f.talk.options.map(func(x): return x.to).find("who")
+		f.talk.pick(maxi(i, 0))
+	print("\n".join(said))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Afterwards.path()))
+	assert(said.any(func(x): return "Marrow" in x), "They have a name")
+	print("old_face ok")
+func third() -> void: # asking a town and a hamlet for a night, asking the land, and what is written down about any of it
+	Talk.hasty = true
+	G.new_game(4242, 1, 1, "ranger", "Rowan", true)
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	for x in Story.all(): if x.get("year", 0) < 2: Tale.rec(w).get_or_add("occ", {})[x.id] = {"state": "done", "pos": Vector2.ZERO, "sid": -1, "h": 0.0}
+	w.s["born"] = 2 * 96 + 60 - floorf(w.s.hour / 24.0)
+	Tale.mark(w, "book")
+	Tale.mark(w, "word")
+	for i in 40: Book.sign(w, {"who": w.s.setts[(i * 7) % w.s.setts.size()].name, "sid": (i * 7) % w.s.setts.size(), "note": Book.note(w, i)})
+	w.advance(fposmod(14.0 - w.s.hour, 24.0))
+	f.after_time_skip()
+	var town: Dictionary = w.s.setts.filter(func(t): return t.owner == G.nation() and t.battle < 0 and not Book.has(w, t.id))[0]
+	town["mood"] = 0.9
+	for i in 4: Deeds.keep(w, G.hero.h, "heal", town.pos)
+	f.place_player(town.pos + Vector2(0, 4))
+	await pt.wait(1.5)
+	var talk := func(name_: String, want: Array) -> void:
+		var said := []
+		var shot := false
+		var t0 := Time.get_ticks_msec()
+		while f.talk.on() and Time.get_ticks_msec() - t0 < 25000:
+			await pt.get_tree().process_frame
+			if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
+			if not f.talk.options.is_empty():
+				if not shot:
+					shot = true
+					await pt.shot("third-" + name_)
+				if f.talk.options.is_empty(): continue
+				var ids: Array = f.talk.options.map(func(x): return x.get("id", x.get("to", x.say)))
+				var hit: Array = want.filter(func(x): return x in ids)
+				var i: int = ids.find(hit[0]) if not hit.is_empty() else 0
+				said.append("  > " + String(f.talk.options[i].say).format(f.talk.names))
+				f.talk.pick(i)
+		print("--- %s\n%s" % [name_, "\n".join(said)])
+		assert(not f.talk.on(), "It never ended")
+	var spots: Array = f.third.spots()
+	print("spots: %s" % [spots.map(func(s): return s.label)])
+	assert(not spots.is_empty(), "You could ask here")
+	spots[0].do.call()
+	assert(f.talk.on(), "They talk about it")
+	await talk.call("ask", [pt.case])
+	print("the book %d, %s" % [Book.count(w), Book.has(w, town.id)])
+	G.ui.open_journal()
+	await pt.wait(0.8)
+	await pt.shot("third-journal")
+	G.ui.open(G.ui._book_panel, Vector2(1100, 800))
+	await pt.wait(0.8)
+	await pt.shot("third-book")
+	G.ui.close()
+	G.ui.open_map()
+	await pt.wait(1.2)
+	await pt.shot("third-map")
+	G.ui.close()
+	for k in ["debt_held", "debt_kept", "debt_host"]: Tale.mark(w, k)
+	w.advance(fposmod(23.0 - fmod(w.s.hour, 24.0), 24.0))
+	f.place_player(f.occasion._room(town.pos + Vector2(260, 40), 6.0, 300, 1.0))
+	await pt.wait(1.0)
+	f.third.low_fire()
+	await pt.wait(0.4)
+	assert(f.talk.on(), "The fire is low")
+	await talk.call("land", ["ask"])
+	print(Tale.rec(w).done.keys())
+	assert(Tale.did(w, "debt_land"))
+	print("third ok")
+func last() -> void: # the last night: last-ENDING+what was done before it+answers. "fight" fights the debts
+	var bits: PackedStringArray = pt.case.split("+")
+	var how := bits[0]
+	var fight := "fight" in bits
+	Talk.hasty = true
+	G.new_game(4242, 1, 1, "ranger", "Rowan", true)
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	for k in ["book", "word"]: Tale.mark(w, k)
+	for k in bits: if k.begins_with("debt_") or k in ["long_table", "emmeran_will", "promised_isaude"]: Tale.mark(w, k)
+	if "sold" in bits: Tale.rec(w)["told"] = "sold"
+	if "crowned" in bits: G.hero.h["influence"] = 1000.0
+	var n := 75 if "full" in bits else 34 if "half" in bits else 5
+	for i in n: Book.sign(w, {"who": w.s.setts[i % w.s.setts.size()].name, "sid": i % w.s.setts.size()})
+	for x in [["bury", 2], ["bridge", 5], ["heal", 7], ["burgle", 9], ["marvel", 11]]: Deeds.keep(w, G.hero.h, x[0], w.s.setts[x[1]].pos)
+	for x in Story.all(): if x.id not in ["last_night", "knock"]: Tale.rec(w).get_or_add("occ", {})[x.id] = {"state": "done", "pos": Vector2.ZERO, "sid": -1, "h": 0.0}
+	var knock := how == "knock"
+	var t: float = 2 * 96.0 + 83 + (19.2 if knock else 16.7) / 24.0
+	w.advance(fposmod(t * 24.0 - w.s.hour, 24.0))
+	w.s["born"] = roundf(t - w.s.hour / 24.0)
+	Roster.rec(w).left = 2
+	f.after_time_skip()
+	await pt.wait(1.0)
+	var spot: Vector2 = Story.place(w, "last").pos
+	w.s.armies.map(func(a): if a.pos.distance_to(spot) < 1200.0 and not a.state in ["siege"]: a.pos += Vector2(5000, 0))
+	if knock: f.place_player(f.occasion._room(Vector2(w.s.setts[People.stage(w).get("fair", 0)].pos + Vector2(260, 40)), 6.0, 400, 0.7))
+	else: f.place_player(f.occasion._room(spot + Vector2(0, 60), 2.0))
+	for i in 120:
+		await pt.wait(0.1)
+		if f.occasion.on(): break
+	assert(f.occasion.on(), "Nobody has put anything up")
+	var said := []
+	var shots := {}
+	var t0 := Time.get_ticks_msec()
+	var note := func() -> void:
+		if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
+	if knock:
+		f.player.position = f.at(f.occasion.here + Vector2(sin(f.occasion.yaw), cos(f.occasion.yaw)) * 4.0)
+		while Time.get_ticks_msec() - t0 < 12000 and f.occasion.day.get("id", "") != "last_night":
+			await pt.get_tree().process_frame
+			note.call()
+			if not f.talk.options.is_empty(): f.talk.pick(0)
+			if not shots.has("k") and f.talk.on():
+				shots["k"] = true
+				await pt.shot("last-knock")
+		print("\n".join(said))
+		assert(f.occasion.day.get("id", "") == "last_night", "You are there")
+		await pt.shot("last-knock-there")
+		return print("last ok, knock")
+	var o: Occasion = f.occasion
+	print("%d people and %d by name at %s, %.0f m from the water's edge; %d wanted" % [o.rest.size(), o.folk.size(), o.here, 0.0, 0])
+	var side := Vector2(sin(o.yaw), cos(o.yaw))
+	f.player.position = f.at(o.here + side * 15.0)
+	f.player.yaw = o.yaw
+	f.player.pitch = -0.14
+	await pt.wait(1.4)
+	await pt.shot("last-%s-set" % how)
+	f.player.position = f.at(o.here + side * 6.0)
+	var waves := 0
+	var had := 0
+	var fell := false
+	while Time.get_ticks_msec() - t0 < 66000 and not Story.at(w, "last_night").get("state", "") == "done":
+		await pt.get_tree().process_frame
+		note.call()
+		var bell: int = f.last.rec().bell
+		if f.talk.on() and not shots.has(bell) and bell >= 2:
+			shots[bell] = true
+			await pt.shot("last-%s-bell%d" % [how, bell])
+		if f.last.lost != null and is_instance_valid(f.last.lost):
+			if not shots.has("lost"):
+				shots["lost"] = true
+				for u in f.last.foes: u.calm = true
+				f.player.position = f.last.lost.position + Vector3(2.2, 0, 5.4)
+				f.player.yaw = atan2(2.2, 5.4)
+				await pt.wait(1.0)
+				await pt.shot("last-%s-lost" % how)
+				for u in f.last.foes: if is_instance_valid(u): f.hit(f.player, u, 9999.0, "blade")
+				f.player.position = f.last.lost.position + Vector3(1.5, 0, 3.0)
+			elif f.last.guide != null:
+				f.last.lost.position = f.at(o.here + side * 9.0)
+				f.player.position = f.at(o.here + side * 6.0)
+		if not f.last.foes.is_empty() and f.last.lost == null:
+			if had == 0:
+				waves += 1
+				had = f.last.foes.size()
+				await pt.wait(1.6)
+				await pt.shot("last-%s-wave%d" % [how, waves])
+				if waves == 1 and "fall" in bits:
+					f.player.hero.hp = 0.0
+					f._player_dies()
+					await pt.wait(3.6)
+					fell = not f.player.dead
+				print("wave %d: %d of them, %d of us" % [waves, had, f.ranks(f.player.side).size()])
+			for u in f.last.foes: if is_instance_valid(u) and not u.dead: f.hit(f.player, u, 9999.0, "blade")
+		elif f.last.foes.is_empty(): had = 0
+		if not f.talk.options.is_empty():
+			var ids: Array = f.talk.options.map(func(x): return x.get("id", x.get("to", x.say)))
+			var hit := ids.find(how)
+			if hit < 0 and how in ["isaude", "tam"]: hit = ids.find("other" if "other" in ids else "other_" + how)
+			if hit < 0 and "fight" in ids: hit = ids.find("fight" if fight else "sorry")
+			if hit < 0: for k in bits: if hit < 0: hit = ids.find(k)
+			hit = maxi(hit, 0)
+			if f.talk.tale.beat == "choose7" and not shots.has("c7"):
+				shots["c7"] = true
+				await pt.shot("last-%s-choice" % how)
+			said.append("  > " + String(f.talk.options[hit].say).format(f.talk.names))
+			f.talk.pick(hit)
+	print("\n".join(said))
+	assert(Story.at(w, "last_night").get("state", "") == "done", "It never ended: bell %d, pending %s, foes %d, beat %s, hour %.1f" % [f.last.rec().bell, f.last.pending, f.last.foes.size(), f.occasion.beat, fmod(w.s.hour, 24.0)])
+	assert(Tale.rec(w).ended == how, Tale.rec(w).ended)
+	assert(not "fall" in bits or fell, "Somebody had you under the arms")
+	print("%s: waves %d, paid %s, told %s, hour %.1f" % [how, waves, f.last.rec().paid, Tale.rec(w).get("told_it", []), fmod(w.s.hour, 24.0)])
+	await pt.wait(3.2)
+	var a: Afterwards = null
+	for c in G.ui.get_children(): if c is Afterwards: a = c
+	assert(a != null, "And then the year goes by")
+	print("--- after\n" + "\n".join(a.pages.map(func(x): return x[1])))
+	await pt.get_tree().create_timer(1.2, true).timeout
+	await pt.shot("last-%s-after" % how)
+	for x in [["hills", "line"], ["hearth", "voice"]]:
+		for i in a.pages.size(): if a.pages[i][3] == x[0] and (a.pages[i][2] == x[1] or x[0] == "hills" and how not in ["rota", "no", "land"]):
+			a.at_ = i
+			a._t = 0.0
+			break
+		await pt.get_tree().create_timer(1.0, true).timeout
+		await pt.shot("last-%s-%s" % [how, x[0]])
+	a.at_ = a.pages.size() - 1
+	a._turn()
+	await pt.get_tree().create_timer(0.4, true).timeout
+	await pt.shot("last-%s-turn" % how)
+	assert(a._end)
+	if how not in ["sit", "crown"]:
+		a._stay()
+		await pt.wait(0.6)
+		assert(not pt.get_tree().paused, "It is that morning")
+	print("last ok, %s" % pt.case)

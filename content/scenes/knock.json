@@ -1,0 +1,14 @@
+{
+	"who": {"man": {"name": "A man with a lantern", "ink": "#d8c0a0"}},
+	"start": "knock", "leave": "off",
+	"set": {"r": 2.2, "cast": {"man": {"at": [0, 0], "face": [0, 4], "hands": "hold", "look": {"age": 58, "cut": "bald", "hat": "cap", "coat": "#5d5648", "trim": "#8a7a58"}}}, "lamps": [[0.5, 0.2]]},
+	"does": {"in": {"mark": ["stayed_in"]}},
+	"beats": {
+		"knock": [["man", "Sorry to trouble you. You don't know me. I'm doing this side of the hill."], ["man", "It's the last night of the year, and there's some of us going down to the ford. Only we're short of one."],
+			{"choose": [{"say": "I'll get my coat.", "to": "come"}, {"say": "What is it for?", "to": "what"}, {"say": "Not tonight.", "to": "no"}], "secs": 40, "silent": "no"}],
+		"what": [["man", "It's only sitting. Somebody has to, and it's been the same somebody for a good while. There's a bench."], {"choose": [{"say": "I'll get my coat.", "to": "come"}, {"say": "Not tonight.", "to": "no"}], "secs": 40, "silent": "no"}],
+		"come": [["man", "Oh, *good*. Mind the step. It's icy."], {"act": "walk_down"}],
+		"no": [["man", "No, that's all right. It says that it's all right. We'll manage."], {"act": "in"}, ["*", "He goes off up the lane. You can see the lantern for a long time. He stops at the next house."]],
+		"off": [["man", "Right you are."]]
+	}
+}

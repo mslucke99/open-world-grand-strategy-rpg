@@ -29,10 +29,17 @@
 			["*", "They go on standing there, properly, as if somebody might come round and check."],
 			{"wait": 10.0}, {"act": "gone"}, {"wait": 3.0}, {"to": "bells"}],
 		"who": [
+			{"if": {"old_face": true}, "to": "who_old"},
 			{"mark": "met_harrow"},
 			["soldier", "Harrow. From {ford_home}. It's just up there."], {"wait": 0.8},
 			["soldier", "Is it still there?"],
 			{"choose": [{"say": "Yes. I've come past it.", "to": "there"}, {"say": "I don't know.", "to": "there"}], "secs": 16, "silent": "there"}],
+		"who_old": [
+			["soldier", "{old_name}."], {"wait": 1.6},
+			["*", "They say it as if they had not had to for some time. You have seen that face. You cannot think where."],
+			["soldier", "I had a chair, for a while. There was a woman who used to straighten the plate."], {"wait": 1.4},
+			["soldier", "You're not the relief, then."],
+			{"choose": [{"say": "Yes. I am.", "to": "yes"}, {"say": "No. I'm sorry.", "to": "no"}], "secs": 18, "silent": "no"}],
 		"there": [
 			["soldier", "There was a dog."], {"wait": 2.8},
 			["soldier", "No. I don't suppose there would be."], {"wait": 1.6},

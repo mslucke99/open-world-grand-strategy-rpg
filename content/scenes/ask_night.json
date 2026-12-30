@@ -1,0 +1,24 @@
+{
+	"who": {"one": {"name": "Somebody who was standing there", "ink": "#d8cdb4"}},
+	"start": "in", "stays": true, "reach": 16, "leave": "off",
+	"beats": {
+		"in": [{"if": {"blocked": true}, "to": "blocked"},
+			["*", "You say it out loud in the middle of {where}, to whoever is there. It takes longer than you had planned."],
+			{"if": {"know": true}, "to": "how"}, ["*", "By the end of it there are eleven people, and a dog."], {"to": "how"}],
+		"how": [{"choose": [{"say": "Will you sit up, one night in the year? You're free to say no.", "to": "free", "id": "free"}, {"say": "Somebody has to. It had better be you.", "to": "need", "id": "need"}, {"say": "I could order it.", "to": "order", "id": "order", "if": {"mine": true}}, {"say": "Never mind.", "to": "off"}], "secs": 30, "silent": "off"}],
+		"free": [["one", "*Free* to say no?"], ["*", "They look at each other. It seems to be a new idea."], {"to": "why_free"}],
+		"why_free": [["*", "{because1}"], {"if": {"two": true}, "to": "why2_free"}, {"to": "free_end"}],
+		"why2_free": [["*", "{because2}"], {"to": "free_end"}],
+		"free_end": [{"if": {"free_yes": true}, "to": "yes"}, {"to": "no"}],
+		"need": [["*", "{because1}"], {"if": {"two": true}, "to": "why2_need"}, {"to": "need_end"}],
+		"why2_need": [["*", "{because2}"], {"to": "need_end"}],
+		"need_end": [{"if": {"need_yes": true}, "to": "yes"}, {"to": "no"}],
+		"order": [["*", "You could. They would do it, too. They would sit in a row, and look at the fire, and hate it."], {"act": "ordered"}, ["one", "If you say so."], ["*", "You write it down. In the morning the ink has gone from the page. You try it again with a better pen."], ["*", "A night can only be given. It would seem that the land can tell."]],
+		"yes": [["one", "Which night would it be?"], {"act": "sign"}, ["*", "You find a line that is empty. {when}. Somebody says that it is their birthday."], ["*", "*{where}. {note}*"], {"if": {"more_rules": true}, "to": "rule"}, {"to": "end"}],
+		"no": [["one", "No. I don't think so. Not this year."], ["*", "They are quite nice about it. You are allowed to come back, and to have done something in the meantime."], {"if": {"more_rules": true}, "to": "rule"}, {"to": "end"}],
+		"rule": [["one", "Is it true, that you're asking about {rule}?"], ["one", "Only, we do it properly here. My aunt was very strict."], ["one", "{rule_now}"], {"act": "rule"}, ["*", "You write that down as well."], {"to": "end"}],
+		"end": [["*", "They go back to what they were doing. One of them has already started to talk about cushions."]],
+		"blocked": [["*", "{why}"]],
+		"off": [["one", "Never mind what?"]]
+	}
+}

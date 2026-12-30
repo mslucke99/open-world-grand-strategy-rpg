@@ -7,6 +7,8 @@ static func lines(w: World) -> Array: return Tale.rec(w).get("book", [])
 static func count(w: World) -> int: return mini(lines(w).size(), LINES)
 static func open(w: World) -> bool: return Tale.did(w, "book") # it is not ruled until the third year, or until somebody has thought of it
 static func has(w: World, sid: int) -> bool: return lines(w).any(func(q): return q.sid == sid)
+static func has_who(w: World, who: String) -> bool: return lines(w).any(func(q): return q.who == who)
+static func when(d: int) -> String: return "%s %d" % [Country.SEASONS[posmod(d, 96) / 24].capitalize(), posmod(d, 24) + 1]
 static func on(w: World, d: int) -> Dictionary:
 	for q in lines(w): if q.d == d: return q
 	return {}
@@ -60,4 +62,4 @@ static func reasons(w: World, h: Dictionary, sid: int) -> Array: # [[what they s
 const NOTES := ["Asked what time it starts.", "There was a show of hands. One of them was the baker's, and he was stretching.", "Will bring a stool.", "Wanted to know if there would be soup.", "Would rather have had the summer.", "Said yes before I had finished.", "Said that his mother used to do it, and that he had thought it was only her.",
 	"Asked whether you are allowed to knit.", "Two votes against. They are doing the first hour.", "Will do it in turns, by the clock, with a list. There is already a list.", "Nobody said anything for some time. Then somebody went to look for a candle.", "Is worried about what to say to it.", "Made me read it out twice.", "Says that it is only one night, for goodness' sake.",
 	"Has asked for the night after the pig is killed.", "Said he would never speak to me again. Then asked what time it starts."]
-static func note(w: World, sid: int) -> String: return NOTES[posmod(hash([w.s.seed, sid, "note"]), NOTES.size())]
+static func note(w: World, _sid: int) -> String: return NOTES[posmod(lines(w).size() * 7 + int(w.s.seed), NOTES.size())] # all of them, before any comes round again

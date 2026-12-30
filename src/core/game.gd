@@ -499,6 +499,10 @@ func load_game(kind := "auto") -> bool:
 	field.place_player(hero.h.pos)
 	return true
 
+func leave_for_new() -> void: # your turn
+	end_session()
+	ui.show_title()
+	ui.new_page()
 func end_session() -> void:
 	finish_saving()
 	if field:
@@ -1861,6 +1865,7 @@ func hamlet_deeds(h: Dictionary) -> Array:
 	if h.get("saw", []).any(func(s): return not s.get("heard", false)): out.append({"text": "\"Did anything happen on the road down there?\"", "note": "", "block": "", "do": hear_witness.bind(h)})
 	for k2 in world.s.get("folk", {}): for p in world.s.folk[k2].people:
 		if p.state == "hurt" and p.get("hamlet", -1) == h.id: out.append({"text": "Take %s home to %s: a day on the road" % [p.name, world.s.setts[p.sid].name], "note": "The carter is in the back room, bored and in pain.", "block": "", "do": free_person.bind(p, "cart")})
+	if Tale.on(world) and Book.open(world) and not Book.has_who(world, h.name): out.append({"text": "Ask them to sit up, one night in the year", "note": "", "block": "", "do": field.third.ask_hamlet.bind(h)})
 	if h.right >= 25.0 and not h.told: out.append({"text": "Ask what they do not tell strangers", "note": "Every place keeps something back.", "block": "", "do": hear_hamlet.bind(h)})
 	var wait: float = h.used + 96.0 - world.s.hour
 	out.append({"text": k.offer, "note": "", "block": "Come back in %d hours" % ceili(wait) if wait > 0.0 else "They do not know you well enough" if h.right < 15.0 else "", "do": use_hamlet.bind(h)})

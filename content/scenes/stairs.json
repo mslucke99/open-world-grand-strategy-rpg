@@ -1,0 +1,26 @@
+{
+	"who": {"old": {"name": "Emmeran", "ink": "#efe9d8"}, "pupil": {"name": "Ottoline", "ink": "#c9d8e0"}, "bolt": {"name": "Somebody large, in white", "ink": "#c8a898"}},
+	"start": "in", "stays": true, "reach": 14, "leave": "off", "busy": true,
+	"set": {"r": 5, "lamps": [[-1.8, -1.6, 1.8], [1.8, -1.6, 1.8]], "props": [["desk", 0, -2.2, 0]],
+		"cast": {"old": {"at": [0, -1.0], "face": [0, 4], "hands": "tuck", "title": "An old man in white", "look": {"age": 74, "cut": "bald", "grey": 1.0, "dress": "white"}}, "pupil": {"at": [1.5, -0.7], "face": [0, 0], "hands": "hold", "look": {"as": "f", "age": 27, "cut": "braid", "dress": "white"}}, "bolt": {"at": [-2.4, 1.0], "face": [0, 3], "hands": "tuck", "look": {"age": 36, "cut": "short", "wide": 1.3, "tall": 1.1, "dress": "white"}}},
+		"crowd": [{"n": 4, "ring": [3.4, 200, 340], "dress": "white", "hands": ["tuck"]}, {"n": 8, "ring": [4.6, 30, 150], "hands": ["tuck", "", "hold"], "face": [0, -2]}]},
+	"does": {"will": {"mark": ["emmeran_will", "reader"]}, "pupil": {"mark": ["ottoline_will", "reader"], "news": "There has been shouting on the temple steps in {place}. It was in white, on both sides."}, "bolts": {"battle": {"who": ["guard", "guard", "guard", "guard"]}}, "pushed": {"honour": -4}},
+	"beats": {
+		"in": [["*", "It is first light. The old man in white knocks on the temple door from the outside, as he does every eighth day."], ["old", "*Who is it?*"], {"wait": 1.6}, ["*", "There is a breath, there, in which nobody answers. There always is. It is part of the service."], {"wait": 0.8},
+			{"look": {"old": "you"}}, ["old", "It is a little early for the public."],
+			{"choose": [{"say": "I know what they were called.", "to": "know", "id": "know"}, {"say": "Say the third answer again. Slowly.", "to": "slow", "id": "slow"}, {"say": "You have been lying to people for thirteen hundred years.", "to": "lie", "id": "lie"}], "secs": 24, "silent": "know"}],
+		"lie": [["old", "I have been doing it for fifty-one. I should like to be accurate."], {"to": "bolts"}],
+		"slow": [["*", "He opens his mouth. He has said it six hundred times, and he finds that he cannot do it slowly."], {"to": "tired"}],
+		"know": [["*", "You say it. You put the weight where she put it."], {"wait": 1.2}, ["pupil", "Master? What's that? What did they say?"], {"to": "tired"}],
+		"bolts": [["bolt", "Is there a difficulty, Father?"], {"to": "tired"}],
+		"tired": [["old", "I was told when I was thirty. One is told, when one is thirty. One is asked if one can carry it."], ["old", "I said that I could. It was the only thing that I have ever been vain about."],
+			{"choose": [{"say": "It isn't yours to carry. It's theirs.", "to": "theirs", "id": "theirs"}, {"say": "On that night of the year, at the old gate. They'll come. You would have to ask them.", "to": "gate", "id": "gate"}, {"say": "If you will not, she will.", "to": "her", "id": "her"}, {"say": "I'll print it.", "to": "print", "id": "print"}], "secs": 30, "silent": "off"}],
+		"print": [["old", "I expect that you will. It will be quite true, and people will put it round fish."], ["old", "It was *said*. I rather think that it has to be said back."], {"to": "tired2"}],
+		"tired2": [{"choose": [{"say": "It isn't yours to carry. It's theirs.", "to": "theirs"}, {"say": "Then say it. At the old gate, on their night.", "to": "gate"}, {"say": "If you will not, she will.", "to": "her"}], "secs": 24, "silent": "off"}],
+		"theirs": [{"wait": 1.6}, ["old", "Yes."], ["old", "I am seventy-four, you know. There are a great many stairs."], {"to": "yes"}],
+		"gate": [["old", "*Ask* them."], {"wait": 1.2}, ["old", "Do you know, in thirteen hundred years I don't believe that it has been suggested."], {"to": "yes"}],
+		"yes": [{"act": "will"}, ["pupil", "Master, *what is it?*"], ["old", "Come inside, my dear. I'm going to tell you something, and then you will be very angry with me, and then I shall need your arm."], ["bolt", "Father, I don't think I can let you."], ["old", "No. I don't suppose that you can. Would you hold the door?"], ["*", "And he does. He looks at his own hand, as if it were somebody else's."]],
+		"her": [{"act": "pushed"}, ["pupil", "What will I? What do I say?"], ["*", "You tell her. It takes one sentence. You watch it go in."], {"wait": 1.4}, ["pupil", "Every *week*. I've been teaching it to the *little* ones."], {"act": "pupil"}, ["pupil", "Where's the gate?"], ["bolt", "Now, miss."], {"act": "bolts"}],
+		"off": [["old", "Good morning. Mind the step. It has been worn down by people waiting."]]
+	}
+}

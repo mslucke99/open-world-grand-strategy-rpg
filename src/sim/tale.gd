@@ -9,6 +9,7 @@ static func begin(w: World) -> void:
 	var all: Array = Content.file("tellings").decks
 	var new_: bool = not w.s.has("news") and w.s.hour <= World.begin_at + 1.0
 	w.s["tale"] = {"deck": all[posmod(hash([w.s.seed, "telling"]), all.size())].id, "book": [], "done": {}, "living": 0}
+	if Prefs.unhurried: w.s.tale["unhurried"] = true
 	var q := words(w)
 	for p in w.s.pois: if p.kind == "marvel" and p.get("form", "") == "arch" and not p.found:
 		p.name = q.gate + " of " + p.name.get_slice(" of ", p.name.get_slice_count(" of ") - 1)

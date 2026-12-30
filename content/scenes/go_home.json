@@ -1,0 +1,24 @@
+{
+	"who": {"orsane": {"name": "Orsane", "ink": "#b9c4cc"}, "woman": {"name": "A woman with a lantern", "ink": "#d8b9a0"}, "lad": {"name": "Somebody in the rank", "ink": "#a9b0b4"}, "father": {"name": "Somebody's father", "ink": "#c4c0b0"}},
+	"start": "in", "stays": true, "reach": 26, "leave": "off", "busy": true, "near": 10, "names_dead": true,
+	"set": {"r": 9, "lamps": [[-6, 1.6, 0], [0, 1.6, 0], [6, 1.6, 0]],
+		"cast": {"orsane": {"at": [0, 0.2], "face": [0, 6], "look": {"as": "f", "age": 47, "tall": 1.16, "cut": "short", "grey": 0.5, "coat": "#5d666e", "trim": "#8a7a4a", "hat": "old", "iris": "#93a3ac"}}, "lad": {"at": [2.2, -0.8], "face": [2.2, 5], "look": {"age": 20, "cut": "short", "dress": "ours"}}, "woman": {"at": [3.0, 2.6], "face": [2.2, -0.8], "hands": "hold", "look": {"as": "f", "age": 46, "cut": "scarf", "coat": "#5f4c46", "trim": "#c9bfa4"}}, "father": {"at": [-3.2, 2.6], "face": [-3.0, -1], "hands": "tuck", "look": {"age": 58, "cut": "beard", "grey": 0.7, "coat": "#54503f", "trim": "#54483a"}}},
+		"crowd": [{"n": 14, "row": [-9, -1.0, 1.4, 0], "dress": "ours", "side": -1, "face": [0, 60]}, {"n": 14, "row": [-9, -2.4, 1.4, 0], "dress": "foe", "face": [0, 60]}, {"n": 12, "row": [-8, 3.2, 1.45, 0], "lantern": true, "hands": ["hold", "tuck", ""], "face": [0, -60]}]},
+	"does": {"all": {"title": "Along the rank", "until": 6.0, "mark": ["debt_host"], "set": {"rank": 0}, "graves": 1.0, "honour": 6, "sleep": 0.1, "log": "The rank halted on the road at {place} on Names Night, and people walked along it with lanterns until it was light. They found theirs. There is one soldier left."}, "some": {"set": {"rank": 300}, "mark": ["host_some"]}},
+	"beats": {
+		"in": [["*", "The rank has halted on the road outside {place}. It goes back over the hill. Nobody has given an order. On this side of the ditch there are people with lanterns."], {"wait": 1.0}, {"look": {"orsane": "you"}},
+			["orsane", "Good evening. I hope that this is convenient. You said that there would be some people."], {"if": {"signed": [">", 39]}, "to": "many"}, {"if": {"signed": [">", 11]}, "to": "enough"}, {"to": "few"}],
+		"many": [["orsane", "I have {signed_words} nights in my book. I have never had to use the second page before."], ["orsane", "I have sent as many home as I could spare. These are the ones who did not know where it was."], {"to": "walk"}],
+		"enough": [["orsane", "I have {signed_words} nights in my book. I have sent home all that I could. These would like to go as well."], {"to": "walk"}],
+		"few": [["orsane", "I'm afraid that I am still rather short. But one can always spare a quarter of an hour."], {"to": "walk"}],
+		"walk": [["*", "At first nobody moves. Then a woman climbs over the ditch, and goes along the front rank with her lantern, looking up under every helmet."], {"wait": 1.0}, ["woman", "No. No. Sorry, love. No."], {"wait": 1.0}, {"look": {"woman": "lad"}}, ["woman", "Oh, look at the *state* of you."], ["lad", "Mum, I'm on *duty*."],
+			{"wait": 1.0}, ["woman", "Go to bed."], {"wait": 0.6}, ["*", "And he does. It is like somebody putting down something heavy. There is a coat on the road, and she picks it up, and shakes it, and folds it over her arm."], {"gone": "lad"}, {"wait": 1.2},
+			{"look": {"father": "you"}}, ["father", "How do you do it? Do you just say it?"], {"choose": [{"say": "You just say it.", "to": "all_ask"}, {"say": "I'll come along with you.", "to": "all_ask"}], "secs": 20, "silent": "all_ask"}],
+		"all_ask": [["*", "They are all over the ditch now. You can hear it going away along the road, in every sort of voice, like shutters."], ["*", "There are a good many whom nobody has come for."],
+			{"choose": [{"say": "Walk along the whole of it, and say it to each of them.", "to": "all", "aloud": false, "id": "all"}, {"say": "Say it to the ones that you knew.", "to": "some", "aloud": false, "id": "some"}], "secs": 40, "silent": "some"}],
+		"all": [["*", "It takes all night. You had thought that by the end you would only be saying it. But each of them looks up."], {"act": "all"}, {"act": "part"}, {"wait": 6.0}, ["*", "It is getting light. There are a great many coats. There is one soldier left on the road."],
+			["orsane", "Thank you. I've the last one. It's quite all right. I'm used to it."], ["*", "She has straightened her belt. There is nobody left to see it but you."]],
+		"some": [["*", "Some of them are embarrassed. One of them still owes you two gold, and he has got it on him."], {"act": "some"}, {"act": "part"}, ["orsane", "I'll look after the others. Don't be uneasy."]],
+		"off": [["orsane", "Of course. You must have a great deal to do."]]
+	}
+}

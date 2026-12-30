@@ -41,7 +41,8 @@ func tick(dt: float) -> void:
 		return
 	_come(q)
 
-func at_rest() -> void: # you have made camp, or taken a room, and slept
+func at_rest() -> void:
+	if f.third.low_fire(): return # you have made camp, or taken a room, and slept
 	if off or open_ or Shore.here(f.world) or f.live or f.player.dead or f.in_danger: return
 	var q := Callers.due(f.world, G.hero.h)
 	if q.is_empty(): return

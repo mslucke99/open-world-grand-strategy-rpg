@@ -1,0 +1,32 @@
+{
+	"who": {"hob": {"name": "Hob", "ink": "#e6d58a"}, "held": {"name": "{held}", "ink": "#cfe0e6"}, "small": {"name": "The smallest", "ink": "#e6c8a0"}},
+	"start": "in", "stays": true, "reach": 22, "leave": "off", "busy": true, "near": 9,
+	"set": {"r": 7, "lamps": [[0, 0.5, 0], [-3.6, -1.6, 0], [3.6, -1.6, 0]],
+		"cast": {"hob": {"at": [1.0, 0.9], "face": [0, -2], "look": {"age": 18, "size": 0.80, "cut": "short", "dress": "children"}}, "held": {"at": [0, -2.0], "face": [0, 3], "later": true}, "small": {"at": [-1.0, 1.1], "face": [0, -2], "look": {"as": "f", "age": 18, "size": 0.5, "cut": "scarf", "dress": "children"}}},
+		"crowd": [{"n": 10, "ring": [4.2, 15, 165], "hands": ["tuck", "hold", ""], "face": [0, -2], "lantern": true}, {"n": 13, "ring": [5.6, -5, 185], "hands": ["tuck", "", "hold"], "face": [0, -2]}, {"n": 6, "ring": [3.2, 30, 150], "dress": "children", "size": 0.66, "age": [18, 19], "face": [0, -2]}]},
+	"does": {"tut": {"mark": ["tutted"]}, "paid": {"mark": ["debt_held"], "sleep": 0.2, "quiet": 1.0, "sign": [{"n": 1, "who": "{held}", "note": "Would not mind doing one, if it could be the one with the lambs."}], "log": "Up among the bones of the first ship, somebody who had been kept for a very long time was told that it was over."}},
+	"beats": {
+		"in": [["*", "They have been coming up the hill since dusk, in twos and threes. The bones of the first ship stand over you, and there are more stars than seems reasonable."], ["*", "{h_bring}"], {"wait": 0.6},
+			["hob", "You're not *in* it. No offence. You hold the light, and you say the bits."], {"if": {"rules": [0, 1]}, "to": "norules"}, {"to": "go"}],
+		"norules": [["hob", "You *have* been asking people how it goes? You've not. Oh well. Guess."], {"to": "go"}],
+		"go": [["hob", "Right. No shoving. If anybody gets scared, hold on to somebody."], {"wait": 1.0}, {"to": "one"}],
+		"one": [["*", "{h_q1}"], {"choose": [{"say": "{h_b1}", "to": "no1", "aloud": false}, {"say": "{h_a1}", "to": "yes1", "aloud": false, "id": "a1"}, {"say": "{h_c1}", "to": "no1", "aloud": false}], "secs": 40, "silent": "wait1"}],
+		"wait1": [["small", "Has it started?"], {"to": "one"}],
+		"no1": [{"act": "tut"}, ["*", "There is a small, polite noise, from forty people. It is not how it goes."], ["hob", "It's all right. Do it again."], {"to": "one"}],
+		"yes1": [["*", "{h_r1}"], {"wait": 0.8}, {"to": "two"}],
+		"two": [["*", "{h_q2}"], {"choose": [{"say": "{h_b2}", "to": "no2", "aloud": false}, {"say": "{h_c2}", "to": "no2", "aloud": false}, {"say": "{h_a2}", "to": "yes2", "aloud": false, "id": "a2"}], "secs": 40, "silent": "wait2"}],
+		"wait2": [["small", "Is it *you* now?"], {"to": "two"}],
+		"no2": [{"act": "tut"}, ["*", "Somebody's aunt sucks in her breath."], ["hob", "Nearly. Go back a bit."], {"to": "two"}],
+		"yes2": [["*", "{h_r2}"], {"wait": 0.8}, {"act": "show_held"}, {"to": "three"}],
+		"three": [["*", "{h_q3}"], {"choose": [{"say": "{h_a3}", "to": "yes3", "aloud": false, "id": "a3"}, {"say": "{h_b3}", "to": "no3", "aloud": false}, {"say": "{h_c3}", "to": "no3", "aloud": false}], "secs": 40, "silent": "wait3"}],
+		"wait3": [["small", "Go *on*."], {"to": "three"}],
+		"no3": [{"act": "tut"}, ["*", "Everybody looks at their boots until you have thought of something better."], {"to": "three"}],
+		"yes3": [["*", "{h_r3}"], {"wait": 1.4}, ["held", "{h_first}"], {"wait": 1.0}, {"if": {"deck": "wether"}, "to": "number"}, {"to": "said"}],
+		"number": [["hob", "{h_hob}"], ["held", "Good. You counted yourself."], {"wait": 0.8}, ["held", "{h_ask}"], {"to": "rather"}],
+		"said": [["held", "{h_ask}"], {"wait": 0.8}, ["hob", "{h_hob}"], {"wait": 0.8}, {"to": "rather"}],
+		"rather": [["held", "I did say that I would rather not."], ["hob", "I know. They should have stopped."], {"wait": 1.6}, ["held", "Yes. They should."], {"wait": 1.4}, ["held", "Is it still night?"], ["hob", "Yeah. It's nearly not, though."], {"wait": 1.0}, ["held", "{h_stop}"],
+			{"choose": [{"say": "{h_last}", "to": "last", "id": "last"}, {"say": "It's over. You can go home.", "to": "last"}], "secs": 30, "silent": "last"}],
+		"last": [{"wait": 1.0}, ["*", "{h_done}"], {"act": "paid"}, {"gone": "held"}, {"wait": 1.6}, ["*", "Nobody says anything. Then the smallest one bursts into tears, because she had wanted to go next."], ["hob", "Well. Who's hungry?"], {"act": "part"}],
+		"off": [["hob", "You've got the *light*!"]]
+	}
+}

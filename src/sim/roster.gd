@@ -12,7 +12,12 @@ static func begin(w: World) -> void:
 	w.s["roster"] = {"left": maxi(FULL - 1 - EACH * Almanac.days(w), 0), "posts": [], "met": []} # the first of them stood by himself, on the morning it all began
 static func rec(w: World) -> Dictionary: return w.s.get("roster", {})
 static func left(w: World) -> int: return rec(w).get("left", 0)
-static func nights(w: World) -> int: return Tale.LAST - Almanac.days(w) + 1 # to the end of the third year, tonight counted
+static func nights(w: World) -> int: return Tale.LAST + rec(w).get("more", 0) * 96 - Almanac.days(w) + 1 # to the end of the third year, tonight counted
+static func more(w: World) -> void: # one more winter. She will find them from somewhere
+	if not w.s.has("roster"): return
+	rec(w)["more"] = rec(w).get("more", 0) + 1
+	rec(w).left = maxi(left(w), 0) + 96 * EACH
+	rec(w).erase("ended")
 static func short(w: World) -> bool: return w.s.has("roster") and left(w) <= 0
 
 static func tick(w: World) -> void: # once an hour

@@ -12,6 +12,7 @@ var rest: Array = []
 var said := false            # it has begun
 var facts := {}              # what the scene has learnt along the way
 var special := {}            # name -> Callable, from whoever knows more than a file does
+var beat := ""               # where in the scene the talk was begun
 var ended: Callable
 var _t := 0.0
 var _call := {}
@@ -47,7 +48,9 @@ func tick(dt: float) -> void:
 
 func _bring(q: Dictionary, me: Vector2) -> void: # it comes to you, as soon as you are anywhere that it could stand
 	var r: float = Content.file("scenes/" + q.scene).get("set", {}).get("r", 5.0)
-	var o := _room(me + _ahead() * (r + 7.0), r, 26, 1.1)
+	var rec := Story.at(f.world, q.id)
+	rec["looked"] = rec.get("looked", 0) + 1 # in rough country it makes do, after a while
+	var o := _room(me + _ahead() * (r + 7.0), r, 40, 1.1 + 0.07 * rec.looked)
 	if o != Vector2.INF and o.distance_to(me) < 60.0: build(q, o)
 func make_way(p: Vector3) -> Vector3: # whoever lives here walks round it
 	if day.is_empty() or node == null: return p
@@ -88,6 +91,7 @@ func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	node.add_child(b.node())
 	for role in set_.get("cast", {}): folk[role] = _some(set_.cast[role], role)
 	for x in set_.get("crowd", []): _crowd(x)
+	if q.id == "last_night": f.last.dress(self)
 	if data.has("arrive"): G.say(String(data.arrive).format(Story.names(f.world, here)), Color.WHEAT)
 	for id in folk: if People.made(id) and folk[id]: f.cast.away[id] = true
 
@@ -197,7 +201,7 @@ func _coat(what: String, r: RandomNumberGenerator) -> Dictionary: # {coat, trim}
 		"children": return {"coat": ["#7a5a44", "#5a6a72", "#8a7046", "#6a4a4a"][r.randi() % 4], "trim": "#d8cdb4"}
 	return {"coat": Color("#6f6455").lerp(Color(["#5b6a72", "#7a5344", "#5d6a48"][r.randi() % 3]), r.randf()).to_html(), "trim": "#54483a"}
 func _some(x: Dictionary, role := "") -> Actor:
-	if x.has("if") and Tale.did(f.world, x["if"]) == x.get("not", false): return null
+	if not _wanted(x): return null
 	var p: Vector3 = _p(x.at[0], x.at[1])
 	var a: Actor = f.spawn("militia", -1, p)
 	var id: String = x.get("person", role)
@@ -217,8 +221,17 @@ func _some(x: Dictionary, role := "") -> Actor:
 	var to: Vector3 = _p(x.face[0], x.face[1]) if x.has("face") else _p(0, 0)
 	a.rotation.y = atan2(p.x - to.x, p.z - to.z)
 	a.set_meta("cast", "harrow" if look.get("dress", "") == "host" else id)
+	if x.get("later", false): a.model.visible = false
 	return a
-func _crowd(x: Dictionary) -> void: # {n, ring: [radius, from, to] or row: [x, z, dx, dz], hands, dress, face, size}
+func _wanted(x: Dictionary) -> bool: # "if": something that has been done, "not": or has not
+	if x.has("here") and not People.here(f.world, x.here): return false
+	return not x.has("if") or Story.known(f.world, x["if"]) != x.get("not", false)
+func _show(role: String) -> void:
+	if folk.get(role) and is_instance_valid(folk[role]): folk[role].model.visible = true
+func _crowd(x: Dictionary) -> void:
+	if not _wanted(x): return
+	_gather(x)
+func _gather(x: Dictionary) -> void: # {n, ring: [radius, from, to] or row: [x, z, dx, dz], hands, dress, face, size}
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([day.id, x.get("n", 1), x.get("dress", ""), x.get("ring", x.get("row", []))])
 	for i in int(x.n):
@@ -236,6 +249,7 @@ func _crowd(x: Dictionary) -> void: # {n, ring: [radius, from, to] or row: [x, z
 			a.stride = 1.3
 			a.post = a.position + Vector3(sin(yaw + PI * 0.5), 0, cos(yaw + PI * 0.5)) * 90.0
 		if x.get("lantern", false) and i % 2 == 0: _carry(a)
+		if x.get("fights", false): a.set_meta("fights", true)
 		rest.append(a)
 func _carry(a: Actor) -> void: _lantern(a.model, Vector3(-0.36, 0.72, -0.16)) # in the hand that is free
 static var _glass: StandardMaterial3D
@@ -284,8 +298,13 @@ func clear() -> void:
 	special = {}
 
 # ---------------------------------------------------------------- and what is said there
-func begin() -> void:
+func begin(from := "") -> void: # from a beat in the middle of it, with everybody still where they were
 	said = true
+	var scene := data
+	if from != "":
+		scene = data.duplicate()
+		scene["start"] = from
+	beat = scene.get("start", "")
 	var w: World = f.world
 	var pos := here
 	var all_facts := Story.facts(w)
@@ -293,15 +312,19 @@ func begin() -> void:
 	for k in Eight.lines(): all_facts["heard_" + k.k] = Eight.heard(G.hero.h, k.k)
 	all_facts.merge(facts, true)
 	var called := Story.names(w, here)
+	if day.id == "last_night":
+		all_facts.merge(f.last.facts(), true)
+		called.merge(f.last.names(), true)
 	if data.get("names_dead", false):
 		var some := Story.dead(w, here)
 		all_facts["any_dead"] = some.size() == 5
 		for i in some.size(): called["dead%d" % (i + 1)] = some[i]
 	var acts := special.duplicate()
 	for k in data.get("does", {}): acts[k] = does.bind(data.does[k], pos)
-	acts.merge({"part": _part, "ride_on": _ride_on, "battle": _battle, "carry_on": func(): said = true, "boots": func(): f.sentry._boots(f.at(pos), 2), "eight": func(): _toll(8), "sit": func(): f.player.hands = "sit", "stand": func(): f.player.hands = ""}, false)
+	for role in folk: acts["show_" + role] = _show.bind(role)
+	acts.merge({"part": _part, "ride_on": _ride_on, "walk_down": func(): f.last.fetch(), "battle": _battle, "night_goes": _night_goes, "carry_on": func(): said = true, "boots": func(): f.sentry._boots(f.at(pos), 2), "eight": func(): _toll(8), "sit": func(): f.player.hands = "sit", "stand": func(): f.player.hands = ""}, false)
 	var who := folk.duplicate()
-	f.talk.begin(day.scene, data, who, f.at(here), acts, _over.bind(day.duplicate()), {"names": called, "facts": all_facts})
+	f.talk.begin(day.scene, scene, who, f.at(here), acts, _over.bind(day.duplicate()), {"names": called, "facts": all_facts})
 	if folk.is_empty(): f.talk.point = f.at(here) + Vector3.UP
 func does(x: Dictionary, pos: Vector2) -> void:
 	var got := Story.apply(f.world, x, pos, G.hero.h)
@@ -311,6 +334,7 @@ func does(x: Dictionary, pos: Vector2) -> void:
 	if got.has("inf"): G.say("+%d influence" % G.gain_influence(got.inf), Color.GOLD)
 	if got.has("say"): G.say(String(got.say).format(Story.names(f.world, pos)), Color.WHEAT)
 	if got.has("deed"): G.did_tell(got.deed)
+	if got.has("battle"): fight(got.battle.who, Actor.MONSTER)
 	if got.has("hours"): Curtain.over(G.ui, String(got.get("title", "")).format(Story.names(f.world, pos)), func(): G.pass_time(got.hours))
 	if got.has("until"): Curtain.over(G.ui, String(got.get("title", "")).format(Story.names(f.world, pos)), func(): G.pass_time(fposmod(got.until - fmod(f.world.s.hour, 24.0), 24.0)))
 	if f.talk.on(): f.talk._more.merge(Story.facts(f.world), true) # it is so now, for the rest of this conversation
@@ -324,6 +348,16 @@ func _ride_on() -> void: # four days in the middle of eleven thousand horses. Yo
 		var to := w.nearest_sett(Ride.where(w) if Ride.on(w) != "" else here, func(t): return not w.at_war(t.owner, w.s.player_nation) and t.battle < 0 and not t.has("siege"))
 		if not to.is_empty(): f.place_player(G._beyond(to))
 		G.say("You get off near %s. You have been called four different names, and answered to all of them." % to.get("name", "somewhere"), Color.WHEAT))
+func _night_goes() -> void: Curtain.over(G.ui, "", func(): G.pass_time(fposmod(5.6 - fmod(f.world.s.hour, 24.0), 24.0)))
+func fight(who: Array, side: int, from := 7.0) -> Array: # they come from the far side of it
+	if f.talk.on(): f.talk.stop("")
+	var out := []
+	for i in who.size():
+		var p := _p((i - (who.size() - 1) * 0.5) * 2.2, -from)
+		var u: Actor = f.spawn(who[i], side, p, f.foe_power())
+		u.aggro = 40.0
+		out.append(u)
+	return out
 func _battle() -> void: # you would not be told
 	var who: Array = rest.filter(func(a): return is_instance_valid(a)).slice(0, 9)
 	var at_: Array = who.map(func(a): return a.position)
@@ -339,6 +373,7 @@ func _battle() -> void: # you would not be told
 func _toll(n: int) -> void: for i in n: f.get_tree().create_timer(0.3 + i * 1.5).timeout.connect(func(): if is_instance_valid(f): f.soundscape.call_out("bell", f.player.position + Vector3(0, 10, -60), 0.7, 700.0))
 func _over(how: String, q: Dictionary) -> void:
 	f.player.hands = ""
+	if q.id == "last_night": return f.last.over()
 	if how == "cut" and not q.get("once", false): # something interrupted it. It can be begun again
 		said = false
 		return

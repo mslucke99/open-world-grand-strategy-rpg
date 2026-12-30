@@ -280,10 +280,7 @@ func _title_panel() -> void:
 		var last: Dictionary = q.saves[q.last]
 		button("\"I have the watch.\"", func(): _reload(last.story if last.story != "" else "Back to the war", q.own, q.last, true), null, false, false)
 		text("[center]%s[/center]" % col("Go on with %s\n%s" % [Saves.whose(last), Saves.line(last)], Color(0.72, 0.68, 0.58)), null, 13)
-	button("New Game", func():
-		ng.seed = randi() % 100000
-		_preview = null
-		open(_new_panel, Vector2(1180, 800)), null, false, false)
+	button("New Game", new_page, null, false, false)
 	if not _runs.is_empty():
 		road.call()
 		button("Load Game", open_runs, null, false, false)
@@ -292,6 +289,10 @@ func _title_panel() -> void:
 	button("Quit", func(): get_tree().quit(), null, false, false)
 	text("[center]%s[/center]" % col("Version %s%s" % [ProjectSettings.get_setting("application/config/version", ""), ".   F9 keeps a note when something goes wrong" if Prefs.notes else ""], Color(0.72, 0.68, 0.58)), null, 13)
 
+func new_page() -> void:
+	ng.seed = randi() % 100000
+	_preview = null
+	open(_new_panel, Vector2(1180, 800))
 func _reload(words: String, own: String, kind: String, told := false) -> void:
 	Curtain.over(self, words, func():
 		G.SAVE = own
@@ -464,6 +465,9 @@ func _settings_panel() -> void: # from the title and from the pause menu
 	_slider("Mouse speed", Prefs.mouse, func(x):
 		Prefs.mouse = x
 		Prefs.save(), Prefs.SLOWEST, Prefs.FASTEST)
+	_slider("Size of what people say", Prefs.words, func(x):
+		Prefs.words = x
+		Prefs.save(), 0.8, 1.8)
 	for q in [["To look up", ["Push the mouse away", "Pull it towards you"], int(Prefs.invert), func(i):
 			Prefs.invert = i == 1
 			Prefs.save()],
@@ -471,10 +475,15 @@ func _settings_panel() -> void: # from the title and from the pause menu
 			["What is on the screen", ["Only what has changed", "All of it, always"], int(not Prefs.quiet), func(i):
 			Prefs.quiet = i == 0
 			Prefs.save()],
+			["The three years", ["Go by", "Wait for you"], int(Prefs.unhurried), func(i):
+			Prefs.unhurried = i == 1
+			if G.world and Tale.on(G.world): Tale.rec(G.world)["unhurried"] = Prefs.unhurried
+			Prefs.save()],
 			["Screen", ["Window", "Full screen"], int(Prefs.full), func(i): Prefs.fill(i == 1)]]:
 		var r := row()
 		text(q[0], r)
 		for i in q[1].size(): _pick(r, q[1][i], q[2] == i, q[3].bind(i))
+	text("If the years wait for you, a feast that you miss comes round again. The war does not wait.", null, 13)
 	text("Light graphics suit an older machine. Alt and Enter together change between window and full screen at any time.", null, 13)
 	button("Back", func():
 		if G.field: open(pause_panel, Vector2(420, 480))
@@ -1553,6 +1562,7 @@ func _journal_panel() -> void:
 	head("Journal")
 	var v := scroll()
 	if not Chamber.seal(G.world).is_empty(): button("The council: you hold the seal of the %s" % Chamber.seal(G.world).office, open_chamber, v, false, false)
+	_dates(v)
 	_threads(v)
 	head("Contracts", v)
 	if G.hero.h.contracts.is_empty(): text("None. Tavern keepers know who is paying.", v)
@@ -1621,6 +1631,36 @@ func _journal_panel() -> void:
 	_shelf(v)
 	button("Close", close, null, false, false)
 
+func _dates(v: Node) -> void: # the almanac, and what is on
+	var w: World = G.world
+	if not Tale.on(w): return
+	head("%s, %d" % [Almanac.said(w), Almanac.FIRST + Almanac.year(w)], v)
+	if Book.open(w): button("The Book of Nights: %s of ninety-six" % Story.spell(Book.count(w)), func(): open(_book_panel, Vector2(1080, 800)), v, false, false)
+	for q in Story.dates(w):
+		var r := row(v)
+		text("%s  %s" % [q.text, col("Tonight is the last of it." if q.left < 1.0 else "%d days more." % ceili(q.left), Color.GRAY)], r, 14)
+		if q.q.get("at", "") != "you" and q.rec.pos != Vector2.INF: button("Mark", func():
+			marker = q.rec.pos
+			G.say("It is on your compass", Color.WHEAT), r)
+	for id in Almanac.FEASTS:
+		var left := Almanac.until(w, id)
+		if left > 0 and left <= 6: text(col("%s: %s." % ["Tomorrow" if left == 1 else "In %s days" % Story.spell(left), Almanac.FEASTS[id][2]], Color.GRAY), v, 13)
+func _book_panel() -> void: # ninety-six ruled lines, in a clerk's hand
+	var w: World = G.world
+	head("The Book of Nights")
+	text(col("A year has ninety-six nights. Each of them wants a place that will sit up, and nobody can be told to. %s." % ["Every line is full"] if Book.count(w) >= Book.LINES else "A year has ninety-six nights. Each of them wants a place that will sit up, and nobody can be told to. Still empty: %s." % Story.spell(Book.LINES - Book.count(w)), Color.GRAY))
+	var v := scroll()
+	for s in 4:
+		head(Country.SEASONS[s].capitalize(), v)
+		var g := GridContainer.new()
+		g.columns = 2
+		g.add_theme_constant_override("h_separation", 26)
+		v.add_child(g)
+		for i in 24:
+			var q := Book.on(w, s * 24 + i)
+			var l := text("%s  %s" % [col("%d" % (i + 1), Color("#a5834f")), col("." .repeat(46), Color(1, 1, 1, 0.16)) if q.is_empty() else "%s  %s" % [col(q.who + ".", Color("#f1e3bd")), col(leaned(q.note), Color("#b9ad92"))]], g, 14)
+			l.custom_minimum_size.x = 490
+	button("Close", close, null, false, false)
 static func leaned(s: String) -> String: # *so*, for a line of a panel
 	var bits := s.split("*")
 	var out := ""

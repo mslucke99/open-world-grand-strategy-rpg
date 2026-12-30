@@ -84,7 +84,7 @@ func tick(dt: float) -> void:
 	if not is_instance_valid(node): _build()
 	if q.stage == "cold" and f.talk.quiet() and here.distance_to(near_bank(0.0)) < 7.0:
 		q.stage = "talk"
-		f.talk.begin("ford", Content.file("scenes/ford"), {"soldier": soldier}, f.at(q.mid), {"cross": _cross, "tag": _tag, "sit": _sit, "sunrise": func(): _dawn = maxf(6.45 - fmod(f.world.s.hour, 24.0), 0.0), "gone": _gone, "bell": _bell}, _done)
+		f.talk.begin("ford", Content.file("scenes/ford"), {"soldier": soldier}, f.at(q.mid), {"cross": _cross, "tag": _tag, "sit": _sit, "sunrise": func(): _dawn = maxf(6.45 - fmod(f.world.s.hour, 24.0), 0.0), "gone": _gone, "bell": _bell}, _done, {"names": {"old_name": Afterwards.face().get("name", "")}, "facts": {"old_face": not Afterwards.face().is_empty()}})
 
 func _clear(d: float) -> void:
 	if d < 300.0: return
@@ -108,6 +108,7 @@ func _build() -> void:
 	f.outdoors.add_child(node)
 	soldier = f.spawn("militia", -1, f.at(far_bank(2.4)))
 	Cast.dress(soldier, {"skin": 0, "hair": 0, "cut": "long", "coat": "#6d737a", "trim": "#4a3f36", "hat": "old", "age": 41, "iris": "#7f8f98", "grey": 0.3})
+	Afterwards.old(soldier)
 	soldier.calm = true
 	soldier.slot = 1
 	soldier.stride = 1.4
