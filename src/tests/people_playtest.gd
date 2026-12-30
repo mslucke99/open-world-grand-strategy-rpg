@@ -890,6 +890,13 @@ func last() -> void: # the last night: last-ENDING+what was done before it+answe
 	for k in bits: if k.begins_with("debt_") or k.begins_with("sails_") or k in ["long_table", "emmeran_will", "promised_isaude"]: Tale.mark(w, k)
 	if "sold" in bits: Tale.rec(w)["told"] = "sold"
 	if "crowned" in bits: G.hero.h["influence"] = 1000.0
+	if "things" in bits or "things2" in bits: # most of the country is ours, so five of the things that came off the ship are here
+		var ours: Array = w.s.provinces.filter(func(p): return not w.s.nations.any(func(x): return x.id != G.nation() and w.s.counties[w.s.setts[x.capital].county].province == p.id)).slice(0, 5)
+		for i in ours.size():
+			ours[i].arch = i + (5 if "things2" in bits else 0)
+			for t0_ in w.s.setts: if t0_.county in ours[i].counties: w.set_owner(t0_.id, G.nation())
+		print("ours: %s" % [ours.map(func(p): return DB.PROVINCES[p.arch].relic)])
+		w.s.fates = [{"id": "oldhost", "stage": "resolved", "h": 0.0, "omens": 0.0, "clues": [], "rival": -1, "ending": "forged", "acts": 0}]
 	var n := 75 if "full" in bits else 34 if "half" in bits else 5
 	for i in n: Book.sign(w, {"who": w.s.setts[i % w.s.setts.size()].name, "sid": i % w.s.setts.size()})
 	for x in [["bury", 2], ["bridge", 5], ["heal", 7], ["burgle", 9], ["marvel", 11]]: Deeds.keep(w, G.hero.h, x[0], w.s.setts[x[1]].pos)
@@ -1320,6 +1327,35 @@ func kethra() -> void:
 				assert(not f.talk.on(), "It never ended")
 			print("done: %s" % [Tale.rec(h).done.keys()])
 			assert(Tale.did(h, "went_run") or Tale.did(h, "debt_went") and Tale.did(h, "letters"))
+		"places": # a kite, a song with nothing missing, and a wheel that you really should not
+			Talk.hasty = true
+			for x in [["kite", -4.4, 18.6, "Look up"], ["lock", -4.2, 14.2, "Listen"], ["wheel", 225.0, -5.4, "Talk to the woman at the wheel"]]:
+				var u: float = Soundings.LONG + 4.0 if x[0] == "wheel" else x[1]
+				f.player.position = at.call(u, x[2])
+				await pt.wait(1.0)
+				var c := _lens(at.call(u + (9.0 if x[0] == "kite" else 5.0), x[2] + 5.0, 2.4), at.call(-9.0 if x[0] == "kite" else u - 2.0, 24.0 if x[0] == "kite" else x[2] - 2.5, 7.0 if x[0] == "kite" else 1.0), 66.0)
+				await pt.wait(0.5)
+				await pt.shot("kethra-" + x[0])
+				c.queue_free()
+				f.player.cam.make_current()
+				var some: Array = f.crossing.spots().filter(func(q): return q.label == x[3])
+				assert(some.size() == 1, "%s: %s" % [x[0], f.crossing.spots()])
+				some[0].do.call()
+				if x[0] != "wheel":
+					print(f.talk.line.text)
+					f.talk.stop("")
+					continue
+				var t1 := Time.get_ticks_msec()
+				var order := ["what", "below", "far", "turn"]
+				while f.talk.on() and Time.get_ticks_msec() - t1 < 25000:
+					await pt.get_tree().process_frame
+					if f.talk.options.is_empty(): continue
+					var next: String = order.pop_front()
+					for i in f.talk.options.size(): if f.talk.options[i].get("id", "") == next:
+						f.talk.pick(i)
+						break
+				assert(not f.talk.on() and Tale.did(h, "turned_gate") and Soundings.rec(h).wind)
+			print("places ok")
 		"bowls": # one at each quay, and the orchard called Later
 			Talk.hasty = true
 			var n := 0
@@ -1881,3 +1917,57 @@ func marks() -> void: # marks-mug, -peg, -boots, -cushion ...: what they keep fo
 	await pt.wait(1.0)
 	assert(absf(fmod(w.s.hour, 24.0) - 6.0) < 0.6 and w.s.hour > was and w.s.nights[-1].who == "you")
 	print("marks ok, ", bits[0])
+
+func loose() -> void: # loose-room: the government in the back of an inn, and two callers at one table. loose-host+horn, loose-host+letter: the marshal, and a quick way out
+	var bits: PackedStringArray = pt.case.split("+")
+	G.new_game(4242, 1, 1, "ranger", "Rowan", true, 0, "", 10 if bits[0] == "room" else 3)
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	G.hero.h.gold = 500
+	G.hero.h.influence = 80.0
+	if bits[0] == "room":
+		var was: int = w.s.player_nation
+		w.s["fire"] = f.flat(f.player.position)
+		Realms._fall(w, w.nation(was))
+		w.s.fates = [{"id": "magister", "stage": "named", "h": 0.0, "omens": 0.0, "clues": [], "rival": -1, "ending": "", "acts": 0, "asked": ["first", "named"]}]
+		var sid: int = w.s.exile.sid
+		for t in w.s.setts: if t.home == was: t["mood"] = 0.2
+		f.place_player(w.s.setts[sid].pos)
+		await pt.wait(2.0)
+		G.ui.open_town(sid, "tavern")
+		await pt.wait(0.6)
+		await pt.shot("loose-room")
+		var press := func(what: String) -> void:
+			for b in G.ui.find_children("*", "Button", true, false): if b.is_visible_in_tree() and b.text.begins_with(what) and not b.disabled:
+				b.pressed.emit()
+				return
+			assert(false, "no button: " + what)
+		press.call("Report")
+		await pt.wait(0.3)
+		press.call("Pay the rent")
+		await pt.wait(0.3)
+		await pt.shot("loose-room-2")
+		press.call("\"There's a place")
+		await pt.wait(0.8)
+		assert(not w.nation(was).has("fallen") and G.nation() == was and not Unsworn.now(G.hero.h), "nobody went home")
+		print(w.s.log.filter(func(x): return x.kind == "story")[0].text)
+		return print("loose ok, room")
+	w.s.graves = [{"id": 1, "pos": f.flat(f.player.position) + Vector2(300, 0), "n": 9000.0, "left": 8000.0, "sid": 0, "near": w.s.setts[0].name, "h": 0.0}]
+	w.s.fates = [{"id": "oldhost", "stage": "named", "h": 0.0, "omens": 0.0, "clues": [], "rival": -1, "ending": "", "acts": 0}]
+	Fate._rise(w, w.s.fates[0])
+	if "horn" in bits:
+		var p: Dictionary = w.s.provinces.filter(func(x): return not w.s.nations.any(func(n): return n.id != G.nation() and w.s.counties[w.s.setts[n.capital].county].province == x.id))[0]
+		p.arch = DB.PROVINCES.find(DB.PROVINCES.filter(func(x): return x.relic == LooseEnds.HORN)[0])
+		for t in w.s.setts: if t.county in p.counties: w.set_owner(t.id, G.nation())
+	f.place_player(w.s.pois[w.s.fates[0].poi].pos + Vector2(30, 0))
+	await pt.wait(1.5)
+	var list: Array = Destinies.deeds(w.s.fates[0])
+	for d in list: print("%s | %s | %s" % [d.text, d.block, d.note])
+	var mine: Array = list.filter(func(d): return d.text.begins_with("Sound" if "horn" in bits else "Give her"))
+	assert(mine.size() == 1 and mine[0].block == "", str(mine))
+	mine[0].do.call()
+	await pt.wait(1.0)
+	assert(LooseEnds.host_was(w) == ("horn" if "horn" in bits else "forged"))
+	await pt.shot("loose-host")
+	print("%s\nloose ok, host" % w.s.fates[0].tale)

@@ -194,6 +194,8 @@ Orsane's order says that the watch is to be kept *until relieved*. The right way
 | **The horn** | the [Horn](#ten-things-off-a-ship) is the recall. Blow it and they obey whoever is holding it | the finest soldiers in the world turn round and look at you. They will go anywhere. Drakhan is on its feet, applauding | an order is not a relief. Now you have to *keep* the horn. So does whoever comes after you. It has happened once before, to a boat-mender's daughter who meant well |
 | **The forgery** | Bartle Proof has the type, Crispin Loft has the wording, and Cosmo Pratt does the signature | she reads it twice. She has had four hundred years to learn that handwriting. She folds it and puts it inside her coat | "That isn't how she spelled *relieved*," says Orsane. And then she gives the order, because an army that picks which papers to obey is something worse. She does not look at you |
 
+**As it was built.** All three are on the marshal's page, when you are standing near the old host's camp. The sword is the fight that was always there. For the horn your realm has to hold the whole of the province that keeps it. The old host then stands up as one of your own, never eats and never loses heart, and the county that it is in sleeps worse every night. If anybody else takes that province, it turns round and goes with them. The letter costs 80 gold and some of your honour. On the last night she mentions whichever it was.
+
 ## Ten things off a ship
 
 The great relics have been fought over for a thousand years. Each province has one, and two are lost. All of them came off the *Small Hours*. **[extends]** Not one was a weapon.
@@ -210,6 +212,8 @@ The great relics have been fought over for a thousand years. Each province has o
 | **The Held Breath** (now the *Superconducting Heart*) | Rimeskye | a glass float off a fishing net, with somebody's breath still in it | stops one thing, for ninety-six seconds |
 | **The Furnace Brand** | with the dragon | the cook's tongs | the only thing that can pick the ember up |
 | **The Standard of the Unbowed** | [a pub sign in Lormoor](05-powers-without-crowns.md#places-that-belong-to-themselves) | the tablecloth. All ten signed it, on the first night, round the edge. *Any of us may say no* | nobody standing under it can be given an order |
+
+**As it was built.** On the last night each thing that your realm can lay hands on has been brought down to the ford, and does its one job once. The beads count what is coming. The cloak hides whoever went back for a blanket. The mallet swallows three of them, the plate and the float both help at the fifth bell, and the horn and the knife each send one debt away without a fight. The pot is never empty, the coal stays lit when the lamps go, and three people stand under the tablecloth who cannot be told what to do. Each of them belongs to a province, and a realm has it by holding the whole of that. In a world with eight provinces, two of the ten are lost.
 
 ## Ten nights you were not there
 
@@ -263,6 +267,8 @@ It has your name on it. Priests are horrified. In sixty years there will be a da
 | **The Tenant and the Prophet** | the hill comes for a town that has no walls, no garrison and forty people round a fire. *Back to bed,* says Wenna Stile. She has nine grandchildren |
 | **The Magister and the Lie-In** | one of them wants less of the world. The other is running out of it |
 | **The Fever and the Soldiers' Kingdom** | an unpaid army is sitting at the only clean spring |
+
+**As it was built.** All five can happen, once each, if a world was dealt both. They are short: a paragraph of news, and something moves. The Hunt and the Double leave each other alone for eight nights. A slate breaks, a county wakes up, and somebody sees who went out by the back. The soldiers let people through to the spring, and fewer of them die of it. The Regent and Isaude get a season's truce out of an afternoon. The hill goes back to bed.
 
 ## Nobody new
 

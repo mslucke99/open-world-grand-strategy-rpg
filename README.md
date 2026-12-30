@@ -74,6 +74,23 @@ Tavern work shows on the war map in every view as a numbered gold pin, matching 
 - **The sea.** Taverns in harbour towns sell passages. Past the last island is a fog that turns ships back until you find a way through it. A workshop can send crates to the far shore, and the journal follows them to whoever opens them.
 - **The Second Age.** When a war is over, the end screen offers the same world sixty years later, saved as a playthrough of its own.
 
+## The story, and the country it happens in
+
+This is what the third draft has added so far. None of it needs anything from you. Days come round whether you go to them or not, and a war can be won without hearing a word of it.
+
+- **Three years, and a last night.** Things happen on their own days, and a line in the log says where. You can walk up to a scene, answer with the number keys, press **E** to hurry somebody along, and walk away in the middle. If you miss something, someone else does it. In the settings, **The three years** can be told to wait for you.
+- **Ten realms.** An ordinary new game can have three, six or ten. In ten, they are unequal and mostly at peace, each fights and builds in its own way, and something is lost for everybody when one of them falls. You can be sworn to none of them. If yours is destroyed, its government moves into an inn.
+- **A year of ninety-six days,** in weeks of eight, with twelve feasts. Several of them do something to a war.
+- **The first watch.** When you make camp you can sit up, and tell the fire something that you did. Any town has a low fire in the open where you can do the same. What you tell it matters.
+- **Three old kinds of thing.** Bracelets of vitality are for you, amulets of time are for a host, and books without end are for reading, or for a library. Each is asleep when you find it.
+- **Destinies.** Four out of 22 are dealt to each world. Somebody comes and asks you about them, and it costs something to say no.
+- **Smaller stories.** There are 24 in the counties, one behind a door in each capital, twelve that the war writes for itself, and some that take a minute. The journal (**J**) keeps them as questions, and crosses them out.
+- **People who speak for somebody.** Sixteen of them, for guilds, orders and villages. They ask for things, and they remember. The journal has a page called *People who know me*. The war can kill people that you know.
+- **Things to read,** on boards, stones, doors and in libraries. A printer's sheet comes out every fourth day and is right about one time in five.
+- **Cities.** Every capital has a hill, something to walk towards, a defence of its own and houses outside the wall. Towns are built in twelve ways learned from real ones; the title page thanks them by name.
+- **Kethra.** From the third spring somebody at a harbour will row you over the sea, if you know whose turn it is.
+- **What places keep of you.** You will see.
+
 ## Fighting
 
 - **Solo sieges:** in an enemy settlement, `R` turns your own band on the garrison, with no army behind you. A village needs level 5 and 4 fighters, a town level 10 and 8 and a way in: a flaw you have found, a breach, or a gate somebody leaves open. No band takes a city by itself. Surprise (night, Shadow) thins the defenders. Dying or fleeing loses the fight; winning takes the place, thinly held, and some of your fallen are found alive. Taverns hire out a band of five for two days, and from level 9 those in towns and cities offer a company of twelve for three.

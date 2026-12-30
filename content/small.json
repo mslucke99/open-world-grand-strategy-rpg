@@ -86,5 +86,12 @@
 		"set": {"r": 3, "stools": [[0.7, -0.4]]},
 		"beats": {"in": [["old", "How far is it to {other}?"], {"choose": [{"say": "It's on the stone. You're sitting on it.", "to": "stone"}, {"say": "A morning, or so.", "to": "far"}], "secs": 24, "silent": "far"}],
 			"stone": [["old", "I know. I like to be *asked*."], {"to": "far"}],
-			"far": [["old", "I set out in 341. I met a girl on this road. I've been meaning to get on."]]}}
+			"far": [["old", "I set out in 341. I met a girl on this road. I've been meaning to get on."]]}},
+	"wrong": {"at": "edge", "where": {"type": [1]}, "hours": [8, 19], "who": {"man": ["A man who has run all the way", "m 34 short #6a5638 #c9b48a both"]}, "on": ["man"],
+		"beats": {"in": [["man", "*There* you are. I've been eleven days. It's about the roof."], {"choose": [{"say": "What roof?", "to": "roof"}, {"say": "I think that you want somebody else.", "to": "else"}], "secs": 24, "silent": "roof"}],
+			"roof": [["man", "*The* roof. You said that you'd come when you had finished with the giant."], {"wait": 0.8}, ["*", "He has a look at your sword. He has a look at your hair."], ["man", "You were taller."], {"to": "ask"}],
+			"else": [["man", "It says here. *Carries a sword. Kind to horses.*"], ["*", "He looks at your horse, and then down the street, and you can see him begin to count."], {"to": "ask"}],
+			"ask": [{"choose": [{"say": "I could look at the roof.", "to": "could"}, {"say": "Try the inn. We all go to the inn.", "to": "inn"}], "secs": 24, "silent": "inn"}],
+			"could": [{"wait": 1.0}, ["man", "Could you?"], ["*", "He thinks about it. You can see that he would like to say yes."], ["man", "No. They did say that they'd come. It would be a shame if they came, and it was done."]],
+			"inn": [["man", "I've tried the inn. There was somebody there who's been waiting for *you*."], ["*", "He goes off up the road, not quite running. He has a slate under his arm. It is off a roof."]]}}
 }

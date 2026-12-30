@@ -405,6 +405,24 @@ There is no great hurry in any case. A day here should take thirty minutes of yo
 | the stairs at Holhaven, 400 | a sentence | if an old man gets up them |
 | Stencrest, the last night | | everything |
 
+## As it was built
+
+All three acts are in, from the fair to the last night, in any world and in any size of world. Fifty-seven days have a date or a cause, and what they are about goes on whether you are there or not.
+
+**The siege of the second autumn** is a real siege with real hosts in it. It comes for whichever place [Isaude](07-people.md#isaude-carrow) has been running since the spring, so it is Harbridge only where there is a Harbridge.
+
+- **Who comes** is worked out from the war. Up to five realms sign one paper, and for as long as it lasts they do not fight each other. Nobody goes home alone, and nobody makes a peace with her behind the others' backs. When it is over the signatures are worth nothing, and all the old quarrels are where they were.
+- **There is one table in the camp,** with a banner on it for everybody who signed. Nobody at it knows what they would do with her afterwards. You can ask.
+- **Inside,** somebody has to say no to four bakers. A cart of turnips stands halfway between the two sides for a whole morning, and until it has gone nobody draws anything.
+- **It ends** when the town falls, when somebody drives them off, or, if neither of those happens, when everybody has had enough. The table on the longest night is set in all three cases. The town may have no bridge, so it goes out into the snow between the gate and the camp.
+- **Not measured yet:** what it does to the balance of a long war.
+
+**If your realm is destroyed,** its government takes the back room of an inn: five people, a stove, and somebody ironing a flag. You can report to them, pay the rent, or say that you have found other work. If they come to trust you and there is a place that was theirs and is sorry that it is not, they can go back to it in a cart, with what is left of the furniture.
+
+**When Wick is let go,** there is not a shadow in the country that anybody can use, for one day. After that they cost a fifth less than they did.
+
+Tests `three_years`, `story_soak`, `banners` and `loose_ends`. Plays `day-NAME`, `eight-NAME` and `last-ENDING`.
+
 ## What it must not become
 
 - **Homework.** A player who skips every book should understand the last night perfectly.

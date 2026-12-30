@@ -678,6 +678,7 @@ func _dawn() -> void:
 	Guilds.dawn(self)
 	Sleep.dawn(self)
 	Marks.dawn(self)
+	LooseEnds.dawn(self)
 	Relics.dawn(self)
 	Eleven.dawn(self)
 	Almanac.dawn(self)

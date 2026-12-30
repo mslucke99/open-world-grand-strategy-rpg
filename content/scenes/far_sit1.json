@@ -5,9 +5,14 @@
 		"cast": {"young": {"at": [1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 31, "skin": 3, "hair": 0, "cut": "braid", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "old": {"at": [0, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "m", "age": 66, "skin": 2, "grey": 1.0, "cut": "beard", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "third": {"at": [-1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 48, "skin": 1, "cut": "scarf", "coat": "#d08a4a", "trim": "#f0e6cc"}},
 			"usher": {"at": [-3.4, -2.2], "face": [0, 3], "hands": "write", "look": {"as": "m", "age": 58, "skin": 3, "cut": "short", "grey": 0.6, "coat": "#5a5048", "trim": "#c9b48a"}}, "qeb": {"at": [4.6, -2.4], "face": [0, 0], "hands": "hold", "look": {"as": "m", "age": 70, "skin": 2, "hair": 1, "grey": 1.0, "cut": "bald", "coat": "#7a6a86", "trim": "#c9b48a"}}},
 		"crowd": [{"n": 6, "row": [-4.8, 2.6, 0.0, 1.0], "hands": ["write", "tuck"], "face": [0, -3], "dress": "any"}, {"n": 6, "row": [4.9, 2.6, 0.0, 1.0], "hands": ["tuck", "write"], "face": [0, -3], "dress": "any"}]},
-	"does": {"stood": {"mark": ["far_stood"]}},
+	"does": {"noted": {"mark": ["far_noted"]}, "stood": {"mark": ["far_stood"]}},
 	"beats": {
 		"in": [["*", "Three people behind a table, twelve clerks, and a great deal of paper. Nobody looks up. It is the last matter before tea, and it always has been."],
+			{"if": {"took": [">", 0]}, "to": "took"}, {"to": "matter"}],
+		"took": [["young", "There has been a flag put up on the coast since the spring. There are people under it who were not asked. The number is {took_n}."],
+			["old", "Is it *theirs*?"], ["*", "The youngest one looks at your coat for some time, and writes it down."],
+			["old", "That is a different matter. It will be heard in its turn. There are nine hundred before it."], {"act": "noted"}, {"wait": 0.6}, {"to": "matter"}],
+		"matter": [
 			["usher", "In the matter of the *Small Hours*. Adjourned from last year. Adjourned from the year before."], {"wait": 0.4}, ["usher", "Is anyone here for the crew?"], {"to": "call"}],
 		"call": [["*", "He has already dipped the pen. He has begun to write an N."], {"choose": [{"say": "Yes.", "to": "yes", "id": "yes"}, {"say": "I am.", "to": "yes"}], "secs": 9, "silent": "twice"}],
 		"twice": [["usher", "Is anyone..."], ["*", "He stops. He has not said it twice since he was a young man. Qeb is looking at you, with both his hands on the box."], {"choose": [{"say": "Yes.", "to": "yes"}, {"say": "I'm here for them.", "to": "yes"}], "secs": 20, "silent": "qeb"}],

@@ -1,0 +1,53 @@
+{
+	"start": "in", "leave": "",
+	"who": {"belit": {"name": "Belit of the Long Oar", "ink": "#bfe0d8"}},
+	"does": {"turn": {"mark": ["turned_gate"]}},
+	"beats": {
+		"in": [
+			{"if": {"turned_gate": true}, "to": "again"},
+			["belit", "Good morning. Don't lean on that."],
+			["*", "It is a small wheel, for the size of what is on the other end of it. There is a dent in the handle where people's hands go."],
+			{"to": "ask"}
+		],
+		"ask": [
+			{"choose": [
+				{"id": "what", "say": "What does it do?", "to": "what"},
+				{"id": "below", "say": "Have you ever been down there?", "to": "below"},
+				{"id": "far", "say": "Has anybody ever opened it all the way?", "to": "far"},
+				{"id": "turn", "aloud": false, "say": "(Turn it.)", "to": "turn"},
+				{"id": "bye", "say": "Good day to you.", "to": "bye"}
+			]}
+		],
+		"what": [
+			["belit", "It lets the top one into the next one. Then there's a boy who runs down and tells them."],
+			["belit", "It's always the same boy. I mean that there has always been one."],
+			{"to": "ask"}
+		],
+		"below": [
+			["belit", "I've been to the third sea. I didn't care for it. Everyone *looks* at you, as if you'd brought some."],
+			{"to": "ask"}
+		],
+		"far": [
+			{"wait": 1.2},
+			["belit", "You would have to ask somebody who was here twelve years ago."],
+			["*", "She has a good look at the wheel. She has been here for forty."],
+			["belit", "It has never shut properly since. You can hear it at night. I've put a towel there."],
+			{"to": "ask"}
+		],
+		"turn": [
+			["belit", "I really shouldn't..."],
+			{"act": "turn"},
+			{"wait": 2.2},
+			["*", "Behind the wall something very large turns over. It goes on for some time. Then, a long way down, there is a great deal of shouting, and all of it is about washing."],
+			["belit", "That was a quarter of a turn."],
+			["belit", "Well. They'll have an early tide. They might even be pleased, when they've finished."],
+			["*", "She takes the towel, and wipes the handle, and hangs it up again."]
+		],
+		"again": [
+			["belit", "Good morning. No."]
+		],
+		"bye": [
+			["belit", "Mind the third step. It isn't there."]
+		]
+	}
+}

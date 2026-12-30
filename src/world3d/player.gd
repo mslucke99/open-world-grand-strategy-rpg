@@ -530,7 +530,7 @@ func _arrow(dir: Vector3, amount: float, o: Dictionary) -> void:
 	field.shoot(self, chest() + dir * 0.8, dir * o.get("speed", 58.0), amount, o, "arrow")
 
 # ---------------------------------------------------------------- abilities
-func ability_cost(id: String) -> float: return DB.ABILITIES[id].cost * (1.0 - hero.st("cost"))
+func ability_cost(id: String) -> float: return DB.ABILITIES[id].cost * (1.0 - hero.st("cost")) * (0.8 if DB.ABILITIES[id].skill == "shadow" and LooseEnds.lent(field.world) else 1.0)
 
 const WARD := 0.7          # damage turned per point of mana spent
 const WARD_MOST := 0.4     # of all the mana you can hold
@@ -539,6 +539,7 @@ func cast(id: String) -> void:
 	var a: Dictionary = DB.ABILITIES[id]
 	if not hero.known.has(id) or cds.has(id) or disabled() or dead: return
 	if field.sentences.mute > 0.0: return
+	if a.skill == "shadow" and LooseEnds.asleep(field.world): return G.say(LooseEnds.book().lent_no, Color.GRAY)
 	if a.res == "mp" and field.world.s.has("ash"): return G.say("You hold out your hands. They are only hands.", Color.GRAY)
 	if mounted and a.kind == "dash": set_mounted(false)
 	var c := ability_cost(id)

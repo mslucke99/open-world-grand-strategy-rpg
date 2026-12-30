@@ -341,7 +341,16 @@ static func deeds(q: Dictionary) -> Array:
 					h["honour"] = h.get("honour", 0.0) + 20.0
 					G.learn_word("The marshal gives you her word, since she has no more use for it")
 					Fate.settle(w, q, "relieved", "You told them they were relieved. The marshal looked at you for a long time, saluted, and gave the order. They stood easy. Then they lay down."), near if near != "" else "You need somebody's word for what the order was: nine threads" if Fate.found(q).size() < 9 else "")
-				out.back().note = "There are %d in the rank, and %d dead in the open for it to call on. Below %d it cannot hold. Every burial counts, theirs and ours." % [q.rank, Graves.unburied(w), Fate.RANK_HOLDS]
+				put.call("Sound the horn, and take them with you", func():
+					h["dread"] = h.get("dread", 0.0) + 10.0
+					G.ui.close()
+					LooseEnds.blow(w, q), near if near != "" else "" if LooseEnds.holds(w, LooseEnds.HORN) else "The horn belongs to a province. Our realm would have to hold all of it.")
+				put.call("Give her a relief that you have had printed: 80 gold", func():
+					if not G.pay(80): return
+					h["honour"] = h.get("honour", 0.0) - 8.0
+					G.ui.close()
+					LooseEnds.forge(w, q), near if near != "" else "You need 80 gold. The paper has to be very old." if h.gold < 80 else "")
+				for d in out: if d.text.begins_with("Read them"): d.note = "There are %d in the rank, and %d dead in the open for it to call on. Below %d it cannot hold. Every burial counts, theirs and ours." % [q.rank, Graves.unburied(w), Fate.RANK_HOLDS]
 		"farsails":
 			if Fate.active(q):
 				var t: Dictionary = w.s.setts[q.landing]

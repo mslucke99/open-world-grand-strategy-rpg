@@ -194,4 +194,8 @@ It is on every far shore, wherever the coast has room for it. The game looks for
 - **If you never go**, two hosts land. If Ineni wrote *found*, there is one. You can tell them which to write, from the end of the first year, or say that it is not yours to say.
 - **The ending where you give it back** ([the eighth](08-until-relieved.md#ten-endings)) needs the people with the iron pot, so it needs you to have said so in Kethra.
 
-**Not yet:** the Courts do not note it down if you come as a conqueror. The lock-keeper has nowhere to go until there is a [Lorhaven](13-making-the-world.md#twelve-that-belong-to-this-map). Your soldiers do not say good morning to the ground. The other four places in this chapter are still only the coast that was there before.
+- **All five places** are on the one hillside. The Low Stair is the ships that lie on their sides along the bottom of it, with a boy who flies a kite where there used to be sixty feet of water. The Dry Lock people sing on the quay while they mend things, and they have the line that our harbour song has lost. At the top, Belit has a small wheel that works the large one. You really should not.
+- **If you came as a conqueror,** the Courts have noted it down. It is a different matter, and there are nine hundred before it.
+- **Afterwards** some of your own people say good morning to the ground.
+
+**Not yet:** the lock-keeper has nowhere to go until there is a [Lorhaven](13-making-the-world.md#twelve-that-belong-to-this-map).

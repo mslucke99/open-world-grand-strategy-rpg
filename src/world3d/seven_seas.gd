@@ -217,6 +217,14 @@ static func _top(b: MB, stone: MB, floor_: MB, r: RandomNumberGenerator) -> void
 	b.cyl(p(u0 + 5.0, -2.4, y), 0.05, 0.05, 1.1, Dressing.WOOD, 6)
 	var sign := p(u0 + 10.3, 3.0, y)
 	b.cyl(sign, 0.04, 0.04, 1.5, Dressing.WOOD, 5)
+	var w := p(u0 + 2.2, -8.3, y) # the small wheel, that works the large one
+	stone.box(w + Vector3(0, 0.5, 0), Vector3(0.7, 1.0, 0.6), STONE)
+	for i in 10:
+		var a := TAU * i / 10.0
+		b.box(w + Vector3(0.42, 1.15 + sin(a) * 0.46, cos(a) * 0.46), Vector3(0.10, 0.09, 0.30), Color("#3d3a36"), Vector3(-a + PI * 0.5, 0, 0))
+		if i % 2 == 0: b.box(w + Vector3(0.42, 1.15, 0), Vector3(0.07, 0.92, 0.07), Color("#3d3a36"), Vector3(-a + PI * 0.5, 0, 0))
+	for i in 5: b.box(p(u0 + 1.4 - i * 0.6, -10.0 - i * 9.6, y + 1.4 + i * 0.5), Vector3(9.7, 0.07, 0.07), Color("#8a7a5a"), Vector3(0, 0.06, -0.05)) # and the rope between them
+	b.box(w + Vector3(0.1, 1.05, 0.52), Vector3(0.5, 0.34, 0.03), Color("#e6dcc0")) # a towel
 	b.box(sign + Vector3(0, 1.55, 0.04), Vector3(1.5, 0.42, 0.05), Color("#efe6cd"))
 	for s: float in [-3.0, 33.0]: for d: float in [8.0, 30.0]: hanging_fire(b, p(u0 + d, s, y), 3.2)
 

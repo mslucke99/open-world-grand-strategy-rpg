@@ -9,5 +9,8 @@
 {"id": "am_8", "say": "The snow has gone from a circle about as wide as a room.", "if": {"season": 3}},
 {"id": "am_9", "say": "The birds have come back. You had not noticed that there were none.", "if": {"sleep": ["restless", "waking"]}},
 {"id": "am_10", "say": "The milk is all right. The farmer brought it up to show you. It has not been, lately.", "if": {"sleep": "light"}},
-{"id": "am_11", "say": "It is so still that you can hear a gate, a long way off, being shut with care.", "if": {"sleep": "deep"}}
+{"id": "am_11", "say": "It is so still that you can hear a gate, a long way off, being shut with care.", "if": {"sleep": "deep"}},
+{"id": "am_12", "say": "Two of your people are up before you. They are saying good morning to the ground, as you would to an aunt.", "if": {"kethra": true, "company": true}},
+{"id": "am_13", "say": "\"Good morning,\" says somebody, outside, to nobody. There is a short wait. \"I *did* say it.\"", "if": {"kethra": true, "company": true}},
+{"id": "am_14", "say": "Somebody has put out a bowl of water, and gone away, so as not to look as if they were waiting.", "if": {"kethra": true}}
 ]

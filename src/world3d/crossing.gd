@@ -15,6 +15,8 @@ var node: Node3D
 var _low: MeshInstance3D      # the water in the lowest sea
 var orchard: Node3D
 var folk: Array = []
+var kite: Node3D
+var _line: MeshInstance3D
 var night := {}               # {i, t, nine, end}
 var boat := {}                # {node, k, x, u, v, y, fall, t, bumps, rocks}
 var run := {}                 # {t, n}: somebody has taken the letters
@@ -40,6 +42,7 @@ func pace() -> float: # how fast one goes, on this of all nights. Below nought: 
 
 func tick(dt: float) -> void:
 	if not boat.is_empty(): return
+	_fly()
 	if not night.is_empty(): _night(dt)
 	if not run.is_empty(): _run(dt)
 	if orchard and Tale.did(home(), "later_afloat"):
@@ -182,9 +185,39 @@ func _somebody(s: Dictionary) -> void:
 		var v: float = (2.4 if i % 2 == 0 else -2.3) + r.randf_range(-0.3, 0.3)
 		folk.append(_person(s, u, v, Vector2(u - 3.0, r.randf_range(-6.0, 6.0)), {"as": "f" if i % 2 else "m", "age": r.randi_range(18, 75), "skin": r.randi() % 4, "hair": r.randi() % 4, "cut": ["short", "beard", "bald", "long"][(i * 3) % 4] if i % 2 == 0 else ["braid", "scarf", "long"][i % 3],
 			"coat": SevenSeas.PAINT[r.randi() % 6].darkened(0.12).to_html(), "trim": "#5a4a3a"}, ["hold", "write", "tuck", "hips", "both"][r.randi() % 5]))
+	var top := Soundings.LONG
+	folk.append(_person(s, top + 3.4, -7.2, Vector2(top + 8.0, 4.0), {"as": "f", "age": 71, "skin": 2, "grey": 0.9, "cut": "braid", "coat": "#e8e2d2", "trim": "#5a7f8c"}, "tuck"))
+	folk.append(_person(s, -5.4, 20.6, Vector2(-14.0, 26.0), {"age": 18, "tall": 0.62, "skin": 3, "hair": 0, "cut": "short", "coat": "#c9803a", "trim": "#e6dcc0"}, "up"))
+	for i in 3: folk.append(_person(s, -3.2 + i * 1.1, 15.6 + (i % 2) * 0.9, Vector2(-2.0, 13.0), {"as": "f" if i == 1 else "m", "age": 44 + i * 9, "skin": (i + 1) % 4, "grey": 0.3 * i, "cut": ["cap", "scarf", "beard"][i], "coat": ["#6a675e", "#7a6a58", "#5c6266"][i], "trim": "#8a8272"}, ["mend", "hold", "tuck"][i]))
+	kite = Node3D.new()
+	node.add_child(kite)
+	var b := MB.new()
+	b.box(Vector3.ZERO, Vector3(1.1, 1.1, 0.03), Color("#b5463c"), Vector3(0, 0, PI / 4)).box(Vector3(0, 0, 0.02), Vector3(0.05, 1.5, 0.03), Dressing.WOOD).box(Vector3(0, 0.1, 0.02), Vector3(1.4, 0.05, 0.03), Dressing.WOOD)
+	for i in 6: b.box(Vector3(sin(i * 1.1) * 0.16, -0.95 - i * 0.34, 0), Vector3(0.24, 0.09, 0.02), [Color("#efe2c4"), Color("#2f7f74")][i % 2], Vector3(0, 0, i * 0.5))
+	kite.add_child(b.node())
+	_line = MeshInstance3D.new()
+	var thread := BoxMesh.new()
+	thread.size = Vector3(0.015, 0.015, 1.0)
+	var pale := StandardMaterial3D.new()
+	pale.albedo_color = Color("#e6dcc0")
+	thread.material = pale
+	_line.mesh = thread
+	node.add_child(_line)
+func _fly() -> void: # there used to be sixty feet of water where that is
+	if not is_instance_valid(kite): return
+	var t := Time.get_ticks_msec() * 0.001
+	var hand := SevenSeas.p(-5.4, 20.6, Soundings.FOOT + 1.2)
+	kite.position = SevenSeas.p(-17.0 + sin(t * 0.31) * 1.6, 31.0 + sin(t * 0.47) * 2.4, Soundings.FOOT + 14.5 + sin(t * 0.8) * 0.9)
+	kite.rotation = Vector3(0.5, 0.4 + sin(t * 0.6) * 0.3, sin(t * 1.3) * 0.22)
+	_line.position = (hand + kite.position) * 0.5
+	_line.transform = _line.transform.looking_at(kite.position, Vector3.UP)
+	_line.scale = Vector3(1, 1, hand.distance_to(kite.position))
 func _nobody() -> void:
 	for a in folk: if is_instance_valid(a) and not a.dead: f.remove(a)
 	folk = []
+	for n in [kite, _line]: if is_instance_valid(n): n.queue_free()
+	kite = null
+	_line = null
 
 # ---------------------------------------------------------------- the matter itself
 func _yaw(s: Dictionary) -> float: return atan2(-s.dir.x, -s.dir.y)
@@ -205,7 +238,8 @@ func _scene(s: Dictionary, me: Vector2) -> void:
 	if not up or f.live or f.in_danger or f.player.dead or f.talk.on(): return
 	var at := Soundings.at(f.world)
 	if at.distance_to(me) > 130.0: return
-	o.build({"id": id, "scene": id, "at": "far", "fixed": _yaw(s)}, at)
+	var took: int = f.world.s.setts.filter(func(t): return t.owner == f.world.s.player_nation and t.home != t.owner).size() # a flag that nobody here asked for
+	o.build({"id": id, "scene": id, "at": "far", "fixed": _yaw(s), "facts": {"took": took}, "names": {"took_n": Story.spell(took)}}, at)
 	o.special = acts()
 func acts() -> Dictionary:
 	var h := home()
@@ -269,9 +303,25 @@ func spots() -> Array:
 		if Vector2(u, -7.2).distance_to(q) < 2.6: out.append({"pos": f.at(Soundings.from(s, u, -7.2)), "r": 2.6, "label": "Look at the bowl", "do": bowl.bind(k)})
 	if q.x < 1.0 and q.y < -4.0: out.append({"pos": f.at(Soundings.from(s, -4.0, -8.0)), "r": 5.0, "label": "Talk to the man in the pear tree", "do": later})
 	if Vector2(18.0 * Soundings.FLIGHT - 1.0, 12.4).distance_to(q) < 2.6: out.append({"pos": f.player.position, "label": "Look at the ten bollards", "do": func(): f.talk.aside("There are ten of them, halfway up a dry cliff. One has been painted, blue, a great many times. The paint is as thick as your hand.")})
+	if Vector2(Soundings.LONG + 2.8, -7.2).distance_to(q) < 2.6: out.append({"pos": f.player.position, "label": "Talk to the woman at the wheel", "do": wheel})
+	if Vector2(-5.4, 20.0).distance_to(q) < 2.6: out.append({"pos": f.player.position, "label": "Look up", "do": func(): f.talk.aside("There used to be sixty feet of water where that kite is. He lets it out a bit more. \"That's a herring,\" he says. \"That's as high as the herring were.\"")})
+	if Vector2(-2.4, 15.2).distance_to(q) < 2.6: out.append({"pos": f.player.position, "label": "Listen", "do": func():
+		Tale.mark(h, "missing_line")
+		f.talk.aside("They live down in the dry lock, and they are singing while they work. You know it. It is the harbour song, that every widow sings at home, and there has always been a line gone out of it. They do not know that it has gone. They sing it. \"I asked them. They said, 'Later.'\"")})
 	if absf(q.x) < 3.0 and absf(q.y) < 3.2 and Soundings.step(f.world) == "tenth": out.append({"pos": f.player.position, "label": "Go up, as %s did" % Story.names(h).went if Soundings.open(f.world) else "The stair. They have not shut yet", "do": shut if Soundings.open(f.world) else func(): f.talk.aside("There are still people on it, going home.")})
 	if q.x < -24.0 and absf(q.y - 6.0) < 3.0 and Soundings.step(f.world) != "home": out.append({"pos": f.player.position, "label": "Ask to be rowed home", "do": func(): Curtain.over(G.ui, "Into the fog", G.voyage.bind(false))})
 	return out
+func wheel() -> void: # you really should not
+	var h := home()
+	var at_: Vector3 = f.at(Soundings.from(here(), Soundings.LONG + 3.4, -7.2))
+	f.talk.begin("far_gate", Content.file("scenes/far_gate"), {}, at_, {"turn": func():
+		Tale.mark(h, "turned_gate")
+		Soundings.rec(h)["wind"] = true # an early tide
+		f.player.shake = 1.4
+		Sfx.play("splash")
+		for i in 6: f.get_tree().create_timer(0.5 + i * 0.7).timeout.connect(func(): if is_instance_valid(f) and node: f.soundscape.call_out("splash", node.to_global(SevenSeas.p(Soundings.LONG - i * 30.0, -40.0, Soundings.TOP - i * 7.0)), 0.9, 260.0))},
+		func(_how: String): G.save_soon(), {"facts": {"turned_gate": Tale.did(h, "turned_gate")}})
+	f.talk.point = at_ + Vector3.UP * 1.4
 func bowl(k: int) -> void:
 	var h := home()
 	var rec := Soundings.rec(h)

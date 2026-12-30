@@ -471,7 +471,7 @@ static func told(d: Dictionary, herb: bool) -> void:
 
 static func morning(was: String) -> void: # and you do not connect the two
 	var w: World = G.world
-	var said := Lines.say(w, "morning", {"sleep": was, "season": Country.season(w), "wet": w.logistics.weather() in [1, 3]})
+	var said := Lines.say(w, "morning", {"sleep": was, "season": Country.season(w), "wet": w.logistics.weather() in [1, 3], "kethra": Tale.did(w, "far_stood"), "company": not G.hero.h.retinue.is_empty()})
 	if said != "": G.say(said, Color.WHEAT)
 
 static func other(m: Dictionary, herb: bool) -> void: # you lie there half asleep, and hear them tell it something about you

@@ -532,7 +532,8 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 		var q := Fate.by_id(f.world, day.fate)
 		called.merge(OldTales.names(f.world, q), true)
 		all_facts.merge(OldTales.facts(f.world, q), true)
-	if day.has("hamlet"): called.merge(day.names, true)
+	if day.has("names"): called.merge(day.names, true)
+	if day.has("facts"): all_facts.merge(day.facts, true)
 	if day.id == "last_night":
 		all_facts.merge(f.last.facts(), true)
 		called.merge(f.last.names(), true)

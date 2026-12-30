@@ -2540,6 +2540,9 @@ func _tavern(v: Node, t: Dictionary, mine: bool) -> void:
 		var r := row(v)
 		text(col(q.text, Color.SALMON if q.has("danger") else Color(0.88, 0.85, 0.78)), r)
 		button("Mark", func(): marker = G.world.s.setts[q.sid].pos if q.has("sid") else G.world.s.pois[q.poi].pos, r)
+	var met := LooseEnds.table(G.world, t.id)
+	if met != "": text(met, v)
+	if G.world.s.get("exile", {}).get("sid", -1) == t.id: _back_room(v)
 	_statue(v, t)
 	_harbour(v, t)
 	_freehands(v, t)
@@ -2569,6 +2572,39 @@ func _tavern(v: Node, t: Dictionary, mine: bool) -> void:
 		text(col(Seats.PROMISE[o.type], Color(0.62, 0.72, 0.58)), v, 13)
 	head("Swords for hire", v)
 	_hire(v)
+
+func _back_room(v: Node) -> void: # five people and a stove. They were a country
+	var w: World = G.world
+	var q: Dictionary = w.s.exile
+	var h: Dictionary = G.hero.h
+	head(LooseEnds.book().exile.head, v)
+	text(LooseEnds.say(w, "room" if q.reports < LooseEnds.TRUST else "room2"), v)
+	var r := row(v)
+	button(LooseEnds.say(w, "report"), func():
+		var got := LooseEnds.report(w, h)
+		h.gold += got
+		if got > 0: Sfx.play("coin")
+		G.say(LooseEnds.say(w, "paid" if got > 0 else "soon"), Color.WHEAT), r)
+	button(LooseEnds.say(w, "rent"), func():
+		if not G.pay(LooseEnds.RENT): return
+		q.reports += 2
+		h["honour"] = h.get("honour", 0.0) + 2.0
+		G.say(LooseEnds.say(w, "rented"), Color.WHEAT), r, h.gold < LooseEnds.RENT)
+	var to := LooseEnds.would(w)
+	var no: String = LooseEnds.say(w, "early") if q.reports < LooseEnds.TRUST else LooseEnds.say(w, "nowhere") if to.is_empty() else ""
+	button(LooseEnds.say(w, "home"), func():
+		if h.influence < 30.0: return
+		h.influence -= 30.0
+		if LooseEnds.back(w):
+			h.erase("old_pledge")
+			h.erase("unsworn")
+			G.on_control_changed()
+			map_dirty = true
+			close(), v, no != "" or h.influence < 30.0)
+	text(no if no != "" else LooseEnds.say(w, "where", {"place": to.name, "men": int(to.garrison)}), v, 13)
+	button(LooseEnds.say(w, "leave"), func():
+		G.say(LooseEnds.say(w, "left"), Color.WHEAT)
+		w.s.erase("exile"), v)
 
 func _harbour(v: Node, t: Dictionary) -> void:
 	var w: World = G.world

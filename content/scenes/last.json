@@ -38,7 +38,10 @@
 		"roll_gardens": [["*", "There is a woman with salt on her hem, and a basket. Nobody else had thought to bring fruit."], ["nefru", "It isn't owed. It's only that we had some."], {"to": "roll_over"}],
 		"roll_over": [["tam", "Is it going to be like a battle?"], ["orsane", "I do hope not."], {"act": "tell_or_next"}],
 
-		"b2": [["*", "Two. She has come across to your side of the fire. She has polished her belt."], {"wait": 0.8}, ["orsane", "I'm sorry to ask. I have to. It is in the order."], {"wait": 1.0}, ["orsane", "Are you the relief?"],
+		"b2": [["*", "Two. She has come across to your side of the fire. She has polished her belt."], {"wait": 0.8},
+			["orsane", "I heard the horn. I did wonder who it would be. It's a good horn. It was for supper.", {"host_was": "horn"}],
+			["orsane", "I still have your letter. It's very well done. She never could spell *relieved*.", {"host_was": "forged"}],
+			["orsane", "You were quite right to stop us. It did make for a difficult evening afterwards. There was nobody on.", {"host_was": "beaten"}], ["orsane", "I'm sorry to ask. I have to. It is in the order."], {"wait": 1.0}, ["orsane", "Are you the relief?"],
 			{"choose": [{"say": "Yes.", "to": "yes2", "id": "yes"}, {"say": "We are.", "to": "we2", "id": "we"}, {"say": "I don't know yet.", "to": "dunno2", "id": "dunno"}], "secs": 40, "silent": "dunno2"}],
 		"yes2": [{"act": "relief"}, {"if": {"relief_yes": true}, "to": "yes2b"}, ["*", "She waits, in case there is some more of it. She is much too polite to say so."], ["orsane", "By yourself? Well. We'll see. You have until the seventh."], {"to": "end2"}],
 		"yes2b": [["orsane", "You said that once before, to one of mine. He was so pleased. He told everybody."], {"to": "end2"}],

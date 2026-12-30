@@ -80,6 +80,8 @@ The [thread board](../design/07-destinies.md) is at the top of the journal now, 
 
 ## Not yet
 
-- The other thirteen of [the 22](15-the-old-stories.md), each with four callers of its own.
-- Callers that know each other. The mason who lost a tower and the clerk who lost a wife ought to end up at the same table.
-- A caller who comes to the wrong person, and has been looking for the other one.
+Nothing on the first list is left:
+
+- All of [the 22](15-the-old-stories.md) have callers of their own, except for the two that are people you meet anyway.
+- Callers find each other. Once two of them have been to see you about the same thing, there is an inn with both of them at one table. The mason is going to remember the clerk's wife, and the clerk is going to remember the mason's tower.
+- Somebody has been running after the wrong person for eleven days. It is about a roof. Play `story-small_wrong`.

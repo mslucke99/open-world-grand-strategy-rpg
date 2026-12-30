@@ -2642,6 +2642,7 @@ func orphaned() -> void: # the realm you were pledged to is no more, and you sti
 	Unsworn.begin(world, hero.h)
 	hero.h["old_pledge"] = {"nation": was.id, "until": world.s.hour + 72.0}
 	hero.h.get_or_add("served", []).append(was.name)
+	LooseEnds.exile(world, was.id)
 	world.s.version += 1
 	say("A clerk you have never met gives you a receipt for your pledge, and goes home. You are sworn to nobody now.", Color.SALMON)
 	ui.map_dirty = true

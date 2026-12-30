@@ -23,6 +23,7 @@ var _t := 0.0
 var _long := 0.0
 var _slide := 0.0            # hours still to go by, while everybody sits there
 var _done := false
+var ten := TenThings.new(self)
 
 func _init(field: Node3D) -> void: f = field
 func rec() -> Dictionary: return Tale.rec(f.world).get_or_add("last", {"bell": 0, "told": [], "boon": "", "paid": {}})
@@ -49,7 +50,7 @@ func dress(o: Occasion) -> void: # the set has just gone up
 	if rec().bell > 1: o.data["start"] = "b%d" % rec().bell # picked up where it was put down
 func facts() -> Dictionary:
 	var w: World = f.world
-	var out := {"all_paid": unpaid().is_empty(), "ended": Tale.rec(w).get("ended", ""), "crowned": crowned(w, G.hero.h)}
+	var out := {"all_paid": unpaid().is_empty(), "ended": Tale.rec(w).get("ended", ""), "crowned": crowned(w, G.hero.h), "host_was": LooseEnds.host_was(w)}
 	for k in ["berta", "hob", "linnet"]: out[k + "_here"] = People.here(w, k)
 	var some := choices()
 	for i in 3: out["has%d" % (i + 1)] = i < some.size()
@@ -142,6 +143,8 @@ func _wall() -> void: # it was not there when you last looked
 
 # ---------------------------------------------------------------- what comes
 func wave(kind: String, more: int, then: String) -> void:
+	if ten.coming(kind): return _later(then, 3.0)
+	more -= ten.fewer(kind)
 	var w: World = f.world
 	var o: Occasion = f.occasion
 	var boon: String = rec().boon
@@ -183,6 +186,7 @@ func wave(kind: String, more: int, then: String) -> void:
 			a.post = a.position
 			a.title = "Somebody who was there"
 			allies.append(a)
+	ten.came(kind, foes)
 	back = then
 	_long = 0.0
 	Sfx.play("horn")
@@ -204,6 +208,7 @@ func _watch(dt: float) -> void:
 		foes = []
 	if not foes.is_empty() or back == "": return
 	_stand(false)
+	ten.clear()
 	rec().boon = ""
 	_later(back, 2.4)
 	back = ""
@@ -246,7 +251,7 @@ func _lost() -> void:
 	glow.light_energy = 1.6
 	glow.position = Vector3(-0.3, 1.4, -0.2)
 	lost.model.add_child(glow)
-	for i in 3:
+	for i in 0 if ten.use("Nightfletch Mantle") else 3:
 		var u: Actor = f.spawn(["wraith", "skeleton", "skeleton"][i], Actor.MONSTER, f.at(at_ + Vector2.from_angle(i * 2.1) * 9.0), f.foe_power() * 0.75)
 		u.post = u.position
 		foes.append(u)
@@ -287,6 +292,7 @@ func _owe() -> void:
 	if left.is_empty(): _tell_or_next()
 	else: _later("owe_" + left[0], 2.0)
 func _dark(yes: bool) -> void: # all the lamps
+	if yes and ten.use("The Furnace Brand"): return
 	for l in f.occasion.node.find_children("*", "OmniLight3D", true, false): l.visible = not yes
 	for g in f.occasion.node.find_children("*", "GPUParticles3D", true, false): g.emitting = not yes
 

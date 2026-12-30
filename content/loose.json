@@ -1,0 +1,70 @@
+{
+	"tables": {
+		"magister": "At the table by the wall the clerk with ink on his hand is sitting with the mason. They have come to an arrangement. He is going to remember her tower, and she is going to remember his wife.",
+		"double": "The innkeeper with the bill is at the end table with a small girl and a smaller boy. He is showing her a trick with a coin. She has taken the window off the bill.",
+		"farsails": "The fishwife and the pilot are sharing a bench. She has brought the kettle. He is counting something on his fingers, again, and she is letting him.",
+		"fever": "The healer has gone to sleep at a table. She is wearing the carter's gloves. He has told everybody to keep their voices down, and he is a large man, and they are.",
+		"oldhost": "The gravedigger and the widow are at the small table. There are three bowls on it. He has taken off his hat to the third one.",
+		"prophet": "The tax collector and the sergeant without a badge are cutting a leek in half. It is being done very fairly. Neither of them seems to be in charge.",
+		"quiet": "The drover is telling the young woman in white about his dog, quite loudly. She has stopped hushing him. She would like to know what the dog is called.",
+		"regent": "The petitioner and the palace cook are comparing letters. \"He asked what I would like for supper,\" says the cook. The petitioner says that he has given her a stream.",
+		"reavers": "The old man who mends nets is doing the hem of somebody's wet skirt. He says that it will do for the sea. It is a very small mesh.",
+		"ledger": "The soldier who was paid is buying supper for the clerk with the umbrella. He would like to give her a receipt. She says that it is only supper.",
+		"hunt": "The groom has asked the ballad-seller how many are left on her list. She turns it over, so that he cannot see. Then she asks him about the horse.",
+		"hands": "The old soldier and the genealogist have found out that they are cousins. It has quite spoilt the evening. They had been getting on so well.",
+		"bought": "The gravedigger with the tape measure and the physician are having an argument, and it is about you. When you come in they both look pleased, and then they both look sorry about it.",
+		"soldiers": "The sergeant who paid for the onion has met the captain who was not let in to her own dinner. They have an onion. They are having the dinner.",
+		"statute": "The clerk with the form is sitting by himself, filling one in. Under \"How many?\" he has written \"One\", and crossed it out, and he has been looking at it for some time.",
+		"tenant": "The shepherd who lost a hill has met the miner in her lamp. He draws it for her, in the beer. She lays her hand flat on the table, and they both wait.",
+		"victors": "The two bandsmen are playing cards with the surveyor. There is only one pack. Nobody has said whose it is.",
+		"grudge": "The solicitor has left his oars by the door. Somebody whom you do not remember is buying him a drink, and telling him all of it again from the beginning.",
+		"reply": "The harbour master has let the postman look through the telescope. He has had it for an hour. The harbour master is minding his bag."
+	},
+	"pairs": [
+		{"a": "hunt", "b": "double", "say": "Eight riders went up and down the road outside {town} until it was light. There were two of you, and they could not decide. They have gone home to talk about it."},
+		{"a": "magister", "b": "quiet", "say": "One of them wants there to be less of everything, and the other is running out of it. They met in {town}. There was a noise like a slate breaking, and everybody in the county sat up in bed. Somebody saw who went out by the back."},
+		{"a": "fever", "b": "soldiers", "say": "The only clean spring is on the hill where the unpaid army is. They have put a guard on it. They have put another by the road, to carry the buckets for anyone who is too ill. It is thirty to a bucket, and nobody has paid them for that either."},
+		{"a": "regent", "b": "sovereign", "say": "The crown of the {realm} has given a private audience to Isaude Carrow, who has not got one and cannot put it down. He played her a scene. Three doors away they heard her laugh. Nobody who works for her knew what the noise was."}
+	],
+	"horn": {
+		"yours": "You blow it. It is quite a small horn. It was for calling people in to supper. The finest soldiers in the world turn round, all of them, and look at you.",
+		"news": "The old host is on its feet, and it is standing outside {town}, under our flag. It will go anywhere that it is told. People come out to look at it. They do not stay long.",
+		"cost": "It has been told what to do, and nobody has told it that it may stop. The dogs in {county} have been under the beds since {town}.",
+		"lost": "The horn is in other hands. The old host did not mind. It turned round, all together, and went off with whoever had it, and by the second night there was nobody there."
+	},
+	"forged": "She reads it twice. She has had four hundred years to learn that handwriting. Then she folds it up, and puts it inside her coat. \"That isn't how she spelled 'relieved',\" she says. And she gives the order, because an army that chooses which papers to obey is something worse. She does not look at you.",
+	"lent": "There are no shadows today. They are there at noon, where they ought to be, but nobody can do anything with one. Thieves have been seen going home. It is only for a day.",
+	"lent_no": "You reach for it, and there is nothing there. It seems to be asleep.",
+	"lent_back": "It has come back. It is lighter than it was. It used to be something that you took.",
+	"ground": "In the camp outside {town} some of our people have begun to say good morning to the ground. Nobody told them to. A sergeant asked them about it, and they said that it was only manners.",
+	"exile": {
+		"head": "The government",
+		"begin": "The government of the {realm} is at an inn in {town}. It has the back room, and it pays by the week. If anybody was sworn to it, it would like them to know that nobody is cross.",
+		"room": "There are five of them, and a stove. {marshal} has the maps out on the bed. Somebody is ironing a flag. They all stand up when you come in, and then they remember, and sit down again.",
+		"room2": "They have put up a hook with your name over it. There is nothing to report, and they would like to hear it.",
+		"report": "Report",
+		"paid": "\"Twelve gold,\" says {marshal}. \"It has been round twice, the hat.\" They will not hear of your not taking it.",
+		"soon": "You reported the day before yesterday. They would like to have something to look forward to.",
+		"rent": "Pay the rent: 50 gold",
+		"rented": "The keeper of the inn gives them a receipt made out to the {realm}. They read it several times. It is the first thing with that name on it since they came.",
+		"home": "\"There's a place that would have you back.\"",
+		"where": "{place}. It does not care for the people who have it now, and there are {men} on the wall. It would take 30 influence, and somebody to carry the flag.",
+		"nowhere": "There is nowhere that would have them, for the present. It would have to be a place that was theirs, and that is unhappy where it is.",
+		"early": "They do not know yet if you mean it. Come and report to them a few times.",
+		"back": "The {realm} has got {place} back. They came in by cart at breakfast time. Somebody had ironed the flag. The government sat down in the market, on its own boxes, and asked if there was any post.",
+		"leave": "\"I have found other work.\"",
+		"left": "They quite understand. {marshal} shakes your hand. When you look back up the stairs, somebody is taking down the hook, very carefully, so as not to mark the wall."
+	},
+	"things": {
+		"The Eclipse Rosary": {"on": "You have the beads round your wrist. One of them has moved by itself.", "each": "The beads say {n}."},
+		"Nightfletch Mantle": {"on": "There is somebody out there in the dark with an old blue cloak round them. It is a child's blanket, really. Nothing has seen them."},
+		"Aegis of the First Dawn": {"on": "It is only a tin plate, but somebody has polished it. You hold it up, and it has the morning in it already. They do not care for that at all."},
+		"Hammer of Broken Winter": {"on": "You hit the ground with it, once. It is a mallet for closing the seams of a ship. The ground opens, about as wide as a door, and three of them go in. Then it closes again."},
+		"Cinderfletch Crown": {"on": "Emperors have worn it. It goes under the pot. The pot has never been so hot, and there is enough for everybody."},
+		"Horn of the Old Host": {"on": "You blow it. It was for calling people in to supper. All along the line they stop, and turn round, and go home."},
+		"Tempest Edge": {"on": "It cuts a rope, an oath or an order. This is a rope. The boat turns round twice, and goes off down the river, and somebody in it waves."},
+		"Superconducting Heart": {"on": "It is a glass float, off a net, and somebody's breath is still in it. You hold it up. Everything on the far bank stops, in the middle of a step."},
+		"The Furnace Brand": {"on": "All the lamps go out. The coal does not. You have got it in the tongs."},
+		"Standard of the Unbowed": {"on": "It is the tablecloth. Ten people signed it, round the edge. Somebody has tied it to a pole, and there are people standing under it who were not there before."}
+	}
+}

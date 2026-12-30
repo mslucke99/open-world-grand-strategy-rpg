@@ -2209,6 +2209,7 @@ func charter() -> void:
 	for g in Charter.GRIEVANCES: assert(g.ward in Quarters.NEEDS and "%s" in g.say)
 	var t: Dictionary = seats[0]
 	var was: float = t.garrison
+	t.erase("siege") # in some worlds somebody has got there first
 	var all := func() -> float: return w.s.setts.filter(func(x): return x.province == pid and x.owner == me).reduce(func(s, x): return s + x.garrison, 0.0)
 	var sum: float = all.call()
 	Siege.open(w, t)
@@ -2475,7 +2476,7 @@ func relief() -> void:
 		var w := World.create(720, 0, 1)
 		var ours: Array = w.s.setts.filter(func(x): return x.owner == w.s.player_nation)
 		for x in ours: x.food = Logistics.STORAGE[x.type]
-		var t: Dictionary = ours[2]
+		var t: Dictionary = ours.filter(func(x): return w.links[x.id].any(func(y): return w.s.setts[y].owner == x.owner))[2] # nobody can send bread to a place with only enemies round it
 		t.food = 10.0
 		t["mood"] = 0.4
 		assert(Relief.hungriest(w, ours).id == t.id and Relief.block(w, t, 10.0) != "" and Relief.block(w, t, 100.0) == "")
@@ -2516,6 +2517,7 @@ func growth() -> void:
 	seat.refugees = 30.0
 	Hamlets.bring(w, h, seat)
 	assert(Hamlets.fenced(h) and seat.refugees == 24.0)
+	seat.erase("siege") # a town with tents round it cannot be sent anything
 	seat.food = 20.0
 	seat.garrison = 50.0
 	Hamlets._thrive(w, h)
@@ -2822,7 +2824,11 @@ func lanes() -> void:
 		assert(q.grip == 1 and q.owed > 0.0 and Lanes.price(t, "bread") == 0)
 		Lanes.finish(w, t, "watch")
 		assert(q.grip == 0 and Lanes.will(t) == 0.0)
-		var foe: Dictionary = home.filter(func(x): return w.at_war(x.owner, 0))[0]
+		var others: Array = home.filter(func(x): return x.owner != 0)
+		if not others.any(func(x): return w.at_war(x.owner, 0)): # by the end of a winter it can be at peace with everybody
+			print("  %d: day %d, %s" % [860 + i, w.s.hour / 24.0, w.s.truces])
+			w.s.truces.erase(Realms.pair(others[0].owner, 0))
+		var foe: Dictionary = others.filter(func(x): return w.at_war(x.owner, 0))[0]
 		Campaign.lay(w, foe.id, t.id)
 		var before := Campaign.done(w, "inside")
 		Lanes.own(w, foe)
@@ -3388,7 +3394,7 @@ func lines() -> void:
 			rule.erase("said")
 			assert(Lines.fits(rule, facts), "Nobody can ever say " + l.id)
 			n += 1
-	for k in Content.file("lines/told"): assert(k in ["battle", "beaten", "sat", "stopped", "road"] or Brotherhoods.DEEDS.has(k), "Nothing in the game is called " + k)
+	for k in Content.file("lines/told"): assert(Content.file("eleven").of.has(k), "Nothing in the game is called " + k) # that list is what can be told to a fire
 	print("lines ok: %d of them" % n)
 
 ## The game changed its name, and what was saved under the old one is copied over once. The old folder is only read.
@@ -4780,3 +4786,96 @@ func marks() -> void:
 	assert(Marks.folk(n, n.s.hamlets[mine[4].id]) == b.folk.wood.old and n.s.hamlets[mine[4].id].empty == INF)
 	for x in said: print("  %s (%s)" % [x.text, x.why])
 	print("marks ok")
+
+## What acts two and three leave lying about: two destinies that run into each other, a horn that has to be kept, a letter that is too well spelt, shadows on loan, and a government in the back room of an inn.
+func loose_ends() -> void:
+	var b := LooseEnds.book()
+	for k in Fate.ALL: if k != "oath" and Content.file("destinies").has(k): assert(b.tables.has(k), k)
+	assert(b.things.size() == DB.PROVINCES.size() and DB.PROVINCES.all(func(p): return b.things.has(p.relic)))
+	# they have found each other
+	var w := World.create(4242, 0, 1)
+	Tale.begin(w)
+	w.s.fates = [{"id": "magister", "stage": "named", "h": 0.0, "omens": 0.0, "clues": [], "rival": -1, "ending": "", "acts": 0, "asked": ["first"]}]
+	assert(LooseEnds.table(w, 3) == "")
+	w.s.fates[0].asked.append("named")
+	assert(LooseEnds.table(w, 3) == b.tables.magister and LooseEnds.table(w, 3) != "" and LooseEnds.table(w, 4) == "")
+	w.s.hour += 30.0
+	assert(LooseEnds.table(w, 3) == "", "They have gone home")
+	# two at once
+	var pale: int = w.s.setts[5].county
+	w.s.fates = [{"id": "magister", "stage": "rising", "h": 0.0, "omens": 0.0, "clues": [{"found": false, "by": false, "text": "x", "pid": w.s.setts[2].id * 1000}], "rival": -1, "ending": "", "acts": 0, "next": 500.0, "rose": 0.0, "suspects": [], "culprit": 0},
+		{"id": "quiet", "stage": "rising", "h": 0.0, "rose": 0.0, "next": 900.0, "omens": 0.0, "clues": [], "rival": -1, "ending": "", "acts": 0, "pale": [pale, w.s.setts[30].county], "noise": 0, "loud": {}}]
+	LooseEnds.dawn(w)
+	assert(w.s.met == ["magister+quiet"] and w.s.fates[0].next == 644.0 and w.s.fates[0].clues[0].found and not pale in w.s.fates[1].pale)
+	assert(w.s.log.any(func(x): return "slate" in x.text and not "{" in x.text))
+	var n: int = w.s.log.size()
+	LooseEnds.dawn(w)
+	assert(w.s.log.size() == n, "Once")
+	# the horn
+	w = World.create(4242, 0, 1)
+	Tale.begin(w)
+	w.s.player_nation = 0
+	var war: Array = w.s.provinces.filter(func(p): return DB.PROVINCES[p.arch].relic == LooseEnds.HORN)
+	if war.is_empty(): w.s.provinces[0].arch = DB.PROVINCES.find(DB.PROVINCES.filter(func(p): return p.relic == LooseEnds.HORN)[0])
+	var land: Dictionary = war[0] if not war.is_empty() else w.s.provinces[0]
+	for t in w.s.setts: if t.county in land.counties: w.set_owner(t.id, 1)
+	assert(not LooseEnds.holds(w, LooseEnds.HORN))
+	for t in w.s.setts: if t.county in land.counties: w.set_owner(t.id, 0)
+	assert(LooseEnds.holds(w, LooseEnds.HORN))
+	for how in ["horn", "forged"]:
+		w.s.graves = [{"id": 1, "pos": w.s.setts[0].pos + Vector2(200, 0), "n": 9000.0, "left": 8000.0, "sid": 0, "near": w.s.setts[0].name, "h": 0.0}]
+		w.s.fates = [{"id": "oldhost", "stage": "named", "h": 0.0, "omens": 0.0, "clues": [], "rival": -1, "ending": "", "acts": 0}]
+		Fate._rise(w, w.s.fates[0])
+		if how == "horn": LooseEnds.blow(w, w.s.fates[0])
+		else: LooseEnds.forge(w, w.s.fates[0])
+		assert(LooseEnds.host_was(w) == how and w.s.graves[0].left < 8000.0)
+	var a := w.army(w.s.horn.host)
+	assert(a.nation == 0 and a.men >= 600.0)
+	var c := Sleep.county_at(w, a.pos)
+	var was: float = Sleep.of(w, c)
+	for i in 8:
+		w.s.hour += 24.0
+		LooseEnds.dawn(w)
+	assert(w.s.horn.has("said") and w.army(a.id).supply == 90.0)
+	assert(Sleep.of(w, c) < was)
+	var one: Array = w.s.setts.filter(func(t): return t.county == land.counties[0])
+	for t in one: w.set_owner(t.id, 1)
+	LooseEnds.dawn(w)
+	assert(not w.s.has("horn") and w.army(a.id).is_empty() and w.s.log[0].text == b.horn.lost)
+	# shadows on loan
+	assert(not LooseEnds.asleep(w) and not LooseEnds.lent(w))
+	Tale.mark(w, "debt_held")
+	LooseEnds.dawn(w)
+	assert(LooseEnds.asleep(w) and not LooseEnds.lent(w))
+	w.s.hour += 25.0
+	LooseEnds.dawn(w)
+	assert(LooseEnds.lent(w) and w.s.log[0].text == b.lent_back)
+	# manners
+	Tale.mark(w, "far_stood")
+	LooseEnds.dawn(w)
+	assert("good morning" in w.s.log[0].text)
+	# the back room
+	w = World.create(4242, 3, 1, 0, 10)
+	Tale.begin(w)
+	w.s.player_nation = 3
+	w.s["fire"] = w.s.setts[w.nation(3).capital].pos
+	var theirs: Array = w.s.setts.filter(func(t): return t.home == 3)
+	assert(theirs.size() > 3)
+	Realms._fall(w, w.nation(3))
+	assert(w.nation(3).has("fallen") and w.s.player_nation != 3)
+	LooseEnds.exile(w, 3)
+	var h: Dictionary = Hero.create("knight", "Rowan", w.rng).h
+	assert(w.s.setts[w.s.exile.sid].type >= 1 and not "{" in LooseEnds.say(w, "room"))
+	assert(LooseEnds.report(w, h) == 12 and LooseEnds.report(w, h) == 0)
+	w = World.restore(bytes_to_var(var_to_bytes(w.to_save())))
+	assert(w.s.exile.reports == 1)
+	for t in w.s.setts: t["mood"] = 0.9
+	assert(LooseEnds.would(w).is_empty() and not LooseEnds.back(w))
+	for t in w.s.setts: if t.home == 3: t["mood"] = 0.2
+	var to := LooseEnds.would(w)
+	assert(not to.is_empty() and LooseEnds.back(w))
+	assert(not w.nation(3).has("fallen") and to.owner == 3 and w.s.player_nation == 3 and w.nation(3).capital == to.id and not w.s.has("exile"))
+	print("  %s" % w.s.log[0].text)
+	for i in 20: w.advance(24.0)
+	print("  twenty days later: %s" % ("gone again" if w.nation(3).has("fallen") else "%d places" % w.s.setts.filter(func(t): return t.owner == 3).size()))
+	print("loose_ends ok")

@@ -2,6 +2,8 @@
 
 The third draft, piece by piece, on the branch `third-draft`. A line is only marked **done** when it is in the game, a test covers it, and the design page it came from still tells the truth.
 
+**Where it stands, 30 December 2026.** [Stages](20-how-to-build-it.md#stage-by-stage) 4 and 5 are built: all three acts, the four debts, Kethra, the ten nights and the last one. Work has stopped there on purpose. Stage 6, the country made by hand, has not been begun. Stages 1 to 3 have some things left over, and the rows below say which. What stages 1, 2, 4 and 5 ask for in their last column needs people who have not read this, so none of those has been ticked.
+
 | Piece | From | State |
 |---|---|---|
 | Lore of the three relics | [25](25-what-it-kept.md) | done |
@@ -13,7 +15,7 @@ The third draft, piece by piece, on the branch `third-draft`. A line is only mar
 | "I have the watch. Go to bed": the goodnight, the button on the title page, and three sentences about before | [19](19-studio-quality.md#a-reason-to-come-back) | done |
 | A checker that reads every word under `content/` | [18](18-look-sound-voice.md#words) | done: months, weekdays, young words, costume words, long dashes, and speeches over 120 letters |
 | A screen that empties itself. Hold Alt to look round, and places have their names written on the country | [18](18-look-sound-voice.md#on-the-screen) | done, with a setting to keep it all there. The four books are still panels |
-| Destinies that come and find you: 36 scenes, three answers, what a refusal costs, one line on the screen, the compass and the map, and an ending that stops you | [26](26-callers.md) | done for nine of them. The other thirteen have ways of their own to find you |
+| Destinies that come and find you: 36 scenes, three answers, what a refusal costs, one line on the screen, the compass and the map, and an ending that stops you | [26](26-callers.md) | done for twenty of the 22. The other two are people you would have met anyway |
 | The rest of the 22 old stories: a hill that gets up, a quiet that is catching, riders on the eighth night, a queue, a raft, a balcony, and five more | [15](15-the-old-stories.md#as-it-was-built) | done. Test `old_tales` ends all eleven in 32 ways, plays `olden-NAME` |
 | What a country keeps of you: a mug behind the counter, habits that turn into customs, what they call the field, who lives in the empty village, and a fire in every square to sit up by | [13](13-making-the-world.md#as-it-was-built) | done. Test `marks`, plays `marks-THING` |
 | Carved people: heads that turn, eyebrows, eyelids, elbows, and twenty things to do with their hands | [18](18-look-sound-voice.md#people) | done. The second of the three styles was taken without asking, so that work could go on. It can still be changed |
@@ -54,6 +56,7 @@ The third draft, piece by piece, on the branch `third-draft`. A line is only mar
 | Who you told comes back: letters, eleven plans, a visitor at night, and a play with a goose in it | [09](09-choices-that-come-back.md), [21](21-kethra.md) | done. Plays `day-know_*` |
 | The siege of the second autumn: whoever will sign comes for the good town, and nobody knows what they would do with her afterwards | [08](08-until-relieved.md#act-two-the-page-cut-out) | done. Test `banners`, plays `day-four_camp`, `day-four_bakers`, `day-turnips`, `day-four_tired`. It is a real siege with real hosts in it, and it can end six ways |
 | Ten nights that you were not there | [15](15-the-old-stories.md#ten-nights-you-were-not-there) | done: nine of them by a door in a real place, and the tenth is the last night. No sword is drawn in any. Test `nights`, plays `nights-ID` |
+| What was left over from acts two and three: destinies that run into each other, two quick ways to relieve an army, ten things off a ship, a government in the back room of an inn, shadows on loan, and callers who have found each other | [08](08-until-relieved.md#as-it-was-built), [15](15-the-old-stories.md#three-wrong-ways-to-relieve-an-army), [26](26-callers.md) | done. Test `loose_ends`, plays `last-rota+things+fight`, `last-rota+things2+fight`, `kethra-places`, `loose-room`, `loose-host+horn`, `loose-host+letter` |
 | Ten old arts, one from each night | [15](15-the-old-stories.md#ten-nights-you-were-not-there) | done. Play `arts` |
 | Eleven: one boon more, which nobody ever put in a list | [15](15-the-old-stories.md#eleven) | done. The game does not tell you how. Test `eleven` |
 | Twelve shapes, which the war fills with whatever it is doing, and twenty small things to walk past | [14](14-stories-between.md#stories-that-the-war-writes) | done. Test `shapes`, plays `story-shape_NAME`, `story-small_NAME` |
