@@ -27,6 +27,7 @@ static func begin(w: World) -> void: # what a world lacks, old saves included
 	for t in w.s.setts: t.get_or_add("refugees", 0.0)
 	if w.land.terrain_version >= 3: marvels(w)
 	if not w.s.has("hamlets"): Hamlets.settle(w)
+	Companies.begin(w)
 	Rivals.begin(w)
 	Fate.begin(w)
 	Fair.begin(w)

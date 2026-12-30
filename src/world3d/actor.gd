@@ -68,6 +68,7 @@ var perch := {}             # the tower this one stands on: plain data, so it ou
 var ley := ""               # element of the ley circle underfoot ("any" for a neutral one)
 var cover := false
 var banner := false
+var company := {}           # in a battle: which village they came with, {army, at}
 var _seek := {}
 var _los := false
 var _climb := -1.0
@@ -295,6 +296,12 @@ func _choose() -> void:
 		if range_ <= 0.0:
 			target = null
 			return
+	if in_battle or leader:
+		if field.live and field.live.quiet() and brain == null: # both lines have stepped back: only somebody who comes to them gets hit
+			range_ = 0.0 if field.live.pulse.since < 5.0 else 4.0
+			if range_ == 0.0 and target and target.is_player and target.position.distance_to(position) < 3.0: return
+			if range_ == 0.0: target = null
+			if target and (not is_instance_valid(target) or target.position.distance_to(position) > 7.0): target = null
 	var best: Actor = null
 	var bd := INF
 	var least := 0.0 if leader else 0.39 if mounted else 0.6 # the most that _worth() can shorten a distance
@@ -448,6 +455,7 @@ func _act(dt: float) -> Vector3:
 			if l > 60.0 and not hope and not order in ["hold", "go"]: position = leader.position + Vector3(randf() - 0.5, 0, 2)
 			spd = maxf(spd, clampf(l * 1.6, 3.0, 9.0 if hope else 20.0)) if order != "shields" else minf(spd, clampf(l * 1.6, 2.0, 5.0))
 		elif calm: spd = stride
+		elif in_battle and field.live and field.live.quiet(): spd *= 0.55
 		var way: Vector3 = field.waypoint(position, goal) - position
 		way.y = 0.0
 		face(way, dt)
@@ -723,6 +731,7 @@ func _busy(t: float) -> void: # [right arm forward, right arm in, left arm forwa
 		"write": a = [0.60, 0.26 + sin(t * 9.0) * 0.03 * signf(sin(t * 0.8)), 0.50, 0.30, 1.15, 1.25]
 		"hold": a = [0.95, 0.10, 0.08, 0.0, 0.55, 0.2]
 		"both": a = [0.80, 0.10, 0.80, 0.10, 0.75, 0.75]
+		"up": a = [2.65, -0.22, 2.65, -0.22, 0.5, 0.5]
 		"wave": a = [2.5, -0.20, 0.08, 0.0, 0.35 + sin(t * 8.0) * 0.35, 0.2]
 		"hips": a = [-0.30, -0.62, -0.30, -0.62, 1.55, 1.55]
 		"sit": a = [0.50, 0.10, 0.50, 0.10, 0.75, 0.75]; sit = 1.0

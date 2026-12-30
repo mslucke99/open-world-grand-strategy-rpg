@@ -1558,6 +1558,7 @@ func interact_spot() -> Dictionary:
 			for l in r.ladders: if flat(towns[sid]._org + l.foot).distance_to(flat(player.position)) < 2.6:
 				list.append({"pos": player.position, "label": "Climb over the wall", "do": player.scale_wall.bind(towns[sid]._org + l.top, towns[sid]._org + l.inside)})
 	if dungeon == null: list.append_array(fairground.gate_spots())
+	if live and live.hinge: list.append_array(live.hinge.spots())
 	if dungeon == null and live == null:
 		if not in_danger:
 			var handover := DelveCache.handover_spot(self)

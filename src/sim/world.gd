@@ -587,6 +587,7 @@ func _hour() -> void:
 	Dispatch.tick(self)
 	_field_clashes()
 	Captains.tick(self)
+	Companies.tick(self)
 	if fmod(s.hour, 24.0) < 1.0: s["day_started"] = false
 	if fmod(s.hour, 24.0) >= DAWN and not s.get("day_started", false):
 		s["day_started"] = true
@@ -624,6 +625,7 @@ func _dawn() -> void:
 	Realms.talks(self)
 	Morale.dawn(self)
 	Graves.dawn(self)
+	Companies.dawn(self)
 	Country.dawn(self)
 	Folk.dawn(self)
 	People.dawn(self)
@@ -1069,7 +1071,9 @@ func leave_fray(b: Dictionary, g: Dictionary, beaten := false) -> void:
 	for id in g.armies:
 		var a := army(id)
 		if a.is_empty() or a.state != "fight": continue
+		var had: float = a.men
 		a.men = maxf(a.men * g.men / maxf(g.men0, 1.0) * (0.85 if beaten else 1.0), 90.0)
+		Companies.after(self, b, a, had)
 		a["clash_after"] = s.hour + 30.0
 		if beaten or a.resume[2] >= 0 and not at_war(s.setts[a.resume[2]].owner, a.nation):
 			_retreat(a)
@@ -1202,8 +1206,9 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 		var attacker: bool = id in b.armies
 		if b.get("clash", false): a["clash_after"] = s.hour + 30.0
 		var had: float = a.men
-		a.men *= (a_ratio if attacker else d_ratio) * (1.0 if attacker == atk_won or b.has("truce") or attacker and b.has("orderly") else 0.8)
+		a.men *= (a_ratio if attacker else d_ratio) * (1.0 if attacker == atk_won or b.has("truce") or attacker and b.has("orderly") or b.get("drew", -1) == (0 if attacker else 1) else 0.8)
 		a.men += maxf(had - a.men, 0.0) * Relics.returns(self, a) # some of the lost walk in before dawn
+		Companies.after(self, b, a, had)
 		if not b.has("truce"): Morale.lift(a, (0.12 if attacker == atk_won else -0.16) - (0.1 if attacker and b.sid >= 0 else 0.0) * (1.0 - a_ratio)) # a storm costs heart, whatever comes of it
 		if attacker != atk_won and not b.has("truce") and (a_ratio if attacker else d_ratio) < 0.5: Comrades.broken(self, a, " at " + t.name if not t.is_empty() else ", in the field")
 		if attacker == atk_won:

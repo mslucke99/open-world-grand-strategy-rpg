@@ -77,6 +77,10 @@ func focus() -> Vector3: # whoever is speaking, or whom it is about
 func aside(text: String) -> void: # something you see, with nobody speaking
 	if on(): return
 	line = {"who": "*", "name": "", "text": text, "col": Color("#cfc6b2"), "t": 1.8 + text.length() * 0.055, "long": 1.8 + text.length() * 0.055}
+func remark(name_: String, text: String, col := Color("#e8dcc0")) -> void: # somebody says one thing, and does not wait for an answer
+	if on(): return
+	var long := 1.7 + text.length() * 0.06
+	line = {"who": "?", "name": name_, "text": text, "col": col, "t": long, "long": long}
 func involves(id_: String) -> bool: return _cast.values().has(id_)
 func body(role: String) -> Actor:
 	var a: Variant = who.get(role)

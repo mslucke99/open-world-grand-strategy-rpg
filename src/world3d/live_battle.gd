@@ -48,6 +48,19 @@ var fell := [0, 0]         # bodies down on each side, and where it was worst
 var worst := [Vector3.INF, Vector3.INF]
 var fled_banner := [false, false]
 var fallen_captains := [0, 0]
+var pulse: Pulse           # rushes and rests, in the open
+var hinge: Hinge
+func quiet() -> bool: return pulse != null and pulse.quiet()
+func hit(army: int, at_: int) -> float: return b.get("hits", {}).get(army, {}).get(at_, 0.0) # men a company has lost here so far
+func _mark(c: Dictionary, n: float) -> void:
+	if c.is_empty(): return
+	var h: Dictionary = b.get_or_add("hits", {}).get_or_add(c.army, {})
+	h[c.at] = h.get(c.at, 0.0) + n
+func strike(s: int, army: int, at_: int, n: float) -> void: # something has happened to one company
+	_mark({"army": army, "at": at_}, n)
+	_lose_men(s, n)
+func spare(army: int, at_: int, share: float) -> void: # and somebody else does not have to pay for it
+	if hit(army, at_) > 0.0: b.hits[army][at_] *= 1.0 - share
 
 func start(field: Node3D, battle: Dictionary) -> void:
 	f = field
@@ -86,12 +99,23 @@ func start(field: Node3D, battle: Dictionary) -> void:
 				_approach = (gate - center).slide(Vector3.UP).normalized()
 		if not town.gates.is_empty(): _gate = center + _approach * town.wall_r
 		_set_front()
+	Reason.of(G.world, b)
+	if b.sid < 0 and not raid():
+		pulse = Pulse.new(self)
+		hinge = Hinge.new(self)
 	for s in units.size():
 		for i in _want(s): _spawn(s, true)
 	Sfx.play("command")
+	_say_why()
 	_know_them()
 	if my_side < 0: G.say("The %s and the %s are at each other's throats. Neither is a friend of yours." % [G.world.nation(b.atk).name, G.world.nation(b.def).name], Color.ORANGE)
 	elif b.sid >= 0: G.say("The battle for %s rages before you!" % G.world.s.setts[b.sid].name, Color.ORANGE)
+
+func _say_why() -> void: # whoever rides beside you says it, as people do
+	if my_side < 0 or raid(): return
+	var says: String = "\"%s\"" % Reason.says(G.world, b, my_side)
+	var by: Array = G.hero.h.retinue
+	f.get_tree().create_timer(2.2).timeout.connect(func(): if is_instance_valid(f) and f.live == self: f.talk.remark(by[0].name if not by.is_empty() else "Somebody beside you", says))
 
 ## A third realm has come onto the field, perhaps while you were fighting.
 func _add_group(i: int) -> void:
@@ -237,6 +261,7 @@ func _running(u: Actor, s: int, near: Array, step: float) -> void:
 
 func _gone(u: Actor, s: int, cost: float) -> void:
 	units[s].erase(u)
+	_mark(u.company, cost)
 	_lose_men(s, cost)
 	f.remove(u)
 
@@ -404,6 +429,10 @@ func _spawn(s: int, opening: bool) -> void:
 	else: p = center + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
 	var who := _banner(s)
 	var u: Actor = f.spawn(f.army_troop(who) if post.is_empty() else "archer", who, p, _power(who))
+	if pulse:
+		var line := pulse.enlist(s, u)
+		if line != Vector3.INF and post.is_empty(): u.position = f.at(f.flat(line + dir * ((9.0 if opening else 26.0) + randf() * 6.0) * (1.0 if s == 0 else -1.0) + side * randf_range(-5.0, 5.0)))
+		if quiet(): u.post = line if line != Vector3.INF else p
 	u.dmg *= 0.85 if raid() else 0.75 # ranks on a battlefield get in each other's way; men defending their homes do not
 	u.max_hp *= 1.6 if staged() else 1.3
 	if not raid():
@@ -556,6 +585,7 @@ func on_death(u: Actor, by: Actor) -> void:
 				if not u.captain.is_empty(): G.christen("captain", u.captain.name)
 		if u.captain.is_empty():
 			_lose_men(s, loss)
+			_mark(u.company, loss)
 			shock(s, u.position, 9.0, -0.045 if by == null or not by.is_player else -0.075)
 		else:
 			fallen_captains[s] += 1
@@ -577,12 +607,16 @@ func tick(dt: float) -> void:
 		if nat(s) == G.nation(): my_side = s
 	for s in range(2, units.size()): if not gone(s) and men(s) < men0(s) * 0.35: _drive_off(s)
 	_tick_nerve(dt)
+	if pulse:
+		pulse.tick(dt)
+		hinge.tick(dt)
+		if ended: return
 	if hope: hope.tick(dt)
 	if their_hope: their_hope.tick(dt)
 	if staged(): _call_hope(dt)
 	if ended: return
 	_spawn_t -= dt
-	if _spawn_t <= 0.0:
+	if _spawn_t <= 0.0 and not (pulse and (pulse.going >= 0 or pulse.rest and pulse.since < 9.0)): # the second rank comes up while the first drinks
 		_spawn_t = [1.8, 2.3, 2.3][_type()] if raid() else 0.45 if staged() else 0.7
 		for s in units.size():
 			var short: int = _want(s) - units[s].size()
@@ -627,6 +661,9 @@ func _rout(u: Actor) -> void: # run from the field and vanish
 
 func _finish(atk_won: bool) -> void:
 	ended = true
+	f.soundscape.hush = 1.0
+	if hinge: hinge.clear()
+	for g in units: for u in g: if is_instance_valid(u): u.post = Vector3.INF
 	_clear_front()
 	f.live = null
 	b.live = false
@@ -666,7 +703,12 @@ func _finish(atk_won: bool) -> void:
 	var friends := Comrades.beside(G.world, hosts(my_side), won) if helped and my_side >= 0 else []
 	if not friends.is_empty(): G.say("%s saw what you did, and %s." % [friends[0].name, Comrades.how(friends[0])], Color.KHAKI)
 	b["you"] = my_side
+	var lost_ := 1.0 - men(my_side) / maxf(men0(my_side), 1.0) if my_side in [0, 1] else 0.0
 	G.world.end_battle(b, atk_won)
+	if my_side in [0, 1] and not raid() and age > 20.0:
+		var day := Turns.day(G.world, b, won, lost_)
+		var tells: String = Content.file("battles").how[day.how].pick_random()
+		f.get_tree().create_timer(4.5).timeout.connect(func(): if is_instance_valid(f) and f.live == null: f.talk.aside(tells))
 	for x in Relics.gather(G.world, G.hero.h, not won): G.say("%s was wearing %s. It is lying out there somewhere" % [x[1], Relics.name_of(x[0])] if not won else "You find %s. It had come off by itself" % Relics.name_of(x[0]), Color.SALMON if not won else Color.WHEAT)
 	f.streetfight.over(atk_won)
 	if helped:

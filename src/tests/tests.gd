@@ -3462,6 +3462,51 @@ func words() -> void:
 	assert(bad.is_empty() and many[0] > 200, "%d of %d" % [bad.size(), many[0]])
 	print("words ok: %d of them read" % many[0])
 
+# ---------------------------------------------------------------- hosts made of villages
+func companies() -> void:
+	var w := World.create(4242, 0, 1, true)
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == 0)[0]
+	print("  The %s of %s, %d:" % [a.name, w.nation(0).name, a.men])
+	for c in a.companies: print("    ", Companies.line(w, a, c), "   ", Companies.feel(w, a, c))
+	var most := 0.0
+	var t0 := Time.get_ticks_usec()
+	for day in 40:
+		w.advance(24.0)
+		for x in w.s.armies:
+			if x.get("patrol", false) or x.state == "fight": continue
+			Companies.settle(w, x)
+			var n := 0.0
+			for c in x.companies: n += c.n
+			assert(absf(n - x.men) < 0.5, "%s: %.1f in companies, %.1f in all" % [x.name, n, x.men])
+			assert(x.companies.size() <= Companies.MOST + 1 and x.companies.all(func(c): return c.n >= 0.0), str(x.companies))
+	print("  forty days in %.1f s" % ((Time.get_ticks_usec() - t0) / 1000000.0))
+	var out := {}
+	for x in w.s.armies: for c in x.get("companies", []): out[c.at] = out.get(c.at, 0.0) + c.n
+	for at in w.s.homes: if at != Companies.NONE:
+		assert(absf(w.s.homes[at].out - out.get(at, 0.0)) < 1.5, "%s: %.1f are away, and %.1f are in the hosts" % [Companies.name_of(w, at), w.s.homes[at].out, out.get(at, 0.0)])
+		most = maxf(most, w.s.homes[at].dead)
+	var dead := 0.0
+	for at in w.s.homes: dead += w.s.homes[at].dead
+	assert(dead > 100.0 and dead <= Graves.total(w) + 1.0, "%d from somewhere, of %d dead" % [dead, Graves.total(w)])
+	var worst: int = w.s.homes.keys().reduce(func(x, y): return x if w.s.homes[x].dead > w.s.homes[y].dead else y)
+	print("  ", Companies.name_of(w, worst), ": ", Companies.at_home(w, worst))
+	for p in Companies.fallen(w, worst, 4): print("    ", Companies.says(p))
+	assert(Companies.says(Companies.person(w, worst, 3)) == Companies.says(Companies.person(w, worst, 3)))
+	a = w.s.armies.filter(func(x): return x.nation == 0)[0]
+	print("  The %s, later, %d:" % [a.name, a.men])
+	for c in a.companies: print("    ", Companies.line(w, a, c), "   ", Companies.feel(w, a, c))
+	for e in w.s.log.filter(func(e): return e.kind == "toll").slice(0, 3) if w.s.has("log") else []: print("  ", e.text)
+	print("companies ok: %d places, %d dead, the most from one %d" % [w.s.homes.size(), dead, most])
+
+func same_war() -> void: # what the land looks like after two months: to be laid beside another version of the game
+	for seed_ in [4242, 88, 1234]:
+		if shards > 1 and [4242, 88, 1234].find(seed_) != shard: continue
+		var w := World.create(seed_, 0, 1, true)
+		w.advance(24.0 * 60.0)
+		var men := 0.0
+		for a in w.s.armies: men += a.men
+		print("same_war %d: shares %s, %d men in the hosts, %d dead" % [seed_, w.s.nations.map(func(n): return snappedf(w.share(n.id), 0.001)), men, Graves.total(w)])
+
 # ---------------------------------------------------------------- people made by hand
 func cast_files() -> void:
 	var bad := []

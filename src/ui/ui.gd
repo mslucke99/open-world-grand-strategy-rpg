@@ -1014,6 +1014,7 @@ func _sett_info(v: Node, sid: int) -> void:
 	if _map_mode == 3: text(str(Land.BIOME_NAMES[w.land.rough_biome(t.pos.x, t.pos.y)]), v, 14)
 	text("%s%s of %s, %s\nHeld by %s\nGarrison: %s%s" % [World.TYPE_NAMES[t.type], ", county seat" if t.seat else "", c.name, p.name, col(w.nation(t.owner).name, w.nation(t.owner).color.lightened(0.4)) + ("" if mine else _standing(t.owner)),
 		str(int(t.garrison)) if known else "unknown (visit it)", "  + armies" if not w.defenders(sid, t.owner).is_empty() and known else ""], v)
+	if known: text(Companies.at_home(w, sid), v, 13)
 	if t.battle >= 0:
 		var b := w.battle(t.battle)
 		text(col("%d %s attackers against %d %s defenders" % [b.atk_men, w.nation(b.atk).adj, b.def_men, w.nation(b.def).adj], Color.ORANGE), v)
@@ -1133,6 +1134,7 @@ func _hamlet_panel() -> void:
 	else:
 		text("%s speaks for the %d houses here. They live by %s. %s" % [h.face, h.houses, Hamlets.KINDS[h.kind].trade, "Their barn is nearly empty." if h.stores < 20.0 else "The barn is full." if h.stores > 75.0 else "The barn is half full."], v)
 		text("\"%s\"" % ["We do not know you.", "You are the one who stops to talk.", "Sit down. You have earned a chair here."][0 if h.right < 15.0 else 1 if h.right < Hamlets.HOME else 2], v)
+		text(Companies.at_home(G.world, Companies.key(h)), v)
 		if Hamlets.fenced(h): text("There is a fence round it. Soldiers get less out of a place with a fence, and its bread and its young people go to %s." % G.world.s.setts[G.world.s.counties[h.county].seat].name, v)
 		text("You have hearthright here: %s, whoever rules the county." % DB.mods_text(Hamlets.KINDS[h.kind].mods) if Hamlets.home(h) else "Hearthright: %d of %d. It would give you %s, whoever rules the county." % [maxf(h.right, 0.0), Hamlets.HOME, DB.mods_text(Hamlets.KINDS[h.kind].mods)], v, 13)
 	for d in G.hamlet_deeds(h):
@@ -2537,6 +2539,27 @@ func _captain_deeds(v: Node, a: Dictionary) -> void: # who they are to you, and 
 		G.accept(q)
 		refresh(), v)
 
+var _company := -99          # whose fire you are sitting at
+func _companies(v: Node, a: Dictionary) -> void: # a host is made of villages
+	var w: World = G.world
+	Companies.settle(w, a)
+	if a.companies.is_empty(): return
+	head("Who they are", v)
+	for c in Companies.biggest(a, 14):
+		var sick: String = Companies.mood(w, a, c)
+		button(Companies.line(w, a, c), func():
+			_company = c.at if _company != c.at else -99
+			refresh(), v, false, false)
+		if c.at != _company: continue
+		text(col(Companies.feel(w, a, c), Color.WHEAT if sick in ["fine", "new", "behind"] else Color.SALMON), v, 14)
+		if c.at == Companies.NONE: continue
+		text("By their fire: %s." % "; ".join(range(3).map(func(k): 
+			var p := Companies.living(w, c.at, posmod(hash([a.id, int(w.s.hour / 24.0), k]), 400))
+			return "%s, %s, %s" % [p.name, Companies.count(p.age), p.trade])), v, 13)
+		if c.h > w.s.hour - 24.0 * 20.0 and c.fell >= 1.0:
+			var gone := Companies.fallen(w, c.at, 3)
+			text("They lost %s %s. %s" % [Companies.count(roundi(c.fell)), c.where, "%s was one of them." % gone[0].name if not gone.is_empty() else ""], v, 13)
+
 func _camp_panel() -> void:
 	var w: World = G.world
 	var a := _army
@@ -2544,6 +2567,7 @@ func _camp_panel() -> void:
 	text("%d men. %s" % [a.men, {"idle": "Resting and refitting.", "muster": "Mustering to %s %s." % [a.order, w.s.setts[a.target].name if a.target >= 0 else ""], "siege": "Camped before %s." % (w.s.setts[a.target].name if a.target >= 0 else "")}.get(a.state, "On the move.")])
 	var v := scroll()
 	text("Rations %d%%" % a.supply, v)
+	_companies(v, a)
 	_captain_deeds(v, a)
 	Keepsakes.camp(self, v, a)
 	if G.hero.h.get("grain", 0) >= 20: button("Give 20 grain", func(): G.deliver_grain({}, a), v, a.supply > 76.0)

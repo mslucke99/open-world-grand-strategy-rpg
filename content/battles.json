@@ -1,0 +1,84 @@
+{
+	"why": {
+		"bread": {"ours": ["There's a mill behind them. That's all this is. It's a mill.", "They've got the flour. We've got {men} people who want their breakfast."], "theirs": ["There's a mill behind us! You can't have it!", "We've eaten nothing but turnip since the thaw! Go round!"]},
+		"road": {"ours": ["If they hold that bend, nobody in {place} eats this week.", "It's the road they want. It isn't even a good road."], "theirs": ["If we leave this bend you'll be in {foe_place} by market day!", "It's a road! Build your own!"]},
+		"promise": {"ours": ["There's a date on the gate at {place}. We said we'd come.", "Somebody in {place} is up on the wall counting. We said we'd come."], "theirs": ["You're late!", "They told us nobody was coming!"]},
+		"pay": {"ours": ["They haven't been paid since the thaw. One good push, and they'll remember it.", "Look how they're standing. Nobody's paid them."], "theirs": ["What are they paying you?", "Have you had yours? We haven't had ours!"]},
+		"mistake": {"ours": ["That's our Third. No. That's not our Third.", "Nobody planned this. They came round the hill, and so did we."], "theirs": ["We thought you were ours!", "We were only going home!"]},
+		"pride": {"ours": ["Somebody said something at a supper. I'm told it was very funny.", "It's about a letter. {captain} wrote back."], "theirs": ["Tell your captain he can say it to our captain's face!", "It was a joke! It was ONE joke!"]},
+		"weather": {"ours": ["It's now, or it's the spring.", "Once the roads go there'll be no moving anything. So it's today."], "theirs": ["Hold until it snows! Just hold!", "Go home! It's freezing!"]},
+		"hearth": {"ours": ["Ours is going cold. I'm not supposed to tell you that.", "It's the fire they've got in there. Ours is not what it was."], "theirs": ["Ours is going cold! We're not supposed to say!", "It's our fire! We carried the coals ourselves!"]},
+		"home": {"ours": ["They're between us and home.", "That way's home. They're standing on it."], "theirs": ["You're between us and home!", "We only want to go home! You're in the road!"]},
+		"funeral": {"ours": ["There are people of ours lying over there, and their mothers have asked.", "It's for the ones we left here last time. Nobody has said so. Everybody knows."], "theirs": ["We'd have let you, if you'd asked!", "We buried yours! We did it properly!"]}
+	},
+	"lull": [
+		{"id": "pig", "us": "You owe us for a pig!", "them": "It was a very small pig!"},
+		{"id": "nordale", "us": "Anybody over there from {home}?", "them": "My aunt! Say hello to my aunt!"},
+		{"id": "boots", "them": "Nice boots!", "us": "Come and get them!"},
+		{"id": "supper", "them": "What's yours having for supper?", "us": "Turnip!", "again": "Same!"},
+		{"id": "noise", "us": "Can you lot shout a bit quieter? We've got a man asleep here.", "them": "So have we!"},
+		{"id": "drum", "them": "Your drummer's no good!", "us": "We know!"},
+		{"id": "time", "us": "What time is it over there?", "them": "Same as last time!"},
+		{"id": "rain", "us": "Is it raining on your side?", "them": "Only on the officers!", "if": {"sky": 1}},
+		{"id": "fog", "them": "Is that you?", "us": "No!", "if": {"sky": 2}},
+		{"id": "cold", "us": "Have you got a fire over there?", "them": "Have YOU?", "if": {"season": 3}},
+		{"id": "harvest", "them": "Who's getting your barley in?", "us": "My mother!", "again": "Mine too!", "if": {"season": 2}},
+		{"id": "win", "them": "Had enough?", "us": "Have you?", "if": {"even": true}},
+		{"id": "sorry", "them": "Which one of you hit Wat?", "us": "Sorry!", "again": "He says it's all right!"},
+		{"id": "song", "us": "You've got the words wrong!", "them": "YOU'VE got the words wrong!", "if": {"night": true}},
+		{"id": "helmet", "us": "Somebody's lost a helmet!", "them": "What size?"}
+	],
+	"missing": ["{n} short. {place} are counting again.", "Somebody is calling names, in the {place} company. There are {n} that nobody answers to.", "{place} have closed up. There were {n} more of them this morning."],
+	"few": ["{place} are all here. They have counted twice, because they do not believe it."],
+	"rest": ["The noise drops, like a wind. Everybody is breathing.", "It stops. Nobody has told it to.", "Both lines have stepped back. Somebody laughs, very high up, and stops.", "For the length of one breath you can hear a lark."],
+	"again": ["Somebody over there has stood up.", "The banner moves.", "You can hear them pick everything up again."],
+	"draws_off": ["They are going. They go backwards, slowly, with their faces to you.", "Their banner turns round. The whole line turns after it, and nobody is running."],
+	"we_draw_off": ["The horn goes, the long one. That is enough for today. Go back slowly, and keep your faces to them."],
+	"gap": {
+		"open": ["{name}!", "{name}! On the left! Look at {a}!"],
+		"see": "The {a} company is gone from the line. There is a space where they were, getting wider. A boy is standing in it.",
+		"boy": ["I'm all right. I'm all right. Are you stopping?", "They said to stay here. So I'm staying here."],
+		"stood": "The space has closed. What is left of {a} has come back into it, one at a time, not looking at anybody.",
+		"pulled": "{b} step back together, all of them, in good order. The {a} company does not step back. There is nobody to tell them.",
+		"neither": "It comes through where {a} were, and it goes round behind {b}."
+	},
+	"shirt": {
+		"see": "Four of them have come out in front of their own line. One has a shirt on a stick. They are walking very carefully.",
+		"sergeant": ["We were told none. You were there when we were told.", "We've a list from {a}, and it's their side that wrote it. Go and look at something else for a bit."],
+		"one": ["We've put them down! Look! We've put them all down!"],
+		"refused": "{sergeant} looks at you for a long moment. Then {they} spit, and hold out a water bottle to the one with the stick.",
+		"away": "It does not take long. When you look again the stick is lying on the grass, and the shirt is still very white."
+	},
+	"chase": {
+		"see": "There are only backs in front of you, and an open field, and you have horses.",
+		"rode": "It is easy. That is what you will remember about it.",
+		"held": "You hold them in. It is much harder than letting go. On the far side of the field one of them turns round, and stands looking at you, and then goes on."
+	},
+	"bridge": {
+		"see": "The last of yours are on the far bank still. {n} of them. The first of theirs are close behind. There is somebody at the bridge with an axe.",
+		"axe": ["Say when.", "I can do it in three. Say when."],
+		"cut": "It goes with a noise like a very large door. There are {n} on the wrong side of it. They stand there and look at the water. Then they put their hands up.",
+		"waited": "The last one over is carrying somebody. The first of theirs is four paces behind.",
+		"back": "You go back over. {n} people see you do it."
+	},
+	"how": {
+		"clean": ["You got what you came for, and most of you are here to say so. Nobody will sing about it.", "A clean one. It will not have a name. Those are the good ones."],
+		"dear": ["You got what you came for. Look at what it cost.", "It is won. Nobody is cheering. Somebody has started a list."],
+		"retreat": ["You did not get it. You have brought them home, and they know who did.", "It is lost, and nearly everybody is here. Soldiers remember that longer than they remember the other thing."],
+		"bad": ["It is a bad day. It will have a name, in both languages.", "Nobody says anything. There is a great deal of room on the road back."]
+	},
+	"days": ["The Day at {place}", "{place} Water", "Sorry Morning", "The Long Quarter-Hour", "The Day the Drum Stopped", "What Happened at {place}"],
+	"back": {
+		"gap.stood.a": {"by": "a", "say": "\"It's you,\" says somebody at a gate. \"You're the one who stood in it.\" {She} has gone to fetch her brother. He is sixteen, and does not know what to do with his hands."},
+		"gap.pulled.a": {"by": "a", "say": "A woman comes out, looks at your face, and goes in again. After a moment you hear the bolt. {n} from {place} were in the {a} company."},
+		"gap.pulled.b": {"by": "b", "say": "They will not let you pay for anything in {place}. Somebody says that {a} is only over the hill, and somebody else says: not now, Hal."},
+		"gap.neither.b": {"by": "b", "say": "\"You were there,\" says a man mending a wall in {place}. He is not angry. \"I only wondered if anybody saw it coming.\""},
+		"shirt.refused": {"by": "foe", "say": "\"There were four of ours came home from that,\" says a voice from a doorway. \"One had no shirt on.\" There is a loaf on your saddle when you come back to it."},
+		"shirt.away": {"by": "foe", "say": "Somebody in {place} has hung a white shirt from a window. It is not washing. Nobody looks at it, and nobody looks at you."},
+		"chase.rode": {"by": "foe", "say": "Two old men on a bench in {place} stop talking as you go by. \"On horses,\" one of them says, when they think you cannot hear."},
+		"chase.held": {"by": "foe", "say": "\"You could have,\" says a man with a scythe, on the road into {place}. \"We all looked round, and you could have.\" He goes on mowing. The dog comes and leans on your leg."},
+		"bridge.cut": {"by": "a", "say": "There is a letter pinned up in {place}, from somebody in a prison yard. It says that the soup is bad and that they are all alive. Somebody has underlined alive."},
+		"bridge.waited": {"by": "a", "say": "\"Four paces,\" says a girl in {place}, and shows you, with her hands. She has told it often. \"He says you just stood there, with your arm up, and waited.\""},
+		"bridge.back": {"by": "a", "say": "In {place} they have named a ferry after you. It leaks. It was meant kindly."}
+	}
+}

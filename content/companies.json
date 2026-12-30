@@ -1,0 +1,38 @@
+{
+	"with": [
+		{"id": "drum", "say": "with their own drum"},
+		{"id": "goat", "say": "and a goat"},
+		{"id": "song", "say": "who sing, and will not be told"},
+		{"id": "cook", "say": "with a cook the others envy"},
+		{"id": "dice", "say": "who are owed money by everybody"},
+		{"id": "hats", "say": "all in the same hats"},
+		{"id": "quiet", "say": "who do not say much"},
+		{"id": "young", "say": "most of them under twenty"},
+		{"id": "old", "say": "most of them grandfathers"},
+		{"id": "cousins", "say": "most of them cousins"},
+		{"id": "slaters", "say": "who came to do the digging, and stayed", "if": {"kind": ["village", "small"]}},
+		{"id": "bows", "say": "who all brought their own bows", "if": {"theme": "archery"}},
+		{"id": "bill", "say": "with billhooks, and opinions", "if": {"kind": "village"}},
+		{"id": "guild", "say": "marching behind a guild banner", "if": {"kind": ["town", "city"]}},
+		{"id": "debt", "say": "who were promised that it would be over by harvest"},
+		{"id": "dog", "say": "and nine dogs"},
+		{"id": "boots", "say": "with new boots, the only ones in the host"},
+		{"id": "feud", "say": "in two halves, who are not speaking"}
+	],
+	"strangers": ["people of no place, who march for bread", "carters who lost their carts", "the ends of three other companies", "sellswords, on a day rate"],
+	"mood": {
+		"taken": ["There is another flag over their home. They do not take prisoners if nobody is looking.", "Their town is held by the other side. They ask every traveller for news, and none of it is ever enough."],
+		"behind": ["Those are their own roofs behind them. They will not run.", "They can see their own chimneys from here. That settles most arguments."],
+		"bereaved": ["They buried {dead} at {where}. They sit closer together than they need to.", "There is room round their fire. They have left it like that."],
+		"far": ["They are a long way from home, and have begun to say how far.", "They count the days to the harvest, out loud."],
+		"new": ["They came in last week, and still salute everything."],
+		"fine": ["They are all right. They would like you to know that the bread is not.", "Nothing is wrong with them that supper would not mend.", "They have started a game with rules nobody else can follow."]
+	},
+	"home": {
+		"none": "Nobody from here has gone to the war yet.",
+		"out": "{out} from here are away with the hosts: {where}.",
+		"dead": "{dead} will not be coming back.",
+		"short": ["There are old men on the ferry, and girls at the plough.", "Every third field has gone to thistles. There is nobody to mow it.", "You notice that everybody you have spoken to is over fifty or under twelve."]
+	},
+	"bell": ["The bell at {place} rang {dead} times today. It was a long time before anybody counted out loud.", "{dead} from {place} fell {where}. They have run out of black cloth there, and are using brown.", "In {place} they are saying {dead} names. The smith is reading them, because his voice carries."]
+}

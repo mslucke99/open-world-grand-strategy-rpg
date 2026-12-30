@@ -32,6 +32,7 @@ static func _dye(a: Actor, what: String) -> Color: # a colour, or whose colours:
 
 # ---------------------------------------------------------------- where they are to be found
 func tick(dt: float) -> void:
+	_homecoming(dt)
 	_t -= dt
 	if _t > 0.0: return
 	_t = 0.5
@@ -179,6 +180,20 @@ func _furnish(id: String, at_: String, s: Dictionary) -> void: # what somebody h
 	n.add_child(lamp)
 	f.outdoors.add_child(n)
 	props[id] = n
+
+var _back := 4.0
+func _homecoming(dt: float) -> void: # somebody in this place remembers something you did a long way from here
+	_back -= dt
+	if _back > 0.0: return
+	_back = 2.0
+	if f.live or f.in_danger or f.dungeon or f.player.mounted or not f.talk.quiet() or not f.talk.line.is_empty() or not f.world.s.has("turns") or not World.daylight(f.world.s.hour): return
+	var here: Vector2 = f.flat(f.player.position)
+	var at_ := Companies.NONE
+	for sid in f.towns: if f.world.s.setts[sid].pos.distance_to(here) < World.radius(f.world.s.setts[sid]): at_ = sid
+	for h in f.world.s.get("hamlets", []): if h.pos.distance_to(here) < 30.0: at_ = Companies.key(h)
+	if at_ == Companies.NONE: return
+	var says := Turns.meet(f.world, at_)
+	if says != "": f.talk.aside(says)
 
 func spots() -> Array:
 	if f.talk.on(): return []

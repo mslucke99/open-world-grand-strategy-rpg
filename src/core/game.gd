@@ -228,6 +228,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 					say("You named the place and the day, and it was so. +%d gold, +%d influence" % [earn(260.0), gain_influence(35.0)], Color.GOLD)
 					hero.gain_level_xp(150.0)
 				ui.map_dirty = true
+		"toll": say(text, Color.SALMON)
 		"comrade":
 			say(text, Color.SALMON)
 			Sfx.play("command")

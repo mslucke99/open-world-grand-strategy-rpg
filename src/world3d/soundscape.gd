@@ -204,7 +204,7 @@ func _voices(dt: float) -> void:
 	var sky: int = w.logistics.weather()
 	var cold: bool = Flora.season(year).snow > 0.4
 	_next = randf_range(4.0, 11.0) if not (hour > 4.5 and hour < 8.0) else randf_range(1.2, 4.0) # they are loudest at first light
-	if sky == 3 or f.live or f.in_danger or f.in_room(me): return
+	if sky == 3 or f.live and not f.live.quiet() or f.in_danger and not f.live or f.in_room(me): return
 	var by_day := hour > 4.8 and hour < 19.5
 	var who := ""
 	match biome:
@@ -225,7 +225,7 @@ func _voices(dt: float) -> void:
 
 func _bells(dt: float, me: Vector3, hour: int) -> void:
 	if hour != _hour:
-		if _hour >= 0 and hour in [6, 12, 18]: _tolls = {6: 3, 12: 6, 18: 4}[hour]
+		if _hour >= 0 and hour in [6, 12, 18]: _tolls = {6: 3, 12: 8 if f.world.s.hour > 24.0 or not f.world.s.fair.has("story") else 0, 18: 4}[hour]
 		_hour = hour
 	if _tolls <= 0: return
 	_toll -= dt

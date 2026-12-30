@@ -52,6 +52,7 @@ static func open(w: World, t: Dictionary, dir := Vector2.ZERO) -> Dictionary: # 
 	will += 0.06 * Guilds.gift(w, t, "surgeons")
 	if Warden.has(w, t, "walls"): will += 0.06
 	if Warden.shaken(w, t): will -= 0.12
+	if w.at_war(t.owner, w.s.player_nation): will -= 0.1 * Turns.mercy(w, t.owner) # they have heard what happens to people who put their hands up
 	will -= Lanes.will(t) + (0.08 if Lanes.open_door(w, t) else 0.0)
 	for use in Seats.with_us(t): will -= 0.14 if use in ["temple", "chapel"] else 0.05 # some of those inside have already made up their minds
 	t["siege"] = {"since": w.s.hour, "front": facing(t, dir if dir != Vector2.ZERO else World.camp_offset(t)), "ring": 0.0, "will": minf(will, 1.0),
