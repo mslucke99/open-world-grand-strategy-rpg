@@ -1,0 +1,13 @@
+{
+	"who": {"berta": "berta"},
+	"start": "in", "stays": true, "reach": 9, "leave": "off", "busy": true,
+	"set": {"r": 2, "cast": {"berta": {"at": [0, 0], "hands": "both"}}},
+	"does": {"told": {"mark": ["told_berta"], "people": [["berta", "told_her", 2.0]]}, "kept": {"people": [["berta", "kept_it", 0.5]]}},
+	"beats": {
+		"in": [["*", "There is a bowl of soup on a stone, with a plate on it. It is the fourth night that there has been one. Tonight somebody is standing next to it."], ["berta", "I was just going."], {"wait": 0.6}, ["berta", "You've stopped sleeping."],
+			{"choose": [{"say": "Tell Berta.", "to": "tell", "aloud": false, "id": "tell"}, {"say": "It's only the time of year.", "to": "keep", "id": "keep"}], "secs": 24, "silent": "keep"}],
+		"tell": [["*", "You tell her all of it. It takes until the soup is cold. She does not say anything. She moves the plate a little, so that it is straight."], {"act": "told"}, ["berta", "Right."], {"wait": 1.0}, ["berta", "Well, that's *two* of us, then."]],
+		"keep": [["berta", "It's not, though."], {"act": "kept"}, ["berta", "I'll not ask. There's barley in it."]],
+		"off": [["berta", "Eat it while it's hot!"]]
+	}
+}

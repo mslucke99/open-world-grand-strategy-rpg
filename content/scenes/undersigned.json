@@ -1,0 +1,24 @@
+{
+	"who": {"him": {"name": "The Undersigned", "ink": "#a9b6c2"}},
+	"start": "in", "stays": true, "reach": 12, "leave": "off", "busy": true,
+	"set": {"r": 3, "lamps": [[1.0, -0.4, 0]], "props": [["desk", 0, -0.6, 0]], "cast": {"him": {"at": [0, -1.35], "face": [0, 3], "hands": "write", "look": {"age": 70, "cut": "bald", "grey": 1.0, "skin": 0, "coat": "#7d858c", "trim": "#a8adb0", "iris": "#9fb0b8"}}}},
+	"does": {"fee": {"gold": -30, "mark": ["page_where"], "say": "It is in a cabinet in {cabinet}, under a china shepherdess."}, "owe": {"mark": ["page_where", "owes_undersigned"], "say": "It is in a cabinet in {cabinet}, under a china shepherdess."}},
+	"beats": {
+		"in": [["*", "There is a desk out here, among the stones, and somebody at it. The lamp shines a little way into his sleeve, and out again."], {"wait": 0.8},
+			["him", "Have you an appointment?"], {"choose": [{"say": "Yes.", "to": "yes", "id": "yes"}, {"say": "No.", "to": "no", "id": "no"}, {"say": "Are you dead?", "to": "dead", "id": "dead"}], "secs": 18, "silent": "no"}],
+		"dead": [["him", "I have not been notified."], {"to": "no"}],
+		"yes": [["him", "You have not. I should have been so pleased. But it is good of you to say so."], {"to": "ask"}],
+		"no": [["him", "Then I can see you at once."], {"to": "ask"}],
+		"ask": [{"choose": [{"say": "You witnessed the Statute.", "to": "stat", "id": "stat"}, {"say": "Why do you still do this?", "to": "why", "id": "why"}, {"say": "I'll come back in the morning.", "to": "off"}], "secs": 20, "silent": "off"}],
+		"why": [["him", "I put my name to a lease that says *for as long as the undersigned shall*. The clerk left off the end."], ["him", "One does not like to be the one to break it."], {"to": "ask"}],
+		"stat": [["him", "My office did. I have it by heart. The first sentence, and the second. And the third."], {"wait": 0.8},
+			["you", "What does the third one say?"], ["him", "I witnessed that it was *there*. I am not at liberty to say what it was. That is what a witness is."],
+			["him", "I can tell you where the original has got to. There is a fee. It is thirty. It has always been thirty."],
+			{"choose": [{"say": "Pay thirty.", "to": "pay", "if": {"gold": [30, 999999]}, "aloud": false, "id": "pay"}, {"say": "I have brought you a chair.", "to": "chair", "id": "chair"}, {"say": "Never mind.", "to": "off"}], "secs": 20, "silent": "off"}],
+		"pay": [{"act": "fee"}, ["him", "I shall write you a receipt."], ["*", "He does. It takes a quarter of an hour. It is the most beautiful handwriting that you have ever seen."], {"to": "bye"}],
+		"chair": [["*", "It is a log, in fact. You roll it over. He looks at it for a long time."], {"wait": 1.0}, ["him", "I have been *standing*."], {"wait": 1.0}, {"hands": {"him": "sit"}}, ["him", "Oh, I say."],
+			{"act": "owe"}, ["him", "There is no fee."], {"to": "bye"}],
+		"bye": [["him", "If you should ever find out what comes after *shall*, I am here from nine."]],
+		"off": [["him", "Of course. Mind the wreath."]]
+	}
+}

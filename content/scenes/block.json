@@ -1,0 +1,19 @@
+{
+	"who": {"stell": {"name": "The Registrar", "ink": "#b8bcc8"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 3, "props": [["desk", 0, -0.9, 0], ["crate", 1.4, -0.8, 10], ["crate", 1.7, 0.2, 40]], "cast": {"stell": {"at": [0, -1.7], "face": [0, 3], "hands": "count", "look": {"dress": "court"}}}},
+	"does": {"seen": {"mark": ["page_where", "stell_asked"], "people": [["stell", "pressed", -1.0]]}, "kind": {"mark": ["page_where", "stell_asked"], "people": [["stell", "waited", 1.5]]}},
+	"beats": {
+		"in": [["*", "They are airing the archive. The Registrar is outside with it, in case it blows away."], ["stell", "We are closed. We are open, but we are closed."],
+			{"choose": [{"say": "I want to see the block that you print the Statute from.", "to": "block", "id": "block"}, {"say": "That is a great deal of paper.", "to": "paper", "id": "paper"}, {"say": "I'll come back.", "to": "off"}], "secs": 20, "silent": "off"}],
+		"paper": [["stell", "It is three hundred and ninety-eight winters. I have read a third of it. I have read the *right* third, I used to think."], {"to": "in2"}],
+		"in2": [{"choose": [{"say": "I want to see the block that you print the Statute from.", "to": "block", "id": "block"}, {"say": "Good day.", "to": "off"}], "secs": 18, "silent": "off"}],
+		"block": [["*", "He takes it out from under the window. It is a piece of pear wood as long as your arm. One end is black with four centuries of ink. The other end is white."], {"wait": 0.8},
+			["stell", "It was too long for the press."],
+			{"choose": [{"say": "Somebody sawed it off.", "to": "sawed", "id": "sawed"}, {"say": "Say nothing. Look at it for as long as he does.", "to": "wait", "aloud": false, "id": "wait"}], "secs": 16, "silent": "wait"}],
+		"sawed": [["stell", "I am told that it was too long for the press."], ["you", "Who has the end?"], ["stell", "I resent the question. It's in {cabinet}. The Dowager bought it for the wood."], {"act": "seen"}, {"to": "bye"}],
+		"wait": [{"wait": 2.6}, ["stell", "I noticed it when I was thirty-one. I put it back under the window."], {"wait": 1.4}, ["stell", "The original went to {cabinet}. With the furniture. It's in a cabinet. I have the inventory. I have had it for some time."], {"act": "kind"}, {"to": "bye"}],
+		"bye": [["stell", "I would be obliged if you would tell me what it says."], ["*", "He puts the block back, and tests the window, and it stays open."]],
+		"off": [["stell", "Do. We shall be closed."]]
+	}
+}

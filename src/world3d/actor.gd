@@ -735,6 +735,7 @@ func _busy(t: float) -> void: # [right arm forward, right arm in, left arm forwa
 		"wave": a = [2.5, -0.20, 0.08, 0.0, 0.35 + sin(t * 8.0) * 0.35, 0.2]
 		"hips": a = [-0.30, -0.62, -0.30, -0.62, 1.55, 1.55]
 		"sit": a = [0.50, 0.10, 0.50, 0.10, 0.75, 0.75]; sit = 1.0
+		"seat": a = [0.72, 0.16, 0.72, 0.16, 0.95, 0.95]; sit = 1.0 # on a chair or a bench, with their elbows near a table
 		"pull": a = [1.00 + sin(t * 4.0) * 0.10, 0.20, 1.00 + cos(t * 4.0) * 0.10, 0.20, 0.35, 0.35]; sit = 1.0; lean = -0.16
 		"sleep": a = [0.40, 0.30, 0.40, 0.30, 1.30, 1.30]; sit = 1.0; lean = -0.10
 		"lie": a = [2.75, 0.10, 0.55, 0.25, 0.9, 0.9]
@@ -748,8 +749,8 @@ func _busy(t: float) -> void: # [right arm forward, right arm in, left arm forwa
 	ar.rotation = Vector3(lerpf(ar.rotation.x, a[0], 0.2), 0, lerpf(ar.rotation.z, -a[1], 0.2)) # each arm turns in towards the middle
 	al.rotation = Vector3(lerpf(al.rotation.x, a[2], 0.2), 0, lerpf(al.rotation.z, a[3], 0.2))
 	if sit > 0.0:
-		model.position.y = -0.36
-		for k in ["leg_l", "leg_r"]: model.get_node(k).rotation.x = 1.42
+		model.position.y = -0.36 if hands != "seat" else -0.10
+		for k in ["leg_l", "leg_r"]: model.get_node(k).rotation.x = 1.42 if hands != "seat" else 1.02
 	model.rotation.x = -lean if sit > 0.0 else 0.0
 	model.rotation.z = lean if hands == "lean" else 0.0
 	if hands == "lie": # on their side, with an arm under their head

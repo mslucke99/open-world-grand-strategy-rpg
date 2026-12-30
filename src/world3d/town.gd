@@ -1011,7 +1011,7 @@ func _daily_round(arriving: bool) -> void:
 				p.actor = a
 				_hand_tool(a, p.role)
 		a.stride = hurry
-		a.post = to
+		a.post = to if fight else f.occasion.make_way(to)
 		var there := Vector2(a.position.x - to.x, a.position.z - to.z).length() < 1.0
 		if not there or fight: continue
 		if p.role == "farmer" and to == p.work:

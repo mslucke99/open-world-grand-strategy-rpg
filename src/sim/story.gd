@@ -29,6 +29,8 @@ static func ready(w: World, q: Dictionary) -> bool:
 		if q.hours[0] < q.hours[1] and (h < q.hours[0] or h > q.hours[1]) or q.hours[0] > q.hours[1] and h < q.hours[0] and h > q.hours[1]: return false
 	return true
 static func known(w: World, k: String) -> bool: # "a|b" is either of them
+	if k == "told_nobody": return Tale.rec(w).get("told", "") == "nobody"
+	if k.ends_with("_here"): return People.here(w, k.trim_suffix("_here"))
 	for x in k.split("|"): if Tale.did(w, x) or Tale.rec(w).get(x, false) is bool and Tale.rec(w).get(x, false) or People.happened(w, x): return true
 	return false
 
@@ -75,6 +77,7 @@ static func place(w: World, what: String) -> Dictionary: # {pos, sid}, or {} if 
 		"city": return _town(w.nearest_sett(here, func(t): return t.type == 2 and calm.call(t) and not w.at_war(t.owner, w.s.player_nation)))
 		"court": return _town(court(w))
 		"good": return _town(good(w))
+		"cabinet": return _town(cabinet(w))
 		"wall": return _town(w.s.setts[People.stage(w).wall]) if People.stage(w).has("wall") else _town(w.nearest_sett(here, func(t): return t.type > 0))
 		"fair": return _town(w.s.setts[People.stage(w).fair]) if People.stage(w).has("fair") else _town(w.s.setts[0])
 		"ford": return ford(w)
@@ -102,6 +105,15 @@ static func good(w: World) -> Dictionary: # the best-run city in the country, an
 		if some.is_empty(): some = w.s.setts.filter(func(t): return t.id != court(w).id)
 		q["good"] = some.reduce(func(a, b): return b if b.get("mood", 0.5) + b.food / 4000.0 > a.get("mood", 0.5) + a.food / 4000.0 else a).id
 	return w.s.setts[q.good]
+static func cabinet(w: World) -> Dictionary: # a city where there is always a party
+	var q := Tale.rec(w)
+	if not q.has("cabinet"):
+		var not_ := [court(w).id, good(w).id]
+		var here: Vector2 = w.s.get("fire", Vector2.ZERO)
+		var t := w.nearest_sett(here, func(x): return x.type == 2 and not x.id in not_)
+		if t.is_empty(): t = w.nearest_sett(here, func(x): return x.type > 0 and not x.id in not_)
+		q["cabinet"] = t.id if not t.is_empty() else court(w).id
+	return w.s.setts[q.cabinet]
 static func ford(w: World) -> Dictionary: # where you were first asked, or where you would have been
 	var q := Tale.rec(w)
 	if not q.has("ford"):
@@ -119,7 +131,7 @@ static func names(w: World, pos := Vector2.INF) -> Dictionary: # what a scene ma
 	var went: Array = Tale.crew(d.went)
 	var near: Dictionary = w.nearest_sett(pos if pos != Vector2.INF else w.s.get("fire", Vector2.ZERO))
 	var out := {"people": d.people, "word": d.people.trim_prefix("the "), "sound": d.say, "wall_words": d.wall, "gate": d.gate, "feast": d.feast, "held": held[0], "held_trade": held[1], "held_was": d.held_was, "kept": kept[0], "kept_trade": kept[1], "went": went[0], "went_trade": went[1],
-		"he": held[2], "He": held[2].capitalize(), "him": "him" if held[2] == "he" else "her", "his": "his" if held[2] == "he" else "her", "went_he": went[2], "went_him": "him" if went[2] == "he" else "her", "place": near.name, "court": court(w).name, "good": good(w).name, "ford": w.s.setts[ford(w).sid].name,
+		"he": held[2], "He": held[2].capitalize(), "him": "him" if held[2] == "he" else "her", "his": "his" if held[2] == "he" else "her", "went_he": went[2], "went_him": "him" if went[2] == "he" else "her", "place": near.name, "court": court(w).name, "good": good(w).name, "cabinet": cabinet(w).name, "ford": w.s.setts[ford(w).sid].name,
 		"left": str(Roster.left(w)), "left_words": spell(Roster.left(w)), "left_after": spell(Roster.left(w) - Roster.EACH), "nights_after": spell(Roster.nights(w) - 1).left(1).to_upper() + spell(Roster.nights(w) - 1).substr(1), "nights": str(Roster.nights(w)), "nights_words": spell(Roster.nights(w)), "book": str(Book.count(w)), "empty": str(96 - Book.count(w)),
 		"clerk": "Linnet" if People.here(w, "linnet") else "The under-clerk", "date": Almanac.said(w), "year": str(Almanac.FIRST + Almanac.year(w)), "realm": w.nation(w.s.player_nation).name if w.s.player_nation >= 0 else "nobody", "dead": str(Graves.total(w)), "rule": d.rule, "grandmother": d.grandmother, "sum": d.sum}
 	for i in 4:

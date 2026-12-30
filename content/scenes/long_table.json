@@ -1,0 +1,25 @@
+{
+	"who": {"isaude": {"name": "Isaude Carrow", "ink": "#e2c08a"}, "hob": {"name": "Hob", "ink": "#e6d58a"}, "foe": {"name": "Somebody from the other side", "ink": "#c8a070"}, "old": {"name": "An old man at the end", "ink": "#c4c0b0"}, "voice": {"name": "", "ink": "#dfe8ee"}},
+	"start": "in", "stays": true, "reach": 24, "leave": "off", "busy": true, "near": 10,
+	"set": {"r": 11, "tables": [[-7.2, 0, 4.6, 0], [-2.4, 0, 4.6, 0], [2.4, 0, 4.6, 0], [7.2, 0, 4.6, 0]], "candles": [[-8.4, 0, 0.84], [-6.0, 0.1, 0.84], [-3.4, 0, 0.84], [-1.2, 0.1, 0.84], [1.3, 0, 0.84], [3.5, 0.1, 0.84], [6.1, 0, 0.84], [8.3, 0, 0.84]], "lamps": [[-5, -2.4, 1.8], [5, -2.4, 1.8], [0, -2.6, 1.8]], "chairs": [[0, 1.15, 0, 1]], "benches": [[-7.2, -1.15, 4.4], [-2.4, -1.15, 4.4], [2.4, -1.15, 4.4], [7.2, -1.15, 4.4], [-7.2, 1.15, 4.4], [-2.9, 1.15, 3.8], [2.9, 1.15, 3.8], [7.2, 1.15, 4.4]],
+		"cast": {"isaude": {"at": [-1.0, -1.15], "face": [-1.0, 0], "hands": "seat", "look": {"as": "f", "age": 41, "skin": 1, "cut": "braid", "coat": "#40566a", "trim": "#c9b68a"}}, "hob": {"at": [1.05, 1.15], "face": [1.05, 0], "hands": "seat"}, "foe": {"at": [1.1, -1.15], "face": [1.1, 0], "hands": "seat", "look": {"age": 39, "cut": "beard", "dress": "foe"}}, "old": {"at": [10.2, 0], "face": [0, 0], "hands": "seat", "look": {"age": 71, "cut": "bald", "grey": 1.0, "coat": "#5d5a4c", "trim": "#54483a"}}},
+		"crowd": [{"n": 11, "row": [-9.0, -1.15, 0.72, 0], "dress": "ours", "hands": ["seat"], "face": [0, 60], "loose": 0.3}, {"n": 11, "row": [2.0, -1.15, 0.72, 0], "dress": "foe", "hands": ["seat"], "face": [0, 60], "loose": 0.3}, {"n": 12, "row": [-9.2, 1.15, 0.72, 0], "hands": ["seat"], "face": [0, -60], "loose": 0.3}, {"n": 11, "row": [2.0, 1.15, 0.72, 0], "dress": "foe", "hands": ["seat"], "face": [0, -60], "loose": 0.3}, {"n": 7, "row": [-6, 3.4, 2.0, 0.1], "hands": ["tuck", "hold"], "face": [0, 0]}]},
+	"does": {"night": {"title": "One night", "until": 6.4}, "table": {"mark": ["long_table"], "sleep": 0.35, "mood": 0.08, "quiet": 3.0, "news": "They put a table out at {place}, and another at the end of it. Both sides sat down at it. Nobody can say whose idea it was."}, "told": {"mark": ["told_table"], "people": [["hob", "told_table", 1.0]]}, "voice": {"mark": ["voice"]}, "sign": {"sign": [{"n": 2, "who": "Both sides", "note": "It was only the one night. They have asked if they can do it again."}]}},
+	"beats": {
+		"in": [["*", "Somebody has carried a table out into the snow. Somebody else has put another one at the end of it. It goes on from there for as far as you can see."],
+			["*", "There are people from {place} on it, and people from the camp. They have all brought something. Most of them have brought turnips."],
+			["isaude", "Does anybody know the words?"], ["foe", "What words?"], ["isaude", "There must have been words."], ["hob", "You just tell it things. My gran does it. She tells it about her feet."],
+			{"look": {"isaude": "you"}}, ["isaude", "Sit down. Not that one, that's... I don't know, actually. Somebody always leaves it."],
+			{"choose": [{"say": "Sit down, and tell it something.", "to": "tell", "aloud": false, "id": "tell"}, {"say": "Sit down, and listen.", "to": "listen", "aloud": false, "id": "listen"}, {"say": "Stand at the end with the ones who will not sit.", "to": "stand", "aloud": false, "id": "stand"}], "secs": 28, "silent": "listen"}],
+		"tell": [{"act": "sit"}, ["*", "You tell it about a place where you were happy. It is a very short story. The man on your left tells you that it is the best one so far, and he is one of theirs."], {"act": "told"}, {"to": "night"}],
+		"listen": [{"act": "sit"}, ["foe", "...so I said, that's not a pig, that's my *brother*."], ["*", "You had thought that he would be taller. You had been fighting him since the spring."], {"to": "night"}],
+		"stand": [["*", "There are some who will not sit. They have their reasons, and most of those have names."], ["*", "After an hour or so somebody brings them a bench, and does not say anything about it."], {"to": "night"}],
+		"night": [["old", "They used to do this. Every place had a night. My great-gran said that it was the dullest thing you ever saw."], {"act": "night"}, {"wait": 7.0},
+			["*", "Nobody knew the words, and everybody did it wrong. It is morning. You can feel your feet."], {"act": "table"}, {"wait": 1.0},
+			["*", "Every hearth in {place} is warm. So are the ones that nobody has lit."], ["isaude", "Is that *all*? Is that all it was?"], {"act": "stand"}, {"act": "sign"},
+			{"wait": 1.0}, ["hob", "There's ninety-five more, though. In a year."], ["foe", "And then it's the next year."], {"wait": 1.4},
+			["*", "Nobody says anything. Somebody begins to stack the plates."], {"wait": 1.8},
+			["*", "And under the ice, very faintly, in a voice that is not very old, you hear:"], {"wait": 1.0}, ["voice", "*Is it still night?*"], {"act": "voice"}, {"wait": 2.0}, ["*", "A great many people heard it. They have all looked at somebody else."]],
+		"off": [["*", "You can hear them behind you for a long way. Somebody has started on a song with forty verses."]]
+	}
+}

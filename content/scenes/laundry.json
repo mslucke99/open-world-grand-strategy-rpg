@@ -1,0 +1,25 @@
+{
+	"who": {"clerk": {"name": "{clerk}", "ink": "#c3b4e0"}},
+	"start": "in", "stays": true, "reach": 12, "leave": "off", "busy": true,
+	"set": {"r": 3, "cast": {"clerk": {"person": "linnet", "at": [0, 0], "hands": "both"}}, "props": [["sacks", 0.9, -0.3, 20]]},
+	"does": {"space": {"mark": ["space"]}, "help": {"mark": ["helped_linnet"], "people": [["linnet", "helped", 2.0]]}, "soap": {"gold": -6, "people": [["linnet", "soap", 0.5]]}},
+	"beats": {
+		"in": [["*", "Somebody is standing in the road with an armful of wet sheets."], {"wait": 0.6}, ["clerk", "You were there. You're the one who... Is anybody behind me?"],
+			{"choose": [{"say": "No.", "to": "no"}, {"say": "They let you go, then?", "to": "how", "id": "how"}, {"say": "Is that washing?", "to": "how", "id": "washing"}], "secs": 18, "silent": "no"}],
+		"no": [["clerk", "Good. I've been a laundress since the day before yesterday. I'm not very good at it."], {"to": "sum"}],
+		"how": [["clerk", "I got myself out through the laundry. They had two men on the door, and they held it open for me. I said *mind your backs*."], ["clerk", "I've still got the sheets. I didn't know how to stop."], {"to": "sum"}],
+		"sum": [
+			["clerk", "I keep doing it again. It doesn't come out. There aren't enough of them, and it stops being all right in the summer."],
+			{"wait": 0.8}, ["clerk", "So I thought, somebody must have *known* that. When they wrote it all down. They'd have put something."],
+			["clerk", "Have you ever looked at the Statute? The printed one. It says what a Whole mayn't have, and then that no gate's to be shut to them. And then there's a space."],
+			["clerk", "It's about as long as this. Nobody leaves a space. Paper's *expensive*."], {"act": "space"}, {"to": "ask"}],
+		"ask": [{"choose": [{"say": "You think that a line is missing.", "to": "line", "id": "line"}, {"say": "Who would know?", "to": "who", "id": "who"}, {"say": "I'll help you look.", "to": "help", "id": "help"}, {"say": "I'd leave it alone, if I were you.", "to": "alone", "id": "alone"}], "secs": 24, "silent": "alone"}],
+		"line": [["clerk", "I think that it's a sentence. Two of them are about you. I'd think that the third one is, too."], {"to": "ask"}],
+		"who": [["clerk", "The Registrar has the old printing block, in {court}. It's been sawn off short. He uses it to prop up the window."],
+			["clerk", "And it had to be witnessed. There's a name at the bottom that still pays rent. He has been dead for a hundred and sixty years, but he keeps office hours."], {"to": "ask"}],
+		"help": [{"act": "help"}, ["clerk", "Would you? I can't really go in anywhere. I've only got this one face."], ["clerk", "I'll find you. I'll be the one with... I'll put the sheets down, shall I?"], {"to": "end"}],
+		"alone": [["clerk", "Yes. Everybody says so. It's just that I *can't*."], {"to": "end"}],
+		"end": [["*", "She goes off along the hedge, very quickly, and comes back for a pillowcase."]],
+		"off": [["clerk", "All right. Sorry. If anyone asks, I was a sheet."]]
+	}
+}

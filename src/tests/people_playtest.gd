@@ -512,7 +512,9 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	await pt.wait(0.5)
 	var f: Node3D = G.field
 	var w: World = G.world
-	for k in q.get("needs", []): Tale.mark(w, k.get_slice("|", 0))
+	for k in q.get("needs", []):
+		if k == "told_nobody": Tale.rec(w)["told"] = "nobody"
+		elif not k.ends_with("_here"): Tale.mark(w, k.get_slice("|", 0))
 	for x in Story.all(): # everything before it has been and gone
 		if x.id == q.id: break
 		Tale.rec(w).get_or_add("occ", {})[x.id] = {"state": "done", "pos": Vector2.ZERO, "sid": -1, "h": 0.0}
@@ -531,6 +533,10 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	if q.scene == "": return
 	w.s.armies.map(func(a): if a.pos.distance_to(rec.pos) < 1200.0 and not a.state in ["siege"]: a.pos += Vector2(5000, 0))
 	var at: Vector2 = rec.pos if q.get("at", "") != "you" else Vector2(w.s.setts[People.stage(w).get("fair", 0)].pos + Vector2(260, 40))
+	if q.get("at", "") == "you": # somewhere with room for it
+		var r: float = Content.file("scenes/" + q.scene).get("set", {}).get("r", 5.0)
+		at = f.occasion._room(at, r, 400, 0.7) + Vector2(0, r + 7.0)
+		f.player.yaw = 0.0
 	f.place_player(at + Vector2(0, 90.0 if q.get("at", "") != "you" else 0.0))
 	for i in 80:
 		await pt.wait(0.1)

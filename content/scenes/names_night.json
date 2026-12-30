@@ -11,7 +11,9 @@
 			{"if": {"any_dead": false}, "to": "none"},
 			["reader", "{dead1}."], {"wait": 1.3}, ["reader", "{dead2}."], {"wait": 1.3}, ["boy", "That's... No. Go on."], ["reader", "{dead3}."], {"wait": 1.3},
 			["*", "Now and then a lantern goes down a little way, and comes up again."],
-			["reader", "{dead4}."], {"wait": 1.0}, ["woman", "He's not *out*. He's at his uncle's."], {"wait": 1.8}, ["*", "Nobody corrects her. The one with the book waits, and turns the page."],
+			["reader", "{dead4}."], {"wait": 1.0}, {"if": {"names_1": true}, "to": "again"}, ["woman", "He's not *out*. He's at his uncle's."], {"wait": 1.8}, ["*", "Nobody corrects her. The one with the book waits, and turns the page."], {"to": "rest"}],
+		"again": [["*", "The one with the book looks up. A woman at the back has said something last year, at about this place. This year she nods."], {"wait": 1.4}, {"to": "rest"}],
+		"rest": [
 			["reader", "{dead5}."], {"wait": 1.3}, ["reader", "And whoever I have not got."], ["*", "People say them, then. It is a kind of rustling. It goes on for some time."], {"to": "you"}],
 		"none": [["*", "She opens the book, and looks at the page for a while."], ["reader", "There is nobody new."], ["*", "People look at each other. It takes them a moment to know what to do with their faces."], ["reader", "I'll read last year's, if nobody minds. They'd like to be asked."], {"to": "you"}],
 		"you": [{"look": {"boy": "you"}},

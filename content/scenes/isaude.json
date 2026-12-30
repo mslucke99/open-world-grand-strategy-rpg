@@ -1,0 +1,20 @@
+{
+	"who": {"isaude": {"name": "Isaude Carrow", "ink": "#e2c08a"}, "baker": {"name": "A baker", "ink": "#d8cdb4"}, "man": {"name": "Somebody with a list", "ink": "#b8bcc8"}},
+	"start": "in", "stays": true, "reach": 12, "leave": "off", "busy": true,
+	"set": {"r": 4, "tables": [[0, -0.6, 2.6, 0]], "props": [["sacks", 2.2, -0.8, 0], ["crate", -2.0, -0.6, 15]], "cast": {"isaude": {"at": [0, -1.7], "face": [0, 3], "hands": "write", "look": {"as": "f", "age": 41, "skin": 1, "cut": "braid", "coat": "#40566a", "trim": "#c9b68a"}}, "baker": {"at": [-1.3, 0.8], "face": [0, -1.7], "hands": "wring", "look": {"age": 45, "cut": "bald", "wide": 1.2, "coat": "#b9ab8c", "trim": "#e8e0cc"}}, "man": {"at": [1.4, 0.7], "face": [0, -1.7], "hands": "hold", "look": {"dress": "court", "age": 33}}},
+		"crowd": [{"n": 9, "row": [-2.6, 3.4, 0.62, 0.1], "hands": ["tuck", "hips", ""], "face": [0, -1.7]}]},
+	"does": {"met": {"mark": ["met_isaude"]}, "held": {"mark": ["met_isaude", "held_list"], "mood_here": 0.05}, "warn": {"mark": ["warned_isaude"]}},
+	"beats": {
+		"in": [["*", "There is a queue in the square, and at the end of it a table, and at the table a woman who is doing four things."], ["isaude", "Forty to the north side. The other forty to the north side as well. No, I know. Next week you're first. I've written it down, look, *first*."],
+			["baker", "You said that last week."], ["isaude", "And you *were* first."], ["baker", "I was, yes."], {"look": {"isaude": "you"}},
+			["isaude", "Could you hold this? It's only the roof money. I'll be one minute."],
+			{"choose": [{"say": "Take it.", "to": "hold", "aloud": false, "id": "hold"}, {"say": "Who are you?", "to": "who", "id": "who"}, {"say": "I was only looking.", "to": "off"}], "secs": 18, "silent": "hold"}],
+		"who": [["isaude", "Isaude Carrow. I only came for three nights. There was a fire coming, and I had some people, and then on the fourth morning somebody asked me about the drains."], {"to": "in2"}],
+		"in2": [{"act": "met"}, {"choose": [{"say": "Hold out a hand for the list.", "to": "hold", "aloud": false, "id": "hold"}, {"say": "People are talking about you. In four capitals.", "to": "warn", "id": "warn"}, {"say": "I should let you get on.", "to": "end"}], "secs": 18, "silent": "end"}],
+		"hold": [{"act": "held"}, ["*", "It is a list. While you are holding it, three people come up and ask you things. You find that you know the answers. They are on the list."], {"wait": 1.0},
+			["isaude", "Thank you. That was seven minutes. I'm sorry. I had a pear."], {"to": "in2"}],
+		"warn": [{"act": "warn"}, ["isaude", "I know. I've read it. They think that I want to be queen."], ["*", "She laughs, and then she stops, because she has seen somebody with a bucket."], ["isaude", "I want to go to *bed*."], {"to": "end"}],
+		"end": [["man", "Mistress Carrow, it's the eels again."], ["isaude", "Coming."]],
+		"off": [["isaude", "Are you leaving? Would you take these as far as the gate?"]]
+	}
+}

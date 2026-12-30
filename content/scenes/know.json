@@ -1,0 +1,30 @@
+{
+	"who": {"clerk": {"name": "{clerk}", "ink": "#c3b4e0"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 3, "lamps": [[0.0, 0.2, 0]], "stools": [[-0.8, -0.9], [0.9, -0.7]], "cast": {"clerk": {"person": "linnet", "at": [-0.8, -0.9], "face": [0, 1.5], "hands": "sit"}}},
+	"does": {
+		"everyone": {"mark": ["know"], "set": {"told": "everyone"}, "mood": -0.12, "food": 0.82, "news": "It is on every wall in {place}, with two of the pages the wrong way round. There is no bread, and there is a very long queue for candles.", "sign": [{"n": 5, "who": "Somebody who read it on a wall", "note": "Very badly spelt. *What time does it start.*"}]},
+		"crowns": {"mark": ["know"], "set": {"told": "crowns"}, "inf": 40, "news": "Everybody who wears a crown was in one room at {place} for a day. They came out in order of height, and none of them would say what the soup was."},
+		"mine": {"mark": ["know"], "set": {"told": "mine"}, "inf": 90, "mood_mine": 0.10, "sleep": -0.06},
+		"sold": {"mark": ["know"], "set": {"told": "sold"}, "gold": 1400, "mood": -0.04, "news": "There is a play about it in {place}. Somebody has put in a prophecy, and a comic duke."},
+		"nobody": {"mark": ["know"], "set": {"told": "nobody"}}},
+	"beats": {
+		"in": [["*", "She has put the lantern on the ground, and three pieces of paper round it, and a stone on each of them."], {"wait": 0.8},
+			["clerk", "That's what it says. That's how many there are. And that's the report."], ["clerk", "I've got one from here, and one from over there. They're the *same report*. They've only changed the names."],
+			["clerk", "They all think that it's only theirs that's going cold."], {"wait": 1.0},
+			["clerk", "I think that you're the only person who's seen all three. I mean, I have. But I don't count. I'm a sheet."],
+			{"wait": 0.8}, ["clerk", "So who do we tell?"], {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "Everyone.", "to": "everyone", "id": "everyone"}, {"say": "The crowns. All of them, at once, and nobody else.", "to": "crowns", "id": "crowns"}, {"say": "My own side.", "to": "mine", "id": "mine", "if": {"unsworn": false}},
+			{"say": "Whoever will pay for it.", "to": "sold", "id": "sold"}, {"say": "Nobody. I'll carry it.", "to": "nobody", "id": "nobody"}, {"say": "What would you do?", "to": "her", "id": "her"}], "secs": 60, "silent": "her2"}],
+		"her": [["clerk", "I'd tell everyone. I'd also hide, straight afterwards. I don't think that it's *brave*, I only think that I'd say it by accident."], {"to": "ask"}],
+		"her2": [["clerk", "You needn't say tonight. It's only that it's getting shorter."], {"to": "ask"}],
+		"everyone": [{"act": "everyone"}, ["clerk", "There's a man with two presses. He gets everything wrong, but he does get it *wet*."], ["clerk", "They'll be frightened."], ["you", "Yes."], ["clerk", "All right. Can I do the commas?"], {"to": "end"}],
+		"crowns": [{"act": "crowns"}, ["clerk", "They'll each say that they'd no idea."], ["*", "They do. You watch their faces, one after another. It is like seeing people come out of the same shop."], {"to": "end"}],
+		"mine": [{"act": "mine"}, {"wait": 1.0}, ["clerk", "Oh."], ["clerk", "No, I see. They'll win."], ["*", "She picks up the stones, and puts them back where she found them."], {"to": "end"}],
+		"sold": [{"act": "sold"}, ["*", "He has beautiful gloves. He counts it twice, in front of you, so that you should not have to."], ["clerk", "It'll get out anyway."], ["clerk", "It'll only get out *wrong*."], {"to": "end"}],
+		"nobody": [{"act": "nobody"}, {"wait": 1.0}, ["clerk", "All of it? By yourself?"], ["*", "You find that you have stopped sleeping. It is not very difficult. There is always something to look at."], {"to": "end"}],
+		"end": [["*", "She blows out the lantern, to save the oil. You sit there for a while. It is astonishing how many stars there are."]],
+		"off": [["clerk", "It'll keep. It won't keep very long."]]
+	}
+}

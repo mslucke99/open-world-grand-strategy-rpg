@@ -1,0 +1,34 @@
+{
+	"who": {"orsane": {"name": "Orsane", "ink": "#b9c4cc"}, "man": {"name": "Somebody in the rank", "ink": "#a9b0b4"}},
+	"start": "in", "stays": true, "reach": 18, "leave": "off", "busy": true, "near": 9,
+	"set": {"r": 8, "cast": {"orsane": {"at": [0, 0.6], "face": [0, 6], "title": "A tall woman on foot", "look": {"as": "f", "age": 47, "tall": 1.16, "cut": "short", "grey": 0.5, "coat": "#5d666e", "trim": "#8a7a4a", "hat": "old", "iris": "#93a3ac"}}, "man": {"at": [1.4, -1.6], "face": [4, -1.6], "look": {"age": 26, "cut": "short", "dress": "ours"}}},
+		"crowd": [{"n": 12, "row": [-13, -2.6, 1.5, 0], "dress": "host", "loose": 0.3, "walks": true}, {"n": 12, "row": [-13, -4.0, 1.5, 0], "dress": "ours", "loose": 0.4, "walks": true}, {"n": 12, "row": [-13, -5.4, 1.5, 0], "dress": "foe", "loose": 0.4, "walks": true}]},
+	"does": {"met": {"mark": ["met_orsane"], "host": 900}, "bury": {"mark": ["host_bury"], "set": {"host": "bury"}, "graves": 0.5, "sleep": 0.04}, "give": {"mark": ["host_give"], "set": {"host": "give"}, "host": 1600, "honour": -8, "news": "At {place} they have opened a grave to put somebody else in it. There was nobody there. Nobody has told the family."}, "sit": {"mark": ["host_sit"], "set": {"host": "sit"}, "host": -400, "sleep": 0.06}, "fight": {"mark": ["host_fight"], "set": {"host": "fight"}, "sleep": -0.10}},
+	"beats": {
+		"in": [["*", "It is about ten in the evening. People are walking up the road, in step. They do not have a lantern."], {"wait": 1.0},
+			["*", "Some of them are in old mail. Some of them are in ours. Some of them are in theirs. They have fallen in by height."],
+			["man", "'Evening."], {"wait": 1.0}, ["*", "You know him. You were at his funeral."], {"wait": 1.2}, {"look": {"orsane": "you"}},
+			["orsane", "I am so sorry about the disturbance. We shall be past in a quarter of an hour."], {"act": "met"},
+			{"if": {"relief_yes": true}, "to": "listed"}, {"to": "ask"}],
+		"listed": [["orsane", "It's you. You're on my list. *Said yes, at a ford.* I had hoped that you might come a little sooner. That isn't a reproach."], {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "Those are our dead.", "to": "ours", "id": "ours"}, {"say": "What is it for?", "to": "for", "id": "for"}, {"say": "What happens if nobody stands?", "to": "ifnot", "id": "ifnot", "if": {"asked_for": true}},
+			{"say": "How long have you been doing this?", "to": "long", "id": "long"}, {"say": "What do you want?", "to": "want", "id": "want"}], "secs": 28, "silent": "want"}],
+		"ours": [["orsane", "Yes. And theirs. They don't seem to mind which. I ran out of mine on the night before last."], ["orsane", "I asked them. One has to ask. But they were very tired, and I'm afraid that some of them thought it was their mother."], {"to": "ask2"}],
+		"for": [["orsane", "Somebody has to be up. It sleeps, you see. It sleeps badly, if there's nobody there. So one of us stands, and tells it things, until it's light."], ["orsane", "It used to be one a night. Since the thaw it's two. I don't know why. I had rather hoped that it was going to be over by now."], {"to": "ask2"}],
+		"ask2": [{"choose": [{"say": "What happens if nobody stands?", "to": "ifnot", "id": "ifnot"}, {"say": "How long have you been doing this?", "to": "long", "id": "long"}, {"say": "Why did nobody relieve you?", "to": "relieve", "id": "relieve"}, {"say": "What do you want?", "to": "want", "id": "want"}], "secs": 28, "silent": "want"}],
+		"ifnot": [["orsane", "I don't know. I have always seen to it that somebody did."], {"to": "ask2"}],
+		"long": [["orsane", "Three hundred and ninety-nine winters. She said *until relieved*. She was in a hurry, she had to lie down."], ["*", "She says it as you might mention that somebody had gone out without a coat."], {"to": "ask2"}],
+		"relieve": [["orsane", "I expect that there was a good deal going on."], {"to": "ask2"}],
+		"want": [["orsane", "People. I'm short. I shall need two for tomorrow, and two for the night after, and there are {nights_words} of them left, and then that's all."],
+			{"choose": [{"say": "I'll bury them. Every one that I can find. You'll not have these.", "to": "bury", "id": "bury"}, {"say": "Take them. They're dead, and it's only standing.", "to": "give", "id": "give"}, {"say": "I'll sit up myself. And I'll ask other people to.", "to": "sit", "id": "sit"}, {"say": "No. This stops here.", "to": "fight", "id": "fight"}], "secs": 40, "silent": "bye"}],
+		"bury": [{"act": "bury"}, ["orsane", "That's quite right. I can't call anybody who has been properly put to bed."], ["orsane", "I shall have to manage. But it's quite right."], {"to": "bye"}],
+		"give": [{"act": "give"}, {"wait": 0.8}, ["orsane", "Thank you. I'll look after them."], ["man", "It's all right. I wasn't doing anything."], ["*", "He looks at you for rather a long time, for somebody who says so."], {"to": "bye"}],
+		"sit": [{"act": "sit"}, {"wait": 1.4}, ["*", "She has taken out a book, and a very small pencil. She cannot find the page. It does not seem to have been used."], ["orsane", "One living night is worth a hundred of these. I'll send a hundred of them home. I'm scrupulous about it."], ["orsane", "Do you know, I don't believe that anybody's ever *offered*."], {"to": "bye"}],
+		"fight": [["orsane", "You could, I think. I've been watching you. I think that you'd win."], {"wait": 1.0}, ["orsane", "And who would you like for tomorrow?"], {"choose": [{"say": "Draw anyway.", "to": "drawn", "aloud": false, "id": "drawn"}, {"say": "Put it away.", "to": "want2", "aloud": false}], "secs": 16, "silent": "want2"}],
+		"want2": [["orsane", "Thank you. I do dislike it so."], {"to": "bye"}],
+		"drawn": [{"act": "fight"}, ["orsane", "As you like."], {"act": "battle"}],
+		"bye": [["orsane", "I must catch them up. They're quite new, and they've no idea about corners."], ["*", "It is a long time before you can hear a cricket."]],
+		"off": [["orsane", "Mind the ditch. We've just done it."]]
+	}
+}

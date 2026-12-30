@@ -1,0 +1,34 @@
+{
+	"who": {"dow": {"name": "The Dowager", "ink": "#d8b4c8"}, "small": {"name": "The smallest", "ink": "#e6d58a"}, "big": {"name": "The one who is the shopkeeper", "ink": "#b9c4a8"}},
+	"start": "in", "stays": true, "reach": 17, "leave": "off", "busy": true, "near": 8,
+	"set": {"r": 6, "lamps": [[-4, -2.5, 1.8], [4, -2.5, 1.8], [-4.4, 3.0, 1.8], [4.4, 3.0, 1.8]], "tables": [[3.0, 1.2, 1.8, 90]], "props": [["carpet", -0.5, -0.5, 0]], "stools": [[3.9, 0.6], [3.9, 1.8]],
+		"cast": {"dow": {"at": [-1.2, -2.2], "face": [0, 4], "hands": "hold", "look": {"as": "f", "age": 77, "cut": "long", "grey": 1.0, "coat": "#6a4a62", "trim": "#e0c98a"}}, "small": {"at": [2.1, 1.7], "face": [3.0, 1.2], "look": {"as": "f", "age": 18, "size": 0.52, "cut": "short", "dress": "children"}}, "big": {"at": [3.9, 1.2], "face": [3.0, 1.2], "hands": "count", "look": {"age": 18, "size": 0.72, "cut": "short", "dress": "children"}}},
+		"crowd": [{"n": 10, "ring": [4.8, 160, 380], "dress": "court", "hands": ["hips", "hold", "tuck", ""]}, {"n": 5, "ring": [1.6, 20, 100], "dress": "children", "size": 0.64, "age": [18, 19], "face": [3.0, 1.2]}]},
+	"does": {"buy": {"gold": -400, "mark": ["page"]}, "true": {"mark": ["page", "told_dowager"], "inf": 10}, "dance": {"mark": ["page", "danced"], "inf": 20}, "shop": {"gold": -1, "mark": ["page", "shop_promise"]}},
+	"beats": {
+		"in": [["*", "It is a party. In {place} it generally is. There is a very small cabinet with a china shepherdess on it, and next to it eleven children are playing at shops."],
+			["dow", "You have come for my piece of paper. No, sit down, everybody does. I've had two thieves this year. One of them did the windows."],
+			{"to": "ways"}],
+		"ways": [{"choose": [
+			{"say": "I'll buy it.", "to": "buy", "if": {"gold": [400, 999999]}, "id": "buy"}, {"say": "What would you like for it?", "to": "true", "id": "true"},
+			{"say": "Would you care to dance?", "to": "dance", "id": "dance"}, {"say": "Go and see what the children are selling.", "to": "shop", "aloud": false, "id": "shop"}], "secs": 28, "silent": "off"}],
+		"buy": [["dow", "How *dull*. Four hundred. It's what I paid for the shepherdess."], {"act": "buy"}, ["*", "She opens the cabinet. She looks in it. She looks under it."], ["dow", "Children!"], {"to": "sock"}],
+		"true": [["dow", "Something true. About you. People come here and tell me such *interesting* things, and I look them up afterwards."],
+			{"choose": [{"say": "I am tired.", "to": "tired", "id": "tired"}, {"say": "I liked it. The first time. I liked being good at it.", "to": "liked", "id": "liked"}, {"say": "I don't know what I'm for.", "to": "for", "id": "for"}], "secs": 24, "silent": "tired"}],
+		"tired": [["dow", "Yes. I can see that from here. But you *said* it."], {"to": "given"}],
+		"liked": [["*", "She puts down her glass."], ["dow", "Well. That *was* true."], {"to": "given"}],
+		"for": [["dow", "Oh, my dear. That's what it *says*."], {"to": "given"}],
+		"given": [{"act": "true"}, ["dow", "It's in the cabinet. It isn't. *Children!*"], {"to": "sock"}],
+		"dance": [["*", "She is seventy-seven. She has buried three husbands and two dancing masters. At the end of it you have to hold on to a pillar."], {"act": "dance"}, ["dow", "You count out loud. Did you know? Help yourself. It's under the shepherdess."], ["*", "It isn't."], {"to": "sock"}],
+		"shop": [["big", "We've got a spoon, a dead bee, some *writing*, and a horse. It's a brick. What do you want?"], ["you", "How much is the writing?"],
+			["small", "One. And you have to come back and play."], {"look": {"small": "you"}}, {"choose": [{"say": "I promise.", "to": "promise"}, {"say": "I might not be able to.", "to": "might"}], "secs": 18, "silent": "might"}],
+		"promise": [{"act": "shop"}, {"to": "sock2"}],
+		"might": [["small", "Then it's two."], {"act": "shop"}, {"to": "sock2"}],
+		"sock": [["*", "There is a silence among the shopkeepers. Then the smallest of them sits down on the carpet, and takes off a shoe, and takes off a sock."], {"to": "read"}],
+		"sock2": [["*", "The smallest one sits down on the carpet, and takes off a shoe, and takes off a sock. It has been folded eleven times."], {"to": "read"}],
+		"read": [{"wait": 0.8}, ["small", "It's got *you* in it. It says *them*."], ["*", "It is very old, and warm from the sock. There are three sentences. You know the first two. Everybody does. You read the third one."], {"wait": 1.2},
+			["*", "*And because the night is long, let them be asked each winter to sit with it, and let them be free to say no.*"], {"wait": 3.0},
+			["dow", "I've always thought that it was rather well put."], {"wait": 0.8}, ["*", "It is about you. It always was. You were on a list of who is up tonight, and somebody lost the list, to save money."]],
+		"off": [["dow", "Going? But there's a *fish*."]]
+	}
+}
