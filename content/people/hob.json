@@ -1,0 +1,46 @@
+{
+	"name": "Hob", "short": "Hob", "age": 9, "work": "turns the spit", "stranger": "the boy", "ink": "#e8cf8a",
+	"look": {"as": "m", "skin": 0, "hair": 3, "cut": "short", "coat": "#8a7a55", "trim": "#6a4a30", "age": 9, "tall": 0.68, "iris": "#5a4a2c"},
+	"home": {"is": "fair"}, "needs": "an inn with a roof you can get onto",
+	"waits": {"who": "", "is": "nobody. He is the one who is waiting"},
+	"day": [{"from": 8.0, "to": 13.0, "at": "square", "hands": "hide"}, {"from": 13.0, "to": 20.5, "at": "inn", "hands": "sit"}],
+	"fair": {"at": [31, 1.8], "hands": "hide"},
+	"again": ["You've been in the river. Left one first.", "You walk like somebody who's carrying something."],
+	"off": "I was going anyway.",
+	"bye": "I've got to turn it or it only does one side.",
+	"hello": [
+		{"id": "h_first", "if": {"met": 0}, "then": [["hob", "You're not from here."], {"look": {"hob": "down"}}, ["hob", "Your boots aren't."], {"look": {"hob": "you"}}]},
+		{"id": "h_fair_relief", "if": {"met": 0, "at": "fair", "relief_yes": true}, "then": [{"look": {"hob": "down"}}, ["hob", "You've been at the ford. Where they stand."], ["hob", "Most people go round."], {"look": {"hob": "you"}}, {"mark": "hob_ford"}]},
+		{"id": "h_siege", "if": {"siege": true}, "say": "You can see all of them from the roof. I counted. Then I stopped."},
+		{"id": "h_night", "if": {"night": true, "met": [">", 0]}, "say": "I'm not up. I'm looking for a cat."},
+		{"id": "h_fallen", "if": {"fallen": true}, "say": "They're all right. One of them's got a dog. It's a *terrible* dog."}
+	],
+	"talk": [
+		{"id": "roofs", "ask": "How do you know so much?", "then": [
+			["hob", "Roofs. Nobody looks up. You could put a cow up there."],
+			["hob", "There's a lot of us. I'm not supposed to say how many. It's ninety-six."], {"mark": "hob_ninety_six"}]},
+		{"id": "game", "ask": "What are you playing?", "if": {"at": "square"}, "then": [
+			["hob", "Relief. One stands there and shuts their eyes and counts. The others come and touch them on the back and say it."],
+			["hob", "*I have the watch.* Then they can go home."],
+			{"wait": 1.0}, ["hob", "If you leave them they have to keep counting. Somebody was still there at supper once. We felt awful."], {"mark": "hob_game"}]},
+		{"id": "mother", "ask": "Where's your family?", "then": [
+			{"mien": {"hob": "shut"}},
+			["hob", "She's only gone to fetch help."],
+			["*", "He says it quite lightly, and turns the spit."], {"mien": {"hob": ""}}, {"mark": "hob_mother"}]},
+		{"id": "harrow", "ask": "Who is it that stands at the ford?", "if": {"hob_ford": true}, "then": [
+			["hob", "Don't know. They ask if you're the relief. You're supposed to say no."],
+			["hob", "Did you say no?"],
+			{"choose": [{"say": "I said yes.", "to": "said_yes"}, {"say": "I said no.", "to": "said_no"}]}]},
+		{"id": "boots", "ask": "What else can you tell from boots?", "if": {"met": [">", 1]}, "then": [
+			["hob", "If they're going to run. If they've got a wife. If they've buried somebody, it gets in the seams."],
+			["*", "He looks at yours for slightly too long, and is kind about it."]]}
+	],
+	"beats": {
+		"said_yes": [{"wait": 1.2}, ["hob", "Oh."], ["*", "He looks at you as if you were very old, or very small."], ["hob", "Then you've got to *do* it. That's the rule."], {"remember": ["hob", "said yes at the ford", 2]}, {"to": "ask"}],
+		"said_no": [["hob", "That's all right. That's what everybody says."], {"to": "ask"}]
+	},
+	"years": [
+		{"id": "ten", "if": {"day": [">", 84]}, "news": "The boy who turns the spit at {home} was ten yesterday. He mentioned it to one person."},
+		{"id": "eleven", "if": {"day": [">", 172]}, "news": "The boy who turns the spit at {home} will be eleven on Midwinter Day. He has stopped playing the counting game. He says he is too old for it."}
+	]
+}

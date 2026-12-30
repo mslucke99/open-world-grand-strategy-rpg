@@ -36,10 +36,30 @@ func boot(r: Node) -> void:
 
 func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, regional_route := false, size := 0, start := "") -> void: # start: "" in the war, "fair", "breach", or "any" to let the world choose
 	if start == "any": start = ["", "fair", "breach", "dispatch"][posmod(hash([seed_, "origin"]), 4)] # not the roll that hides its Destinies
-	var at_fair := start == "fair"
+	var at_fair := start in ["fair", "ford"]
+	if start == "ford": World.begin_at = 5.1 # before it is light
 	world = World.create(seed_, nation, diff, not at_fair, World.realms_of(size), size)
+	World.begin_at = 8.0
 	hero = Hero.create(bg, nm, rng)
 	hero.h["pos"] = null
+	if start == "ford":
+		var a := People.stage(world)
+		world.land.bake(world)
+		var ford := Ford.find(world)
+		if not a.has("none") and not ford.is_empty():
+			world.s.player_nation = world.s.setts[a.fair].owner # until noon you are the guest of whoever holds the town
+			Fair.peace(world, a.fair)
+			world.s.fair.merge({"story": true, "foe": world.s.setts[a.wall].owner, "bell": 12.0}, true)
+			world.s["ford"] = ford
+			world.s["sky"] = {"is": 2, "until": 8.4}
+			_begin()
+			field.place_player(ford.mid - ford.dir * (ford.half + 27.0))
+			field.player.yaw = atan2(-ford.dir.x, -ford.dir.y)
+			field.player.rotation.y = field.player.yaw
+			field.player.set_mounted(true)
+			Prelude.play(ui)
+			save_game()
+			return
 	if at_fair: # the last day of peace. Nobody has your pledge yet
 		var fair := Fair.peace(world)
 		_begin()
@@ -146,7 +166,7 @@ func _begin() -> void:
 	hero.hp = hero.h.get("hp", hero.st("max_hp"))
 	hero.mp = hero.h.get("mp", hero.st("max_mp"))
 	hero.sp = hero.st("max_sp")
-	world.land.bake(world)
+	if not world.land.built(): world.land.bake(world)
 	field = load("res://src/world3d/field.gd").new()
 	root.add_child(field)
 	ui.start_play()
@@ -165,6 +185,7 @@ func echo(kind: String, data: Dictionary) -> void: # the war has turned on somet
 
 func _on_event(kind: String, text: String, data: Dictionary) -> void:
 	var mine: bool = data.get("to", -1) == world.s.player_nation
+	if world.s.fair.has("story") and world.s.fair.stage in ["fair", "after", "telling"] and not kind in ["fair", "bell"]: return # you are nobody's yet, and nobody tells you things
 	if kind in ["truce", "war", "fall"]:
 		var ours: bool = world.s.player_nation in data.get("between", [])
 		say(text, Color.AQUAMARINE if ours and kind == "truce" else Color.ORANGE if ours else Color.WHEAT)
@@ -282,7 +303,7 @@ func _process(dt: float) -> void:
 	if world == null or field == null or get_tree().paused: return
 	var here: Vector2 = field.flat(field.player.position) if field.dungeon == null and not field.player.dead else Vector2.INF
 	if here != Vector2.INF: world.s["fire"] = here # where you are is where news has to reach
-	world.advance(dt * world.hours_per_second() * (0.15 if field.talk.on() else 1.0) * (0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling" or Dispatch.on(world) and Dispatch.rec(world).office == "") and not world.wide() else 1.0), here) # the last day of peace is a long one
+	world.advance(dt * world.hours_per_second() * (0.15 if field.talk.on() else 1.0) * (0.28 if world.s.fair.stage == "fair" and world.s.fair.has("story") else 0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling" or Dispatch.on(world) and Dispatch.rec(world).office == "") and not world.wide() else 1.0), here) # the last day of peace is a long one
 	_riders()
 	if here != Vector2.INF and world.s.has("regional_route"): _visit_route(here)
 	if world.s.version != _ver: on_control_changed()

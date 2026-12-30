@@ -3509,6 +3509,21 @@ func ten_worlds() -> void: # every one of them finds Berta her gate, or says why
 	assert(found >= 7, "%d of ten have both towns" % found)
 	print("ten_worlds ok: %d of 10" % found)
 
+func fords() -> void: # where the story can begin at the water, and where it goes straight to the fair
+	var n := 0
+	for s in [4242, 7, 19, 88, 101, 256, 777, 1234, 2024, 31337]:
+		World.begin_at = 5.1
+		var w := World.create(s, 0, 1, false)
+		World.begin_at = 8.0
+		w.land.bake(w)
+		var q := Ford.find(w)
+		print("  %d: %s" % [s, "no ford" if q.is_empty() else "%s, %.1f m wide, trouble %.1f, %s is up there" % [q.mid, q.half * 2.0, q.how, w.s.setts[q.home].name]])
+		if q.is_empty(): continue
+		n += 1
+		assert(not w.land.river_at(q.mid, 0.0).is_empty() and w.land.river_at(q.mid - q.dir * (q.half + 27.0), 0.0).is_empty(), "you begin on dry ground")
+	assert(n >= 7, "%d of ten have a ford" % n)
+	print("fords ok: %d of 10" % n)
+
 func telling() -> void: # every road through the nine minutes comes to an end, and nobody is stuck on a gate
 	var d: Dictionary = Content.file("scenes/nine_minutes")
 	var r := RandomNumberGenerator.new()

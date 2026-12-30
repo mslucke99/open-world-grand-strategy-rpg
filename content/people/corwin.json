@@ -1,0 +1,14 @@
+{
+	"name": "Corwin Vane", "short": "Corwin", "age": 63, "work": "Marshal", "stranger": "the Marshal with the cane", "ink": "#9fb6dd",
+	"look": {"as": "m", "skin": 0, "hair": 0, "cut": "short", "coat": "own", "trim": "#c9a45a", "age": 63, "iris": "#5d6f80", "grey": 0.95, "tall": 1.03},
+	"home": {"is": "fair"}, "needs": "the fair", "waits": {"who": "osric", "is": "nephew"},
+	"day": [], "fair": {"at": [42.4, -3.6], "hands": "lean"},
+	"again": ["Not before noon. He'd never let me hear the end of it."],
+	"off": "Quite.", "bye": "Until noon.",
+	"hello": [{"id": "c_first", "if": {"met": 0}, "then": [["corwin", "Vane, for the {own_realm}. You're our Freehand. Do you play chess?"], ["corwin", "Pity. There's a captain by the pie stall who does. I'm not permitted to look at him."], {"mark": "met_corwin"}]}],
+	"talk": [
+		{"id": "sign", "ask": "Will you sign?", "then": [["corwin", "I always sign. Garrick always signs. Then we have a very bad lunch, and nobody dies."], ["corwin", "I recommend it."]]},
+		{"id": "osric", "ask": "The captain is your nephew.", "if": {"osric_uncle": true}, "then": [["corwin", "He's two pawns up. He thinks I haven't noticed."], {"mien": {"corwin": "glad"}}, {"wait": 0.8}, {"mien": {"corwin": ""}}]}
+	],
+	"years": []
+}

@@ -5,11 +5,13 @@
 	"needs": "to live across the water from Berta",
 	"waits": {"who": "berta", "is": "sister"},
 	"day": [{"from": 6.5, "to": 18.5, "at": "lane", "hands": "hammer"}, {"from": 18.5, "to": 21.0, "at": "square", "hands": "tuck"}],
+	"fair": {"at": [12, 11], "hands": "hammer"},
 	"works_on": true,
 	"again": ["You again. Mind the sparks.", "If it's broken, put it there. If it isn't, talk fast."],
 	"off": "Shut the door. There isn't one. Shut it anyway.",
 	"bye": "Mm. I've iron on.",
 	"hello": [
+		{"id": "n_fair", "if": {"met": 0, "at": "fair"}, "then": [["nessa", "Swords there, mail there, and if you want a horseshoe for luck it's extra, because it isn't lucky."], ["nessa", "Nessa Pike. I've a sister on the other bank who'd have told you all that in four times the words."], {"mark": "nessa_met"}, {"mark": "asked_nessa"}]},
 		{"id": "n_first", "if": {"met": 0}, "then": [["nessa", "Say it while I hit this. I can listen and hit."], ["nessa", "Nessa Pike. No, I'm not the talking one. That's the other one."], {"mark": "nessa_met"}]},
 		{"id": "n_first_evening", "if": {"met": 0, "at": "square"}, "then": [["nessa", "I'm shut. I'm sitting on a wall. This is what shut looks like."], ["nessa", "Nessa Pike. Smith. Tomorrow."], {"mark": "nessa_met"}]},
 		{"id": "n_siege", "if": {"siege": true}, "say": "Everyone wants arrowheads. Nobody ever wants a gate."},

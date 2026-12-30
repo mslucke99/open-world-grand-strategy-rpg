@@ -1,0 +1,37 @@
+{
+	"name": "Edra Holm", "short": "Edra", "age": 52, "work": "reeve", "stranger": "the reeve", "ink": "#cfa766",
+	"look": {"as": "f", "skin": 1, "hair": 0, "cut": "braid", "coat": "#5a4a3a", "trim": "#c79a4a", "outfit": "wool", "age": 52, "iris": "#4a3a28", "grey": 0.45, "tall": 1.0, "wide": 1.06},
+	"home": {"is": "fair"}, "needs": "a market town that two armies want",
+	"waits": {"who": "joss", "is": "son"},
+	"day": [{"from": 7.0, "to": 13.0, "at": "hall", "hands": "write"}, {"from": 13.0, "to": 19.0, "at": "square", "hands": "count"}],
+	"fair": {"at": [33, 5.2], "hands": "count"},
+	"again": ["Feet.", "If you've come for sacks there aren't any. If you've brought some, sit down."],
+	"off": "Shut the gate after you. The other gate.",
+	"bye": "I've ninety people who think they're next.",
+	"hello": [
+		{"id": "e_first", "if": {"met": 0}, "then": [["edra", "You'll want feeding. So will they. I've ninety sacks and two armies, and only one of you has wiped your feet."], ["edra", "Holm. I'm reeve here. I'm nobody's friend, it's nothing personal."]]},
+		{"id": "e_fair", "if": {"met": 0, "at": "fair"}, "then": [["edra", "You're the Freehand. Good. You're to hold the pens. At noon, over there, where the table is."], ["edra", "Two crowns, two pens, and somebody in the middle who's sworn to neither. It's in the treaty. Don't be late, and don't chew them."], {"mark": "told_pens"}]},
+		{"id": "e_pens", "if": {"at": "fair", "met": [">", 0]}, "say": "Noon. The table. Clean hands."},
+		{"id": "e_siege", "if": {"siege": true}, "say": "Whoever comes through that gate with bread can have the town. I've told both of them. I've put it in writing."},
+		{"id": "e_fallen", "if": {"fallen": true}, "say": "I opened the gate. There were four hundred people behind it. I'd open it again."},
+		{"id": "e_hungry", "if": {"hungry": true}, "say": "Thirty sacks. I've stopped telling people the number."}
+	],
+	"talk": [
+		{"id": "sides", "ask": "Which side are you on?", "then": [
+			["edra", "The one with children in it."], {"wait": 0.8},
+			["edra", "I've told six armies they were our deliverers. They were all very pleased. Two of them paid."]]},
+		{"id": "joss", "ask": "Have you family?", "then": [
+			["edra", "A son. He drives a cart. For *them*. They pay carters."],
+			["*", "She counts something that she has already counted."],
+			["edra", "He's nineteen. He thinks I'm angry with him."], {"mark": "edra_joss"}]},
+		{"id": "joss_word", "ask": "Joss says he's eating.", "if": {"joss_word": true}, "then": [
+			["edra", "Is he."], {"wait": 1.2}, {"mien": {"edra": "glad"}},
+			["edra", "That boy couldn't boil water. Who's feeding him? No. Never mind. Good."],
+			{"remember": ["edra", "brought word of Joss", 2]}, {"mark": "edra_told"}, {"mien": {"edra": ""}}]},
+		{"id": "rope", "ask": "Aren't you afraid they'll hang you for it?", "if": {"met": [">", 1]}, "then": [
+			["edra", "Either of them could. That's why neither of them does. Each thinks the other one's about to."]]},
+		{"id": "sleepers", "ask": "How is the town?", "if": {"met": [">", 1]}, "then": [
+			["edra", "Tired. Everybody's *tired*. I put it down to the war, and then I looked it up, and it was before the war."], {"mark": "edra_tired"}]}
+	],
+	"years": [{"id": "gate", "if": {"fallen": true}, "news": "Edra Holm, reeve of {home}, opened the gate to whoever had bread. Both sides have asked for her arrest. She has asked them to form a queue."}]
+}

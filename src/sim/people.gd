@@ -86,6 +86,7 @@ static func at_home(w: World, sid: int) -> Array: # who of them is to be found i
 
 static func where(w: World, id: String) -> String: # what part of town they are in at this hour, or "" when they are behind a door
 	var h := fmod(w.s.hour, 24.0)
+	if w.s.fair.has("story") and w.s.fair.stage == "fair" and file(id).has("fair"): return "fair"
 	for q in file(id).get("day", []): if (h >= q.from and h < q.to) if q.from < q.to else (h >= q.from or h < q.to): return q.at
 	return ""
 
@@ -128,6 +129,7 @@ static func names(w: World, id := "", h := {}) -> Dictionary:
 	var a: Dictionary = w.s.setts[s.fair]
 	var b: Dictionary = w.s.setts[s.wall]
 	out.merge({"fair": a.name, "wall": b.name, "village": w.s.setts[s.village].name, "foe": w.nation(a.home).adj, "own": w.nation(b.home).adj, "foe_realm": w.nation(a.home).name, "own_realm": w.nation(b.home).name})
+	if w.s.has("ford"): out["ford_home"] = w.s.setts[w.s.ford.home].name
 	if id != "" and rec(w, id).has("sid"): out["home"] = w.s.setts[rec(w, id).sid].name
 	return out
 

@@ -1,0 +1,32 @@
+{
+	"name": "Joss Holm", "short": "Joss", "age": 19, "work": "carter", "stranger": "the carter", "ink": "#c8b98c",
+	"look": {"as": "m", "skin": 1, "hair": 0, "cut": "cap", "coat": "#7b6a45", "trim": "#5a3a2a", "age": 19, "iris": "#4a3a28", "tall": 1.02},
+	"home": {"is": "wall"}, "needs": "a road that goes home",
+	"waits": {"who": "edra", "is": "mother"},
+	"day": [{"from": 8.0, "to": 17.0, "at": "gate", "hands": "mend"}, {"from": 17.0, "to": 22.0, "at": "inn", "hands": "feed"}],
+	"fair": {"at": [9, 7.4], "hands": "mend"},
+	"works_on": true,
+	"again": ["Mind his back end. He's not cross, he's just *tall*.", "Going anywhere? I'm going everywhere. Slowly."],
+	"off": "Safe road.",
+	"bye": "He's getting ideas about that hedge. I'd better go.",
+	"hello": [
+		{"id": "s_first", "if": {"met": 0}, "then": [["joss", "You haven't got a linch-pin on you? No. Nobody ever has."], ["joss", "Joss. I drive for the {own} quartermaster. I know. My mother's told me."]]},
+		{"id": "s_fair", "if": {"met": 0, "at": "fair"}, "then": [["joss", "It's not my wagon. I want that understood. I'm only standing next to it."], ["joss", "Joss Holm. If you see a woman counting things, you haven't seen me."], {"mark": "met_joss"}]},
+		{"id": "s_siege", "if": {"siege": true}, "say": "I've got nineteen sacks, a horse and a really bad feeling."},
+		{"id": "s_wet", "if": {"wet": true, "met": [">", 0]}, "say": "Up to the axle at the ford, and that's the *good* side."}
+	],
+	"talk": [
+		{"id": "mother", "ask": "Your mother asked about you.", "if": {"edra_joss": true}, "then": [
+			["joss", "Did she shout?"],
+			{"choose": [{"say": "She counted things.", "to": "counted"}, {"say": "A bit.", "to": "shouted"}]}]},
+		{"id": "pay", "ask": "Why drive for them?", "then": [
+			["joss", "Because they pay carters. She's got ninety sacks and nobody to bring the ninety-first."],
+			["joss", "Half of what I carry goes missing between here and {fair}. It's shocking. It always seems to be her half."], {"mark": "joss_sacks"}]},
+		{"id": "horse", "ask": "What's the horse called?", "then": [["joss", "Dean. He looks like one. He's never been wrong in his life and he'll never say so."]]}
+	],
+	"beats": {
+		"counted": [{"mien": {"joss": "sad"}}, ["joss", "Oh, that's worse. That means she's worried."], ["joss", "Tell her I'm eating. I'm *not*, much. But tell her."], {"mark": "joss_word"}, {"remember": ["joss", "carried word to my mother", 1.5]}, {"mien": {"joss": ""}}, {"to": "ask"}],
+		"shouted": [{"mien": {"joss": "glad"}}, ["joss", "That's all right, then. Tell her I'm eating."], {"mark": "joss_word"}, {"to": "ask"}]
+	},
+	"years": [{"id": "caught", "if": {"day": [">", 72]}, "news": "A carter was stopped outside {home} with nineteen sacks that were on nobody's list. He said the horse had been loading them by itself."}]
+}

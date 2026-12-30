@@ -10,8 +10,8 @@ func _init(field: Node3D) -> void: f = field
 
 ## Makes this actor look like that. look: {as, skin, hair, cut, coat, trim, outfit, hat, age, tall, iris, wide, tool}
 static func dress(a: Actor, look: Dictionary) -> void:
-	var coat := Color(look.get("coat", "#6b5b48"))
-	var trim := Color(look.get("trim", "#9a7b45"))
+	var coat := _dye(a, look.get("coat", "#6b5b48"))
+	var trim := _dye(a, look.get("trim", "#9a7b45"))
 	var cut: int = CUTS.get(look.get("cut", "short"), Models.Cut.SHORT)
 	var skin: int = int(look.get("skin", 0))
 	var hair: int = int(look.get("hair", 0))
@@ -23,6 +23,12 @@ static func dress(a: Actor, look: Dictionary) -> void:
 	if look.has("iris"): spec["iris"] = Color(look.iris)
 	if look.has("grey"): spec["hair"] = Models.GREY.lerp(Models.HAIR[hair % 4], 1.0 - float(look.grey))
 	Carved.on(a.model, spec)
+
+static func _dye(a: Actor, what: String) -> Color: # a colour, or whose colours: "own" is the walled town's realm, "foe" the realm the fair is in
+	if not what in ["own", "foe"]: return Color(what)
+	var w: World = a.field.world
+	var s := People.stage(w)
+	return Color("#5f666c") if s.has("none") else w.nation(w.s.setts[s.wall if what == "own" else s.fair].home).color.lerp(Color("#3a3a3c"), 0.42)
 
 # ---------------------------------------------------------------- where they are to be found
 func tick(dt: float) -> void:
@@ -40,7 +46,8 @@ func tick(dt: float) -> void:
 		var q := People.rec(w, id)
 		if q.has("none") or f.talk.on() and f.talk.involves(id): continue # nobody goes home in the middle of a sentence
 		var at_: String = People.where(w, id) if q.state == "here" and w.s.setts[q.sid].battle < 0 else ""
-		if at_ == "" or not f.towns.has(q.sid) or w.s.setts[q.sid].pos.distance_to(here) > World.radius(w.s.setts[q.sid]) + 120.0:
+		if at_ == "fair" and not is_instance_valid(f.fairground.node): at_ = ""
+		if at_ == "" or at_ != "fair" and (not f.towns.has(q.sid) or w.s.setts[q.sid].pos.distance_to(here) > World.radius(w.s.setts[q.sid]) + 120.0):
 			if there.has(id): _home(id)
 			continue
 		var s := spot(id, at_)
@@ -64,6 +71,7 @@ func body(id: String) -> Actor: # whoever is standing there, if they still are: 
 	return a if a != null and is_instance_valid(a) and not a.dead else null
 
 func _habit(id: String, at_: String) -> String:
+	if at_ == "fair": return People.file(id).fair.get("hands", "")
 	for d in People.file(id).get("day", []): if d.at == at_: return d.get("hands", "")
 	return ""
 
@@ -91,6 +99,12 @@ func _tidy(id: String) -> void:
 
 ## A place in a town by what it is called in the files: river_gate, gate, square, inn, shop, hall, school, lane, lamp, wall. {pos, face}, or {} when there is none.
 func spot(id: String, what: String) -> Dictionary:
+	if what == "fair":
+		var g: Fairground = f.fairground
+		var at_: Array = People.file(id).fair.at
+		var p: Vector2 = g.here(at_[0], at_[1])
+		var to: Vector2 = (g.here(at_[0], 0.0) - p).normalized() if at_[0] < 40 else (g.here(at_[0], -6.0) - p).normalized()
+		return {"pos": f.at(p), "face": _v(to)}
 	var sid: int = People.rec(f.world, id).sid
 	var town: Town = f.towns.get(sid)
 	if town == null or town.plan == null: return {}
@@ -193,7 +207,7 @@ func speak(id: String) -> void:
 	q.met += 1
 	var who := {id: id}
 	var data := {"who": who, "start": "hello", "leave": "off", "beats": {"hello": first.duplicate() + [{"to": "ask"}], "ask": [], "off": [[id, file.get("off", "Right you are.")]], "bye": [[id, file.get("bye", "Go well.")]]}}
-	var acts := {"whet": _whet}
+	var acts := {"whet": _whet, "girl_book": func(): G.hero.h["library"] = G.hero.h.get("library", []) + ["the_captains_girl"]}
 	var list := []
 	for s in file.get("scenes", []):
 		if not q.did.has("scene_" + s.id) and Lines.fits(s.get("if", {}), facts):

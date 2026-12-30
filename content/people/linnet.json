@@ -1,0 +1,24 @@
+{
+	"name": "Linnet Sorrel", "short": "Linnet", "age": 24, "work": "under-clerk", "stranger": "the under-clerk", "ink": "#c3b4e0",
+	"look": {"as": "f", "skin": 1, "hair": 2, "cut": "braid", "coat": "#3d4152", "trim": "#d8d0bc", "age": 24, "iris": "#6b4a2c", "tall": 0.95},
+	"home": {"is": "fair"}, "needs": "the fair",
+	"waits": {"who": "a copyist at Ishollow", "is": "father"},
+	"day": [],
+	"fair": {"at": [28, 11.4], "hands": "hold"},
+	"again": ["Sorry. Yes. I'm not in the way? I'm usually in the way."],
+	"off": "Oh. Yes. Sorry.",
+	"bye": "I've to hold this until he's finished with it.",
+	"hello": [
+		{"id": "l_first", "if": {"met": 0}, "then": [["linnet", "I'm so sorry, could you... it's the inkwell. If I put it down it goes over. It's *that* table."], ["linnet", "Linnet Sorrel. I'm nobody. I'm the under-clerk. He's the Registrar, the kind one."], {"mark": "met_linnet"}]}
+	],
+	"talk": [
+		{"id": "form", "ask": "What do you have to fill in?", "then": [
+			["linnet", "Who's holding the pens. You, isn't it? *Name, trade, sworn to.*"],
+			["linnet", "You have to put something. I put *nobody*. Is that all right? It looks a bit bare."], {"mark": "linnet_nobody"}]},
+		{"id": "treaty", "ask": "What does the treaty say?", "then": [
+			["linnet", "Three hundred and ninety-seven lines. Everybody reads the first one."],
+			["linnet", "I read all of them. I can't help it. There's a gap near the bottom, about so big. Nobody's ever said why."], {"mark": "linnet_gap"}]},
+		{"id": "hic", "ask": "Are they going to sign?", "then": [["linnet", "Oh, yes. Everyone's very..."], {"wait": 0.5}, ["linnet", "*Hic.*"], ["*", "She puts her free hand over her mouth, and goes pink."]]}
+	],
+	"years": []
+}

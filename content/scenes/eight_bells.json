@@ -1,0 +1,55 @@
+{
+	"who": {"corwin": "corwin", "garrick": "garrick", "hob": "hob", "rowena": "rowena", "someone": {"name": "Somebody"}},
+	"start": "table", "stays": true, "reach": 60, "busy": true,
+	"beats": {
+		"table": [
+			["*", "Somebody has given you a cushion for the pens."],
+			{"look": {"corwin": "garrick", "garrick": "corwin"}},
+			["corwin", "After you."],
+			["garrick", "I wouldn't dream of it."],
+			{"wait": 0.6},
+			["*", "They have known each other for thirty years. The town bell begins to strike noon. In this country that is eight strokes."],
+			{"act": "seven"}, {"wait": 11.4},
+			{"who": "*", "say": "*Seven.* Everybody waits for the other one.", "secs": 2.6},
+			{"wait": 0.8},
+			{"act": "hush"},
+			{"who": "*", "say": "The fire-eater coughs.", "secs": 2.0}, {"act": "less"},
+			{"who": "someone", "say": "Get it *off*...", "secs": 2.0}, {"act": "less"},
+			{"who": "*", "say": "The lamps along the front of the table go out, one after another, away from you.", "secs": 2.8}, {"act": "less"},
+			{"who": "rowena", "say": "No. No no no no no.", "secs": 2.2}, {"act": "less"},
+			{"who": "*", "say": "The dancer on the wire looks at her feet.", "secs": 2.2}, {"act": "less"},
+			{"who": "*", "say": "Two bodyguards, forty years of training between them, both reach for something that has always been there.", "secs": 3.2}, {"act": "less"},
+			{"who": "*", "say": "Corwin looks at Garrick. He is not angry. He is asking.", "secs": 2.6}, {"act": "less"},
+			{"who": "*", "say": "Garrick is looking at Corwin in exactly the same way.", "secs": 2.6}, {"act": "less"},
+			{"who": "hob", "say": "It's stopped.", "secs": 1.6},
+			{"who": "someone", "say": "*What's* stopped?", "secs": 1.5},
+			{"who": "hob", "say": "The wind.", "secs": 1.8},
+			{"wait": 1.4},
+			{"act": "eighth"},
+			["*", "And it all comes back. The fire that was in the fire-eater's mouth comes back too, and that is the first scream."],
+			["*", "You are still holding the pens. You have about as long as it takes to breathe in."],
+			{"choose": [
+				{"say": "Sign.", "to": "sign"},
+				{"say": "It was both of you.", "to": "both"},
+				{"say": "The gates! Everybody inside!", "to": "gates"},
+				{"say": "Step between the bodyguards", "to": "between", "aloud": false}], "secs": 8, "silent": "nothing"}],
+		"sign": [
+			["*", "You hold out the pens. It is so plainly the next thing to do that both of them do it."],
+			["corwin", "One season."], ["garrick", "One season."],
+			["*", "They sign very fast, without looking up, the way people sign for a parcel."],
+			{"mark": "noon_sign"}, {"act": "signed"}],
+		"both": [
+			["garrick", "What did you say?"],
+			["*", "Nobody believes you. Two people look round. One of them is a boy. The other has ink on her sleeve, and is writing it down."],
+			{"mark": "noon_both"}, {"remember": ["linnet", "said that it was both of them", 2]}, {"remember": ["hob", "said that it was both of them", 1.5]}, {"act": "broken"}],
+		"gates": [
+			["*", "It is the right thing to shout, and people do it. Half the fair is inside when they close."],
+			{"mark": "noon_gates"}, {"act": "inside"}, {"act": "broken"}],
+		"between": [
+			["*", "It was a very good blow, and it was not meant for you. The man behind you is called Wilf. He would have been dead."],
+			{"mark": "noon_between"}, {"act": "hurt"}, {"act": "broken"}],
+		"nothing": [
+			["*", "You stand there with the pens. So does everybody, for a moment. Then nobody does."],
+			{"mark": "noon_nothing"}, {"act": "broken"}]
+	}
+}

@@ -12,6 +12,54 @@ static func serif() -> Font:
 		_serif = f
 	return _serif
 
+static var _slope: FontVariation
+static func italic() -> Font: # the same hand, leaning
+	if _slope == null:
+		_slope = FontVariation.new()
+		_slope.base_font = serif()
+		_slope.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.21, 1), Vector2.ZERO)
+	return _slope
+
+## Words with *some* of them leaned on, set in the middle of a line. Returns how tall they came out; a = 0 only measures.
+static func leaned(on: CanvasItem, at: Vector2, s: String, w: float, size: int, col: Color, draw := true) -> float:
+	var lean := false
+	# a star in the middle of a word makes two pieces with nothing between them, so pieces remember whether a space came before
+	var pieces := []
+	var glue := true
+	for bit in s.split("*"):
+		var list := bit.split(" ", true)
+		for i in list.size():
+			if i > 0: glue = false
+			if list[i] != "":
+				pieces.append([list[i], lean, glue])
+				glue = true
+		lean = not lean
+	var gap := serif().get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var lines := [[]]
+	var x := 0.0
+	for p in pieces:
+		var f: Font = italic() if p[1] else serif()
+		var wide := f.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var lead: float = 0.0 if p[2] or lines[-1].is_empty() else gap
+		if x + lead + wide > w and not lines[-1].is_empty() and not p[2]:
+			lines.append([])
+			x = 0.0
+			lead = 0.0
+		lines[-1].append([p[0], f, x + lead])
+		x += lead + wide
+		lines[-1].back().append(x)
+	var step := serif().get_height(size) * 1.04
+	if draw:
+		for k in 2: # the dark round the letters first, or it lies over their neighbours
+			for i in lines.size():
+				if lines[i].is_empty(): continue
+				var from: float = at.x + (w - lines[i].back()[3]) * 0.5
+				for p in lines[i]:
+					var q := Vector2(from + p[2], at.y + serif().get_ascent(size) + i * step)
+					if k == 0: on.draw_string_outline(p[1], q, p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0.05, 0.04, 0.03, 0.8 * col.a))
+					else: on.draw_string(p[1], q, p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	return lines.size() * step
+
 ## A thin double line with a stud at every corner, laid just inside a panel.
 static func frame(ci: CanvasItem, r: Rect2, col := GOLD) -> void:
 	ci.draw_rect(r.grow(-5), Color(col, 0.55), false, 1.0)

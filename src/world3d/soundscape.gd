@@ -3,6 +3,7 @@ class_name Soundscape extends RefCounted
 var f: Node3D
 var level := {}              # name -> how loud it is now, before the player's own volume
 var heard: Array = []        # the last few single sounds, for the tests
+var hush := 1.0              # once, at noon, everything stops
 var _loops := {}             # name -> AudioStreamPlayer or AudioStreamPlayer3D
 var _want := {}
 var _wait := 0.0
@@ -46,14 +47,14 @@ func tick(dt: float) -> void:
 		var now: float = move_toward(level.get(nm, 0.0), _want[nm], dt * 0.55)
 		level[nm] = now
 		var p: Node = _loops.get(nm)
-		var gain := now * Sfx.volume * Sfx.ambience
+		var gain := now * Sfx.volume * Sfx.ambience * hush
 		if gain < 0.004:
 			if p and p.playing: p.stop()
 			continue
 		if p == null: p = _loop(nm)
 		p.volume_db = linear_to_db(gain)
 		if not p.playing: p.play(randf() * p.stream.get_length())
-	_voices(dt)
+	if hush > 0.6: _voices(dt)
 	if f.player.mounted: _hooves(dt)
 
 func _loop(nm: String) -> Node:

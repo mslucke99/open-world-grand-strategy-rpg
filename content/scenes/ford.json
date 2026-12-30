@@ -1,0 +1,46 @@
+{
+	"who": {"soldier": {"name": "Soldier", "ink": "#b9c4cc"}},
+	"start": "edge", "stays": true, "reach": 34, "leave": "past", "busy": true,
+	"beats": {
+		"edge": [
+			["*", "The horse stops at the edge, and nothing you do will make it go in."],
+			{"wait": 1.8}, {"look": {"soldier": "you"}}, {"wait": 1.4},
+			["soldier", "Are you the relief?"],
+			{"choose": [{"say": "Yes.", "to": "yes"}, {"say": "No.", "to": "no"}, {"say": "Who are you?", "to": "who"}], "secs": 26, "silent": "no"}],
+		"yes": [
+			{"mark": "relief_yes"},
+			["*", "Their shoulders come down about an inch."],
+			["soldier", "Oh, good. It's been quiet. There was an owl."],
+			{"act": "cross"}, {"wait": 0.8},
+			["*", "They undo something from their belt, and put it in your hand. It is a piece of bone on a cord, with a number on it. *277.*"],
+			{"act": "tag"}, {"act": "sit"}, {"wait": 1.6},
+			["*", "Then they sit down on the bank, quite near you, as anybody sits down at the end of a long shift."],
+			{"hands": {"soldier": "pull"}}, {"look": {"soldier": "down"}}, {"act": "sunrise"},
+			["soldier", "Do you know, I've not had these off since..."],
+			["*", "It is a complicated knot."],
+			{"wait": 9.0}, {"act": "gone"}, {"wait": 3.2},
+			["*", "There is a boot."],
+			{"wait": 1.6}, {"to": "bells"}],
+		"no": [
+			{"mark": "relief_no"},
+			["soldier", "No."], {"wait": 1.2},
+			["soldier", "No, I thought not. Nice morning for it, though."],
+			{"look": {"soldier": "down"}}, {"act": "sunrise"},
+			["*", "They go on standing there, properly, as if somebody might come round and check."],
+			{"wait": 10.0}, {"act": "gone"}, {"wait": 3.0}, {"to": "bells"}],
+		"who": [
+			{"mark": "met_harrow"},
+			["soldier", "Harrow. From {ford_home}. It's just up there."], {"wait": 0.8},
+			["soldier", "Is it still there?"],
+			{"choose": [{"say": "Yes. I've come past it.", "to": "there"}, {"say": "I don't know.", "to": "there"}], "secs": 16, "silent": "there"}],
+		"there": [
+			["soldier", "There was a dog."], {"wait": 2.8},
+			["soldier", "No. I don't suppose there would be."], {"wait": 1.6},
+			["soldier", "You're not the relief, then."],
+			{"choose": [{"say": "Yes. I am.", "to": "yes"}, {"say": "No. I'm sorry.", "to": "no"}], "secs": 18, "silent": "no"}],
+		"bells": [
+			{"act": "bell"}, {"wait": 4.0},
+			["*", "Behind the hill a bell rings, eight times. It is the first day of spring, and the day of the fair at {fair}."]],
+		"past": [{"mark": "relief_past"}, {"look": {"soldier": "you"}}, ["*", "They turn to watch you go, and turn back."]]
+	}
+}

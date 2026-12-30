@@ -1,0 +1,19 @@
+{
+	"name": "Garrick Wolfe", "short": "Garrick", "age": 59, "work": "Marshal", "stranger": "the Marshal who is standing very straight", "ink": "#cbb0a0",
+	"look": {"as": "m", "skin": 0, "hair": 2, "cut": "beard", "coat": "foe", "trim": "#8a2f2a", "age": 59, "iris": "#6b5a3c", "grey": 0.7, "tall": 1.08, "wide": 1.05},
+	"home": {"is": "fair"}, "needs": "the fair", "waits": {"who": "rowena", "is": "daughter"},
+	"day": [], "fair": {"at": [42.4, -8.4], "hands": "count"},
+	"again": ["Noon."],
+	"off": "Carry on.", "bye": "Noon. The table.",
+	"hello": [{"id": "g_first", "if": {"met": 0}, "then": [["garrick", "Wolfe. For the {foe_realm}. You will stand there, between us. You will not lean."], ["*", "He is looking over your shoulder, at the healers' tent. He looks away when he sees you see."], {"mark": "met_garrick"}]}],
+	"talk": [
+		{"id": "tent", "ask": "Do you know somebody over there?", "then": [["garrick", "No."], {"wait": 1.4}, ["garrick", "Is it... well run? The tent?"],
+			{"choose": [{"say": "Very.", "to": "very"}, {"say": "She's tired.", "to": "tired", "if": {"met_rowena": true}}], "secs": 10, "silent": "very"}]},
+		{"id": "vane", "ask": "How long have you known Marshal Vane?", "then": [["garrick", "Thirty years. He cheats at lunch."]]}
+	],
+	"beats": {
+		"very": [["garrick", "Good. That is a... good thing, in a tent."], {"mark": "garrick_tent"}, {"to": "ask"}],
+		"tired": [{"mien": {"garrick": "sad"}}, ["garrick", "She always..."], ["garrick", "They generally are. Healers. I have heard."], {"mien": {"garrick": ""}}, {"mark": "garrick_tent"}, {"to": "ask"}]
+	},
+	"years": []
+}

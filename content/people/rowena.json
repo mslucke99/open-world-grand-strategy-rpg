@@ -1,0 +1,48 @@
+{
+	"name": "Rowena Wolfe", "short": "Rowena", "age": 33, "work": "healer", "stranger": "the healer", "ink": "#d99a8e",
+	"look": {"as": "f", "skin": 0, "hair": 2, "cut": "long", "coat": "#4c4f63", "trim": "#d8d0bc", "outfit": "apron", "age": 33, "iris": "#6b5a3c", "tall": 1.03},
+	"home": {"is": "fair"}, "needs": "a town big enough to be ill in",
+	"waits": {"who": "Garrick Wolfe", "is": "father"},
+	"day": [{"from": 7.0, "to": 13.0, "at": "lane", "hands": "write"}, {"from": 13.0, "to": 19.0, "at": "square", "hands": "tuck"}, {"from": 19.0, "to": 23.0, "at": "lane", "hands": "count"}],
+	"fair": {"at": [27, -17.5], "hands": "tuck"},
+	"again": ["You're walking. Good. Do that somewhere else.", "Show me your tongue. No, I don't need to. I like people to feel looked after."],
+	"off": "Don't lift anything.",
+	"bye": "Next. There's always a next.",
+	"hello": [
+		{"id": "r_first", "if": {"met": 0}, "then": [["rowena", "Hold still, or hold somebody's hand. Not mine. I'm using them."], ["*", "The person she is talking to is behind you. You have been standing in the queue."], ["rowena", "Wolfe. I'm the healer. You're not ill. Come back when you are."]]},
+		{"id": "r_fair", "if": {"met": 0, "at": "fair"}, "then": [["rowena", "If it's the pies, sit there. If it's the fire-eater, lie there. If it's love, there's nothing I can do."], ["rowena", "Rowena Wolfe. Are you sleeping? You look as if you're sleeping. Lucky you."], {"mark": "met_rowena"}]},
+		{"id": "r_tired", "if": {"small_hours": true}, "say": "What are you doing up? Everybody's up. I'm starting to take it personally."},
+		{"id": "r_siege", "if": {"siege": true}, "say": "I want boiled water, and I want whoever is in charge of the drains."},
+		{"id": "r_fallen", "if": {"fallen": true}, "say": "Yes, I treated theirs. I treat whoever is on the table. You may tell anybody you like."},
+		{"id": "r_wet", "if": {"wet": true, "met": [">", 0]}, "say": "Everyone with a knee has been in. It's the rain. I tell them it's the rain and they feel better."}
+	],
+	"talk": [
+		{"id": "pins", "ask": "What's the map for?", "if": {"met": [">", 0]}, "then": [
+			["*", "She has it folded in her bag. It opens out to the size of a door, and it is full of pins."],
+			["rowena", "Each one's somebody who can't sleep. No fever, no pain. They just lie there till it's light."],
+			["rowena", "Nine hundred. If it were a sickness it would spread from somewhere. This doesn't. It's everywhere, very evenly."],
+			["rowena", "I don't like *evenly*."], {"mark": "seen_pins"}, {"remember": ["rowena", "looked at the map properly", 1]}]},
+		{"id": "sleep", "ask": "Berta Pike doesn't sleep either.", "if": {"seen_pins": true, "asked_nessa": true}, "then": [
+			["rowena", "Where? Which side of the river?"], ["*", "She has already got a pin out."],
+			["rowena", "Nine hundred and one."], {"remember": ["rowena", "brought me a pin", 1.5]}, {"mark": "pin_berta"}]},
+		{"id": "wolfe", "ask": "Wolfe. Like the Marshal?", "then": [
+			{"mien": {"rowena": "shut"}},
+			["rowena", "It's a common name. There's a baker."],
+			["*", "She washes her hands, which were clean."], {"mien": {"rowena": ""}}, {"mark": "rowena_name"}]},
+		{"id": "letters", "ask": "He writes to you, doesn't he?", "if": {"rowena_name": true, "stand": "for"}, "then": [
+			["rowena", "Every Midwinter. Eight of them. They're in the flour."],
+			["rowena", "I know what's in them. He gives orders. It's what he does instead of talking."],
+			{"choose": [{"say": "You haven't opened them?", "to": "unopened"}, {"say": "Then leave them in the flour.", "to": "flour"}]}]},
+		{"id": "hands", "ask": "Do you ever stop?", "if": {"met": [">", 1]}, "then": [
+			["rowena", "I stopped once. For somebody who told me to. A man died of it, and it was quite legal."],
+			["rowena", "Pass me that. No. The *other* that."]]}
+	],
+	"beats": {
+		"unopened": [["rowena", "No."], {"wait": 1.4}, ["rowena", "I've used one to level the table."], {"remember": ["rowena", "asked about the letters", 1]}, {"mark": "rowena_letters"}, {"to": "ask"}],
+		"flour": [["rowena", "I was going to. Now you've said it I shall have to think about it. Go away."], {"mark": "rowena_letters"}, {"to": "ask"}]
+	},
+	"years": [
+		{"id": "hundred", "if": {"day": [">", 48]}, "news": "A healer at {home} is asking everyone who passes how they slept. She has a map. She will not say what it is a map of."},
+		{"id": "ten_hundred", "if": {"day": [">", 192]}, "news": "The healer at {home} has bought a second map, and a great many pins."}
+	]
+}

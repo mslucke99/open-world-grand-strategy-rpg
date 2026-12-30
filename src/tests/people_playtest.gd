@@ -160,3 +160,130 @@ func _until(what: Callable, secs: float) -> void:
 	for i in int(secs * 10.0):
 		if what.call(): return
 		await pt.wait(0.1)
+
+## Before dawn. Yes, and there is a boot; and in another world, no.
+func ford() -> void:
+	G.new_game(4242, 0, 1, "ranger", "Rowan", false, 0, "ford")
+	var f: Node3D = G.field
+	var w: World = G.world
+	assert(w.s.has("ford") and w.s.fair.stage == "fair" and is_equal_approx(w.s.fair.bell, 12.0), "it begins at the water")
+	print("  ", w.s.ford, " ", w.s.setts[w.s.fair.sid].name)
+	await pt.wait(1.0)
+	for o in G.ui.get_children(): if o is Prelude: o.queue_free()
+	await pt.wait(1.5)
+	await pt.shot("ford-start")
+	var dir: Vector2 = w.s.ford.dir
+	for i in 80: # ride at the water
+		f.player.vel = Vector3(dir.x, 0, dir.y) * 6.0
+		await pt.wait(0.1)
+		if f.talk.on() and i > 50: break
+	assert(f.talk.on() and f.talk.id == "ford", "somebody speaks")
+	assert(not f.in_water(f.player.position), "and the horse will not go in")
+	f.player.vel = Vector3.ZERO
+	await _until(func(): return f.talk.line.get("who", "") == "soldier", 16.0)
+	await pt.wait(1.2)
+	await pt.shot("ford-ask")
+	await _until(func(): return not f.talk.options.is_empty(), 16.0)
+	assert(f.talk.options.size() == 3)
+	f.talk.pick(0)
+	await _until(func(): return f.talk.held, 12.0)
+	await pt.wait(2.2)
+	await pt.shot("ford-stones")
+	Talk.hasty = true
+	await _until(func(): return f.ford.soldier and f.ford.soldier.hands == "pull", 22.0)
+	Talk.hasty = false
+	await pt.wait(1.5)
+	await pt.shot("ford-knot")
+	await _until(func(): return f.talk.line.get("text", "").begins_with("There is a boot"), 26.0)
+	await pt.wait(0.4)
+	await pt.shot("ford-boot")
+	assert(G.hero.h.get("tag") == 277 and People.happened(w, "relief_yes"))
+	Talk.hasty = true
+	await _until(func(): return w.s.ford.stage == "over", 9.0)
+	Talk.hasty = false
+	assert(w.s.ford.stage == "over" and fmod(w.s.hour, 24.0) > 6.0 and w.s.hour < 7.5, "%f" % w.s.hour)
+	for i in 60:
+		f.player.vel = Vector3(dir.x, 0, dir.y) * 6.0
+		await pt.wait(0.1)
+		if w.s.ford.has("wet"): break
+	assert(w.s.ford.has("wet"), "now it will")
+	await pt.wait(0.7)
+	await pt.shot("ford-wet")
+	print("ford ok")
+
+## The fair, those who are at it, and noon. HOW picks what you do with the pens.
+func noon(how := 2) -> void:
+	G.new_game(4242, 0, 1, "ranger", "Rowan", false, 0, "ford")
+	var f: Node3D = G.field
+	var w: World = G.world
+	for o in G.ui.get_children(): if o is Prelude: o.queue_free()
+	w.s.ford.stage = "over"
+	w.s.ford["wet"] = true
+	f.player.set_mounted(false)
+	var t: Dictionary = w.s.setts[w.s.fair.sid]
+	w.s["sky"] = {"is": 0, "until": 13.0}
+	w.advance(10.2 - w.s.hour)
+	f.place_player(t.pos + Vector2(0, 7))
+	await _until(func(): return is_instance_valid(f.fairground.node) or f.towns.has(t.id) and f.towns[t.id].gates.size() > 0, 12.0)
+	var g: Fairground = f.fairground
+	await _until(func(): return g.sid >= 0, 6.0)
+	assert(g.sid == t.id, "the fair is outside the gate")
+	f.place_player(g.here(16, 1))
+	await _until(func(): return is_instance_valid(f.fairground.node) and f.cast.there.size() >= 10, 9.0)
+	print("  at the fair: ", f.cast.there.keys())
+	assert(f.cast.there.size() >= 10, str(f.cast.there.keys()))
+	var see := func(id: String, d := 2.3) -> void:
+		var a: Actor = f.cast.body(id)
+		var fr: Vector3 = -a.global_basis.z
+		f.place_player(f.flat(a.position + fr * d + fr.cross(Vector3.UP) * 0.7))
+		var to: Vector3 = a.position - f.player.position
+		f.player.yaw = atan2(-to.x, -to.z)
+		f.player.pitch = -0.12
+	var out: Vector2 = g.out
+	f.player.yaw = atan2(-out.x, -out.y)
+	f.player.pitch = -0.10
+	await pt.wait(1.2)
+	await pt.shot("fair-lane")
+	see.call("osric", 2.6)
+	await _until(func(): return f.cast.body("osric") != null, 4.0)
+	await pt.wait(1.0)
+	see.call("osric", 2.6)
+	f.cast.speak("osric")
+	await pt.wait(2.8)
+	await pt.shot("fair-pie")
+	f.talk.stop("left")
+	f.place_player(g.here(37.5, -5.2))
+	var on: Vector2 = g.here(42, -6) - g.here(37.5, -5.2)
+	f.player.yaw = atan2(-on.x, -on.y)
+	await _until(func(): return f.cast.body("corwin") != null and f.cast.body("garrick") != null, 5.0)
+	w.advance(11.5 - w.s.hour)
+	await _until(func(): return f.talk.on() and f.talk.id == "eight_bells", 5.0)
+	assert(f.talk.id == "eight_bells", "noon")
+	await pt.wait(2.4)
+	await pt.shot("noon-table")
+	Talk.hasty = true
+	await _until(func(): return w.s.has("hushed"), 12.0)
+	Talk.hasty = false
+	assert(w.s.has("hushed") and f.fairground.noon.dark, "everything goes out")
+	await _until(func(): return f.soundscape.hush < 0.35, 22.0)
+	await pt.shot("noon-silence")
+	Talk.hasty = true
+	await _until(func(): return f.talk.options.size() == 4, 14.0)
+	Talk.hasty = false
+	await pt.wait(0.5)
+	await pt.shot("noon-pens")
+	assert(f.talk.options.size() == 4 and not w.s.has("hushed"), str(f.talk.options))
+	f.talk.pick(how)
+	Talk.hasty = true
+	await _until(func(): return w.s.fair.has("broke"), 12.0)
+	Talk.hasty = false
+	await pt.wait(1.5)
+	print("  noon: ", w.s.fair.noon, ", stage ", w.s.fair.stage, ", bell ", w.s.fair.bell)
+	if how == 0: assert(w.s.fair.stage == "fair" and w.s.fair.has("signed") and not w.at_war(w.s.fair.host, w.s.fair.foe))
+	else: assert(w.s.fair.stage == "battle" and w.at_war(w.s.fair.host, w.s.fair.foe), w.s.fair.stage)
+	if how == 0:
+		w.advance(20.2 - fmod(w.s.hour, 24.0))
+		await _until(func(): return G.ui.panel.visible, 6.0)
+		await pt.shot("noon-evening")
+		assert(w.s.fair.stage == "telling" and w.s.fair.dead.is_empty(), w.s.fair.stage)
+	print("noon ok")

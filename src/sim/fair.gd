@@ -28,11 +28,11 @@ static func _place(w: World, t: Dictionary) -> void:
 	w.s["fair"] = {"sid": t.id, "host": t.owner, "foe": foe.owner, "kind": "salt" if sea else ["horse", "weigh", "wool"][r.randi() % 3], "next": YEAR + 8.0, "held": 0, "stage": "yearly", "acts": []}
 
 # ---------------------------------------------------------------- the last day of peace
-static func peace(w: World) -> Dictionary: # a new world, before anybody has broken anything
+static func peace(w: World, sid := -1) -> Dictionary: # a new world, before anybody has broken anything. sid: in this town, and nowhere else
 	var me: int = w.s.player_nation
 	var mine: Array = w.s.setts.filter(func(t): return t.owner == me and t.type == 1)
 	if mine.is_empty(): mine = w.s.setts.filter(func(t): return t.owner == me)
-	var t: Dictionary = mine.reduce(func(a, b): return a if _edge(w, a) < _edge(w, b) else b)
+	var t: Dictionary = mine.reduce(func(a, b): return a if _edge(w, a) < _edge(w, b) else b) if sid < 0 else w.s.setts[sid]
 	_place(w, t)
 	for a in Realms.living(w): for b in Realms.living(w): if a.id < b.id: w.s.truces[Realms.pair(a.id, b.id)] = INF
 	var q := rec(w)
@@ -67,8 +67,27 @@ static func wagon(w: World) -> float: # how far along the wheel is: the queue me
 	return clampf(q.wagon.work + (minf(w.s.hour, q.bell) - q.start) * q.wagon.pace, 0.0, 1.0)
 
 # ---------------------------------------------------------------- the bell
+## Two crowns sign, for one season, in a great hurry. It holds for eight days, and everybody gets home first.
+static func sign(w: World) -> void:
+	var q := rec(w)
+	q["signed"] = true
+	q["noon"] = "sign"
+	q["broke"] = true
+	q.bell = 20.0 + 24.0 * floorf(w.s.hour / 24.0)
+	q.cause = "At noon, with the pens in the air, every lamp and ward and boon in the country went out for ten breaths. When it came back somebody said one word, and they signed."
+	for k in w.s.truces: w.s.truces[k] = w.s.hour + 24.0 * 8.0
+static func _home(w: World) -> void: # the evening of a day on which nobody died
+	var q := rec(w)
+	q.stage = "after"
+	q.won = true
+	q.wagon.state = "mended"
+	q.outside = []
+	if q.horse == "loose": q.horse = "gone"
+	if q.child == "lost": q.child = "home"
+	w.log_event("fair", "The fair at %s is over, and everybody has gone home." % w.s.setts[q.sid].name, {"sid": q.sid})
 static func bell(w: World) -> void:
 	var q := rec(w)
+	if q.has("signed"): return _home(w)
 	var t: Dictionary = w.s.setts[q.sid]
 	q.bell = minf(q.bell, w.s.hour)
 	q.wagon.state = "mended" if wagon(w) >= 1.0 else "broken"
@@ -147,6 +166,14 @@ static func account(w: World) -> Array: # what the clerk writes down
 	var q := rec(w)
 	var t: Dictionary = w.s.setts[q.sid]
 	var out := ["%s %s." % [t.name, "stands" if q.won else "was taken by the %s" % w.nation(q.foe).name], q.cause]
+	var held := {"sign": "You held out the pens and said one word. The treaty is good for a season. Nobody who was there believes that it will last one.",
+		"both": "You told two Marshals that it was both of them. Nobody believed you. It is written down all the same, in a very neat hand.",
+		"gates": "You shouted for the gates, and half the fair was inside when they closed.",
+		"between": "You stepped between two bodyguards. A man named Wilf is alive, and is telling everybody.",
+		"nothing": "You stood there with the pens. They are still in your pocket.",
+		"missed": "The Freehand who was to hold the pens was not there. The pens were held by a boy who turns a spit."}
+	if held.has(q.get("noon", "")): out.append(held[q.noon])
+	if q.has("signed"): return out
 	out.append("The wagon in the gateway had been mended in time, and carried the wounded." if q.wagon.state == "mended" else "The wagon was still in the gateway. It stopped a charge, and it stopped some families.")
 	out.append({"returned": "The gatekeepers had their wages. You gave them back.", "found": "Somebody found the gatekeepers' wages and handed them in.", "kept": "The gatekeepers' wages were never found. One bar was not dropped."}.get(q.purse, "The gatekeepers' wages were never found. One bar was not dropped."))
 	if "child" in q.acts: out.append("%s was at home when the bell rang, because you had taken them there." % Folk.person(w, q.kid).name)

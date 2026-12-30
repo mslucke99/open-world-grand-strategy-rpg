@@ -41,7 +41,9 @@ func _attend(dt: float) -> void: # what has just changed?
 	var h: Hero = G.hero
 	var p: Player = G.field.player
 	var w: World = G.world
-	if _said.is_empty(): for k in STAY: stir(k, 16.0) # when you arrive you may look at all of it
+	var new_: bool = w.s.get("ford", {}).get("stage", "over") != "over" # the very first morning: nothing to read
+	if new_: for k in STAY: _up[k] = 0.0
+	elif _said.is_empty(): for k in STAY: stir(k, 16.0) # when you arrive you may look at all of it
 	var tell := func(k: String, what: Variant) -> void:
 		var now := str(what)
 		if _said.get(k, now) != now: stir(k)
@@ -66,6 +68,7 @@ func _attend(dt: float) -> void: # what has just changed?
 	elif Prefs.quiet and not h.h.has("looked") and _up.jobs > 0.0 and _up.jobs <= dt: # once, when it has all gone away for the first time
 		h.h["looked"] = true
 		G.say("Hold Alt to look round: how you are, what you have promised, and the names of places", Color.KHAKI)
+	if new_ and not asked: for k in STAY: _up[k] = 0.0
 	for k in STAY:
 		_up[k] = maxf(_up.get(k, 0.0) - dt, 0.0)
 		var c: Control = sheets[k]

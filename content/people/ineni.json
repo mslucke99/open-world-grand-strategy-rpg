@@ -1,0 +1,34 @@
+{
+	"name": "Ineni Sixth-Water", "short": "Ineni", "age": 45, "work": "lens-grinder", "stranger": "the lens-grinder", "ink": "#9fc7c0",
+	"look": {"as": "m", "skin": 3, "hair": 0, "cut": "short", "coat": "#3f6a68", "trim": "#c9a45a", "outfit": "robe", "age": 45, "iris": "#3a2a1c", "grey": 0.25, "tall": 1.05},
+	"home": {"is": "fair"}, "needs": "a town where a stranger can have a shop and supper at six",
+	"waits": {"who": "Wat Cooper", "is": "husband"},
+	"day": [{"from": 8.5, "to": 17.5, "at": "lane", "hands": "test"}, {"from": 17.5, "to": 18.5, "at": "square", "hands": "both"}],
+	"fair": {"at": [22.4, 12.2], "hands": "test"},
+	"works_on": true,
+	"again": ["Sit. Look at the candle. Now the other eye.", "Ah. You are in focus today."],
+	"off": "Mind the glass. It's not broken, it's only not finished.",
+	"bye": "Supper is at six. I have never been late, in eleven years. It is my one real achievement.",
+	"hello": [
+		{"id": "i_first", "if": {"met": 0}, "then": [["ineni", "Everything looks worse close to. I'm sorry. It's my trade."], ["ineni", "Ineni. It's quite all right, nobody can say the rest of it. I have stopped bringing it up."]]},
+		{"id": "i_fair", "if": {"met": 0, "at": "fair"}, "then": [["ineni", "Try these. No? These. There. Now you can see what your friends look like."], ["*", "The fair jumps into its edges. Somebody has a hole in a stocking, forty steps away."], ["ineni", "I'm sorry. People do usually give them back."], {"mark": "met_ineni"}]},
+		{"id": "i_siege", "if": {"siege": true}, "say": "I have sold every long lens in the shop. Everyone wishes to see it coming. I can't think why."},
+		{"id": "i_night", "if": {"night": true, "met": [">", 0]}, "say": "I am measuring a star. It is where it should be. It's the others I am not sure of."}
+	],
+	"talk": [
+		{"id": "from", "ask": "You're a long way from home.", "then": [
+			["ineni", "Eleven years, and some water. I came to look for something that was borrowed."],
+			["ineni", "I write to them every year. *Not found*, I write. I have beautiful handwriting."], {"mark": "ineni_reports"}]},
+		{"id": "wat", "ask": "What happens at six?", "then": [
+			{"mien": {"ineni": "glad"}},
+			["ineni", "Wat puts it on the table. He's a cooper. He makes things that hold water and he can't draw a circle. It's a mystery."], {"mien": {"ineni": ""}}, {"mark": "ineni_wat"}]},
+		{"id": "found", "ask": "Did you find it?", "if": {"ineni_reports": true, "stand": "for"}, "then": [
+			["*", "They put down the lens and look at you through nothing at all, for a moment."],
+			["ineni", "In the first month."], {"wait": 1.2},
+			["ineni", "Then I'd met Wat."], {"mark": "ineni_found"}, {"remember": ["ineni", "asked, and kept it", 2]}]},
+		{"id": "sky", "ask": "What do you look at, at night?", "if": {"met": [">", 0]}, "then": [
+			["ineni", "The hour. In my country the hour is measured. Yours is, I think, *agreed*."],
+			["ineni", "Each year it is a little longer before the light. Not by much. A breath. I'd like very much to be mistaken."], {"mark": "ineni_hour"}, {"remember": ["ineni", "asked about the hour", 1]}]}
+	],
+	"years": [{"id": "twelfth", "if": {"day": [">", 90]}, "news": "The lens-grinder at {home} spent four evenings on one letter, and posted something very short."}]
+}

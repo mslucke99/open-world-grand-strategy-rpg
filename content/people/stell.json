@@ -1,0 +1,17 @@
+{
+	"name": "Amory Stell", "short": "Stell", "age": 66, "work": "Registrar of the Assize", "stranger": "the kind old man", "ink": "#d9cda6",
+	"look": {"as": "m", "skin": 0, "hair": 0, "cut": "beard", "coat": "#4a3550", "trim": "#d8c48a", "outfit": "robe", "age": 66, "iris": "#6f8296", "grey": 1.0, "tall": 1.0, "wide": 1.1},
+	"home": {"is": "fair"}, "needs": "the fair",
+	"waits": {"who": "a tortoise", "is": "tortoise"},
+	"day": [],
+	"fair": {"at": [29.6, 11.9], "hands": "write"},
+	"again": ["My dear. Have you had something hot?"],
+	"off": "Quite right. Much too nice a day.",
+	"bye": "Go and see the dancer. I'm told she's very good, and I'm told not to look.",
+	"hello": [{"id": "st_first", "if": {"met": 0}, "then": [["stell", "Ah, our Freehand. How very good of you to be nearest."], ["stell", "It's only pens. Hold them level, look pleasant, and don't let anybody tell you what it's about."], {"mark": "met_stell"}]}],
+	"talk": [
+		{"id": "register", "ask": "Have you done this often?", "then": [["stell", "Thirty-one renewals. I remember all of them by the cake."]]},
+		{"id": "urgent", "ask": "What's in the box?", "then": [["stell", "Letters. Marked *urgent*, most of them."], ["stell", "My dear, if we opened everything that was marked urgent..."], ["*", "He pats the lid. It is a kind pat, and it goes on for a little too long."], {"mark": "stell_box"}]}
+	],
+	"years": []
+}

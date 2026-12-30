@@ -376,15 +376,16 @@ func _new_panel() -> void:
 	text("%.0f by %.0f km, %d places to hold, %d realms. %s" % [Land.SIZES[ng.size].hx / 500.0, Land.SIZES[ng.size].hz / 500.0, _preview.s.setts.size(), _preview.s.nations.size(), ["A brisk war: neighbours lie a minute's ride apart, and a day passes in ten.", "Two realms on a wide march. A long ride between places, and a day lasts half an hour.", "The full country. A long ride between places, and a day lasts half an hour."][ng.size]], v)
 	head("Where it begins", v)
 	var fr := row(v)
-	var start: String = ng.get("start", "")
-	for k in [["", "In the war, a week old"], ["fair", "At the fair, on the last day of peace"], ["breach", "On a hill, above a siege"], ["dispatch", "At a beacon, with one horse left"], ["any", "Surprise me"]]: _pick(fr, k[1], start == k[0], func(): ng["start"] = k[0])
+	var start: String = ng.get("start", "ford")
+	for k in [["ford", "Before dawn, at a ford"], ["", "In the war, a week old"], ["fair", "At the fair, on the last day of peace"], ["breach", "On a hill, above a siege"], ["dispatch", "At a beacon, with one horse left"], ["any", "Surprise me"]]: _pick(fr, k[1], start == k[0], func(): ng["start"] = k[0])
 	if start == "breach": text("About twenty minutes. A town of yours is under siege, its Steward is missing, and five people on a hill have to send somebody to the council. What you do that day decides whether it is you. You can leave them to it at any time from the pause menu.", v, 13)
 	elif start == "dispatch": text("About fifteen minutes. You begin as the realm's Marshal, on a hill that cannot be held, and choose what goes on the last horse. You will not survive it. After that you are the one on the horse, with the name and the trade you chose here.", v, 13)
 	elif start == "any": text("The seed decides: in the war, at the fair, on the hill, or at the beacon.", v, 13)
+	if start == "ford": text("The beginning. A river, a fair, and two pens that somebody has to hold at noon. You choose a side later, when somebody asks.", v, 13)
 	if start == "fair": text("About twenty minutes: a fair, the first battle and the morning after. You choose your side when it is over, and can skip to that morning at any time from the pause menu.", v, 13)
-	head("Your side" if start != "fair" else "Whose town the fair is in", v)
+	if start != "ford": head("Your side" if start != "fair" else "Whose town the fair is in", v)
 	var nr := row(v)
-	for n in _preview.s.nations:
+	for n in _preview.s.nations if start != "ford" else []:
 		var bx := VBoxContainer.new()
 		bx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nr.add_child(bx)
@@ -415,7 +416,7 @@ func _new_panel() -> void:
 		text("%s\n%s\n%s" % [bg.desc, ", ".join(bg.skills.keys().map(func(q): return "%s %d" % [skill(q), bg.skills[q]])), note], bx, 13)
 	var br := row()
 	button("Back", show_title, br, false, false)
-	var go := button("Begin", func(): Curtain.over(self, "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else "One horse" if start == "dispatch" else _preview.nation(ng.nation).name, func():
+	var go := button("Begin", func(): Curtain.over(self, "" if start == "ford" else "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else "One horse" if start == "dispatch" else _preview.nation(ng.nation).name, func():
 		G.SAVE = Saves.fresh()
 		G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)), br, false, false)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL

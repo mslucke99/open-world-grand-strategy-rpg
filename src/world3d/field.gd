@@ -71,6 +71,7 @@ var courier := Courier.new(self) # somebody else's orders, on the road
 var caller := Caller.new(self) # somebody whom a destiny has sent to find you
 var talk := Talk.new(self) # what is being said to you, out here
 var cast := Cast.new(self) # the people made by hand, wherever they live
+var ford := Ford.new(self) # where it begins, and the cold in the morning
 var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
 var runner := Runner.new(self) # somebody with a letter for you
@@ -187,7 +188,9 @@ func _update_sky() -> void:
 		_river_mat.set_shader_parameter("chop", [0.35, 0.6, 0.25, 1.0][weather])
 		RegionalArt.set_wetness([0.0, 0.55, 0.10, 0.82][weather])
 		_sky_step = -1
-	env.fog_density = lerpf(env.fog_density, [0.0009, 0.0025, 0.0130, 0.0050][weather], 0.045)
+	var mist := ford.mist()
+	env.fog_density = lerpf(env.fog_density, [0.0009, 0.0025, 0.0130, 0.0050][weather] + mist, 0.045 if mist <= 0.0 or env.fog_density > 0.01 else 1.0)
+	env.fog_sky_affect = 0.2 + minf(mist * 22.0, 0.55)
 	_weather_rain.emitting = weather in [1, 3]
 	_weather_rain.amount_ratio = 1.0 if weather == 3 else 0.54
 	_weather_rain.position = player.position + Vector3(0, 10, 0)
@@ -585,7 +588,9 @@ func _shift(d: Vector3) -> void:
 		var t: Town = towns[sid]
 		t._org += d
 		for list in [t.gates, t.homes, t.services, t.rooms, t.fields, t.ponds, t._folk]: _slide(list, d, seen)
+	if talk.at != Vector3.INF: talk.at += d
 	for a in actors:
+		if a.gaze != Vector3.INF: a.gaze += d
 		if a.post != Vector3.INF: a.post += d
 		if a.mark != Vector3.INF: a.mark += d
 		a._way_goal = Vector3.INF
@@ -1105,6 +1110,7 @@ func _process(dt: float) -> void:
 	courier.tick(dt)
 	caller.tick(dt)
 	cast.tick(dt)
+	ford.tick(dt)
 	talk.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if Dispatch.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_dispatch_end()

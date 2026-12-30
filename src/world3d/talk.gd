@@ -18,6 +18,7 @@ var lean := 0.0               # how far the picture has drifted in
 var acts := {}                # what the scene may ask of whoever began it: name -> Callable
 var done: Callable            # told how it ended: "", "left" or "cut"
 var _spawned: Array = []
+var point := Vector3.INF      # something to look at, when there is nobody
 var held := false             # the scene is waiting for something out in the world
 static var hasty := false     # for tests: nobody reads
 
@@ -40,6 +41,7 @@ func begin(name_: String, data: Dictionary, people: Dictionary, where: Vector3, 
 	_wait = 0.0
 	_gone = 0.0
 	held = false
+	point = Vector3.INF
 	_cast = data.get("who", {})
 	tale = Telling.new(data, func() -> Dictionary: return facts())
 	for r in who: if is_instance_valid(who[r]): who[r].gaze = f.player.position + Vector3(0, 1.6, 0)
@@ -70,18 +72,26 @@ func focus() -> Vector3: # whoever is speaking, or whom it is about
 	if not on(): return Vector3.INF
 	var a := body(line.who) if not line.is_empty() else null
 	if a == null: for r in who: if a == null: a = body(r)
+	if a == null and point != Vector3.INF: return point
 	return a.position if a and a.model.visible else Vector3.INF
+func aside(text: String) -> void: # something you see, with nobody speaking
+	if on(): return
+	line = {"who": "*", "name": "", "text": text, "col": Color("#cfc6b2"), "t": 1.8 + text.length() * 0.055, "long": 1.8 + text.length() * 0.055}
 func involves(id_: String) -> bool: return _cast.values().has(id_)
 func body(role: String) -> Actor:
 	var a: Variant = who.get(role)
 	return a if a != null and is_instance_valid(a) and not a.dead else null
 
 func tick(dt: float) -> void:
-	var want := 1.0 if on() and f.player.vel.length() < 0.6 and not f.player.mounted else 0.0
+	var want := 1.0 if on() and f.player.vel.length() < 0.6 else 0.0
 	lean = move_toward(lean, want, dt * (0.55 if want > 0.0 else 1.6))
-	if not on(): return
+	if not on():
+		if not line.is_empty():
+			line.t -= dt
+			if line.t <= 0.0: line = {}
+		return
 	var them := focus()
-	if want > 0.0: f.player.rotation.y = lerp_angle(f.player.rotation.y, atan2(f.player.position.x - them.x, f.player.position.z - them.z) if them != Vector3.INF else f.player.yaw, minf(dt * 4.0, 1.0))
+	if want > 0.0 and not f.player.mounted: f.player.rotation.y = lerp_angle(f.player.rotation.y, atan2(f.player.position.x - them.x, f.player.position.z - them.z) if them != Vector3.INF else f.player.yaw, minf(dt * 4.0, 1.0))
 	for r in who: # you can only look so far over your shoulder
 		var x := body(r)
 		if x == null or x.gaze == Vector3.INF or x.moving > 0.3: continue

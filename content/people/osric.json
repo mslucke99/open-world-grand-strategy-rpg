@@ -1,0 +1,44 @@
+{
+	"name": "Osric Vane", "short": "Osric", "age": 38, "work": "captain", "stranger": "the captain in the plain coat", "ink": "#b8c2c9",
+	"look": {"as": "m", "skin": 0, "hair": 0, "cut": "short", "coat": "#5f666c", "trim": "#2c3036", "age": 38, "iris": "#5d6f80", "tall": 1.04},
+	"home": {"is": "fair"}, "needs": "a garrison to command, across the water from Berta",
+	"waits": {"who": "tam", "is": "brother"},
+	"day": [{"from": 7.0, "to": 12.0, "at": "gate", "hands": "count"}, {"from": 12.0, "to": 18.0, "at": "hall", "hands": "write"}, {"from": 18.0, "to": 21.5, "at": "inn", "hands": "both"}],
+	"fair": {"at": [18.5, 4.6], "hands": "feed"},
+	"again": ["You. Good. I'd half a sentence ready for somebody.", "Mind the ink. It's the only thing here that's dry."],
+	"off": "Dismissed. That's a joke. You're not mine to dismiss.",
+	"bye": "I've a return to write. There are four hundred and six of us and I'd like it to stay that way.",
+	"hello": [
+		{"id": "o_first", "if": {"met": 0}, "then": [["osric", "Captain Vane, of the {foe} foot. If it's about the noise, it was my brother."], ["osric", "If it's about anything else, it was probably also my brother."]]},
+		{"id": "o_fair", "if": {"met": 0, "at": "fair"}, "then": [["osric", "Don't look so worried. It's only a pie."], ["*", "They are eating it from opposite sides, with great discipline, towards the middle."], ["osric", "Vane. Captain. This is Tam. He started it."], {"mark": "met_brothers"}]},
+		{"id": "o_siege", "if": {"siege": true}, "say": "I made a list of what I'd do in their place. They've done the first three. I'm hoping they can't count."},
+		{"id": "o_enemy", "if": {"foe": true, "met": [">", 0]}, "say": "You're on the wrong side of the river, you know. So is the river."},
+		{"id": "o_fallen", "if": {"fallen": true}, "say": "I have surrendered in good order. There's a form. I had to rule the lines myself."},
+		{"id": "o_evening", "if": {"at": "inn", "met": [">", 0]}, "say": "They've asked me not to sing. I've agreed to consider it."},
+		{"id": "o_wet", "if": {"wet": true, "met": [">", 0]}, "say": "The road is officially passable. I've written it down, so it must be."}
+	],
+	"talk": [
+		{"id": "list", "ask": "What do you write all day?", "then": [
+			["osric", "What happened. It's harder than you'd think. People will keep asking for something else."],
+			["osric", "I once signed a page that called a retreat *an advance to the rear*. I was twenty-six."],
+			["*", "He squares the edges of the paper, which are square."],
+			["osric", "I check things now."], {"mark": "osric_report"}]},
+		{"id": "tam", "ask": "Is it hard, having him in your company?", "if": {"met": [">", 1]}, "then": [
+			["osric", "He's not in mine. I saw to that. You can't send a man anywhere if you'd rather he didn't go."],
+			["osric", "He wanted to be a carpenter. He has opinions about this door."], {"mark": "osric_tam"}]},
+		{"id": "uncle", "ask": "Vane. Like the Marshal?", "then": [
+			["osric", "Exactly like the Marshal. He taught me chess. He's paid by the {own_realm}, now, to kill me."],
+			["osric", "He still sends moves. I'm two pawns up."], {"mark": "osric_uncle"}]},
+		{"id": "you", "ask": "What do you make of me?", "if": {"met": [">", 2]}, "then": [
+			["osric", "I made a list of things I admire about you."],
+			{"wait": 1.0}, ["osric", "It's a short list. You're on it twice."], {"mien": {"osric": "wry"}}, {"wait": 1.0}, {"mien": {"osric": ""}}]},
+		{"id": "truth", "ask": "Do you ever leave anything out?", "if": {"osric_report": true}, "then": [
+			["osric", "Yes. I put a line where it was, so that somebody can ask."],
+			{"choose": [{"say": "Has anybody ever asked?", "to": "asked"}]}]}
+	],
+	"beats": {"asked": [["osric", "You're the first."], {"remember": ["osric", "asked what the line was for", 1.5]}, {"to": "ask"}]},
+	"years": [
+		{"id": "names", "if": {"day": [">", 24], "siege": false}, "news": "Captain Osric Vane of {home} has had the names of his dead written out in full, with what each of them did before the war. He read it aloud himself. It took a while."},
+		{"id": "won", "if": {"tam_dead": true}, "news": "Osric Vane has taken three places in nine days. The people who know him say he has stopped making jokes."}
+	]
+}

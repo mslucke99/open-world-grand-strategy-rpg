@@ -494,6 +494,10 @@ func title() -> void:
 	G.ui.show_title()
 	await wait(2.5)
 	await shot("title")
+func ford() -> void: # the first thing in the game
+	await preload("res://src/tests/people_playtest.gd").new(self).ford()
+func noon() -> void: # eight bells. --case=0 signs, 2 shouts for the gates
+	await preload("res://src/tests/people_playtest.gd").new(self).noon(int(case) if case.is_valid_int() else 2)
 func berta() -> void: # hello on the gate, and walking off in the middle
 	await preload("res://src/tests/people_playtest.gd").new(self).berta()
 func nine_minutes() -> void: # the scene everything else is for

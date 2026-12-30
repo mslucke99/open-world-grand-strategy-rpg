@@ -19,16 +19,21 @@ var straws := []
 var taste := {}         # what you took to: skill -> how much
 var taught := {}        # what the first battle has shown you already
 var leading := false    # a small hand in yours
+var noon: Noon          # the table, the pens, and ten seconds
 var _t := 0.0
 var _score := 0
 var _shots := 0
 
-func _init(field: Node3D) -> void: f = field
+func _init(field: Node3D) -> void:
+	f = field
+	noon = Noon.new(field)
+func _story() -> bool: return _q().has("story") and _q().stage == "fair"
 func here(o: float, s: float) -> Vector2: return gate + out * o + out.orthogonal() * s
 func _q() -> Dictionary: return Fair.rec(f.world)
 func _role(k: String) -> Dictionary: return Folk.person(f.world, _q()[k]) if _q().has(k) else {}
 
 func tick(dt: float) -> void:
+	noon.tick(dt)
 	_t -= dt
 	if folk.has("kid") and leading and is_instance_valid(folk.kid): folk.kid.post = f.player.position - f.player.position.direction_to(folk.kid.position) * -1.5
 	if _t > 0.0: return
@@ -60,6 +65,7 @@ func clear() -> void:
 	node = null
 	sid = -1
 func _leave() -> void: # nobody stays at a stall when the bell goes
+	noon.clear()
 	for k in folk: if is_instance_valid(folk[k]) and not folk[k].dead: f.remove(folk[k])
 	for a in straws: if is_instance_valid(a): f.remove(a)
 	folk = {}
@@ -125,9 +131,11 @@ func _build(place: int) -> void:
 		a.post = a.position
 		if not who.is_empty(): a.title = who.name
 		folk[role] = a
-	stand.call("smith", here(12, 11), "field", _role("smith"))
+	if _story(): noon.build(node, o, here, out)
+	else: # on the first of these there are people of your own acquaintance at those stalls
+		stand.call("smith", here(12, 11), "field", _role("smith"))
+		stand.call("clerk", here(28, 11), "field")
 	stand.call("archer", here(20, 12), "field")
-	stand.call("clerk", here(28, 11), "field")
 	stand.call("weaver", here(13, -12), "field", _role("weaver"))
 	stand.call("table", here(22, -13), "field")
 	if _q().stage == "fair":

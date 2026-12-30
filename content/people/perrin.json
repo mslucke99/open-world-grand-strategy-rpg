@@ -1,0 +1,40 @@
+{
+	"name": "Perrin Tallow", "short": "Perrin", "age": 58, "work": "lantern keeper", "stranger": "the man with the ladder", "ink": "#d8b26a",
+	"look": {"as": "m", "skin": 0, "hair": 0, "cut": "bald", "coat": "#4f4437", "trim": "#a5803f", "hat": "", "age": 58, "iris": "#5b5a46", "grey": 0.9, "tall": 0.98},
+	"home": {"is": "wall"}, "needs": "a walled town with ward-lanterns",
+	"waits": {"who": "joan", "is": "wife"},
+	"day": [{"from": 6.5, "to": 11.0, "at": "lamp", "hands": "mend"}, {"from": 15.0, "to": 21.0, "at": "lamp", "hands": "test"}],
+	"works_on": true,
+	"again": ["Mm.", "Mm. You.", "Hold the ladder."],
+	"off": "Mm.",
+	"bye": "Mm.",
+	"hello": [
+		{"id": "p_first", "if": {"met": 0}, "then": [["perrin", "Mm."], ["*", "He goes up four rungs, does something small to the lantern, and comes down again."], ["perrin", "Tallow."], ["*", "After a moment you realise that it is his name."]]},
+		{"id": "p_siege", "if": {"siege": true}, "say": "They'll go for the lamps. I would."},
+		{"id": "p_wet", "if": {"wet": true, "met": [">", 0]}, "say": "Wet wick."},
+		{"id": "p_hinge", "if": {"heard_hinge": true, "met": [">", 1]}, "then": [["perrin", "Mm."], ["*", "It is a different *mm*. It has something under it."]]},
+		{"id": "p_fallen", "if": {"fallen": true}, "say": "Lamps don't mind who's under them."}
+	],
+	"talk": [
+		{"id": "lamp", "ask": "What does the lantern do?", "then": [
+			["perrin", "Eats it."], {"wait": 1.0}, ["perrin", "Fire. Frost. Whatever's thrown. It eats that. Most of it."],
+			["*", "This is the longest thing he has said today, and he looks a little shaken."], {"mark": "knows_lanterns"}]},
+		{"id": "joan", "ask": "Is that your wife waving?", "then": [["perrin", "Mm."], {"mien": {"perrin": "glad"}}, ["*", "It is the warmest one yet."], {"wait": 0.8}, {"mien": {"perrin": ""}}]},
+		{"id": "hinge", "ask": "What's wrong with the south gate?", "if": {"heard_hinge": true}, "then": [
+			{"mien": {"perrin": "afraid"}},
+			["perrin", "Nothing."],
+			["*", "He polishes the glass. There is a good deal of silence in it."],
+			["perrin", "I took an oath."], {"mark": "perrin_oath"}, {"mien": {"perrin": ""}}]},
+		{"id": "letter", "ask": "You could write it down, and leave it somewhere.", "if": {"perrin_oath": true}, "then": [
+			["perrin", "I do."], {"wait": 1.6}, ["perrin", "Forty times."],
+			["*", "He nods at the lamp. There is a great deal of very fine ash in the pan, and it is not from oil."],
+			{"remember": ["perrin", "did not shout about the hinge", 2]}, {"mark": "perrin_letters"}]},
+		{"id": "told", "ask": "Joan knows there's something. She told me.", "if": {"perrin_letters": true, "joan_knows": true}, "then": [
+			{"wait": 1.5}, ["perrin", "Mm."], ["*", "He comes down the ladder. He folds the cloth, twice. Then he goes home, at half past four, in the light."],
+			{"mark": "perrin_told"}, {"remember": ["perrin", "sent me home to Joan", 3]}]}
+	],
+	"years": [
+		{"id": "hinge_known", "if": {"perrin_told": true}, "news": "The council at {home} has had a letter about the south gate. It is unsigned, and has oil on it. They have sent for a smith."},
+		{"id": "ash", "if": {"day": [">", 96], "perrin_told": false}, "news": "Somebody at {home} asks why the lamps by the south gate need so much cleaning. Nobody else has noticed that they do."}
+	]
+}

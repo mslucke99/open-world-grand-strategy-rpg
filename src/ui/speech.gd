@@ -13,7 +13,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	var talk: Talk = G.field.talk if G.field else null
-	var line: Dictionary = talk.line if talk and talk.on() and not G.ui.panel.visible else {}
+	var line: Dictionary = talk.line if talk and not G.ui.panel.visible else {}
 	if not line.is_empty() and line != _was:
 		if _was.is_empty() or line.text != _was.text: _a = minf(_a, 0.25)
 		_was = line
@@ -33,11 +33,11 @@ func _draw() -> void:
 	var x := (size.x - w) * 0.5
 	if _a > 0.01 and not _was.is_empty():
 		var plain: bool = _was.name == ""
-		var tall := font.get_multiline_string_size(_was.text, HORIZONTAL_ALIGNMENT_CENTER, w, big).y
+		var tall := Ornament.leaned(self, Vector2.ZERO, _was.text, w, big, Color.WHITE, false)
 		var y := foot - tall
 		_shade(Rect2(0, y - 62.0, size.x, size.y - y + 62.0), _a * 0.52)
 		if not plain: _say(font, Vector2(x, y - 14.0), _was.name, w, 17, Color(_was.col, _a))
-		_say(font, Vector2(x, y + font.get_ascent(big)), _was.text, w, big, Color(Color("#cfc6b2") if plain else Color("#f6efdf"), _a))
+		Ornament.leaned(self, Vector2(x, y), _was.text, w, big, Color(Color("#cfc6b2") if plain else Color("#f6efdf"), _a))
 	elif _oa > 0.01:
 		var step := 12.0 + mid
 		var y := foot - step * _opts.size() + 8.0
@@ -54,7 +54,7 @@ func _draw() -> void:
 			draw_string(font, p, _words(_opts[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, mid, Color(Color("#f3ead6") if _opts[i].get("aloud", true) else Color("#cfc6b2"), _oa))
 
 func _words(o: Dictionary) -> String:
-	var s := String(o.say).format(G.field.talk.names if G.field else {})
+	var s := String(o.say).format(G.field.talk.names if G.field else {}).replace("*", "")
 	return "\"%s\"" % s if o.get("aloud", true) else s
 
 func _shade(r: Rect2, a: float) -> void: # so that it can be read over snow

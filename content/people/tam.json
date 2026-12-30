@@ -1,0 +1,35 @@
+{
+	"name": "Tam Vane", "short": "Tam", "age": 22, "work": "soldier", "stranger": "the young soldier", "ink": "#d3c29a",
+	"look": {"as": "m", "skin": 0, "hair": 1, "cut": "short", "coat": "#6f7378", "trim": "#30343a", "age": 22, "iris": "#5d6f80", "tall": 1.01},
+	"home": {"with": "osric"}, "needs": "his brother",
+	"waits": {"who": "osric", "is": "brother"},
+	"day": [{"from": 8.0, "to": 17.0, "at": "gate", "hands": "test"}, {"from": 17.0, "to": 21.0, "at": "square", "hands": "mend"}],
+	"fair": {"at": [18.5, 3.2], "hands": "feed"},
+	"again": ["Look at this. Look at how they've hung it. It's a crime.", "Osric send you? No? Good. Hello."],
+	"off": "Right you are. Mind that step, it's going.",
+	"bye": "Back to standing. I'm getting ever so good at it.",
+	"hello": [
+		{"id": "t_first", "if": {"met": 0}, "then": [["tam", "Can I ask you something? If you'd made this door, would you tell anybody?"], ["tam", "Tam. I'm in the army. It's my brother's idea of keeping an eye on me."]]},
+		{"id": "t_fair", "if": {"met": 0, "at": "fair"}, "then": [["tam", "He's got the gravy half. He always gets the gravy half. He *plans*."], ["tam", "I'm Tam. Do you want a bit of crust?"], {"mark": "met_brothers"}]},
+		{"id": "t_siege", "if": {"siege": true}, "say": "They've got one of those big wooden ones. It's lovely work, you know. I feel awful about it."},
+		{"id": "t_evening", "if": {"at": "square", "met": [">", 0]}, "say": "It's a stool. It's going to be a stool. Don't sit on it yet."},
+		{"id": "t_fallen", "if": {"fallen": true}, "say": "They let us keep our boots. I made one of them a peg for his coat."}
+	],
+	"talk": [
+		{"id": "wood", "ask": "You'd rather be a carpenter.", "then": [
+			["tam", "I had a place. With a man in Lorford. Three years, and then your own bench."],
+			["tam", "He's kept it. He says a bench doesn't mind waiting."], {"mark": "tam_bench"}]},
+		{"id": "osric", "ask": "What's he like, your brother?", "then": [
+			["tam", "He sings. Has he sung? Don't let him know you know."],
+			["tam", "When I was six I had the fever, and he read me the *tide tables*. It was all we had. All of them. Twice."],
+			{"mark": "tam_tides"}]},
+		{"id": "fear", "ask": "Are you afraid of being sent?", "if": {"met": [">", 1]}, "then": [
+			["tam", "I'm afraid of the bit before. When you're there I should think you're busy."],
+			["*", "He has been sanding the same edge for some time."],
+			["tam", "He'd have to write it down, wouldn't he. If I didn't do it well."], {"remember": ["tam", "asked, and did not laugh", 1.5]}]},
+		{"id": "stool", "ask": "Can I have the stool?", "if": {"at": "square", "met": [">", 1]}, "then": [
+			["tam", "It wobbles. It's meant to go to Osric. He stands up to write, have you seen? He says it keeps him honest."],
+			{"mark": "tam_stool"}]}
+	],
+	"years": [{"id": "sent", "if": {"day": [">", 60]}, "news": "Tam Vane's company has been told it will be needed in the autumn. Nobody has said for what."}]
+}

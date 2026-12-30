@@ -157,7 +157,7 @@ func refresh(world: World) -> void:
 	DB.add_mods(m, Quarters.mods(world))
 	DB.add_mods(m, Crafts.mods(self))
 	var b := world.boons(world.s.player_nation)
-	if world.s.get("warrant", 70.0) <= 0.0: b = {"mods": {}, "abilities": {}, "arrows": {"broad": "always"}} # an outlaw draws on nothing but the places that love them
+	if world.s.get("warrant", 70.0) <= 0.0 or world.s.has("hushed"): b = {"mods": {}, "abilities": {}, "arrows": {"broad": "always"}} # an outlaw draws on nothing but the places that love them
 	DB.add_mods(m, Shore.mods(h))
 	if world.far_world and Shore.here(world): # home is a long way off. A live ember of its hearths brings it nearer
 		DB.add_mods(m, world.far_world.boons(world.far_world.s.player_nation).mods, world.diff().boon * (0.5 if h.get("embers", 0.0) > world.s.hour else 0.2))

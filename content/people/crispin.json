@@ -1,0 +1,14 @@
+{
+	"name": "Crispin Loft", "short": "Crispin", "age": 70, "work": "author", "stranger": "the man with the picture books", "ink": "#d6b98c",
+	"look": {"as": "m", "skin": 0, "hair": 1, "cut": "scarf", "coat": "#6a5a3c", "trim": "#7a3a3a", "age": 70, "iris": "#5a6a4c", "grey": 1.0, "tall": 0.94},
+	"home": {"is": "fair"}, "needs": "the fair", "waits": {"who": "a printer", "is": "creditor"},
+	"day": [], "fair": {"at": [14.6, 9.8], "hands": "hold"},
+	"again": ["Still a copper. It has been a copper all morning."],
+	"off": "No, no. Everybody does.", "bye": "Mind you read it in the right order.",
+	"hello": [{"id": "cr_first", "if": {"met": 0}, "then": [["crispin", "I made it up."], ["*", "You had not said anything."], ["crispin", "*The Captain's Girl.* Twelve pages, one copper. I made up every word. I've said so under oath. It's on the back."], {"mark": "met_crispin"}]}],
+	"talk": [
+		{"id": "buy", "ask": "I'll have one.", "if": {"gold": [">", 0], "has_girl": false}, "then": [{"gold": -1}, {"act": "girl_book"}, ["crispin", "Will you? *Will* you?"], ["*", "He wraps it in two sheets of paper, and then unwraps it, to make sure it is in there."], {"mark": "has_girl"}]},
+		{"id": "girl", "ask": "Who was she?", "then": [["crispin", "Nobody. I made her up. There was a rhyme my grandmother had, and I put in the crumbs."], ["crispin", "I wish people wouldn't put their ear to the ground. It's only a *book*."]]}
+	],
+	"years": []
+}

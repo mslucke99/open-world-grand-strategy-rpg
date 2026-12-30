@@ -1,0 +1,29 @@
+{
+	"name": "Joan Tallow", "short": "Joan", "age": 55, "work": "laundress", "stranger": "the woman with the basket", "ink": "#e3b7a0",
+	"look": {"as": "f", "skin": 0, "hair": 1, "cut": "scarf", "coat": "#7a6552", "trim": "#b06a4a", "outfit": "apron", "age": 55, "iris": "#5b5a46", "grey": 0.6, "wide": 1.08, "tall": 0.96},
+	"home": {"with": "perrin"}, "needs": "Perrin",
+	"waits": {"who": "perrin", "is": "husband"},
+	"day": [{"from": 7.0, "to": 12.0, "at": "square", "hands": "wring"}, {"from": 14.0, "to": 19.0, "at": "lane", "hands": "tuck"}],
+	"works_on": true,
+	"again": ["He's up a ladder. He's always up a ladder.", "There you are. Take the other end of this."],
+	"off": "Off you go. Eat something.",
+	"bye": "These won't dry themselves. Well. They will. But you know what I mean.",
+	"hello": [
+		{"id": "j_first", "if": {"met": 0}, "then": [["joan", "You've met my husband. I can tell. You've got the look of somebody who's done all the talking."], ["joan", "Joan Tallow. Is he all right? Did he say anything? What sort of *mm*?"]]},
+		{"id": "j_siege", "if": {"siege": true}, "say": "I've hung every sheet we own on the south wall. It won't stop anything. But they can't see through it."},
+		{"id": "j_fallen", "if": {"fallen": true}, "say": "Soldiers have the same shirts, whoever they are. You'd be surprised what's in the pockets."},
+		{"id": "j_told", "if": {"perrin_told": true}, "then": [["joan", "Thirty-one years. He sat down at my table and said four whole sentences."], {"mien": {"joan": "glad"}}, ["joan", "I'd made up such dreadful things. It was only a *hinge*."]]}
+	],
+	"talk": [
+		{"id": "know", "ask": "Is something the matter with him?", "then": [
+			["joan", "Something's been the matter since the year they rehung the south gate. He thinks I don't know."],
+			["joan", "I'm waiting for him to tell me. You can't ask. If you ask, he goes up the ladder."], {"mark": "joan_knows"}]},
+		{"id": "berta", "ask": "Do you know the girl on the river gate?", "then": [
+			["joan", "Berta? I do her collars. She's rubbed through three since the winter before last."],
+			["joan", "We all know. We've decided not to say. I sometimes wonder if that's the kindest thing we ever did, or not."], {"mark": "joan_berta"}]},
+		{"id": "married", "ask": "How did he ask you to marry him?", "if": {"met": [">", 1]}, "then": [
+			["joan", "He put a lamp outside my door. I didn't have a lamp. Next night, there it was again, lit."],
+			["joan", "I went out on the ninth night and said, *is this you?*"], {"wait": 1.0}, ["joan", "And he said, *mm.*"]]}
+	],
+	"years": []
+}

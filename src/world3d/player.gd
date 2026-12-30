@@ -359,7 +359,7 @@ func _move(dt: float) -> void:
 	if not perch.is_empty():
 		position = on_perch(position + vel * dt)
 		return
-	var p: Vector3 = field.resolve(position + vel * dt, radius)
+	var p: Vector3 = field.ford.balk(position, field.resolve(position + vel * dt, radius))
 	var g: float = field.ground(p.x, p.z)
 	if airborne:
 		vy -= 17.0 * dt
@@ -371,18 +371,22 @@ func _move(dt: float) -> void:
 	position = p
 
 var _side := 1.0
+var _far := 3.0
 func _camera(dt: float) -> void:
 	shake = maxf(shake - dt * 2.0, 0.0)
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0))
 	var head := position + Vector3(0, 2.9 if mounted else 1.75, 0) + b.x * (0.0 if mounted else 0.55)
 	var lean: float = smoothstep(0.0, 1.0, field.talk.lean) # somebody is speaking to you, and you are standing still
-	var dist := 8.0 if mounted else (3.4 if draw > 0.0 else lerpf(5.4, 2.6, lean))
+	var dist := lerpf(8.0, 6.2, lean) if mounted else (3.4 if draw > 0.0 else lerpf(5.4, 2.6, lean))
 	if lean > 0.0: # you to one side of the picture, and whoever it is to the other
 		var them: Vector3 = field.talk.focus()
 		if them != Vector3.INF: _side = move_toward(_side, -1.0 if b.x.dot((them - position).normalized()) < -0.35 else 1.0, dt * 1.6)
 		head += b.x * (0.98 * _side - 0.55) * lean - Vector3(0, 0.14 * lean, 0)
 	else: _side = 1.0
-	cam.fov = lerpf(68.0, 52.0, lean)
+	weapon_node.visible = lean < 0.3 # nobody chats with a sword in their hand
+	off_node.visible = lean < 0.3
+	if lean > 0.0 and field.talk.focus() != Vector3.INF: _far = lerpf(_far, clampf(field.talk.focus().distance_to(position), 2.0, 26.0), minf(dt * 1.5, 1.0))
+	cam.fov = lerpf(68.0, remap(_far, 2.0, 26.0, 56.0 if mounted else 53.0, 34.0), lean) # further off, closer in
 	if field.in_room(position) or field.dungeon and field.dungeon.indoors: dist = minf(dist, 2.9)
 	var k := 0.6
 	var close: bool = field.dungeon != null and field.dungeon.indoors
@@ -498,6 +502,7 @@ func ability_cost(id: String) -> float: return DB.ABILITIES[id].cost * (1.0 - he
 const WARD := 0.7          # damage turned per point of mana spent
 const WARD_MOST := 0.4     # of all the mana you can hold
 func cast(id: String) -> void:
+	if field.world.s.has("hushed"): return # there is nothing there to answer
 	var a: Dictionary = DB.ABILITIES[id]
 	if not hero.known.has(id) or cds.has(id) or disabled() or dead: return
 	if field.sentences.mute > 0.0: return
