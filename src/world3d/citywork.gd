@@ -242,7 +242,7 @@ func _favour(use: String) -> void:
 			q.stall = true
 			G.say("A third of a stall, a quarter of the awning, and an opinion on every sale. It pays by the day.", Color.GOLD)
 		"citadel":
-			var n := minf(14.0 + 8.0 * t.type, World.CAP[t.type] - t.garrison)
+			var n := minf(14.0 + 8.0 * t.type, f.world.full(t) - t.garrison)
 			t.garrison += n
 			Seats.mark(f.world, "aid", t.id, "you talked %d more onto its walls" % n)
 			G.say("%d more on the walls of %s by nightfall. Somebody's mother looks at you." % [n, t.name], Color.LIGHT_GREEN)

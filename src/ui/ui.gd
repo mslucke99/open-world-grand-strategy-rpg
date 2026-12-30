@@ -17,7 +17,7 @@ var _title: Control
 var _tab := ""
 var _sel_sid := -1
 var _map_mode := 0
-var ng := {"seed": 0, "size": 0, "nation": 0, "diff": 1, "bg": "knight", "name": "Wayfarer"}
+var ng := {"seed": 0, "size": 0, "nation": 0, "diff": 1, "bg": "knight", "name": "Wayfarer", "realms": 10}
 var _preview: World
 var _runs := []              # every playthrough there is, the one played last first
 var _sure := ""              # what has been pressed once, and has to be pressed again
@@ -348,7 +348,10 @@ func _twice(what: String, f: Callable) -> void: # a button that takes something 
 
 func _new_panel() -> void:
 	head("A new war")
-	if _preview == null or _preview.s.seed != ng.seed or _preview.s.size != ng.size: _preview = World.create(ng.seed, 0, 1, true, World.realms_of(ng.size), ng.size)
+	if not ng.get("realms", 0) in World.choices_of(ng.size): ng["realms"] = World.choices_of(ng.size).back()
+	if _preview == null or _preview.s.seed != ng.seed or _preview.s.size != ng.size or _preview.get_meta("realms", 0) != ng.realms:
+		_preview = World.create(ng.seed, 0, 1, true, ng.realms, ng.size)
+		_preview.set_meta("realms", ng.realms)
 	ng.nation = mini(ng.nation, _preview.s.nations.size() - 1)
 	var r := row()
 	text("Name", r).custom_minimum_size.x = 60
@@ -375,6 +378,10 @@ func _new_panel() -> void:
 	var zr := row(v)
 	for i in Land.SIZES.size(): _pick(zr, Land.SIZES[i].name, ng.size == i, func(): ng.size = i)
 	text("%.0f by %.0f km, %d places to hold, %d realms. %s" % [Land.SIZES[ng.size].hx / 500.0, Land.SIZES[ng.size].hz / 500.0, _preview.s.setts.size(), _preview.s.nations.size(), ["A brisk war: neighbours lie a minute's ride apart, and a day passes in ten.", "Two realms on a wide march. A long ride between places, and a day lasts half an hour.", "The full country. A long ride between places, and a day lasts half an hour."][ng.size]], v)
+	head("Who holds it", v)
+	var kr := row(v)
+	for n in World.choices_of(ng.size): _pick(kr, {2: "Two realms", 3: "Three realms", 4: "Four realms", 6: "Six realms", 10: "All ten realms"}[n], ng.realms == n, func(): ng.realms = n)
+	text("Equals, and all of them at war with each other from the first day to the last." if not Crowns.on(_preview) else "Large ones and small ones, most of them at peace on most days. Wars begin, and stop, and somebody new comes in. None of the small ones will ever win. They would be horrified.", v, 13)
 	head("Where it begins", v)
 	var fr := row(v)
 	var start: String = ng.get("start", "ford")
@@ -385,7 +392,11 @@ func _new_panel() -> void:
 	if start == "ford": text("The beginning. A river, a fair, and two pens that somebody has to hold at noon. You choose a side later, when somebody asks.", v, 13)
 	if start == "fair": text("About twenty minutes: a fair, the first battle and the morning after. You choose your side when it is over, and can skip to that morning at any time from the pause menu.", v, 13)
 	if start != "ford": head("Your side" if start != "fair" else "Whose town the fair is in", v)
-	var nr := row(v)
+	var nr: Container = row(v) if not Crowns.on(_preview) else GridContainer.new()
+	if nr is GridContainer:
+		nr.columns = 2
+		nr.add_theme_constant_override("h_separation", 10)
+		v.add_child(nr)
 	for n in _preview.s.nations if start != "ford" else []:
 		var bx := VBoxContainer.new()
 		bx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -395,6 +406,7 @@ func _new_panel() -> void:
 		var th: Array = DB.SKILLS.duplicate()
 		th.sort_custom(func(x, y): return b.themes.get(x, 0) > b.themes.get(y, 0))
 		var s := "Strongest traditions: " + ", ".join(th.slice(0, 4).map(func(k): return "%s (%d%% of the world's)" % [skill(k), b.wards[k] * 100]))
+		if n.has("kind"): s = "%s\n%s %s\nStrong in %s." % [col("Who has to stay up tonight? " + Crowns.about(_preview, n.id).answer, Color.WHEAT), _size(_preview, n.id), Crowns.about(_preview, n.id).pledge, ", ".join(th.slice(0, 3).map(func(k): return skill(k)))]
 		for e in b.list:
 			if e.tier == "province": s += "\n" + col(e.name, Color.AQUAMARINE)
 		text(s, bx, 13)
@@ -423,9 +435,47 @@ func _new_panel() -> void:
 	button("Back", show_title, br, false, false)
 	var go := button("Begin", func(): Curtain.over(self, "" if start == "ford" else "The last day of peace" if start == "fair" else "Somebody has to go" if start == "breach" else "One horse" if start == "dispatch" else _preview.nation(ng.nation).name, func():
 		G.SAVE = Saves.fresh()
-		G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start)
+		G.new_game(ng.seed, ng.nation, ng.diff, ng.bg, ng.name if ng.name.strip_edges() != "" else "Wayfarer", false, ng.size, start, ng.realms)
 		Library.wait_for(G.world, G.hero.h, ng.get("waits", "nobody"))), br, false, false)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+func _size(w: World, nat: int) -> String:
+	var c: int = w.s.counties.filter(func(q): return w.s.setts[q.seat].owner == nat).size()
+	var a: int = w.s.armies.filter(func(q): return q.nation == nat and not q.get("patrol", false)).size()
+	return "%s, %s." % ["No county of its own" if c == 0 else "%s %s" % [Companies.count(c, true), "county" if c == 1 else "counties"], "no hosts" if a == 0 else "%s %s" % [Companies.count(a, true).to_lower(), "host" if a == 1 else "hosts"]]
+
+## Everything that anybody could tell you about a realm. It is said the way people say it, and the numbers come last.
+func open_crown(nat: int, back := Callable()) -> void: open(_crown_panel.bind(nat, back), Vector2(820, 720))
+func _crown_panel(nat: int, back: Callable) -> void:
+	var w: World = G.world
+	var n := w.nation(nat)
+	var q := Crowns.about(w, nat)
+	var v := scroll()
+	text(col(n.name, n.color.lightened(0.35)), v, 30)
+	text("%s, %s." % [col(q.leader, Color.WHEAT), q.who], v)
+	if n.has("fallen"): text(col("It fell on day %d. %s" % [int(n.fallen / 24) + 1, q.lost], Color.SALMON), v)
+	head("Who has to stay up tonight?", v)
+	text("%s\n%s %s" % [col(q.answer, Color("#f0d28a")), q.good, q.bad], v)
+	head("The law", v)
+	text(q.law, v)
+	head("Who argues about it", v)
+	for p in q.parties: text("%s %s." % [col(p[0], Color.WHEAT), p[1]], v)
+	head("If you pledge to them", v)
+	text(q.pledge, v)
+	text("Proud of: %s%s" % [q.proud, "\nWhat nobody brings up: %s" % q.quiet if G.nation() == nat and not Unsworn.now(G.hero.h) else ""], v)
+	if not n.has("fallen"):
+		head("Where they stand", v)
+		text("%s %d%% of the land. Their court sits at %s." % [_size(w, nat), roundi(w.share(nat) * 100), w.s.setts[n.capital].name], v)
+		if Crowns.line(w, nat) != "": text(Crowns.line(w, nat), v)
+		for x in Realms.living(w):
+			if x.id == nat or Crowns.status(w, nat, x.id) == "at peace": continue
+			var how: String = Crowns.status(w, nat, x.id)
+			var why: String = w.s.many.get(Realms.pair(nat, x.id), {}).get("why", "")
+			text("%s: %s%s" % [col(x.name, x.color.lightened(0.4)), col(how, Color.SALMON if how == "at war" else Color.AQUAMARINE), ". " + why if why != "" and how == "at war" else ""], v, 14)
+		text("If they fell, %s." % q.short, v, 13)
+	button("Back" if back.is_valid() else "Close", func():
+		if back.is_valid(): back.call()
+		else: close(), null, false, false)
 
 func _pick(p: Node, s: String, on: bool, f: Callable) -> void:
 	var b := button(("> " if on else "") + s, f, p)
@@ -966,10 +1016,11 @@ func _war_info(v: Node) -> void:
 			text("%s  %s" % [col("■", swatch), Land.BIOME_NAMES[biome]], v, 14)
 		text("Roads are quickest through rough country.", v, 13)
 	head("The war", v)
-	for n in G.world.s.nations: text("%s: %s" % [col(n.name, n.color.lightened(0.4)), "fallen on day %d" % (int(n.fallen / 24) + 1) if n.has("fallen") else "%d%% of the land%s" % [roundi(G.world.share(n.id) * 100), _standing(n.id)]], v)
+	if Crowns.on(G.world): _ten(v)
+	else: for n in G.world.s.nations: text("%s: %s" % [col(n.name, n.color.lightened(0.4)), "fallen on day %d" % (int(n.fallen / 24) + 1) if n.has("fallen") else "%d%% of the land%s" % [roundi(G.world.share(n.id) * 100), _standing(n.id)]], v)
 	for k in G.world.s.truces:
-		if not G.nation() in [k.x, k.y]: text("%s and %s: truce for %d more days" % [G.world.nation(k.x).name, G.world.nation(k.y).name, ceili((G.world.s.truces[k] - G.world.s.hour) / 24.0)], v, 13)
-	text("A realm reduced to %d%% of the land, or with no city left, falls, and its neighbours divide the rest. The war ends when one is left, or when yours is gone." % roundi(Realms.BREAKING / G.world.s.nations.size() * 100), v, 13)
+		if not G.nation() in [k.x, k.y] and not is_inf(G.world.s.truces[k]): text("%s and %s: truce for %d more days" % [G.world.nation(k.x).name, G.world.nation(k.y).name, ceili((G.world.s.truces[k] - G.world.s.hour) / 24.0)], v, 13)
+	if not Crowns.on(G.world): text("A realm reduced to %d%% of the land, or with no city left, falls, and its neighbours divide the rest. The war ends when one is left, or when yours is gone." % roundi(Realms.BREAKING / G.world.s.nations.size() * 100), v, 13)
 	var b := G.best_target()
 	if b >= 0: text("The frontier prize for your build is %s. Click it for the reasons." % col(G.world.s.setts[b].name, Color.GOLD), v)
 	_menace(v)
@@ -978,6 +1029,22 @@ func _war_info(v: Node) -> void:
 	_tables(v)
 	head("Lately", v)
 	for l in G.world.s.log.slice(0, 14): text("Day %d: %s" % [int(l.h / 24) + 1, l.text], v, 13)
+
+func _ten(v: Node) -> void: # who there is, largest first, and who is fighting whom over what
+	var w: World = G.world
+	var all: Array = w.s.nations.duplicate()
+	all.sort_custom(func(a, b): return w.share(a.id) > w.share(b.id) if a.has("fallen") == b.has("fallen") else b.has("fallen"))
+	for n in all:
+		var r := row(v)
+		var l := text("%s: %s" % [col(n.name, n.color.lightened(0.4)), "fallen on day %d" % (int(n.fallen / 24) + 1) if n.has("fallen") else "%d%%%s" % [roundi(w.share(n.id) * 100), _standing(n.id)]], r, 14)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if n.has("kind"): button("About", open_crown.bind(n.id, open_map), r, false, false)
+	head("Who is at war", v)
+	if w.s.many.is_empty(): text("Nobody. It is very quiet.", v)
+	for k in w.s.many:
+		var q: Dictionary = w.s.many[k]
+		text("%s and %s, for %s.%s" % [col(Crowns.plain(w, k.x), w.nation(k.x).color.lightened(0.4)), col(Crowns.plain(w, k.y), w.nation(k.y).color.lightened(0.4)), "a day" if w.s.hour < q.since + 48.0 else "%d days" % ((w.s.hour - q.since) / 24.0),
+			" " + q.why if q.why != "" else " They came in because somebody was growing too large." if q.how == "league" else " Somebody crossed a line." if q.how == "line" else ""], v, 14)
 
 func _tables(v: Node) -> void: # what the nearest war tables would like somebody to do
 	if G.outlaw() or G.field == null: return
@@ -1000,6 +1067,7 @@ func _tables(v: Node) -> void: # what the nearest war tables would like somebody
 func _standing(n: int) -> String: # how things stand between a realm and ours
 	if n == G.nation(): return "  (ours)"
 	if G.world.at_war(n, G.nation()): return col("  at war with us", Color.SALMON)
+	if is_inf(Realms.truce_until(G.world, n, G.nation())): return col("  at peace with us", Color.AQUAMARINE)
 	return col("  truce, %d days left" % ceili((Realms.truce_until(G.world, n, G.nation()) - G.world.s.hour) / 24.0), Color.AQUAMARINE)
 
 func _seat_info(v: Node, t: Dictionary, mine: bool) -> void: # what you have going on in this place
@@ -2114,7 +2182,7 @@ func _custody_panel() -> void:
 			if not G.world.nation(q.from).has("fallen"): button("Give it back to the %s, on these terms" % G.world.nation(q.from).name, give.bind("back"), v, false, false)
 			button("Keep it", func():
 				close()
-				G.keep_crown(), v, G.world.s.nations.size() >= 8, false)
+				G.keep_crown(), v, G.world.s.nations.size() >= Realms.crowns(G.world) + 5, false)
 			text("Your own banner, and its gifts half again as strong. The Statute forbids it. Every crown will come for you, and stop fighting each other to do it.", v, 13)
 	button("Not yet (%.0f hours left)" % maxf(Custody.left(G.world), 0.0), close, null, false, false)
 

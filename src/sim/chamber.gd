@@ -21,7 +21,14 @@ const CHARTERS := {
 	"iron": {"name": "the Iron Vote", "realm": "Drakhan", "text": "The captains elect a Dominar, who sits as the Crown. Their voice and the Marshal's count double. A Dominar who has lost ground is replaced when the season turns.", "weights": {"Crown": 2.0, "Marshal": 2.0}, "delegates": [], "veto": "", "bar": 0.5, "term": 24.0, "quorum": 4},
 	"captains": {"name": "the turning chair", "realm": "Drakhan", "text": "The chair passes to another seat every season and counts double. Whatever was set aside under the old chair lapses with it.", "weights": {"chair": 2.0}, "delegates": [], "veto": "", "bar": 0.5, "term": 24.0, "quorum": 4},
 	"shares": {"name": "the Houses' shares", "realm": "Sarn", "text": "The houses vote by what they have paid in: the Steward's three voices, the Crown's and the Chancellor's two each, and one for everybody else.", "weights": {"Steward": 3.0, "Crown": 2.0, "Chancellor": 2.0}, "delegates": [], "veto": "", "bar": 0.55, "term": 48.0, "quorum": 4},
-	"wards": {"name": "the debt settlement", "realm": "Sarn", "text": "The houses' votes are capped at one each. The wards and the docks elect a delegate apiece, who vote the way their people are eating.", "weights": {}, "delegates": ["Wards", "Docks"], "veto": "", "bar": 0.45, "term": 48.0, "quorum": 5}}
+	"wards": {"name": "the debt settlement", "realm": "Sarn", "text": "The houses' votes are capped at one each. The wards and the docks elect a delegate apiece, who vote the way their people are eating.", "weights": {}, "delegates": ["Wards", "Docks"], "veto": "", "bar": 0.45, "term": 48.0, "quorum": 5},
+	"synod": {"name": "the synod", "realm": "Dawnsee", "text": "The Hearthkeeper sits in the middle and has two voices, and may ask for a thing to be felt about again. Nothing is ever voted down. It is felt that nothing should be said.", "weights": {"Hearthkeeper": 2.0}, "delegates": [], "veto": "Hearthkeeper", "bar": 0.55, "term": 48.0, "quorum": 4},
+	"moot": {"name": "the Moot", "realm": "Ulvar", "text": "Everybody sits on the ground, in a ring, and the chair is wherever the kettle is. It passes on every season and counts double. A family that does not like the vote is gone by the morning.", "weights": {"chair": 2.0}, "delegates": ["Families"], "veto": "", "bar": 0.45, "term": 24.0, "quorum": 3},
+	"meeting": {"name": "the meeting", "realm": "Greenhold", "text": "Whoever turned up. Two voices each from the benches and the barns, one from each seat, and then again after the break, because somebody has thought of something.", "weights": {}, "delegates": ["Benches", "Barns", "Shires"], "veto": "", "bar": 0.4, "term": 72.0, "quorum": 3},
+	"bench": {"name": "the bench", "realm": "Skerry", "text": "One oar, one voice. The Marshal calls the stroke and has two. Nobody may speak who has not rowed there.", "weights": {"Marshal": 2.0}, "delegates": ["Boats"], "veto": "", "bar": 0.5, "term": 24.0, "quorum": 4},
+	"table": {"name": "the Household", "realm": "Ysmerin", "text": "The Regent speaks for a crown that nobody is wearing, with three voices, and may send a thing back to the kitchen once. The others stand.", "weights": {"Crown": 3.0}, "delegates": [], "veto": "Crown", "bar": 0.65, "term": 48.0, "quorum": 4},
+	"papers": {"name": "the marked papers", "realm": "College", "text": "Votes are written down, without names, and marked. The Justiciar's and the Whisper's papers are the best, and count double. A tie is published.", "weights": {"Justiciar": 2.0, "Whisper": 2.0}, "delegates": [], "veto": "", "bar": 0.6, "term": 72.0, "quorum": 4},
+	"masks": {"name": "the masks", "realm": "Maravel", "text": "Seven people in masks. The Whisper knows who all of them are, and has three voices. What is decided is announced as a compliment.", "weights": {"Whisper": 3.0}, "delegates": ["Schoolroom"], "veto": "", "bar": 0.55, "term": 48.0, "quorum": 4}}
 
 static func roll(w: World, salt: Variant) -> RandomNumberGenerator: # its own dice, so that no council ever changes how a war falls out
 	var r := RandomNumberGenerator.new()
@@ -234,7 +241,7 @@ static func _view(w: World, nat: int, m: Dictionary, q: Dictionary) -> Dictionar
 	var fond: float = q.temper * 0.6 + q.regard * 0.014
 	return {"seat": q.seat, "name": q.name, "vote": v + (-fond if m.kind == "recall" else fond), "why": why, "regard": q.regard}
 static func _delegate(w: World, nat: int, m: Dictionary, k: String) -> Dictionary:
-	var towns: bool = k != "Shires"
+	var towns: bool = not k in ["Shires", "Barns", "Families"]
 	var mine: Array = w.s.setts.filter(func(t): return t.owner == nat and (t.type > 0) == towns)
 	var fed := 0.0
 	var mood := 0.0

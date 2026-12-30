@@ -85,7 +85,7 @@ static func can_please(w: World, nat: int, seat: Dictionary, h: Dictionary) -> S
 	match seat.seat:
 		"Crown": return "" if w.s.setts.any(func(t): return t.home == nat and t.owner == nat and t.get("retaken", -999.0) > seat.done and t.has("retaken")) else "Nothing of ours has come back since"
 		"Marshal": return "" if w.s.get("captives", []).any(func(c): return c.nation != nat) else "You hold nobody worth questioning"
-		"Chancellor": return "" if w.s.truces.keys().any(func(k): return nat in [k.x, k.y]) else "No truce holds on any of our borders"
+		"Chancellor": return "" if w.s.truces.keys().any(func(k): return nat in [k.x, k.y] and not is_inf(w.s.truces[k])) else "No truce holds on any of our borders"
 		"Steward": return "" if h.get("grain", 0) >= 40 else "You do not carry 40 grain"
 		"Justiciar": return "" if w.s.get("warrant", 70.0) >= 70.0 else "Your warrant has a stain on it"
 		"Whisper": return "" if w.s.setts.any(func(t): return w.at_war(t.owner, nat) and t.has("fort") and nat in t.fort.known and t.home != nat and not t.fort.get("sold", false)) else "You know no wall they do not"
@@ -123,7 +123,7 @@ static func dawn(w: World) -> void:
 	for i in alive.size(): for j in range(i + 1, alive.size()): # two tired realms that half believe each other stop, for a while
 		var a: int = alive[i].id
 		var b: int = alive[j].id
-		if not w.at_war(a, b) or w.rng.randf() > readiness(w, a, b) * 0.1 - 0.05: continue
+		if Crowns.on(w) or not w.at_war(a, b) or w.rng.randf() > readiness(w, a, b) * 0.1 - 0.05: continue
 		if Realms.sign_truce(w, a, b, w.rng.randi_range(10, 18), "both too tired to go on"): recall(w, a, b, "signed a truce because nobody could afford not to", 0.05)
 
 static func readiness(w: World, a: int, b: int) -> float: return (of(w, a).weary + of(w, b).weary) * 0.5 + (tie(w, a, b).trust - 0.4) * 0.8

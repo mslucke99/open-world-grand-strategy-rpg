@@ -491,7 +491,7 @@ static func settle_men(q: Dictionary, n: float, gold: int, inf: float) -> void:
 	var at_ := here()
 	if inf > 0.0:
 		at_["settled"] = at_.get("settled", 0) + 1
-		at_.garrison = minf(at_.garrison + 60.0, World.CAP[at_.type])
+		at_.garrison = minf(at_.garrison + 60.0, G.world.full(at_))
 	if gold == 0 and inf == 0.0:
 		q["drank"] = G.world.s.hour
 		G.pass_time(8.0)

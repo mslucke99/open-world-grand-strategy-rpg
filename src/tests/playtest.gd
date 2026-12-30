@@ -4394,3 +4394,4 @@ func streetwar() -> void:
 func houses() -> void:
 	await preload("res://src/tests/house_playtest.gd").new(self).play(int(case.get_slice(".", 0)), case.get_slice(".", 1))
 	print("houses ok")
+func realms() -> void: await preload("res://src/tests/people_playtest.gd").new(self).realms()

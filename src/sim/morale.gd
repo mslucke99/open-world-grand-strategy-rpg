@@ -20,7 +20,7 @@ static func dawn(w: World) -> void: # what the last day did to every host
 		if a.supply < 30.0: by -= 0.07
 		elif a.supply > 70.0: by += 0.015
 		if foul and a.state in ["march", "siege", "retreat"]: by -= 0.01
-		by += (HEART - heart(a)) * 0.04 # feelings fade
+		by += (HEART + Crowns.way(w, a.nation, "heart", 0.0) - (0.08 if Crowns.lost(w, "ysmerin") else 0.0) - heart(a)) * 0.04 # feelings fade
 		lift(a, by)
 		if heart(a) < 0.2 and not a.has("patrol"): a.men = maxf(a.men * 0.95, 60.0)
 

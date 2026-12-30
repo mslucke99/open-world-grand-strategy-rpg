@@ -271,7 +271,7 @@ static func _wakes(w: World, f: Dictionary, aftermath: bool) -> bool:
 				if a.any(func(t): return t.theme == k) and a.any(func(t): return t.theme != k): return true
 		"oldhost": return Graves.unburied(w) > 5500.0
 		"farsails": return Realms.living(w).any(func(n): return Shore.harbours(w).filter(func(q): return w.s.setts[q.sid].owner == n.id).size() >= 5) and day > 60.0
-		"reavers": return day > 20.0 and coast(w).slice(0, 5).any(func(c): return w.s.setts[c.sid].garrison < World.CAP[w.s.setts[c.sid].type] * 0.12)
+		"reavers": return day > 20.0 and coast(w).slice(0, 5).any(func(c): return w.s.setts[c.sid].garrison < w.full(w.s.setts[c.sid]) * 0.12)
 		"fever": return day > 14.0 and w.s.setts.any(func(t): return t.refugees > 45.0)
 		"double", "oath": return found(f).size() > ENOUGH # it has a name, and you went on asking
 	return false

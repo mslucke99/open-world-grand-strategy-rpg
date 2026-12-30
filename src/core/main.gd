@@ -1,6 +1,7 @@
 extends Node
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	for a in args: if a.begins_with("--realms="): World.usual = int(a.get_slice("=", 1))
 	for a in args:
 		if a.begins_with("--test"):
 			var t: Node = load("res://src/tests/tests.gd").new()

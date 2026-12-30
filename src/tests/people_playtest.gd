@@ -821,3 +821,31 @@ func last() -> void: # the last night: last-ENDING+what was done before it+answe
 		await pt.wait(0.6)
 		assert(not pt.get_tree().paused, "It is that morning")
 	print("last ok, %s" % pt.case)
+
+func realms() -> void: # the page where you choose, the map with ten colours on it, and what there is to know about one of them
+	var ui: Node = G.ui
+	ui.ng.seed = 4242
+	ui.ng["start"] = ""
+	ui.show_title()
+	ui.open(ui._new_panel, Vector2(1100, 800))
+	await pt.wait(1.5)
+	await pt.shot("realms_new")
+	G.new_game(4242, 3, 1, "knight", "Rowan", false, 0, "", 10)
+	var w: World = G.world
+	assert(Crowns.on(w) and w.s.nations.size() == 10 and G.nation() == 3)
+	await pt.wait(2.0)
+	await pt.shot("realms_home")
+	ui.open_map()
+	await pt.wait(1.5)
+	await pt.shot("realms_map")
+	ui.open_crown(4)
+	await pt.wait(0.6)
+	await pt.shot("realms_about")
+	# your side can go under without you
+	for t in w.s.setts: if t.owner == 3: t.owner = 1
+	Realms.reckon(w)
+	assert(w.nation(3).has("fallen") and w.s.winner < 0 and Unsworn.now(G.hero.h) and G.nation() != 3)
+	ui.close()
+	await pt.wait(1.0)
+	await pt.shot("realms_after")
+	print("realms ok")

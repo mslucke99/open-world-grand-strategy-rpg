@@ -34,12 +34,16 @@ var _acc := 0.0
 var _boon_cache := {}
 var _shelves := {}           # which long books the clerks of each realm are copying from: see Relics.shelf
 var _shelf_at := -1
+var shores := {}             # places with a beach: see Crowns.beaches
 
 const RADII := [38.0, 64.0, 118.0]
 static func radius(t: Dictionary) -> float: return t.r if t.has("r") else [34.0, 48.0, 68.0][t.type] # places in older saves keep their size
 func far(d: float) -> float: return d * (1.45 if land.terrain_version >= 3 else 1.0) * land.scale # "nearby" on a sparser map
 # On the wide maps places lie four times as far apart. Hosts march at a walk that looks right and a day lasts three times as long.
-static func realms_of(size: int) -> int: return [3, 2, 3][size] # how many realms a new world of this size begins with
+static var usual := 0        # set by --realms=N, for trying things out
+static func realms_of(size: int) -> int: return usual if usual > 0 else [3, 2, 3][size] # how many realms a world of this size has unless somebody says otherwise
+static func choices_of(size: int) -> Array: return [[3, 6, 10], [2, 4], [3, 6, 10]][size] # and how many it could
+func full(t: Dictionary) -> float: return CAP[t.type] * Crowns.way(self, t.owner, "garrison") # a whole garrison, there
 func wide() -> bool: return land.scale > 1.0
 func pace() -> float: return 2.25 if wide() else 1.0
 func hours_per_second() -> float: return 0.04 / (3.0 if wide() else 1.0) # a day is ten real minutes, or thirty
@@ -67,6 +71,7 @@ static func create(world_seed: int, player_nation := 0, diff := 1, warmup := tru
 	Country.begin(w)
 	Country.remember(w)
 	w.logistics = Logistics.new(w)
+	if Crowns.on(w): Crowns.opening(w)
 	if warmup:
 		w.advance(24.0 * 8.0) # the war was already going when you arrived
 		w.s.log.clear()
@@ -144,7 +149,9 @@ func person() -> String: return "%s %s" % [_pick(_FIRST), _pick(_LAST)] if not S
 
 func _gen_politics(realms: int) -> void:
 	var names := [person(), person()]
-	for i in realms:
+	var few := realms <= (3 if s.size != 1 else 2) # three that are equals, as it always was, or a country with all sorts in it
+	if not few: Crowns.nations(self, realms)
+	for i in realms if few else 0:
 		var kind: Dictionary = DB.REALMS[i] if not Shore.here(self) else Shore.POWERS[i]
 		s.nations.append({"id": i, "name": kind.name, "adj": kind.adj, "riders": kind.riders, "color": kind.color, "think": 0.0, "marshal": names[i] if i < 2 else "%s %s" % [_FIRST[posmod(hash([s.seed, i]), _FIRST.size())], _LAST[posmod(hash([i, s.seed]), _LAST.size())]]})
 	var small: bool = s.size == 1 # a March: four provinces instead of eight
@@ -193,7 +200,8 @@ func _gen_politics(realms: int) -> void:
 				prov.counties.append(cid)
 				land.centers.append(pos)
 			s.provinces.append(prov)
-	Realms.divide(self, realms)
+	if few: Realms.divide(self, realms)
+	else: Crowns.divide(self)
 
 func _gen_settlements() -> void:
 	for c in s.counties:
@@ -226,7 +234,7 @@ func _gen_settlements() -> void:
 			var site := 0 if i == 0 else rng.randi_range(0, 2)
 			var sid: int = s.setts.size()
 			s.setts.append({"id": sid, "name": place_name(), "type": type, "r": RADII[type], "pos": pos, "county": c.id, "province": c.province, "owner": c.home, "home": c.home,
-				"theme": theme, "site": site, "seat": i == 0, "garrison": CAP[type] * 0.8, "battle": -1, "visited": false,
+				"theme": theme, "site": site, "seat": i == 0, "garrison": CAP[type] * 0.8 * Crowns.way(self, c.home, "garrison"), "battle": -1, "visited": false,
 				"trainer": {"name": person(), "skill": theme if rng.randf() < 0.65 else _pick(DB.SKILLS), "cap": [30, 50, 100][type]},
 				"merchant": person(), "keeper": person(), "reeve": person()})
 			c.setts.append(sid)
@@ -234,7 +242,7 @@ func _gen_settlements() -> void:
 	for nat in s.nations: # the capital is the city furthest from any border
 		var cities := Realms.by_border(self, s.setts.filter(func(t): return t.owner == nat.id and t.type == 2))
 		nat["capital"] = cities.back().id
-		cities.back().garrison = CAP[2] * 1.4
+		cities.back().garrison = full(cities.back()) * 1.4
 
 func _gen_roads() -> void: # Gabriel graph: always connected, never crossing
 	for a in s.setts:
@@ -281,7 +289,7 @@ func _gen_pois() -> void:
 func _gen_armies() -> void:
 	for nat in s.nations:
 		var homes := Realms.by_border(self, s.setts.filter(func(t): return t.owner == nat.id and t.type > 0))
-		for i in (hosts() if s.size != 1 else maxi(roundi(8.0 / s.nations.size()), 2)):
+		for i in (Crowns.hosts(self, nat.id) if Crowns.on(self) else hosts() if s.size != 1 else maxi(roundi(8.0 / s.nations.size()), 2)):
 			var t: Dictionary = homes[i % homes.size()]
 			_raise(nat.id, "%s Host" % HOST_NAMES[i], t, 570.0, rng.randf_range(0, 20))
 	_gen_patrols(roundi(float(PATROLS) / s.nations.size() * (0.5 if s.size == 1 else 1.0)))
@@ -365,7 +373,7 @@ func price_mult(sid: int, nat: int) -> float:
 	m *= 0.92 if ch == nat else (1.0 if ch < 0 else 1.12)
 	var p := province_control(t.province, nat)
 	m *= 0.88 if p == 3 else (1.0 if p > 0 else 1.12)
-	return m * logistics.market(t)
+	return m * logistics.market(t) * Crowns.price(self)
 
 func nearest_sett(pos: Vector2, filter := Callable()) -> Dictionary:
 	var best := {}
@@ -415,6 +423,7 @@ static func daylight(hour: float) -> bool:
 func marching(a: Dictionary) -> bool:
 	if a.state == "retreat": return true
 	if a.state != "march": return false
+	if at_sea(a): return true
 	if daylight(s.hour): return true
 	for sid in [a.loc, a.path[0] if not a.path.is_empty() else a.loc]:
 		var t: Dictionary = s.setts[sid]
@@ -422,6 +431,8 @@ func marching(a: Dictionary) -> bool:
 	return false
 
 func camped(a: Dictionary) -> bool: return a.state == "march" and not marching(a)
+func at_sea(a: Dictionary) -> bool: # between one beach and another, with oars
+	return s.has("many") and a.state in ["march", "retreat"] and not a.path.is_empty() and Crowns.by_sea(self, a.nation) and not a.path[0] in links[a.loc] and Crowns.coastal(self, a.loc) and Crowns.coastal(self, a.path[0])
 
 ## Hours until a column has covered this distance, nights included.
 static func march_hours(dist: float, rate: float, hour: float) -> float:
@@ -447,7 +458,7 @@ func _going(a: Dictionary) -> float: # weather and mud, and what a host has that
 func _move_armies(dt: float) -> void:
 	for a in s.armies:
 		if not marching(a): continue
-		var left := SPEED * pace() * dt * _going(a) * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a) * Strike.pace(self, a) * MarketDay.pace(self, a)
+		var left := SPEED * pace() * dt * _going(a) * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a) * Strike.pace(self, a) * MarketDay.pace(self, a) * Crowns.pace(self, a.nation) * (2.0 if at_sea(a) else 1.0)
 		if a.has("chase"):
 			var prey := army(a.chase)
 			if a.state == "march" and not prey.is_empty() and prey.state == "march" and prey.pos.distance_squared_to(a.pos) < far(850.0) ** 2:
@@ -751,9 +762,9 @@ func _field_clashes() -> void:
 	if not daylight(s.hour): return # both sides sleep, with sentries out
 	var candidates: Array = s.armies.filter(func(a): return a.state in ["march", "siege", "idle"] and a.get("clash_after", 0.0) <= s.hour)
 	for a in candidates:
-		if a.state != "march": continue
+		if a.state != "march" or at_sea(a): continue
 		for d in candidates:
-			if not at_war(d.nation, a.nation) or not d.state in ["march", "siege", "idle"]: continue
+			if not at_war(d.nation, a.nation) or not d.state in ["march", "siege", "idle"] or at_sea(d): continue
 			if absf(d.pos.x - a.pos.x) > 260.0 * pace(): continue
 			if d.state == "march" and d.id <= a.id: continue
 			if minf(a.men, d.men) < maxf(a.men, d.men) * 0.45 and (a.get("patrol", false) or d.get("patrol", false)): continue # riders keep clear of a full host
@@ -819,7 +830,7 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 	var pool := (3.6 + 5.0 * sh) * clampf(1.4 - 0.8 * sh, 0.5, 1.4) * 0.45 # the losing side digs deep
 	pool *= 3.0 * s.setts.size() / 84.0 * 2.0 / Realms.crowns(self)
 	pool *= diff().own_levy if nat == s.player_nation else diff().enemy_levy
-	pool *= Relics.levy(self, nat)
+	pool *= Relics.levy(self, nat) * Crowns.levy(self, nat)
 	var cap := army_cap(nat)
 	for a in s.armies:
 		if a.nation == nat and a.get("patrol", false) and a.state == "idle" and s.setts[a.loc].owner == nat: a.men = minf(a.men + 2.0, PATROL_MAX)
@@ -828,7 +839,7 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 		var local: Dictionary = s.setts[a.loc]
 		if local.owner != nat or blockaded.has(local.id): continue
 		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0) * (1.4 if Warden.has(self, local, "levy") else 1.0) * (1.0 + 0.25 * Guilds.gift(self, local, "wagoners")) * Strike.ranks(self, a), cap)
-	var weak: Array = s.setts.filter(func(t): return t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < CAP[t.type] * (1.4 if t.id == nation(nat).capital else 1.0))
+	var weak: Array = s.setts.filter(func(t): return t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < full(t) * (1.4 if t.id == nation(nat).capital else 1.0))
 	for t in weak:
 		t.garrison += pool * 0.5 / weak.size() * weight(t) * logistics.settlement_strength(t) * (1.0 + 0.35 * Guilds.gift(self, t, "smiths"))
 
@@ -840,7 +851,7 @@ func defenders(sid: int, nat: int) -> Array:
 	return s.armies.filter(func(a): return a.nation == nat and a.loc == sid and a.state in ["idle", "muster"])
 
 func defence(sid: int) -> float:
-	return muster_of(sid) * WALL[s.setts[sid].type] * School.drilled(self, sid)
+	return muster_of(sid) * WALL[s.setts[sid].type] * School.drilled(self, sid) * Crowns.wall(self, s.setts[sid].owner)
 
 func muster_of(sid: int) -> float: # everyone inside who can fight, by how well fed they are
 	var t: Dictionary = s.setts[sid]
@@ -868,6 +879,10 @@ func path_to(from: int, to: int, nat: int) -> Array: # through own land; the las
 	while not q.is_empty():
 		var cur: int = q.pop_front()
 		if cur == to: break
+		for n in Crowns.landings(self, cur, nat):
+			if not prev.has(n) and (n == to or s.setts[n].owner == nat):
+				prev[n] = cur
+				q.append(n)
 		for n in links[cur]:
 			if not prev.has(n) and (n == to or s.setts[n].owner == nat) and not Country.held(self, cur, n, nat):
 				prev[n] = cur
@@ -902,6 +917,8 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 				lead = o.id
 		if lead < 0: men = ARMY_MAX * 0.6
 	var grand := standing(nat) > 0.62
+	var oars: bool = Crowns.by_sea(self, nat) and s.setts.any(func(x): return x.owner == nat and Crowns.coastal(self, x.id))
+	var knack := Crowns.way(self, nat, "siege") # outside a wall
 	# One pass over the armies, so that weighing every settlement stays cheap.
 	var threats := {}
 	var covers := {}
@@ -930,11 +947,13 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 			covered += covers.get(t.id, 0.0)
 			var sc: float = VALUE[t.type] * 1.25 + clampf((threat - covered) * 0.04, -22.0, 16.0) - dist * 0.012 / far(1.0) + plea + (25.0 if t.id == nation(nat).capital else 6.0 if Warden.is_capital(self, t) else 0.0) + (LOYALTY if t.id == keep else 0.0)
 			if t.has("siege") and t.battle < 0: sc += 5.0 * t.type + 6.0 * (1.0 - t.siege.will) # they are asking for help, and louder every day
+			sc += Crowns.like(self, nat, "defend", t)
 			out.append({"kind": "defend", "sid": t.id, "score": sc + variation, "ratio": covered / maxf(threat, 1.0)})
 		elif at_war(t.owner, nat):
 			var near := false
 			for n in links[t.id]:
 				if s.setts[n].owner == nat: near = true
+			if oars and not near and Crowns.coastal(self, t.id): near = true
 			var fray := battle(t.battle) # two others already at each other's throats there: strike while they are busy
 			if not near or not fray.is_empty() and (not staged(fray) or not at_war(fray.atk, nat)): continue
 			if fray.is_empty() and t.id != keep and Campaign.awaits(self, nat, t.id) and petition_weight(nat, "attack", t.id) <= 0.0: continue
@@ -948,13 +967,14 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 					if o.pos.distance_to(t.pos) < far(1500.0): called += o.men * trust
 				force += minf(called, ARMY_MAX * 2.4) # nobody strips the whole front for one town
 			var stand: float = defence(t.id) + rivals.get(t.id, 0.0) * 0.8 if fray.is_empty() else (fray.atk_men + fray.def_men) * 0.45 # they are bleeding each other
-			var ratio := force / maxf(stand, 1.0)
+			var ratio := force * (knack if t.type > 0 else 1.0) / maxf(stand, 1.0)
 			if ratio < (0.6 if t.id == keep else 0.75 if plea > 0.0 else 0.95) or ratio > 4.0 and joining and t.id != keep: continue
 			var sc: float = VALUE[t.type] + (1.8 * links[t.id].size()) + clampf((ratio - 1.0) * 16.0, -10.0, 14.0) - dist * 0.012 / far(1.0) + plea + (LOYALTY if t.id == keep else 0.0)
 			for sid in s.counties[t.county].setts: # finish what we started
 				if s.setts[sid].owner == nat: sc += 1.5
 			sc += Country.MOOD[Country.season(self)] # nobody likes a winter siege
 			if t.home == nat: sc += 3.0
+			sc += Crowns.like(self, nat, "attack", t)
 			if t.owner == s.player_nation: sc += diff().covet # how hard the others look at your side's land
 			if not fray.is_empty(): sc += 4.0
 			if joining: sc += 9.0 if ratio < 1.9 else -8.0

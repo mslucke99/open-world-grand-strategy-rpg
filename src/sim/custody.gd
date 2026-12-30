@@ -83,7 +83,7 @@ static func dawn(w: World) -> void:
 		if t.owner != c.by: # a new lord is asked to honour it, and starts out wanting to
 			c.by = t.owner
 			continue
-		var need: float = {"levy": 1.0 - clampf(t.garrison / World.CAP[t.type], 0.0, 1.0), "market": 0.6 if t.food < Logistics.STORAGE[t.type] * 0.5 else 0.25, "amnesty": 0.3, "charter": 0.3}[c.kind]
+		var need: float = {"levy": 1.0 - clampf(t.garrison / w.full(t), 0.0, 1.0), "market": 0.6 if t.food < Logistics.STORAGE[t.type] * 0.5 else 0.25, "amnesty": 0.3, "charter": 0.3}[c.kind]
 		if w.s.hour > c.h + 24.0 * 5.0 and w.rng.randf() < 0.035 * need * (1.4 if Court.of(w, t.owner).weary > 0.5 else 1.0): breach(w, c)
 		elif c.kind == "market":
 			t["toll"] = 0.4
@@ -92,7 +92,7 @@ static func dawn(w: World) -> void:
 		var t: Dictionary = w.s.setts[c.sid]
 		t["mood"] = maxf(t.get("mood", 0.5) - 0.012, 0.0)
 		match c.kind:
-			"levy": t.garrison = minf(t.garrison + 1.0, World.CAP[t.type])
+			"levy": t.garrison = minf(t.garrison + 1.0, w.full(t))
 			"market": t["toll"] = 2.0
 
 static func breach(w: World, c: Dictionary) -> void:

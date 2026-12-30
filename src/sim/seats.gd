@@ -77,7 +77,7 @@ static func orders(w: World, sid: int) -> Array:
 			"gain": "Unless they are found, in about %d days %s" % [maxi(ceili(next / 24.0), 1), ["a tenth of the garrison will desert.", "a quarter of the stores will be sand.", "the enemy will have drawings of the walls."][mini(q.step, 2)]]})
 	var c := county(w, t)
 	var near: Array = w.s.get("hamlets", []).filter(func(h): return h.county == c.id and h.empty <= 0.0)
-	var room: float = World.CAP[t.type] * 1.3 - t.garrison
+	var room: float = w.full(t) * 1.3 - t.garrison
 	if not near.is_empty() and w.s.hour > c.get("raised", -999.0) + 24.0 * 18.0 and room > 25.0:
 		var n := 0.0
 		for h in near: n += comers(h)
@@ -276,7 +276,7 @@ static func failed(w: World, sid: int) -> void: # the watch held the square. Som
 		var use: String = list[Chamber.roll(w, ["failed", sid, int(w.s.hour)]).randi() % list.size()]
 		q.with.erase(use)
 		Quarters.like(w, sid, use, -20.0)
-	t.garrison = minf(t.garrison + 20.0, World.CAP[t.type] * 1.2)
+	t.garrison = minf(t.garrison + 20.0, w.full(t) * 1.2)
 
 # ---------------------------------------------------------------- great works
 const WORKS := {

@@ -114,7 +114,7 @@ static func called(w: World, t: Dictionary) -> void:
 	if not has(w, t.province, t.owner, "arms"): return
 	var from: Array = w.s.setts.filter(func(x): return x.province == t.province and x.owner == t.owner and x.id != t.id and x.battle < 0 and not x.has("siege"))
 	var all: float = from.reduce(func(s, x): return s + x.garrison, 0.0)
-	var came := minf(all * 0.14, World.CAP[t.type] * 0.25) # a quarter of a full garrison, at the most
+	var came := minf(all * 0.14, w.full(t) * 0.25) # a quarter of a full garrison, at the most
 	for x in from: x.garrison -= came * x.garrison / maxf(all, 1.0)
 	t.garrison += came
 	if came >= 1.0: w.log_event("charter", "%d people from the rest of %s get into %s before the ring closes. They swore they would." % [came, w.s.provinces[t.province].name, t.name], {"sid": t.id, "to": t.owner})

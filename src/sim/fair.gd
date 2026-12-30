@@ -75,7 +75,8 @@ static func sign(w: World) -> void:
 	q["broke"] = true
 	q.bell = 20.0 + 24.0 * floorf(w.s.hour / 24.0)
 	q.cause = "At noon, with the pens in the air, every lamp and ward and boon in the country went out for ten breaths. When it came back somebody said one word, and they signed."
-	for k in w.s.truces: w.s.truces[k] = w.s.hour + 24.0 * 8.0
+	if Crowns.on(w): w.s["breaks"] = {"h": w.s.hour + 24.0 * 8.0, "of": Vector2i(q.host, q.foe)}
+	else: for k in w.s.truces: w.s.truces[k] = w.s.hour + 24.0 * 8.0
 static func _home(w: World) -> void: # the evening of a day on which nobody died
 	var q := rec(w)
 	q.stage = "after"
@@ -97,7 +98,8 @@ static func bell(w: World) -> void:
 		elif not q.kid in q.outside: q.outside.append(q.kid)
 	if q.purse == "lost" and w.rng.randf() < 0.5: q.purse = "found"
 	q.stage = "battle"
-	w.s.truces.clear()
+	if Crowns.on(w): Crowns.opening(w, Vector2i(q.host, q.foe))
+	else: w.s.truces.clear()
 	var gates: Array = Siege.fort(w, t).gates
 	if not q.purse in ["returned", "found"]: for i in gates.size(): gates[i] = minf(gates[i], 0.75) # nobody pays them, and one bar is never dropped
 	w.log_event("bell", "The treaty has failed at %s. %s The bell is ringing." % [t.name, q.cause], {"sid": t.id})
@@ -158,7 +160,12 @@ static func morning(w: World) -> void: w.advance(fposmod(7.0 - w.s.hour, 24.0))
 static func offers(w: World) -> Array:
 	var q := rec(w)
 	var out := []
-	for n in [q.host] + Realms.living(w).map(func(x): return x.id).filter(func(i): return i != q.host and i != q.foe) + [q.foe]:
+	var rest: Array = Realms.living(w).map(func(x): return x.id).filter(func(i): return i != q.host and i != q.foe)
+	if Crowns.on(w): # whoever had the shortest way to come
+		var far := {}
+		for n in rest: far[n] = w.nearest_sett(w.s.setts[q.sid].pos, func(x): return x.owner == n).get("pos", Vector2.INF).distance_to(w.s.setts[q.sid].pos)
+		rest.sort_custom(func(a, b): return far[a] < far[b])
+	for n in [q.host] + rest + [q.foe]:
 		if out.size() < 2 and not w.nation(n).has("fallen") and not n in out: out.append(n)
 	return out
 static func account(w: World) -> Array: # what the clerk writes down

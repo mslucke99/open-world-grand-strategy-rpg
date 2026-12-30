@@ -10,7 +10,7 @@ static func ready(w: World) -> bool: return not Shore.here(w) and w.s.winner >= 
 static func turn(w: World, h: Dictionary, nat: int, diff: int) -> World:
 	var old: Dictionary = bytes_to_var(var_to_bytes(w.to_save()))
 	old.erase("far")
-	var n := World.create(old.seed, 0, diff, false, World.realms_of(old.size), old.size)
+	var n := World.create(old.seed, 0, diff, false, old.nations.filter(func(q): return q.has("kind")).size() if old.has("many") else World.realms_of(old.size), old.size)
 	var s := n.s
 	n.rng.seed = hash([old.seed, "second age"])
 	s["age"] = 2
@@ -44,6 +44,7 @@ static func turn(w: World, h: Dictionary, nat: int, diff: int) -> World:
 		for i in many: n._raise(q.id, "%s Host" % World.HOST_NAMES[i], towns[i % towns.size()], 570.0, n.rng.randf_range(0, 20))
 	n._gen_patrols(roundi(float(World.PATROLS) / Realms.living(n).size() * 0.5))
 	s.truces = {}
+	if Crowns.on(n): Crowns.opening(n)
 	for p in s.posts: p.owner = n.nearest_sett(p.pos).owner
 	for e in old.get("ways", {}): if old.ways[e].get("worn", 0.0) > 0.0 and s.ways.has(e): s.ways[e].worn = old.ways[e].worn # feet remember
 	s["graves"] = []

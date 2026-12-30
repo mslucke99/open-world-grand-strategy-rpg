@@ -136,5 +136,5 @@ static func warn(w: World, sid: int) -> Array: # the bells ring. Which hosts are
 		if not o.has("letter"): continue
 		if o.state == "muster": o.until = w.s.hour + 1.0 # they sleep in their boots tonight
 		went.append("%she %s" % ["T" if went.is_empty() else "t", o.name])
-	t.garrison = minf(t.garrison + CALLED * World.CAP[t.type], maxf(t.garrison, World.CAP[t.type] * 1.3)) # and the county has a day to come in
+	t.garrison = minf(t.garrison + CALLED * w.full(t), maxf(t.garrison, w.full(t) * 1.3)) # and the county has a day to come in
 	return went

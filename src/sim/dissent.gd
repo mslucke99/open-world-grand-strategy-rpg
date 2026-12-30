@@ -22,7 +22,7 @@ static func open(w: World) -> bool: return Campaign.laying(w) and now(w).get("pi
 
 static func so(w: World, t: Dictionary, plan: String) -> bool: # is it true, this hour
 	match plan:
-		"storm": return w.muster_of(t.id) < World.CAP[t.type]
+		"storm": return w.muster_of(t.id) < w.full(t)
 		"ring": return t.food < Logistics.STORAGE[t.type] * 0.45
 		"drums": return not w.s.armies.any(func(a): return a.nation == t.owner and not a.get("patrol", false) and a.men > 100.0 and a.pos.distance_to(t.pos) < w.far(420.0))
 		"talk": return t.get("mood", 0.5) < 0.45 or t.home != t.owner or not Seats.with_us(t).is_empty()
@@ -89,7 +89,7 @@ static func arrive(w: World, t: Dictionary, a: Dictionary) -> void:
 		"drums": g.will += -0.18 if good else 0.10
 		"talk":
 			if good: g.will -= 0.22
-			else: t.garrison = minf(t.garrison * 1.1, World.CAP[t.type])
+			else: t.garrison = minf(t.garrison * 1.1, w.full(t))
 	g.will = clampf(g.will, 0.05, 1.0)
 	for s in d.sides: if (s.plan == d.pick) == good: Comrades.gain(_captain(w, s), 8.0) # it is pleasant to have been right
 	var who: String = d.sides.filter(func(s): return s.plan == d.pick)[0].name

@@ -26,6 +26,7 @@ func boot(r: Node) -> void:
 	Prefs.setup()
 	ui = load("res://src/ui/ui.gd").new()
 	root.add_child(ui)
+
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--play"):
 			var p: Node = load("res://src/tests/playtest.gd").new()
@@ -34,11 +35,11 @@ func boot(r: Node) -> void:
 			return
 	ui.show_title()
 
-func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, regional_route := false, size := 0, start := "") -> void: # start: "" in the war, "fair", "breach", or "any" to let the world choose
+func new_game(seed_: int, nation: int, diff: int, bg: String, nm: String, regional_route := false, size := 0, start := "", realms := 0) -> void: # start: "" in the war, "fair", "breach", or "any" to let the world choose
 	if start == "any": start = ["", "fair", "breach", "dispatch"][posmod(hash([seed_, "origin"]), 4)] # not the roll that hides its Destinies
 	var at_fair := start in ["fair", "ford"]
 	if start == "ford": World.begin_at = 5.1 # before it is light
-	world = World.create(seed_, nation, diff, not at_fair, World.realms_of(size), size)
+	world = World.create(seed_, nation, diff, not at_fair, realms if realms > 0 else World.realms_of(size), size)
 	World.begin_at = 8.0
 	hero = Hero.create(bg, nm, rng)
 	hero.h["pos"] = null
@@ -190,7 +191,9 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		var ours: bool = world.s.player_nation in data.get("between", [])
 		say(text, Color.AQUAMARINE if ours and kind == "truce" else Color.ORANGE if ours else Color.WHEAT)
 		if ours: ui.map_dirty = true
+		if kind == "fall" and world.s.has("orphan"): orphaned()
 		return
+	if kind == "lost": return say(text, Color.ORANGE)
 	if kind == "delivery" and data.get("escorted", false) and mine:
 		var gold := earn(24 if data.kind == "trade" else 42, false)
 		var influence := gain_influence(3.0 if data.kind == "trade" else 6.0)
@@ -944,6 +947,7 @@ func way_in(t: Dictionary) -> bool: # is there a hole in the walls that you know
 	return f.get("opened", -99.0) > world.s.hour or f.walls.any(func(x): return x <= Ramparts.BREACH) or f.flaw in ["postern", "hinge"] and nation() in f.known
 
 func truce_text(nat: int) -> String:
+	if is_inf(Realms.truce_until(world, nat, nation())): return "We are at peace with the %s." % Crowns.plain(world, nat)
 	return "Our truce with the %s holds for %d more days." % [world.nation(nat).name, ceili((Realms.truce_until(world, nat, nation()) - world.s.hour) / 24.0)]
 
 func raid(sid: int) -> bool:
@@ -1083,7 +1087,7 @@ func forge(t: Dictionary) -> void: # arms for a garrison, by your own hand
 	pass_time(5.0)
 	var n := 14.0 + 7.0 * craft("smithing")
 	t["aid"] = world.s.hour
-	t.garrison = minf(t.garrison + n, World.CAP[t.type] * 1.7)
+	t.garrison = minf(t.garrison + n, world.full(t) * 1.7)
 	did("forge", str(t.id))
 	say("%d pike heads, some of them straight. +%d influence" % [n, gain_influence(3.0 + n * 0.05)], Color.LIGHT_GREEN)
 func temper(it: Dictionary) -> void:
@@ -1221,6 +1225,9 @@ func keep_crown() -> void:
 	var id := Realms.found(world, "%s's Realm" % str(hero.h.name).split(" ")[0], t.name, Color(0.62, 0.35, 0.8), [t.id], hero.h.name)
 	world.nation(id)["own"] = true
 	for n in Realms.living(world): if n.id != id:
+		if Crowns.on(world) and Crowns.touch(world, n.id, id) == 0: # too far off to come and object
+			world.s.truces[Realms.pair(n.id, id)] = INF
+			continue
 		world.s.truces.erase(Realms.pair(n.id, id))
 		for m in Realms.living(world): if m.id != id and m.id > n.id: Realms.sign_truce(world, n.id, m.id, 25.0, "to deal with you first")
 	Chamber.rise(world, "Kept a town, and with it the chair of nobody's council.")
@@ -1657,7 +1664,7 @@ func do_job(t: Dictionary, id: String) -> void:
 			pass_time(4.0)
 			pay(30)
 			t.refugees = maxf(t.refugees - 18.0, 0.0)
-			t.garrison = minf(t.garrison + 6.0, World.CAP[t.type])
+			t.garrison = minf(t.garrison + 6.0, world.full(t))
 			say("Barns, attics, a chapel floor. Six of them ask where they can sign up.", Color.LIGHT_GREEN)
 			mood = 0.1
 		"mortar":
@@ -2077,7 +2084,7 @@ func aid(sid: int, kind: String) -> void: # faith heals, command drills, coin fe
 			if not pay(80): return
 			n = 75.0
 	t["aid"] = world.s.hour
-	t.garrison = minf(t.garrison + n, World.CAP[t.type] * 1.7)
+	t.garrison = minf(t.garrison + n, world.full(t) * 1.7)
 	Seats.mark(world, "aid", sid, "you put %d more on its walls" % n)
 	say("%d more stand ready to defend %s. +%d influence" % [n, t.name, gain_influence(4.0 + n * 0.05)], Color.LIGHT_GREEN)
 	pass_time(3.0)
@@ -2141,7 +2148,7 @@ func rumors(sid: int) -> Array:
 		if a.nation == nation() and a.order == "attack" and a.state in ["muster", "march", "siege"]:
 			var action := "plans an assault on" if a.state == "siege" else "is due before"
 			out.append({"text": "Our %s %s %s in about %d hours." % [a.name, action, world.s.setts[a.target].name, eta_hours(a)], "sid": a.target})
-	var weak: Array = world.s.setts.filter(func(x): return world.at_war(x.owner, nation()) and x.garrison < World.CAP[x.type] * 0.4 and x.pos.distance_to(t.pos) < world.far(1500.0))
+	var weak: Array = world.s.setts.filter(func(x): return world.at_war(x.owner, nation()) and x.garrison < world.full(x) * 0.4 and x.pos.distance_to(t.pos) < world.far(1500.0))
 	if not weak.is_empty(): out.append({"text": "\"%s is all but undefended. Barely %d on the walls.\"" % [weak[0].name, weak[0].garrison], "sid": weak[0].id})
 	var best := best_target()
 	if best >= 0: out.append({"text": "A veteran eyes your gear. \"Someone who fights like you ought to want %s in our hands.\"" % world.s.setts[best].name, "sid": best})
@@ -2585,6 +2592,15 @@ func first_pledge(nat: int) -> void: # below nought: to nobody
 	if nat < 0: say("You are pledged to nobody. You are the guest of whoever holds the ground you stand on. Any town hall has a list.", Color.GOLD)
 	else: say("You are pledged to the %s. The war is a day old." % world.nation(nat).name, Color.GOLD)
 	save_game()
+func orphaned() -> void: # the realm you were pledged to is no more, and you still are
+	var was: Dictionary = world.nation(world.s.orphan)
+	world.s.erase("orphan")
+	Unsworn.begin(world, hero.h)
+	hero.h["old_pledge"] = {"nation": was.id, "until": world.s.hour + 72.0}
+	hero.h.get_or_add("served", []).append(was.name)
+	world.s.version += 1
+	say("A clerk you have never met gives you a receipt for your pledge, and goes home. You are sworn to nobody now.", Color.SALMON)
+	ui.map_dirty = true
 func cross_border() -> void: # for somebody who is sworn to nobody
 	if not Unsworn.follow(world, hero.h, field.flat(field.player.position)): return
 	on_control_changed()

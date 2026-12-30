@@ -12,7 +12,7 @@ static func dawn(w: World) -> void:
 		if foreign: t.mood = maxf(t.mood - 0.03 * (1.0 - clampf((w.s.hour - t.get("taken", 0.0)) / (24.0 * 60.0), 0.0, 1.0)), 0.0) # after two months they are used to it
 		if t.battle >= 0 or t.has("siege"): continue
 		var step: float = t.get("unrest", 0.0)
-		if t.mood < LOW and t.garrison < World.CAP[t.type] * 0.75: step += 0.11 * (1.0 + (LOW - t.mood) * 2.0)
+		if t.mood < LOW and t.garrison < w.full(t) * 0.75: step += 0.11 * (1.0 + (LOW - t.mood) * 2.0)
 		else: step -= 0.09
 		step = maxf(step, 0.0)
 		if int(step) > int(t.get("unrest", 0.0)) and step < 4.0: w.log_event("unrest", "In %s they are %s." % [t.name, STEPS[int(step)]], {"sid": t.id, "to": t.owner})
@@ -24,7 +24,7 @@ static func dawn(w: World) -> void:
 static func cause(w: World, t: Dictionary) -> String:
 	if t.owner != t.home and not w.nation(t.home).has("fallen") and w.at_war(t.owner, t.home): return "restoration"
 	if t.food < Logistics.STORAGE[t.type] * 0.3 or t.type == 0: return "bread"
-	return "lord" if w.s.nations.size() < 7 and w.share(t.owner) * Realms.crowns(w) > 0.7 else "bread"
+	return "lord" if w.s.nations.size() < Realms.crowns(w) + 4 and w.share(t.owner) * Realms.crowns(w) > 0.7 else "bread"
 
 static func rise(w: World, t: Dictionary) -> void:
 	match cause(w, t):

@@ -82,7 +82,7 @@ static func stone(w: World, t: Dictionary, p: Dictionary) -> float:
 	var f := Siege.fort(w, t)
 	return lerpf(0.4, 1.2, f.gates[p.q] if p.kind == "gate" else f.walls[p.q])
 static func hands(w: World, t: Dictionary, p: Dictionary) -> float:
-	var n: float = clampf(t.garrison / (World.CAP[t.type] * 0.5), 0.4, 1.2)
+	var n: float = clampf(t.garrison / (w.full(t) * 0.5), 0.4, 1.2)
 	if t.has("guilds") and p.k in Guilds.holders(t) and t.guilds.out > w.s.hour: n = 0.4
 	return n
 ## Between 0.4 and 1.2. 1 is an ordinary day. foe: who is outside, or would be.

@@ -136,7 +136,7 @@ static func answer(w: World, t: Dictionary, i: int) -> Dictionary:
 	t.food = clampf(t.food + (e.get("food", 0.0) - e.get("sick", 0.0)) * Logistics.STORAGE[t.type], 0.0, Logistics.STORAGE[t.type])
 	g.will = clampf(g.will + e.get("will", 0.0) + (e.get("brave", 0.0) * (1.0 if g.will > 0.5 else -1.0)), 0.0, 1.0)
 	t["mood"] = clampf(t.get("mood", 0.5) + e.get("mood", 0.0), 0.0, 1.0)
-	t.garrison = clampf(t.garrison + e.get("men", 0.0), 10.0, maxf(World.CAP[t.type] * 1.2, t.garrison))
+	t.garrison = clampf(t.garrison + e.get("men", 0.0), 10.0, maxf(w.full(t) * 1.2, t.garrison))
 	if not f.walls.is_empty():
 		f.walls[g.front] = minf(f.walls[g.front] + e.get("wall", 0.0), 1.0)
 		f.gates[g.front] = minf(f.gates[g.front] + e.get("gate", 0.0), 1.0)

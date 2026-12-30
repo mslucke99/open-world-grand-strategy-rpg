@@ -85,7 +85,7 @@ func _trestle(b: MB) -> void: # a map as big as a door, and blocks of wood that 
 	b.box(p + bs * Vector3(0, 0.972, 0), Vector3(2.15, 0.02, 1.12), Color("#d9c795"), turn)
 	b.box(p + bs * Vector3(-0.2, 0.985, 0.05), Vector3(0.07, 0.012, 1.05), Color("#7fa3b8"), Vector3(0, yaw + 0.5, 0)) # the river
 	for q in [Vector2(-0.7, 0.2), Vector2(0.35, -0.25), Vector2(0.75, 0.3)]: b.ball(p + bs * Vector3(q.x, 0.985, q.y), 0.16, Color("#8fa36a"), 0.25, 6)
-	var foes: Array = f.world.s.nations.filter(func(n): return n.id != town.t.owner)
+	var foes: Array = f.world.s.nations.filter(func(n): return f.world.at_war(n.id, town.t.owner))
 	for i in 7:
 		var q := Vector3(-0.85 + i * 0.29, 1.03, sin(i * 2.3) * 0.36)
 		var c: Color = col if i < 4 or foes.is_empty() else foes[i % foes.size()].color

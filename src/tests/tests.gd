@@ -3903,3 +3903,38 @@ func three_years() -> void: # the big days, with nobody coming to any of them, a
 			for q in pages: assert(not "{" in q[1] and q[1] != "" and q[0] < 22.0, q[1])
 		print("%s: %s pages" % [how, was])
 	print("three_years ok")
+
+func ten_realms() -> void: # three years with nobody playing. Most of the small realms ought to be there at the end, and never the same one missing
+	var fell := {}
+	var good := 0
+	var runs := 0
+	for i in range(shard, 8, shards):
+		var w := World.create(500 + i * 37, 0, 1, false, 10)
+		var q: Array = Crowns.quotas(w)
+		print("%d: %s" % [w.s.seed, ", ".join(w.s.nations.map(func(n): return "%s %d/%d (%d)" % [n.kind.left(4), w.s.counties.filter(func(c): return c.home == n.id).size(), q[n.id], Crowns.hosts(w, n.id)]))])
+		for n in w.s.nations: assert(w.s.setts[n.capital].type == 2 and w.s.setts[n.capital].owner == n.id)
+		for n in w.s.nations: if n.kind == "skerry": assert(w.s.setts.any(func(t): return t.owner == n.id and Crowns.coastal(w, t.id)), "The boats have nowhere to put to sea from")
+		var began := {}
+		var taken := 0
+		var gone := {}
+		var last: Array = w.s.setts.map(func(t): return t.owner)
+		var t0 := Time.get_ticks_msec()
+		var kinds := {}
+		for d in 288:
+			w.advance(24.0)
+			for t in w.s.setts: if t.owner != last[t.id]:
+				taken += 1
+				if t.type == 2 and not Crowns.stands(w, w.nation(last[t.id])) or t.type == 2 and w.nation(last[t.id]).get("counties", 9) <= 2 and t.home == last[t.id]: gone[w.nation(last[t.id]).kind if w.nation(last[t.id]).has("kind") else "rebels"] = "%s d%d" % [w.nation(t.owner).adj, d + 1]
+				last[t.id] = t.owner
+			for k in w.s.many: began[[k, w.s.many[k].since]] = w.s.many[k].how
+			assert(Crowns.own_wars(w) <= Crowns.WARS, "Too many wars at once")
+			if d % 48 == 47: print("   day %d: %s | %s" % [d + 1, " ".join(w.s.nations.map(func(n): return "%s %.0f" % [n.name.trim_prefix("The ").left(4), w.share(n.id) * 100])), "; ".join(w.s.many.keys().map(func(k): return "%s-%s %s %d" % [w.nation(k.x).adj.left(4), w.nation(k.y).adj.left(4), w.s.many[k].how, (w.s.hour - w.s.many[k].since) / 24.0]))])
+			if w.s.winner >= 0: break
+		for k in began.values(): kinds[k] = kinds.get(k, 0) + 1
+		var up: int = w.s.nations.filter(func(n): return n.has("kind") and not n.has("fallen")).size()
+		for n in w.s.nations: if n.has("kind") and n.has("fallen"): fell[n.kind] = fell.get(n.kind, 0) + 1
+		print("   small realms that lost a city, to whom and when: %s" % gone)
+		print("   %d of 10 standing, wars %s, %d places taken, %d ms a day, winner %d" % [up, kinds, taken, (Time.get_ticks_msec() - t0) / 288.0, w.s.winner])
+		runs += 1
+		if up >= 7: good += 1
+	print("ten_realms ok: %d of %d with seven or more. fell %s" % [good, runs, fell])

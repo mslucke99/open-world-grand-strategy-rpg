@@ -313,7 +313,7 @@ static func cleared(w: World, q: Dictionary, nat: int) -> String:
 				if h.trouble == "wolves": h.trouble = ""
 			return "The hamlets of %s sleep better tonight, and they know whom to thank." % w.s.counties[q.county].name
 		"cave":
-			t.garrison = minf(t.garrison + 25.0, World.CAP[t.type])
+			t.garrison = minf(t.garrison + 25.0, w.full(t))
 			t.food = minf(t.food + 20.0, Logistics.STORAGE[t.type])
 			for i in Siege.fort(w, t).walls.size(): t.fort.walls[i] = minf(t.fort.walls[i] + 0.25, 1.0)
 			return "The miners are back at work. %s has stone for its walls and ore for its smiths." % t.name

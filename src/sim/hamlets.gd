@@ -102,7 +102,7 @@ static func _thrive(w: World, h: Dictionary) -> void:
 		var seat: Dictionary = w.s.setts[w.s.counties[h.county].seat]
 		if seat.battle < 0 and not seat.has("siege"):
 			seat.food = minf(seat.food + 1.2, Logistics.STORAGE[seat.type])
-			if seat.garrison < World.CAP[seat.type]: seat.garrison = minf(seat.garrison + 0.7, World.CAP[seat.type])
+			if seat.garrison < w.full(seat): seat.garrison = minf(seat.garrison + 0.7, w.full(seat))
 	var well: bool = h.stores > 60.0 and h.trouble == "" and w.s.hour > h.get("robbed", {}).get("h", -999.0) + 240.0
 	h["thrive"] = maxf(h.get("thrive", 0.0) + (1.0 if well else -0.5), 0.0)
 	if h.thrive >= GOOD and h.houses < ALONE: build(w, h)

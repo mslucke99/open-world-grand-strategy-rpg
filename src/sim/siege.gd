@@ -99,7 +99,7 @@ static func readiness(w: World, t: Dictionary, nat: int) -> float:
 	return clampf(sum, 0.0, 1.0)
 
 ## How many attackers one defender is worth right now.
-static func wall(w: World, t: Dictionary, nat: int) -> float: return worth(t.type, readiness(w, t, nat)) * (1.0 + 0.4 * t.get("siege", {}).get("stood", 0.0)) * Posts.temper(w, t, t.get("siege", {}).get("front", 0), nat) # and those who have somebody beside them are worth more: see Ring. So are those who like where they stand: see Posts
+static func wall(w: World, t: Dictionary, nat: int) -> float: return Crowns.wall(w, t.owner) * worth(t.type, readiness(w, t, nat)) * (1.0 + 0.4 * t.get("siege", {}).get("stood", 0.0)) * Posts.temper(w, t, t.get("siege", {}).get("front", 0), nat) # and those who have somebody beside them are worth more: see Ring. So are those who like where they stand: see Posts
 static func worth(type: int, ready: float) -> float: return BARE[type] * pow(READY[type] / BARE[type], ready)
 
 static func chance(force: float, stand: float) -> float: # of an assault, before anyone knows how the day goes
@@ -117,7 +117,7 @@ static func odds(w: World, t: Dictionary) -> float:
 	var list := crew(w, t)
 	if list.is_empty(): return 0.0
 	var force := 0.0
-	for a in list: force += a.men * Logistics.army_strength(a)
+	for a in list: force += a.men * Logistics.army_strength(a) * Crowns.way(w, a.nation, "siege")
 	return chance(force, w.muster_of(t.id) * wall(w, t, leader(list).nation))
 
 ## Friends of the garrison on their way, near enough to give it hope.
@@ -154,7 +154,7 @@ static func _hour(w: World, t: Dictionary, list: Array) -> void:
 	var men := 0.0
 	for a in list: men += a.men
 	var kept := Relics.siege(w, list)
-	var hands: float = clampf(men / [150.0, 330.0, 560.0][t.type], 0.2, 1.3) * kept.works
+	var hands: float = clampf(men / [150.0, 330.0, 560.0][t.type], 0.2, 1.3) * kept.works * Crowns.works(w) * Crowns.way(w, lead.nation, "siege")
 	g.ring = move_toward(g.ring, clampf(men / [150.0, 420.0, 820.0][t.type], 0.0, 1.0), 1.0 / (0.25 * span))
 	# Works
 	if g.job == "" or g.works.get(g.job, 0.0) >= 1.0: g.job = _next_work(w, t, lead)
@@ -298,7 +298,7 @@ static func yield_place(w: World, t: Dictionary, list: Array) -> void: # the gar
 			w._idle(a, 12.0)
 			w._retreat(a)
 			continue
-		var stay := minf(a.men * 0.3, World.CAP[t.type] * 0.6 / list.size())
+		var stay := minf(a.men * 0.3, w.full(t) * 0.6 / list.size())
 		a.men -= stay
 		t.garrison += stay
 		a.loc = t.id

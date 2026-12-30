@@ -145,6 +145,7 @@ static func truce_until(w: World, a: int, b: int) -> float: return w.s.truces.ge
 
 ## Each dawn. The strongest realm is the one the others have reason to stop fighting over.
 static func talks(w: World) -> void:
+	if Crowns.on(w): return Crowns.dawn(w)
 	var alive := living(w)
 	for k in w.s.truces.keys():
 		if w.s.truces[k] <= w.s.hour or alive.size() < 3: _end_truce(w, k)
@@ -189,13 +190,13 @@ static func sign_truce(w: World, a: int, b: int, days: float, why := "") -> bool
 static func reckon(w: World) -> void:
 	for n in living(w):
 		var alive := living(w)
-		if n.has("small"):
-			if w.s.setts.any(func(t): return t.owner == n.id): continue
+		if n.has("small") or Crowns.on(w):
+			if Crowns.stands(w, n): continue
 		elif w.share(n.id) >= BREAKING / crowns(w) and w.s.setts.any(func(t): return t.owner == n.id and t.type == 2): continue
 		if w.s.battles.any(func(b): return b.live and n.id in w.parties(b)): continue # let the fight you are in finish
 		var rest: Array = alive.filter(func(x): return x.id != n.id)
 		if rest.is_empty(): return
-		if rest.size() == 1 or n.id == w.s.player_nation:
+		if rest.size() == 1 or n.id == w.s.player_nation and not Crowns.on(w): # one of ten goes down without taking the war with it, or you
 			rest.sort_custom(func(x, y): return w.share(x.id) > w.share(y.id))
 			w.s.winner = rest[0].id
 			var tale := "%s has won the war." % rest[0].name if rest.size() == 1 else "%s fight on over what is left." % " and ".join(rest.map(func(x): return x.name))
@@ -213,6 +214,9 @@ static func _fall(w: World, n: Dictionary) -> void:
 	var heirs := {}
 	for t in w.s.setts.filter(func(x): return x.owner == n.id):
 		heirs[t.id] = w.nearest_sett(t.pos, func(x): return x.owner != n.id).owner
+	if n.id == w.s.player_nation: # you are left standing in somebody else's country, with nobody's name on your coat
+		w.s.player_nation = w.nearest_sett(w.s.get("fire", w.s.setts[n.capital].pos), func(x): return x.owner != n.id).owner
+		w.s["orphan"] = n.id
 	for sid in heirs:
 		w.s.setts[sid].owner = heirs[sid]
 		w.s.setts[sid].erase("siege_plan")
@@ -227,4 +231,5 @@ static func _fall(w: World, n: Dictionary) -> void:
 			c.kind = "trade"
 			c.host = -1
 	w.s.version += 1
-	w.log_event("fall", "The %s is no more. Its last hosts go home, and its neighbours divide what is left." % n.name, {"nation": n.id})
+	w.log_event("fall", "The %s is no more. Its last hosts go home, and its neighbours divide what is left." % n.name.trim_prefix("The "), {"nation": n.id})
+	if Crowns.on(w): Crowns.fell(w, n)

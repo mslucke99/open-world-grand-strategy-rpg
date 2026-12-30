@@ -96,6 +96,10 @@ static func place(w: World, what: String) -> Dictionary: # {pos, sid}, or {} if 
 		"village": return _town(w.nearest_sett(here, func(t): return t.type == 0 and calm.call(t)))
 		"ours": return _town(w.nearest_sett(here, func(t): return t.owner == w.s.player_nation and calm.call(t)))
 		"city": return _town(w.nearest_sett(here, func(t): return t.type == 2 and calm.call(t) and not w.at_war(t.owner, w.s.player_nation)))
+		"temple": # wherever the people in white have their biggest doors
+			var see := Crowns.by_kind(w, "dawnsee")
+			var t := w.nearest_sett(here, func(x): return x.type == 2 and not see.is_empty() and x.owner == see.id and calm.call(x))
+			return _town(t) if not t.is_empty() else place(w, "city")
 		"court": return _town(court(w))
 		"good": return _town(good(w))
 		"cabinet": return _town(cabinet(w))
@@ -141,7 +145,9 @@ static func cabinet(w: World) -> Dictionary: # a city where there is always a pa
 	if not q.has("cabinet"):
 		var not_ := [court(w).id, good(w).id]
 		var here: Vector2 = w.s.get("fire", Vector2.ZERO)
-		var t := w.nearest_sett(here, func(x): return x.type == 2 and not x.id in not_)
+		var masks := Crowns.by_kind(w, "maravel")
+		var t := w.nearest_sett(here, func(x): return x.type == 2 and not x.id in not_ and (masks.is_empty() or x.owner == masks.id))
+		if t.is_empty(): t = w.nearest_sett(here, func(x): return x.type == 2 and not x.id in not_)
 		if t.is_empty(): t = w.nearest_sett(here, func(x): return x.type > 0 and not x.id in not_)
 		q["cabinet"] = t.id if not t.is_empty() else court(w).id
 	return w.s.setts[q.cabinet]

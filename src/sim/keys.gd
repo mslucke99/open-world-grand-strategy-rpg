@@ -137,7 +137,7 @@ static func dawn(w: World) -> void:
 		w.log_event("keys", "The tents are gone from %s, and it was you who had the keys." % t.name, {"sid": t.id, "to": t.owner, "held": true})
 	if t.has("siege") or t.battle >= 0: return
 	match q.rule:
-		"spears": t.garrison = maxf(t.garrison, minf(t.garrison + World.CAP[t.type] * 0.015, World.CAP[t.type] * 1.25))
+		"spears": t.garrison = maxf(t.garrison, minf(t.garrison + w.full(t) * 0.015, w.full(t) * 1.25))
 		"bread": t.food = minf(t.food + Logistics.STORAGE[t.type] * 0.03, Logistics.STORAGE[t.type])
 		"stone":
 			var f := Siege.fort(w, t)
