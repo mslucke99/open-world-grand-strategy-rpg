@@ -1776,6 +1776,12 @@ func _known_panel() -> void: # a name, where you met, and what they would rememb
 
 func _dates(v: Node) -> void: # the almanac, and what is on
 	var w: World = G.world
+	if Soundings.on(w) and Soundings.says(w) != "":
+		var r := row(v)
+		text(Soundings.says(w), r, 14)
+		button("Mark", func():
+			marker = Soundings.at(w)
+			G.say("It is on your compass", Color.WHEAT), r)
 	if not Tale.on(w): return
 	head("%s, %d" % [Almanac.said(w), Almanac.FIRST + Almanac.year(w)], v)
 	if Book.open(w): button("The Book of Nights: %s of ninety-six" % Story.spell(Book.count(w)), func(): open(_book_panel, Vector2(1080, 800)), v, false, false)

@@ -34,7 +34,7 @@ static func edge_key(a: int, b: int) -> Vector2i: return Vector2i(mini(a, b), ma
 
 func weather() -> int:
 	var fixed: Dictionary = world().s.get("sky", {}) # a story may ask for a morning
-	if fixed.get("until", -1.0) > world().s.hour: return fixed.is
+	if fixed.get("until", -INF) > world().s.hour: return fixed.is
 	return weather_at(world().s.hour)
 
 func weather_at(hour: float) -> int:

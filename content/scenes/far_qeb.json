@@ -1,0 +1,26 @@
+{
+	"who": {"qeb": {"name": "Qeb", "ink": "#cfc0e0"}, "ineni": "ineni"},
+	"start": "in", "stays": true, "reach": 10, "leave": "off", "near": 5,
+	"set": {"r": 4, "props": [["desk", 0, -1.2], ["desk", 1.5, -1.3, -12]], "stools": [[-1.6, 0.4]],
+		"cast": {"qeb": {"at": [0, -2.1], "face": [0, 4], "hands": "write", "look": {"as": "m", "age": 70, "skin": 2, "hair": 1, "grey": 1.0, "cut": "bald", "coat": "#7a6a86", "trim": "#c9b48a"}}, "ineni": {"at": [-2.0, 0.9], "face": [0, -2], "hands": "both", "if": "ineni_here"}}},
+	"does": {"tilt": {"mark": ["saw_tilt"]}},
+	"beats": {
+		"in": [["*", "At the top there is a desk, and behind it a man of seventy, in a cardigan. The sign on the desk says KEEPER OF ADJOURNED MATTERS. Somebody has dusted it."], ["qeb", "Good morning. Did you take a number?"],
+			{"choose": [{"say": "It's about the Small Hours.", "to": "ship", "id": "ship"}, {"say": "(Hold up the number.)", "to": "number"}], "secs": 30, "silent": "number"}],
+		"number": [["qeb", "Four. That's very good. We've had a rush. What's it about?"], {"choose": [{"say": "It's about the Small Hours.", "to": "ship"}], "secs": 30, "silent": "ship"}],
+		"ship": [{"wait": 1.0}, ["qeb", "You've come about the *Small Hours*?"], {"wait": 0.6}, ["*", "He sits down. He was sitting down already. He does it again, lower."], ["qeb", "You had better have some tea."], {"wait": 0.8},
+			["qeb", "There's a landing for each year, you see. It ought to be thirteen hundred down."], ["qeb", "But a thing that is adjourned has to be *ready*. So it's carried up. One landing, every winter."],
+			{"choose": [{"say": "By whom?", "to": "whom"}, {"say": "All of it?", "to": "all"}], "secs": 20, "silent": "whom"}],
+		"whom": [["qeb", "Well. By me. Forty-six years. There was a woman called Reni, before that. She used to talk to it."], {"to": "bowl"}],
+		"all": [["qeb", "It's two boxes. It's only paper. It's the *stairs* that are heavy."], {"to": "bowl"}],
+		"bowl": [["*", "There is a bowl of water on his desk. It is not level. He has pushed a slip of paper under one side of it, and then another one."],
+			{"choose": [{"say": "What's the matter with the bowl?", "to": "tilt"}, {"say": "What happens now?", "to": "now"}], "secs": 20, "silent": "now"}],
+		"tilt": [{"act": "tilt"}, ["qeb", "It's the whole country, I'm afraid. We lean. Just a very little, to the east. The seas are running down the stairs. About a finger each year."], ["qeb", "They've measured it to four places. No one can think why she'd do it."], {"wait": 0.6}, ["qeb", "I don't believe that anyone has asked."], {"to": "now"}],
+		"now": [["qeb", "Now there'll be a hearing. There's *always* a hearing. Once a year they call it, and ask if anyone is here for the crew. And then the usher writes *no*."], {"wait": 0.8},
+			["qeb", "I could... I could have it put down for tomorrow. At ten."], {"wait": 0.6}, ["*", "He is trying very hard to be ordinary about it. He has poured the tea into the saucer."], {"act": "sit1"}, {"to": "stay"}],
+		"stay": [{"choose": [{"say": "(Sit on the stairs until ten.)", "to": "sit", "aloud": false, "id": "stay"}, {"say": "We'll be back.", "to": "go"}], "secs": 30, "silent": "go"}],
+		"sit": [["qeb", "I'll find you a cushion."], {"act": "until"}],
+		"go": [["qeb", "Ten. Or just before. Or I'm here from six."]],
+		"off": [["qeb", "Was it something I said?"]]
+	}
+}

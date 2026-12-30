@@ -26,9 +26,18 @@
 			["*", "They put down the lens and look at you through nothing at all, for a moment."],
 			["ineni", "In the first month."], {"wait": 1.2},
 			["ineni", "Then I'd met Wat."], {"mark": "ineni_found"}, {"remember": ["ineni", "asked, and kept it", 2]}]},
+		{"id": "twelve", "ask": "What will you write to them, this year?", "if": {"ineni_found": true, "day": [">", 100], "wrote": false}, "then": [
+			["*", "There is a sheet of paper on the bench. It has the date on it, and *I have the honour to report*, and a very long gap."],
+			["ineni", "It's the twelfth. I've got as far as the honour."],
+			{"choose": [{"say": "Write *found*.", "to": "twelve_found"}, {"say": "Write *not found*. One more year.", "to": "twelve_not"}, {"say": "It isn't mine to say.", "to": "twelve_own"}], "secs": 30, "silent": "twelve_own"}]},
 		{"id": "sky", "ask": "What do you look at, at night?", "if": {"met": [">", 0]}, "then": [
 			["ineni", "The hour. In my country the hour is measured. Yours is, I think, *agreed*."],
 			["ineni", "Each year it is a little longer before the light. Not by much. A breath. I'd like very much to be mistaken."], {"mark": "ineni_hour"}, {"remember": ["ineni", "asked about the hour", 1]}]}
 	],
+	"beats": {
+		"twelve_found": [{"wait": 0.8}, ["*", "They dip the pen. It takes them three goes to make the F."], ["ineni", "There. It's quite a short word, isn't it. I'd thought it was longer."], {"mark": "wrote"}, {"mark": "wrote_found"}, {"remember": ["ineni", "said to write what was true", 3]}],
+		"twelve_not": [["ineni", "One more year. Yes."], ["*", "It is a beautiful N. They have had a great deal of practice."], {"mark": "wrote"}, {"remember": ["ineni", "gave them one more year", 3]}],
+		"twelve_own": [["ineni", "No. It isn't, is it."], ["ineni", "Thank you. People generally tell me."], {"mark": "wrote"}, {"remember": ["ineni", "left it to them", 2]}]
+	},
 	"years": [{"id": "twelfth", "if": {"day": [">", 90]}, "news": "The lens-grinder at {home} spent four evenings on one letter, and posted something very short."}]
 }

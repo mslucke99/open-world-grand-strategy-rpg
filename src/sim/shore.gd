@@ -75,12 +75,14 @@ static func way(w: World, h: Dictionary) -> String:
 static func open(w: World, how: String) -> void:
 	if w.far_world != null: return
 	w.s["fog_open"] = how
-	World.begin_at = floorf(w.s.hour) - 24.0 * 6.0
+	var before := minf(24.0 * 6.0, floorf(w.s.hour)) # nobody's clock begins before nought
+	World.begin_at = floorf(w.s.hour) - before
 	var f := World.create(hash([w.s.seed, "kethra"]) & 0x7fffffff, 0, w.s.diff, false, 3, 1, "kethra")
 	World.begin_at = 8.0
-	f.advance(24.0 * 6.0)
+	f.advance(before)
 	f.s["epilogue"] = true
 	f.s["born"] = w.s.get("born", 0.0)
+	Soundings.lay(f)
 	w.far_world = f
 	w.s["far"] = f.s
 

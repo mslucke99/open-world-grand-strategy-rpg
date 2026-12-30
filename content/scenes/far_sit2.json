@@ -1,0 +1,29 @@
+{
+	"who": {"usher": {"name": "The usher", "ink": "#b9b0a0"}, "young": {"name": "The youngest on the bench", "ink": "#bcd0e6"}, "old": {"name": "The oldest on the bench", "ink": "#d8cdb4"}, "qeb": {"name": "Qeb", "ink": "#cfc0e0"}, "ineni": "ineni"},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true, "near": 5.5,
+	"set": {"r": 7, "tables": [[0, -3.2, 5.0]], "chairs": [[-1.6, -4.1, 180], [0, -4.1, 180], [1.6, -4.1, 180]], "props": [["desk", 4.4, -1.6, -70]],
+		"cast": {"young": {"at": [1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 31, "skin": 3, "hair": 0, "cut": "braid", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "old": {"at": [0, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "m", "age": 66, "skin": 2, "grey": 1.0, "cut": "beard", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "third": {"at": [-1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 48, "skin": 1, "cut": "scarf", "coat": "#d08a4a", "trim": "#f0e6cc"}},
+			"usher": {"at": [-3.4, -2.2], "face": [0, 3], "hands": "write", "look": {"as": "m", "age": 58, "skin": 3, "cut": "short", "grey": 0.6, "coat": "#5a5048", "trim": "#c9b48a"}}, "qeb": {"at": [4.6, -2.4], "face": [0, 0], "hands": "hold", "look": {"as": "m", "age": 70, "skin": 2, "hair": 1, "grey": 1.0, "cut": "bald", "coat": "#7a6a86", "trim": "#c9b48a"}},
+			"ineni": {"at": [0.9, -0.6], "face": [0, -3], "hands": "both", "if": "ineni_here"}},
+		"crowd": [{"n": 9, "row": [-4.8, 1.6, 0.0, 0.8], "hands": ["tuck", "hold"], "face": [0, -3], "dress": "any"}, {"n": 9, "row": [4.9, 1.6, 0.0, 0.8], "hands": ["tuck", "write"], "face": [0, -3], "dress": "any"}]},
+	"does": {"true": {"mark": ["ineni_true"], "people": [["ineni", "let them say it", 6]]}, "lied": {"mark": ["ineni_lied"], "people": [["ineni", "said that they did not have to", 5]]}, "read": {"mark": ["ineni_read"]}},
+	"beats": {
+		"in": [["*", "There are more people today. Word has gone down the stairs. Some of them have brought their lunch."], {"if": {"ineni_here": true}, "to": "called"}, {"to": "absent"}],
+		"called": [["usher", "The agent on the spot. Ineni, of Sixth Water."], {"wait": 0.6}, ["*", "Ineni stands up. Half the clerks were at school with them. One of them waves, and then thinks better of it."],
+			["old", "Eleven reports. *Not found*. They are beautifully written."], ["ineni", "Thank you."], ["old", "Was it not found?"], {"wait": 1.4}, ["*", "It would be very easy. Everybody here would like it to be easy. Ineni looks round, at you."],
+			{"choose": [{"say": "Go on. I'm here.", "to": "true", "id": "true"}, {"say": "You don't have to.", "to": "lied"}, {"say": "(Look back.)", "to": "look", "aloud": false}], "secs": 25, "silent": "look"}],
+		"look": [{"if": {"ineni_found": true}, "to": "true"}, ["*", "You do not say anything. You are not sure what your face is doing. It must be something, because they nod."], {"to": "true"}],
+		"true": [{"wait": 0.8}, ["ineni", "I found it in the first month."], {"wait": 1.0}, ["*", "Somebody drops an orange. It goes down all the stairs, one at a time."], ["ineni", "I met somebody. He makes barrels. He can't draw a circle. If I'd said *found*, I should have had to come home."], {"wait": 1.0},
+			["ineni", "So I said *not found*. Eleven times. The writing got better and better."], {"act": "true"}, {"wait": 0.8}, ["old", "You understand that there is a penalty for a false report."], ["ineni", "I understand it. I set the examination on it."],
+			["usher", "The name goes back."], {"wait": 1.4}, ["*", "He holds out a small wooden tray. They take a slip of paper out of their coat, and unfold it, and read it through once, and put it in."], ["*", "It is very quiet. Nobody here may use it now. You find that you have forgotten how it began."], {"wait": 0.8},
+			["ineni", "It's quite all right. He calls me *love*. He always has."], {"to": "end"}],
+		"lied": [["ineni", "No. It was not found."], {"act": "lied"}, {"wait": 1.2}, ["*", "It is a good voice for it. The old man writes it down. The young one does not. She is looking at Ineni's hands."], ["ineni", "That's twelve."], {"to": "end"}],
+		"absent": [["usher", "The agent on the spot. Ineni, of Sixth Water."], {"wait": 1.4}, ["usher", "The agent on the spot."], {"choose": [{"say": "They can't come. They would have liked to.", "to": "gone"}, {"say": "I can tell you what they'd have said.", "to": "gone"}], "secs": 20, "silent": "gone"}],
+		"gone": [["*", "You tell them. It was found in the first month. There was a cooper. The writing got better and better. It takes you a while. You did not think that it would."], {"act": "read"}, {"wait": 1.0}, ["usher", "Then the name may stay where it is."], ["old", "Yes. I think so. Write that down."], {"to": "end"}],
+		"end": [["young", "So it *was* there. All that time."], ["old", "Then I don't see what we have been waiting for."], {"wait": 0.5}, ["qeb", "Tomorrow. If I may. I should like to show you what we've been waiting for."], {"act": "sit3"}, {"to": "stay"}],
+		"stay": [{"choose": [{"say": "(Wait for tomorrow, on the stairs.)", "to": "sit", "aloud": false, "id": "stay"}, {"say": "Tomorrow.", "to": "go"}], "secs": 30, "silent": "go"}],
+		"sit": [["*", "Somebody's aunt is on tonight. She lets you hold the lamp."], {"act": "until"}],
+		"go": [["qeb", "Bring the docket. You *have* got the docket?"]],
+		"off": [["usher", "Shall I put *adjourned*?"]]
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"who": {"old": {"name": "An old man in a pear tree", "ink": "#c8d0a0"}},
+	"start": "in", "reach": 12, "leave": "",
+	"beats": {
+		"in": [{"if": {"later_afloat": true}, "to": "afloat"}, ["*", "It is an island about as big as a barn, with pear trees on it. It is sitting on the mud, and it leans. Somebody has painted a name along one side. *Later.*"], ["old", "She's not stuck. She's resting. She's been resting for two years."], {"to": "ask"}],
+		"ask": [{"choose": [{"say": "Could we dig her out?", "to": "dig", "id": "dig"}, {"say": "Has anybody asked her?", "to": "asked", "id": "asked", "if": {"grafted": true}}, {"say": "What if they opened a gate, up there?", "to": "gate", "id": "gate"}, {"say": "I'll leave you to it.", "to": "bye"}], "secs": 40, "silent": "bye"}],
+		"dig": [["old", "With *what*? Oh. With shovels. Well, I've got shovels."], {"act": "dig"}, ["*", "It takes six hours. Eleven people come down off the ladders to tell you that it won't work. All of them stay, and most of them dig."], {"to": "up"}],
+		"asked": [["old", "Asked the *island*?"], ["*", "You show him the twig that has taken, two kinds of wood in one. He looks at it for a while. He gets down out of the tree, and puts his hand flat on the grass, and asks."], {"wait": 2.4}, ["*", "Somewhere underneath you, something lets go."], {"act": "up"}, {"to": "up"}],
+		"gate": [["old", "They'd never. There's a form."], ["*", "You go up two landings and ask the man at the lock. He looks at the form. He looks at the island. He says that his hand might slip."], {"act": "slip"}, {"to": "up"}],
+		"up": [["*", "She comes up off the mud with a noise like a boot. She turns round once, to have a look at everybody."], ["old", "She'll follow you about now. I ought to have said."]],
+		"afloat": [["old", "She likes you. She doesn't like *everybody*. Have a pear."]],
+		"bye": [["old", "Right you are. We're here. We're *very* here."]]
+	}
+}

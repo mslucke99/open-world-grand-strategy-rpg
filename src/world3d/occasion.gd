@@ -32,6 +32,7 @@ func tick(dt: float) -> void:
 		var gone: bool = here.distance_to(me) > (330.0 if not said else 150.0) or Story.at(w, day.id).get("state", "") == "missed" and not f.talk.on()
 		if f.live or gone and not f.talk.on(): return clear()
 		if not said and folk.values().any(func(a): return typeof(a) == TYPE_OBJECT and not is_instance_valid(a)): return clear() # the ground was swept. It goes up again
+		if day.has("till") and said and not f.talk.on() and not Tale.did(w, day.till) and here.distance_to(me) > 13.0: said = false # you have not said yes yet
 		if day.has("btw") and said and not f.talk.on(): # it can be begun again, or it has moved on somewhere else
 			var moved: bool = Between.rec(w, day.btw).get("moved", false)
 			if moved and (here.distance_to(me) > 42.0 or here.distance_to(me) > 15.0 and (here - me).dot(_ahead()) < 0.0): return clear() # they have gone home behind your back
@@ -87,6 +88,19 @@ func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	if q.has("btw") and not set_.has("yaw"): yaw = _way_in(yaw, data.get("near", 6.5) + 6.0)
 	if q.id.begins_with("eight_") or q.id in ["hinge", "cellar"]: yaw = f.gatehouse.facing(q, here, yaw)
 	if q.get("at", "") == "you": yaw = atan2(f.flat(f.player.position).x - here.x, f.flat(f.player.position).y - here.y)
+	var sea := Vector2.ZERO
+	if q.get("at", "") == "harbour": # with your back to the town, and the water in front of you
+		sea = f.world.s.setts[Story.at(f.world, q.id).sid].pos.direction_to(at_)
+		var p := at_ - sea * 20.0
+		for i in 90:
+			if f.land.ground(p.x, p.y) < 0.4: break
+			p += sea
+		here = p - sea * 9.0
+		yaw = atan2(-sea.x, -sea.y)
+	if q.has("fixed"): # somebody has already decided where
+		here = at_
+		yaw = q.fixed
+	if q.id == "row": special = f.crossing.acts()
 	node = Node3D.new()
 	f.outdoors.add_child(node)
 	var b := MB.new()
@@ -101,11 +115,13 @@ func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	node.add_child(b.node())
 	for role in set_.get("cast", {}): folk[role] = _some(set_.cast[role], role)
 	for x in set_.get("crowd", []): _crowd(x)
+	if sea != Vector2.ZERO: f.crossing.dress(self, sea)
 	if q.id == "last_night": f.last.dress(self)
 	if q.id.begins_with("eight_"): f.gatehouse.dress(self)
-	if data.has("arrive"): G.say(String(data.arrive).format(Story.names(f.world, here)), Color.WHEAT)
+	if data.has("arrive"): G.say(String(data.arrive).format(Story.names(_tale(), here)), Color.WHEAT)
 	for id in folk: if People.made(id) and folk[id]: f.cast.away[id] = true
 
+func _tale() -> World: return Soundings.tale(f.world) # the world this is told in, on whichever shore you hear it
 func _p(x: float, z: float) -> Vector3: return f.at(here + Vector2(x, z).rotated(-yaw))
 func _room(o: Vector2, r: float, tries := 90, steep := INF, middle := 0.0) -> Vector2: # somewhere flat with nothing standing on it, as near as there is. "middle": how wide a thing stands at o itself
 	var best := o if steep == INF else Vector2.INF
@@ -391,7 +407,7 @@ func _some(x: Dictionary, role := "") -> Actor:
 	if x.get("mounted", false): a.saddle(Models.person("horse", Color(["#6b4a30", "#8a6a48", "#4a3a30", "#a08a6a"][posmod(int(p.x * 7.0), 4)]), Color("#c9a25a"), "", posmod(int(p.z), 2)))
 	a.calm = true
 	a.slot = 1
-	a.title = String(x.get("title", People.file(id).name if People.made(id) else "")).format(Story.names(f.world, here))
+	a.title = String(x.get("title", People.file(id).name if People.made(id) else "")).format(Story.names(_tale(), here))
 	a.post = p
 	a.hands = x.get("hands", "")
 	var to: Vector3 = _p(x.face[0], x.face[1]) if x.has("face") else _p(0, 0)
@@ -401,8 +417,8 @@ func _some(x: Dictionary, role := "") -> Actor:
 	a.lift = x.get("up", 0.0) # they are standing on something
 	return a
 func _wanted(x: Dictionary) -> bool: # "if": something that has been done, "not": or has not
-	if x.has("here") and not People.here(f.world, x.here): return false
-	return not x.has("if") or Story.known(f.world, x["if"]) != x.get("not", false)
+	if x.has("here") and not People.here(_tale(), x.here): return false
+	return not x.has("if") or Story.known(_tale(), x["if"]) != x.get("not", false)
 func _show(role: String) -> void:
 	if folk.get(role) and is_instance_valid(folk[role]): folk[role].model.visible = true
 func _crowd(x: Dictionary) -> void:
@@ -483,7 +499,7 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 		scene = data.duplicate()
 		scene["start"] = from
 	beat = scene.get("start", "")
-	var w: World = f.world
+	var w := _tale()
 	var pos := here
 	var all_facts := Story.facts(w)
 	all_facts.merge({"honour": G.hero.h.get("honour", 0.0), "level": G.hero.h.level, "unsworn": Unsworn.now(G.hero.h), "home": not w.nearest_sett(here).is_empty() and w.nearest_sett(here).owner == w.s.player_nation}, true)
@@ -515,7 +531,7 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 	if folk.is_empty(): f.talk.point = f.at(here) + Vector3.UP
 func does(x: Dictionary, pos: Vector2) -> void:
 	if day.has("btw"): _between(x)
-	var got := Story.apply(f.world, x, pos, G.hero.h)
+	var got := Story.apply(_tale(), x, pos, G.hero.h)
 	if got.has("gold"):
 		G.hero.h.gold = maxi(G.hero.h.gold + int(got.gold), 0)
 		if absf(got.gold) >= 20: G.say("%+d gold" % int(got.gold), Color.GOLD)
@@ -525,7 +541,7 @@ func does(x: Dictionary, pos: Vector2) -> void:
 	if got.has("battle"): fight(got.battle.who, Actor.MONSTER)
 	if got.has("hours"): Curtain.over(G.ui, String(got.get("title", "")).format(Story.names(f.world, pos)), func(): G.pass_time(got.hours))
 	if got.has("until"): Curtain.over(G.ui, String(got.get("title", "")).format(Story.names(f.world, pos)), func(): G.pass_time(fposmod(got.until - fmod(f.world.s.hour, 24.0), 24.0)))
-	if f.talk.on(): f.talk._more.merge(Story.facts(f.world), true) # it is so now, for the rest of this conversation
+	if f.talk.on(): f.talk._more.merge(Story.facts(_tale()), true) # it is so now, for the rest of this conversation
 func _between(x: Dictionary) -> void:
 	var w: World = f.world
 	if x.has("note"): Between.note(w, day.btw, x.note)
@@ -580,6 +596,7 @@ func _over(how: String, q: Dictionary) -> void:
 	if how == "cut" and not q.get("once", false): # something interrupted it. It can be begun again
 		said = false
 		return
+	if q.has("till") and not Tale.did(f.world, q.till): return # it will keep
 	if q.has("btw"): return Between.passed(f.world, q.btw)
 	if Story.at(f.world, q.id).has("state"): Story.finish(f.world, q.id)
 	if ended.is_valid(): ended.call(how)

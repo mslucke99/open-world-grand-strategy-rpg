@@ -1,0 +1,33 @@
+{
+	"who": {"usher": {"name": "The usher", "ink": "#b9b0a0"}, "young": {"name": "The youngest on the bench", "ink": "#bcd0e6"}, "old": {"name": "The oldest on the bench", "ink": "#d8cdb4"}, "qeb": {"name": "Qeb", "ink": "#cfc0e0"}, "stairs": {"name": "Somebody on the stairs", "ink": "#a8a090"}, "nefru": {"name": "Nefru Tidemother", "ink": "#8fc7bb"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true, "near": 5.5,
+	"set": {"r": 7, "tables": [[0, -3.2, 5.0]], "chairs": [[-1.6, -4.1, 180], [0, -4.1, 180], [1.6, -4.1, 180]], "props": [["desk", 0.0, -0.8, 0]],
+		"cast": {"young": {"at": [1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 31, "skin": 3, "hair": 0, "cut": "braid", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "old": {"at": [0, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "m", "age": 66, "skin": 2, "grey": 1.0, "cut": "beard", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "third": {"at": [-1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 48, "skin": 1, "cut": "scarf", "coat": "#d08a4a", "trim": "#f0e6cc"}},
+			"usher": {"at": [-3.4, -2.2], "face": [0, 3], "hands": "write", "look": {"as": "m", "age": 58, "skin": 3, "cut": "short", "grey": 0.6, "coat": "#5a5048", "trim": "#c9b48a"}}, "qeb": {"at": [0.9, -1.4], "face": [0, 3], "hands": "hold", "look": {"as": "m", "age": 70, "skin": 2, "hair": 1, "grey": 1.0, "cut": "bald", "coat": "#7a6a86", "trim": "#c9b48a"}},
+			"nefru": {"at": [3.6, -0.6], "face": [0, 1], "hands": "tuck", "look": {"as": "f", "age": 51, "skin": 3, "hair": 0, "grey": 0.4, "cut": "braid", "coat": "#2f7f74", "trim": "#e0c890"}}},
+		"crowd": [{"n": 11, "row": [-4.8, 1.2, 0.0, 0.7], "hands": ["tuck", "hold"], "face": [0, -2], "dress": "any"}, {"n": 11, "row": [4.9, 1.2, 0.0, 0.7], "hands": ["tuck", "hold"], "face": [0, -2], "dress": "any"}]},
+	"does": {"names": {"mark": ["debt_went", "went_names"], "log": "Across the sea a matter was closed that had been open for thirteen hundred years. Somebody told them that it did not need a licence."}, "loan": {"mark": ["debt_went", "went_loan"], "log": "Across the sea an old loan was drawn up again, for ninety-six years, at a rent."}, "back": {"mark": ["debt_went", "went_back"], "log": "Across the sea somebody was told that they could have it back."}, "run": {"mark": ["went_run", "letters"], "dread": 3.0, "honour": -4.0, "log": "Two boxes of paper have been taken out of the Courts of Soundings, down all the stairs, at a run."}},
+	"beats": {
+		"in": [["*", "Nobody has brought their lunch. There is a woman by the wall, in a good green coat, with salt on the hem. People have left some room round her."], ["qeb", "That's Nefru. She has the fleet. The bottom sea is nearly out. She has sixty thousand people, and nowhere to put them."],
+			{"wait": 0.4}, ["young", "In the matter of the *Small Hours*. We should like to know what you want."], {"wait": 0.8}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "We don't need a licence. We've got {signed_words} villages.", "to": "names", "if": {"signed": [">", 7]}, "id": "names"},
+			{"say": "One more loan. We'd pay, this time.", "to": "loan", "id": "loan"},
+			{"say": "You can have it back.", "to": "back", "id": "back"},
+			{"say": "(Pick up the boxes, and run.)", "to": "run", "aloud": false, "id": "run"}], "secs": 60, "silent": "wait"}],
+		"wait": [["old", "Take your time. We did."], {"to": "ask"}],
+		"names": [["*", "You put the book on the desk. They do not understand what it is. Then the youngest one begins to read the names out, and where they are from, and which night."], {"wait": 0.8}, ["*", "{signed_words}. She counts them twice. Somebody on the stairs counts with her."], {"wait": 0.8},
+			["young", "They're sitting up with her. By *themselves*. They just... went ahead."], ["old", "Without a form?"], ["young", "Then there is no matter."], {"wait": 1.0}, ["*", "She says it as if she had put down something very heavy, and could not think why she had been carrying it."], {"act": "names"},
+			["old", "Closed?"], ["young", "*Closed.*"], {"wait": 1.0}, ["*", "Qeb has turned round. He is looking at the wall. It is a very plain wall."], ["nefru", "How many nights have you *not* got?"], {"choose": [{"say": "Quite a few.", "to": "few"}, {"say": "Are you offering?", "to": "few"}], "secs": 16, "silent": "few"}],
+		"few": [["nefru", "I can't spare you a ship. I could spare you ten people, who can't sit still."], {"to": "wind"}],
+		"loan": [["old", "Ah. Now that we *can* do."], {"wait": 0.5}, ["nefru", "What have you got?"], {"choose": [{"say": "Room. On a coast. With terraces to make.", "to": "room"}, {"say": "Grain, and somewhere to plant it.", "to": "room"}], "secs": 24, "silent": "room"}],
+		"room": [["*", "She does not say anything for a time. She has asked at every level of these stairs for eleven years, politely, with figures."], ["nefru", "How *much* room?"], {"wait": 0.8}, ["*", "It is drawn up for ninety-six years, at a rent, with a clause about goats. She reads every word of it. Then she reads it to somebody behind her, out loud."], {"act": "loan"}, {"to": "wind"}],
+		"back": [{"wait": 1.6}, ["old", "I'm sorry?"], {"choose": [{"say": "It was yours. We were told to look after it. We didn't.", "to": "mean"}, {"say": "Come and fetch it.", "to": "mean"}], "secs": 20, "silent": "mean"}],
+		"mean": [["*", "Nobody has ever given anything back early. There is a slip for it. It is a different colour, and nobody knew."], ["young", "Do you know what you'll have *left*, when it's gone?"], {"choose": [{"say": "Barley. Walls. Each other.", "to": "left"}, {"say": "No.", "to": "left"}], "secs": 20, "silent": "left"}],
+		"left": [{"act": "back"}, ["qeb", "They'll come in the last week of the year, with an iron pot. They'll be very careful. They'll ask you again, first. They *always* ask."], {"to": "wind"}],
+		"run": [["*", "You have a box under each arm before anybody has breathed in."], {"act": "run"}, ["old", "But that's... They can't... There's a *procedure*."], ["stairs", "*Late!*"], ["*", "It goes down the stairs from mouth to mouth, faster than you do. *Late. Late. Late.*"], ["qeb", "Oh, please don't. You only had to *ask*."], {"act": "fled"}],
+		"wind": [{"wait": 0.8}, ["usher", "Does any other party wish to be heard?"], {"wait": 1.8}, {"act": "wind"}, ["*", "A big soft gust of wind comes in, and blows every single paper off the bench, and stops."], {"wait": 1.8}, ["*", "Somebody gets up, and shuts the window."], {"if": {"ineni_here": true}, "to": "last"}, {"to": "last"}],
+		"last": [["qeb", "When you have a moment. There's the other box."], {"act": "address"}],
+		"off": [["usher", "Shall we *wait* for them?"]]
+	}
+}

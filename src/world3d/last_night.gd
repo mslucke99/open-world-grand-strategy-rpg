@@ -44,7 +44,7 @@ func dress(o: Occasion) -> void: # the set has just gone up
 		"wave3": wave.bind("dreams", 0, "back3"), "wave5": wave.bind("deep", 3, "back5")}
 	for i in 3: o.special["tell%d" % (i + 1)] = tell.bind(i)
 	for k in DEBTS: o.special["wave_" + k] = _fight_debt.bind(k)
-	for k in ["rota", "sit", "isaude", "tam", "crown", "notyet", "ash", "sell", "land", "no"]: o.special["end_" + k] = end.bind(k)
+	for k in ["rota", "sit", "isaude", "tam", "crown", "notyet", "ash", "sell", "land", "back", "no"]: o.special["end_" + k] = end.bind(k)
 	Story.quiet(f.world, 1.0, o.here, 1200.0)
 	if rec().bell > 1: o.data["start"] = "b%d" % rec().bell # picked up where it was put down
 func facts() -> Dictionary:
@@ -297,10 +297,10 @@ func end(how: String) -> void:
 	q["ended"] = how
 	Tale.mark(w, "ended")
 	Tale.mark(w, "ended_" + how)
-	if how in ["rota", "sit", "isaude", "tam", "sell", "land", "no"]: Roster.rec(w)["ended"] = w.s.hour # nobody stands in the hedges any more
+	if how in ["rota", "sit", "isaude", "tam", "sell", "land", "back", "no"]: Roster.rec(w)["ended"] = w.s.hour # nobody stands in the hedges any more
 	match how:
 		"rota": for c in w.s.counties.size(): Sleep.stir(w, c, 0.25 + Book.count(w) * 0.006)
-		"sit", "isaude", "tam", "sell": for c in w.s.counties.size(): Sleep.stir(w, c, 0.7)
+		"sit", "isaude", "tam", "sell", "back": for c in w.s.counties.size(): Sleep.stir(w, c, 0.7)
 		"land": for c in w.s.counties.size(): Sleep.stir(w, c, 0.9)
 		"crown": for c in w.s.counties.size(): Sleep.stir(w, c, -1.0)
 		"no": for c in w.s.counties.size(): Sleep.stir(w, c, Book.count(w) * 0.004)

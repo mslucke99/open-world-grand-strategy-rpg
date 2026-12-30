@@ -2371,10 +2371,34 @@ func cross_sea(t: Dictionary) -> void: # to the other shore, whichever that is
 	if not can_save() or not pay(120): return
 	ui.close()
 	if world.far_world == null: Shore.open(world, Shore.way(world, hero.h))
-	var hrs := Shore.DAYS * 24.0
 	var wrecked := rng.randf() < Shore.risk(world, hero.h, true)
 	did("sail", "the crossing")
-	world.advance(hrs)
+	_change_shores(Shore.DAYS, t.id)
+	if wrecked: _wreck(world.s.setts[Shore.harbour(world, world.s.get("quay", -1)).get("sid", Shore.harbours(world)[0].sid)].pos)
+	_ashore()
+func voyage(out: bool) -> void: # rowed there and back, by people who have been waiting to be asked
+	if field.live or field.dungeon or hero.hp <= 0.0: return
+	ui.close()
+	if field.talk.on(): field.talk.stop("")
+	if out:
+		Tale.mark(world, "rowed")
+		if world.far_world == null: Shore.open(world, "Eyvind Ten-Oars can steer by the bell of a buoy")
+		world.s.get_or_add("fog_open", "Eyvind Ten-Oars can steer by the bell of a buoy")
+	did("sail", "the crossing")
+	var rec := Soundings.rec(Soundings.tale(world))
+	var days := Shore.DAYS if out else 2.0 if rec.has("wind") else 3.0 # the flood is behind you, going home, and somebody may have asked the wind
+	if out and world.far_world.s.get("stairs", {}).is_empty(): Soundings.lay(world.far_world)
+	_change_shores(days, Shore.harbours(world).reduce(func(a, b): return a if a.pos.distance_to(field.flat(field.player.position)) < b.pos.distance_to(field.flat(field.player.position)) else b).sid)
+	if out and not world.s.get("stairs", {}).is_empty():
+		if field.crossing.node == null: field.crossing._build(world.s.stairs)
+		field.place_player(Soundings.from(world.s.stairs, -22.0, 6.0))
+		field.player.yaw = atan2(-world.s.stairs.dir.x, -world.s.stairs.dir.y)
+		field.player.rotation.y = field.player.yaw
+		world.s["sky"] = {"is": 0, "until": world.s.hour + 30.0} # they are quite firm about this
+	if not out: rec.erase("wind")
+	_ashore()
+func _change_shores(days: float, port: int) -> void:
+	world.advance(days * 24.0)
 	hero.h["hp"] = hero.hp
 	hero.h["mp"] = hero.mp
 	Shore.leave(world, hero.h) # errands stay on the shore they belong to
@@ -2393,16 +2417,18 @@ func cross_sea(t: Dictionary) -> void: # to the other shore, whichever that is
 	var land: Dictionary = Shore.harbours(world)[0]
 	if world.s.has("quay"): land = Shore.harbour(world, world.s.quay)
 	else: if Shore.here(world): world.s.player_nation = world.s.setts[land.sid].owner # you are the guest of whoever holds the harbour
-	w.s["quay"] = t.id
+	w.s["quay"] = port
+	Soundings.lay(world)
 	if land.is_empty(): land = Shore.harbours(world)[0]
 	_begin()
 	field.place_player(world.s.setts[land.sid].pos + Vector2(0, 7))
 	ui.map_dirty = true
 	say("%s. %s" % ["Kethra: dry, tall, and stepped like a stair" if Shore.here(world) else "Home, and smaller than you remember it", "The %s hold%s this harbour, and you are their guest." % [nation_name(), "" if nation_name().ends_with("s") else "s"] if Shore.here(world) else ""], Color.GOLD)
-	if wrecked: _wreck(land.pos)
+func _ashore() -> void:
 	if not Shore.here(world):
-		var owed: int = w.s.get("owed", 0)
-		w.s.erase("owed")
+		var far: Dictionary = world.far_world.s
+		var owed: int = far.get("owed", 0)
+		far.erase("owed")
 		if owed > 0:
 			hero.h.gold += owed
 			say("Somebody on the quay has been holding %d gold for you, and wants to talk about it" % owed, Color.GOLD)

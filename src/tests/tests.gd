@@ -4430,3 +4430,68 @@ func between() -> void: # what the counties have going on: every story hangs tog
 	var still := ways.filter(func(k): return not moved.has(k))
 	assert(still.is_empty(), "the war did not notice %s" % [still])
 	print("between ok: %d stories, %d ways to end" % [Between.all().size(), ways.size()])
+
+func kethra() -> void: # the big stairs are somewhere on every far shore, and the matter that is on them can be finished
+	for q in [[4242, 3], [77, 10], [9, 3], [19, 10], [1234, 3], [5, 6]]:
+		World.begin_at = 24.0 * 100.0 + 8.0
+		var w := World.create(q[0], 1, 1, false, q[1])
+		World.begin_at = 8.0
+		Tale.begin(w)
+		Shore.open(w, "a test")
+		var f := w.far_world
+		var t0 := Time.get_ticks_msec()
+		var s: Dictionary = f.s.stairs
+		assert(not s.is_empty(), "%s: there is nowhere for the stairs" % [q])
+		f.land.bake(f)
+		assert(f.s.nations.all(func(n): return Shore.POWERS.any(func(x): return x.name == n.name)), "they have their own quarrels, and their own names")
+		var near: Dictionary = f.nearest_sett(s.pos)
+		var worst := -INF
+		for u in range(0, 223, 2): # nothing comes up through it
+			for v: float in [-3.0, 0.0, 3.0]:
+				var p := Soundings.from(s, u, v)
+				worst = maxf(worst, f.land.ground(p.x, p.y) - Soundings.stair(u))
+		var shallow := INF
+		for k in Soundings.SEAS: for u: float in [12.0, 22.0, 30.0]: for v: float in [-24.0, -57.0, -90.0]:
+			var p := Soundings.from(s, k * Soundings.SEA + u, v)
+			shallow = minf(shallow, Soundings.level(k) - f.land.ground(p.x, p.y))
+		var top := Soundings.from(s, Soundings.LONG + 24.0, 14.0)
+		print("  %s: %.0f m from %s, stair under by %.2f, seas at least %.2f deep, top %.1f under the stones" % [q, s.pos.distance_to(near.pos), near.name, -worst, shallow, Soundings.TOP - f.land.ground(top.x, top.y)])
+		assert(worst < 0.0 and shallow > 0.8 and f.land.ground(top.x, top.y) < Soundings.TOP, "the ground is in the way")
+		var home_ := w
+		w = Shore.cross(w)
+		assert(Soundings.on(w) and Soundings.tale(w) == home_ and Soundings.step(w) == "nets")
+		Tale.mark(home_, "far_knew")
+		assert(Soundings.step(w) == "early" and not Soundings.ready(home_))
+		Tale.mark(home_, "book")
+		assert(Soundings.step(w) == "qeb")
+		for k in ["sit1", "sit2", "sit3", "sit4", "address", "tenth", "home"]:
+			Soundings.go(home_, k, Soundings.tomorrow(home_) - 1.0 if k.begins_with("sit") else 0.0)
+			assert(Soundings.says(w) != "" and Soundings.near(s, Soundings.at(w)), k)
+			if k.begins_with("sit"):
+				assert(not Soundings.open(w), k)
+				w.advance(Soundings.tomorrow(home_))
+				assert(Soundings.open(w), "%s at %.1f" % [k, fmod(w.s.hour, 24.0)])
+		var again := World.restore(bytes_to_var(var_to_bytes(w.to_save())))
+		assert(Soundings.step(again) == "home" and again.s.stairs.pos.is_equal_approx(s.pos) and Soundings.sails(Soundings.tale(again)) == "")
+		for k in ["names", "loan", "back"]: for part in Content.file("scenes/far_sit4").does[k].mark: Tale.mark(home_, part)
+		assert(Tale.did(home_, "debt_went"))
+		var back := Shore.cross(w)
+		assert(back == home_ and not Shore.here(back))
+		if q[0] == 4242: # and what comes of not having gone
+			var n: int = back.s.nations.size()
+			Story.apply(back, {"fleet": 2}, Shore.harbours(back)[0].pos)
+			assert(back.s.nations.size() == n + 1 and back.s.armies.filter(func(a): return a.nation == n).size() == 3) # and the one that every new country raises for itself
+			back.advance(24.0 * 3.0)
+		print("     %d ms" % (Time.get_ticks_msec() - t0))
+	assert(_kethra_words().is_empty(), "\n".join(_kethra_words()))
+	print("kethra ok")
+func _kethra_words() -> Array: # nothing on the stairs asks for a name that nobody has
+	var out := []
+	var w := World.create(4242, 1, 1, false, 3)
+	Tale.begin(w)
+	var names := Story.names(w)
+	var d: Dictionary = Content.file("soundings")
+	for x in d.winters + d.steps.map(func(s): return {"text": s}): if "{" in String(x.text).format(names): out.append(x.text)
+	for a in Shore.ARTS: if not Crossing.GIVES.has(a): out.append(a)
+	if d.winters.size() != Soundings.FLIGHTS or d.steps.size() != Soundings.STEPS or d.flood.lips.size() < Soundings.SEAS: out.append("there are not enough of them")
+	return out

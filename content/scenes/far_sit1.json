@@ -1,0 +1,26 @@
+{
+	"who": {"usher": {"name": "The usher", "ink": "#b9b0a0"}, "young": {"name": "The youngest on the bench", "ink": "#bcd0e6"}, "old": {"name": "The oldest on the bench", "ink": "#d8cdb4"}, "qeb": {"name": "Qeb", "ink": "#cfc0e0"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true, "near": 5.5,
+	"set": {"r": 7, "tables": [[0, -3.2, 5.0]], "chairs": [[-1.6, -4.1, 180], [0, -4.1, 180], [1.6, -4.1, 180]], "props": [["desk", 4.4, -1.6, -70]],
+		"cast": {"young": {"at": [1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 31, "skin": 3, "hair": 0, "cut": "braid", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "old": {"at": [0, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "m", "age": 66, "skin": 2, "grey": 1.0, "cut": "beard", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "third": {"at": [-1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 48, "skin": 1, "cut": "scarf", "coat": "#d08a4a", "trim": "#f0e6cc"}},
+			"usher": {"at": [-3.4, -2.2], "face": [0, 3], "hands": "write", "look": {"as": "m", "age": 58, "skin": 3, "cut": "short", "grey": 0.6, "coat": "#5a5048", "trim": "#c9b48a"}}, "qeb": {"at": [4.6, -2.4], "face": [0, 0], "hands": "hold", "look": {"as": "m", "age": 70, "skin": 2, "hair": 1, "grey": 1.0, "cut": "bald", "coat": "#7a6a86", "trim": "#c9b48a"}}},
+		"crowd": [{"n": 6, "row": [-4.8, 2.6, 0.0, 1.0], "hands": ["write", "tuck"], "face": [0, -3], "dress": "any"}, {"n": 6, "row": [4.9, 2.6, 0.0, 1.0], "hands": ["tuck", "write"], "face": [0, -3], "dress": "any"}]},
+	"does": {"stood": {"mark": ["far_stood"]}},
+	"beats": {
+		"in": [["*", "Three people behind a table, twelve clerks, and a great deal of paper. Nobody looks up. It is the last matter before tea, and it always has been."],
+			["usher", "In the matter of the *Small Hours*. Adjourned from last year. Adjourned from the year before."], {"wait": 0.4}, ["usher", "Is anyone here for the crew?"], {"to": "call"}],
+		"call": [["*", "He has already dipped the pen. He has begun to write an N."], {"choose": [{"say": "Yes.", "to": "yes", "id": "yes"}, {"say": "I am.", "to": "yes"}], "secs": 9, "silent": "twice"}],
+		"twice": [["usher", "Is anyone..."], ["*", "He stops. He has not said it twice since he was a young man. Qeb is looking at you, with both his hands on the box."], {"choose": [{"say": "Yes.", "to": "yes"}, {"say": "I'm here for them.", "to": "yes"}], "secs": 20, "silent": "qeb"}],
+		"qeb": [["qeb", "They're here. They're *there*. Look. They're standing there."], {"to": "yes"}],
+		"yes": [{"act": "stood"}, {"wait": 1.6}, ["*", "The pen goes on by itself for a moment, and makes a small black pond."], ["usher", "I beg your pardon?"], {"wait": 1.0}, ["old", "What does one do *now*?"], ["young", "There's a form."], ["old", "Is there? Has anybody ever seen it?"],
+			["*", "It takes the rest of the morning. There is a form. It is thirteen hundred years old, and it is in very good condition, because no one has ever needed it."],
+			["young", "It says that you're to be asked if you would like a chair."], {"choose": [{"say": "Thank you.", "to": "chair"}, {"say": "I'll stand. They did.", "to": "stand"}], "secs": 16, "silent": "stand"}],
+		"chair": [["*", "Eleven people bring one."], {"to": "end"}],
+		"stand": [["*", "Nobody says anything. After a moment the youngest one on the bench gets up as well."], {"to": "end"}],
+		"end": [["old", "Tomorrow, then. The Court would like to know why it has had eleven reports from an agent on the spot, and every one of them says *not found*."], {"act": "sit2"}, {"to": "stay"}],
+		"stay": [{"choose": [{"say": "(Wait for tomorrow, on the stairs.)", "to": "sit", "aloud": false, "id": "stay"}, {"say": "Tomorrow.", "to": "go"}], "secs": 30, "silent": "go"}],
+		"sit": [["qeb", "I've some soup. Somebody always has. It's that sort of building."], {"act": "until"}],
+		"go": [["qeb", "You said *yes*. Did you hear it? He'd written the N."]],
+		"off": [["usher", "They've *gone*. What do I write?"]]
+	}
+}

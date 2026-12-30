@@ -110,6 +110,12 @@ static func place(w: World, what: String) -> Dictionary: # {pos, sid}, or {} if 
 		"good": return _town(good(w))
 		"cabinet": return _town(cabinet(w))
 		"wall": return _town(w.s.setts[People.stage(w).wall]) if People.stage(w).has("wall") else _town(w.nearest_sett(here, func(t): return t.type > 0))
+		"harbour": # where the boats lie
+			var ports: Array = Shore.harbours(w).filter(func(q): return calm.call(w.s.setts[q.sid]) and not w.at_war(w.s.setts[q.sid].owner, w.s.player_nation))
+			if ports.is_empty(): ports = Shore.harbours(w).filter(func(q): return calm.call(w.s.setts[q.sid])) # a boat like that is not at war with anybody
+			if ports.is_empty(): return {}
+			ports.sort_custom(func(a, b): return a.pos.distance_to(here) < b.pos.distance_to(here))
+			return {"pos": ports[0].pos - w.s.setts[ports[0].sid].pos.direction_to(ports[0].pos) * 16.0, "sid": ports[0].sid}
 		"fair": return _town(w.s.setts[People.stage(w).fair]) if People.stage(w).has("fair") else _town(w.s.setts[0])
 		"ford": return ford(w)
 		"last": # and there again at the end
@@ -183,6 +189,7 @@ static func names(w: World, pos := Vector2.INF) -> Dictionary: # what a scene ma
 		out["creed%d" % (i + 1)] = d.creed[i][1]
 	for i in 6: out["rule%d" % (i + 1)] = d.rules[i]
 	for k in d.get("night", {}): out["h_" + k] = d.night[k] # how the one who was held is let go
+	out["bones"] = Tale.marvel(w, "bones").get("name", "the hill")
 	out["People"] = String(d.people).left(1).to_upper() + String(d.people).substr(1)
 	out["grandmother_says"] = d.grandmother
 	out["signed_words"] = spell(Book.count(w))
@@ -227,6 +234,7 @@ static func apply(w: World, x: Dictionary, pos: Vector2, h := {}) -> Dictionary:
 	if x.has("quiet"): quiet(w, x.quiet, pos if x.get("quiet_far", 0.0) > 0.0 else Vector2.INF, x.get("quiet_far", 0.0))
 	if x.has("graves"): Graves.settle_all(w, x.graves)
 	if x.has("overwater"): EightDays.overwater(w, x.overwater)
+	if x.has("fleet"): Fate.fleet(w, near, int(x.fleet))
 	if x.has("door"): EightDays.door(w, x.door, x.get("by", "you"))
 	for k in ["told", "with", "light"]: if x.has("eight_" + k): EightDays.rec(w)[k] = x["eight_" + k]
 	for k in ["eight_true", "eight_kind"]: if x.has(k): Tale.rec(w)[k] = Tale.rec(w).get(k, 0) + 1
@@ -251,4 +259,4 @@ static func _petition(w: World, x: Dictionary, sid: int) -> void: # anybody may 
 static func quiet(w: World, days_: float, pos := Vector2.INF, far := 0.0) -> void: Tale.rec(w)["quiet"] = {"until": w.s.hour + days_ * 24.0, "pos": pos, "far": far}
 static func hushed(w: World, p: Vector2) -> bool: # nobody begins anything here tonight
 	var q: Dictionary = Tale.rec(w).get("quiet", {})
-	return not q.is_empty() and w.s.hour < q.until and (q.pos == Vector2.INF or q.pos.distance_to(p) < q.far) or Ride.near(w, p)
+	return not q.is_empty() and w.s.hour < q.until and (q.pos == Vector2.INF or q.pos.distance_to(p) < q.far) or Ride.near(w, p) or not w.s.get("stairs", {}).is_empty() and w.s.stairs.pos.distance_to(p) < 420.0

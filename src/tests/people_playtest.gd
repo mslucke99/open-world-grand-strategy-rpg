@@ -516,6 +516,9 @@ func day() -> void: # a day out of story.json, with the clock put to it
 		if k == "told_nobody": Tale.rec(w)["told"] = "nobody"
 		elif k.ends_with("_known"): People.rec(w, k.trim_suffix("_known"))["met"] = 1
 		elif not k.ends_with("_here"): Tale.mark(w, k.get_slice("|", 0))
+	for k in want.filter(func(x): return x.begins_with("went_")): # and what came before it
+		Tale.mark(w, k)
+		want.erase(k)
 	if q.has("after") and String(q.after[0]).ends_with("_dead"): People.lose(w, String(q.after[0]).trim_suffix("_dead"))
 	if q.has("after") and q.after[0] == "eight_over": w.s["eight"] = {"stage": "over", "end": String(q.needs[0]).trim_prefix("eight_"), "sid": People.stage(w).wall, "atk": w.s.setts[People.stage(w).fair].home, "def": w.s.setts[People.stage(w).wall].home}
 	for x in Story.all(): # everything before it has been and gone
@@ -631,8 +634,9 @@ func _see(q: Dictionary, rec: Dictionary, want: Array) -> void:
 	var said := []
 	var t0 := Time.get_ticks_msec()
 	var shots := 0
-	while f.talk.on() and Time.get_ticks_msec() - t0 < 60000:
+	while is_instance_valid(f) and f.talk.on() and Time.get_ticks_msec() - t0 < 60000:
 		await pt.get_tree().process_frame
+		if not is_instance_valid(f): break # it was a boat
 		if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
 		if not f.talk.options.is_empty():
 			var ids: Array = f.talk.options.map(func(x): return x.get("id", x.get("to", x.say)))
@@ -646,6 +650,11 @@ func _see(q: Dictionary, rec: Dictionary, want: Array) -> void:
 			want.erase(ids[i])
 			f.talk.pick(i)
 	print("\n".join(said))
+	if q.id == "row":
+		await pt.wait(3.0)
+		assert(Shore.here(G.world) and G.field.crossing.node and Tale.did(Soundings.tale(G.world), "rowed"), "we never left")
+		await pt.shot("day-row-after")
+		return print("day ok, over the sea, %s" % Almanac.said(Soundings.tale(G.world)))
 	assert(not f.talk.on(), "It never ended")
 	assert(want.is_empty(), "Nobody asked: %s" % [want])
 	await pt.wait(1.0)
@@ -758,7 +767,7 @@ func last() -> void: # the last night: last-ENDING+what was done before it+answe
 	var f: Node3D = G.field
 	var w: World = G.world
 	for k in ["book", "word"]: Tale.mark(w, k)
-	for k in bits: if k.begins_with("debt_") or k in ["long_table", "emmeran_will", "promised_isaude"]: Tale.mark(w, k)
+	for k in bits: if k.begins_with("debt_") or k.begins_with("sails_") or k in ["long_table", "emmeran_will", "promised_isaude"]: Tale.mark(w, k)
 	if "sold" in bits: Tale.rec(w)["told"] = "sold"
 	if "crowned" in bits: G.hero.h["influence"] = 1000.0
 	var n := 75 if "full" in bits else 34 if "half" in bits else 5
@@ -1109,3 +1118,179 @@ func story() -> void: # something that a county has going on: story-spoon+both. 
 	await pt.wait(0.5)
 	await pt.shot("btw_%s-journal" % id)
 	print("story ok")
+
+## The far shore: kethra-view for pictures; kethra-matter+answers for the whole case; kethra-night; kethra-ride.
+func kethra() -> void:
+	var bits: PackedStringArray = pt.case.split("+")
+	var want := Array(bits.slice(1))
+	G.new_game(4242 if not "77" in want else 77, 1, 1, "ranger", "Rowan", true)
+	want.erase("77")
+	await pt.wait(0.5)
+	var h: World = G.world
+	for k in ["book", "sum", "word"]: Tale.mark(h, k)
+	for i in 9: Book.sign(h, {"night": i * 7, "who": "Somebody", "note": "Yes."})
+	Fate.all(h).clear()
+	G.voyage(true)
+	await pt.wait(2.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	var s: Dictionary = w.s.stairs
+	assert(Shore.here(w) and f.crossing.node, "we are not there")
+	var at := func(u: float, v: float, up := 0.0) -> Vector3: return f.at(Soundings.from(s, u, v)) + Vector3.UP * up
+	match bits[0]:
+		"view":
+			G.pass_time(fposmod(10.0 - fmod(w.s.hour, 24.0), 24.0))
+			await pt.wait(2.0)
+			await pt.shot("kethra-land")
+			for x in [["far", -150.0, -40.0, 34.0, 110.0, -30.0, 30.0, 52.0], ["foot", -40.0, 14.0, 5.0, 20.0, -6.0, 9.0, 60.0], ["low", 12.0, -9.0, 3.0, 20.0, -60.0, -1.0, 60.0], ["mid", 88.0, 0.5, 2.4, 130.0, -14.0, 3.0, 62.0], ["quay", 95.0, -8.0, 2.0, 86.0, -60.0, 1.0, 60.0],
+				["dam", 60.0, -57.0, 9.0, 76.0, -57.0, 7.0, 64.0], ["harbour", 109.0, 5.0, 2.0, 113.0, 13.5, 0.6, 60.0], ["top", 226.0, 0.0, 2.6, 246.0, 12.0, 1.6, 64.0], ["down", 226.0, 1.0, 2.5, 100.0, -30.0, 0.0, 62.0], ["gate", 200.0, -40.0, 11.0, 224.0, -57.0, 10.0, 66.0], ["orchard", -8.0, -6.0, 3.0, -26.0, -24.0, 2.0, 56.0]]:
+				var c := _lens(at.call(x[1], x[2], x[3]), at.call(x[4], x[5], x[6]), x[7])
+				f.player.position = at.call(clampf(x[1], -30.0, 225.0), 2.0)
+				await pt.wait(0.7)
+				await pt.shot("kethra-" + x[0])
+				c.queue_free()
+			f.player.cam.make_current()
+			print("fps %d" % Engine.get_frames_per_second())
+		"matter":
+			Talk.hasty = true
+			G.pass_time(fposmod(8.5 - fmod(w.s.hour, 24.0), 24.0))
+			for id in ["nets", "qeb", "sit1", "sit2", "sit3", "sit4", "address", "home"]:
+				if id == "address" and Tale.did(h, "went_run"): continue
+				await pt.wait(0.6)
+				var guard := 0
+				while not Soundings.open(w) or Soundings.step(w) != id:
+					guard += 1
+					assert(guard < 40, "%s never comes: it is %s, %.1f" % [id, Soundings.step(w), fmod(w.s.hour, 24.0)])
+					if Soundings.step(w) == "tenth": Soundings.go(h, "home")
+					else: G.pass_time(1.0)
+				var o: Occasion = f.occasion
+				var there := Soundings.at(w)
+				var side := -Vector2(s.dir)
+				f.player.position = f.at(there + side * 9.0)
+				f.player.yaw = atan2(-s.dir.x, -s.dir.y)
+				f.player.pitch = -0.1
+				for i in 60:
+					await pt.wait(0.1)
+					if o.on() and o.day.id == "far_" + id and not f.talk.on(): break
+				assert(o.on() and o.day.id == "far_" + id, "%s: %s" % [id, o.day.get("id", "nothing")])
+				await pt.wait(0.8)
+				await pt.shot("kethra-%s" % id)
+				f.player.position = f.at(o.here + side * (o.data.get("near", 6.5) - 1.5))
+				await _until(func(): return f.talk.on(), 12.0)
+				assert(f.talk.on(), "%s: nobody says anything" % id)
+				var said := []
+				var t0 := Time.get_ticks_msec()
+				while f.talk.on() and Time.get_ticks_msec() - t0 < 30000:
+					await pt.get_tree().process_frame
+					if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
+					if id == "sit4" and not f.talk.line.is_empty() and "gust" in f.talk.line.text and not "gust" in want:
+						want.append("gust")
+						await pt.shot("kethra-wind")
+					if f.talk.options.is_empty(): continue
+					var ids: Array = f.talk.options.map(func(x): return x.get("id", x.get("to", x.say)))
+					var hit: Array = want.filter(func(x): return x in ids)
+					var i: int = ids.find(hit[0]) if not hit.is_empty() else 0
+					if ids[i] in ["stay", "sit"]: i = ids.find("go") # we come back in the morning by ourselves
+					if id == "home" and "go" in ids: # that is another play
+						f.talk.stop("cut")
+						break
+					said.append("  > " + String(f.talk.options[i].say))
+					f.talk.pick(maxi(i, 0))
+				print("== %s, %s\n%s" % [id, Almanac.said(h), "\n".join(said)])
+				assert(not f.talk.on(), "It never ended")
+			print("done: %s" % [Tale.rec(h).done.keys()])
+			assert(Tale.did(h, "went_run") or Tale.did(h, "debt_went") and Tale.did(h, "letters"))
+		"bowls": # one at each quay, and the orchard called Later
+			Talk.hasty = true
+			var n := 0
+			for k in Soundings.SEAS:
+				f.player.position = at.call(k * Soundings.SEA + 14.0, -7.0)
+				f.player.yaw = atan2(-s.dir.x, -s.dir.y)
+				await pt.wait(0.4)
+				assert(f.crossing.spots().size() == 1, "%d: %s" % [k, f.crossing.spots()])
+				if k == 2: G.hero.hp = 40.0
+				f.crossing.bowl(k)
+				var said := []
+				var t0 := Time.get_ticks_msec()
+				while f.talk.on() and Time.get_ticks_msec() - t0 < 20000:
+					await pt.get_tree().process_frame
+					if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
+					if f.talk.options.is_empty(): continue
+					var says: Array = f.talk.options.map(func(x): return x.say)
+					if k == 0 and n == 0: await pt.shot("kethra-bowl")
+					n += 1
+					said.append("  > " + String(says[0]))
+					f.talk.pick(0)
+				print("== bowl %d\n%s" % [k, "\n".join(said)])
+				assert(not f.talk.on())
+			print("bowls: %s %s, hp %d" % [Soundings.rec(h), Tale.rec(h).done.keys(), G.hero.hp])
+			f.player.position = at.call(-3.0, -7.0)
+			await pt.wait(0.6)
+			assert(f.crossing.spots().size() >= 1)
+			f.crossing.later()
+			await pt.wait(0.5)
+			await pt.shot("kethra-later1")
+			var said2 := []
+			var t3 := Time.get_ticks_msec()
+			while f.talk.on() and Time.get_ticks_msec() - t3 < 20000:
+				await pt.get_tree().process_frame
+				if not f.talk.line.is_empty() and (said2.is_empty() or said2[-1] != f.talk.line.text): said2.append(f.talk.line.text)
+				if f.talk.options.is_empty(): continue
+				said2.append("  > " + String(f.talk.options[0].say))
+				f.talk.pick(0)
+			print("\n".join(said2))
+			await pt.wait(4.0)
+			await pt.shot("kethra-later2")
+			assert(Tale.did(h, "later_afloat"))
+		"night":
+			Tale.mark(h, "far_knew")
+			Soundings.go(h, "tenth")
+			f.crossing.shut()
+			await pt.wait(2.5)
+			assert(not f.crossing.night.is_empty())
+			await pt.shot("kethra-night1")
+			pt.press("forward", true)
+			var last_ := -1
+			var t1 := Time.get_ticks_msec()
+			var fast: bool = "fast" in want
+			while f.crossing.night.get("nine", 9) < 0 and Time.get_ticks_msec() - t1 < 400000:
+				await pt.wait(0.1)
+				if fast: f.crossing.night.t = minf(f.crossing.night.t, 0.1)
+				if fast: f.player.position += Vector3(s.dir.x, 0, s.dir.y) * 0.55
+				if f.crossing.night.i != last_:
+					last_ = f.crossing.night.i
+					if last_ % 7 == 3: await pt.shot("kethra-night-%d" % last_)
+					print("%d at %.0f s: %s" % [last_, (Time.get_ticks_msec() - t1) / 1000.0, f.talk.line.get("text", "")])
+			for i in 9:
+				await _until(func(): return not f.crossing.spots().is_empty(), 12.0)
+				assert(not f.crossing.spots().is_empty(), "no step %d: %s" % [i, Soundings.to(s, f.flat(f.player.position))])
+				f.crossing.spots()[0].do.call()
+				await pt.wait(0.7)
+				print("  step: %s" % f.talk.line.get("text", ""))
+			await pt.shot("kethra-night-top")
+			await _until(func(): return not f.crossing.spots().is_empty() and f.crossing.night.get("end", 0) == 2, 14.0)
+			assert(f.crossing.spots()[0].label == "Knock")
+			pt.press("forward", false)
+			f.crossing.spots()[0].do.call()
+			await _until(func(): return f.crossing.night.is_empty(), 25.0)
+			assert(Tale.did(h, "night_hallow") and Soundings.step(w) == "home")
+		"ride":
+			for k in ["far_knew", "debt_went", "went_names"]: Tale.mark(h, k)
+			if "ran" in want: Tale.mark(h, "went_run")
+			Soundings.go(h, "home")
+			f.crossing.start_boat()
+			f.player.script_input = {"follow": true}
+			f.player.yaw = atan2(s.dir.x, s.dir.y)
+			f.player.pitch = -0.28
+			var n := 0
+			var t2 := Time.get_ticks_msec()
+			while is_instance_valid(f) and not f.crossing.boat.is_empty() and n < 220:
+				n += 1
+				if n % 9 == 4: await pt.shot("kethra-ride-%02d" % (n / 9))
+				if n % 9 == 0: print("  %.0f s: sea %d, u %.0f, y %.1f, bumps %d: %s" % [(Time.get_ticks_msec() - t2) / 1000.0, f.crossing.boat.k, f.crossing.boat.u, f.crossing.boat.y, f.crossing.boat.bumps, f.talk.line.get("text", "")])
+				await pt.wait(0.25)
+			await _until(func(): return not Shore.here(G.world), 15.0)
+			assert(not Shore.here(G.world) and Tale.did(G.world, "seven_seas") and not G.field.player.carried)
+			print("home: %s" % Almanac.said(G.world))
+			await pt.shot("kethra-home")
+	print("kethra ok, %s" % pt.case)

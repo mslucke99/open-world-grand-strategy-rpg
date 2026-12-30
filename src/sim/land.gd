@@ -129,7 +129,7 @@ func bake(w: World) -> void:
 	_tiles.clear()
 	_tiles.resize(tnx * tnz)
 	_near_tile.clear()
-	for i in tnx * tnz: _near_tile.append({"edges": [], "flats": [], "bridges": [], "spurs": [], "ways": [], "mounds": []})
+	for i in tnx * tnz: _near_tile.append({"edges": [], "flats": [], "bridges": [], "spurs": [], "ways": [], "mounds": [], "stairs": []})
 	for e in w.s.edges:
 		var a: Vector2 = w.s.setts[e[0]].pos
 		var b: Vector2 = w.s.setts[e[1]].pos
@@ -143,6 +143,7 @@ func bake(w: World) -> void:
 		if Crowns.built(w, t) != "": _note("mounds", [t.pos, float(t.id), World.radius(t)], t.pos, t.pos, World.radius(t) + CELL * 2.0)
 	for p in w.s.pois: _note_flat(p.pos, 18.0, 34.0)
 	for q in bridges: _note("bridges", q, q.pos, q.pos, q.half + 40.0 + CELL * 2.0)
+	if not w.s.get("stairs", {}).is_empty(): _note("stairs", {"pos": w.s.stairs.pos, "dir": w.s.stairs.dir}, w.s.stairs.pos, w.s.stairs.pos, 460.0) # on the far shore: see Soundings
 	var lines := []
 	lines.resize(CGZ)
 	var work := func(j: int) -> void:
@@ -236,6 +237,9 @@ func _make_tile(id: int) -> Array:
 		var cj := roundi((c.y + hz) / CELL) - j0
 		for j in range(maxi(cj - n, 0), mini(cj + n, TILE) + 1):
 			for i in range(maxi(ci - n, 0), mini(ci + n, TILE) + 1): h[j * w + i] += mound(Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz) - c, m[1], m[2])
+	for s in near.stairs:
+		for j in w:
+			for i in w: h[j * w + i] = Soundings.ground(Soundings.to(s, Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz)), h[j * w + i])
 	_carve_waterways(h, i0, j0, near.bridges)
 	return [h, road]
 

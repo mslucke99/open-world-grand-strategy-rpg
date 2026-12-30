@@ -179,3 +179,19 @@ It is the loudest thing in the third year, and it has been put here because the 
 - The tilt is a number. The first time that you see it is a bowl of water on Qeb's desk. It is not level, and he has put a slip of paper under one side.
 - Asking is the ordinary spell system with a wait in it, and a reason from a list.
 - It is built in [stage 5](20-how-to-build-it.md#stage-by-stage). If it has to be cut, keep the girl with the nets, the stair, and the address.
+
+## As it was built
+
+It is on every far shore, wherever the coast has room for it. The game looks for a stretch of beach with deep water in front and nothing in the way, and gets less particular each time it fails to find one.
+
+- **The stair** has thirty-six landings, a room at each with that year's papers in it, and seven sheets of water beside it that hold up ships. You can walk all of it. At the eighteenth there is a very small harbour with ten bollards, and one of them is blue.
+- **Eyvind** is on a quay at home from the first week of the third spring. Ineni is sitting on a sea chest next to him, if they are alive. The crossing is free with him, and it goes to the stair. An ordinary ship still lands you at an ordinary harbour, and you can walk from there.
+- **The matter** goes on for four mornings, always at ten. You can leave and come back. All four answers work, and all four come home in the last autumn: ten people with cushions, gardeners with an orchard or three, four old people with an iron pot, or three hosts.
+- **The tenth night** is a slow walk of about four minutes with thirty-six winters in it, and nine steps that you take one at a time. You can turn round and go down. It will still be there.
+- **The way home** is the seven seas in one go, sitting in the boat. You can lean. If you do nothing you will still get there, with somebody's washing.
+- **The bowls** stand on the six quays, one to an art. Say good morning first. The answer is a reason out of a list, and what it gives is small. Asking for wind makes the way home a day shorter.
+- **Later** can be got afloat in three ways. After that it follows its own mind.
+- **If you never go**, two hosts land. If Ineni wrote *found*, there is one. You can tell them which to write, from the end of the first year, or say that it is not yours to say.
+- **The ending where you give it back** ([the eighth](08-until-relieved.md#ten-endings)) needs the people with the iron pot, so it needs you to have said so in Kethra.
+
+**Not yet:** the Courts do not note it down if you come as a conqueror. The lock-keeper has nowhere to go until there is a [Lorhaven](13-making-the-world.md#twelve-that-belong-to-this-map). Your soldiers do not say good morning to the ground. The other four places in this chapter are still only the coast that was there before.

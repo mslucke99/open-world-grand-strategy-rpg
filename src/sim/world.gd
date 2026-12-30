@@ -151,7 +151,7 @@ func person() -> String: return "%s %s" % [_pick(_FIRST), _pick(_LAST)] if not S
 
 func _gen_politics(realms: int) -> void:
 	var names := [person(), person()]
-	var few := realms <= (3 if s.size != 1 else 2) # three that are equals, as it always was, or a country with all sorts in it
+	var few := Shore.here(self) or realms <= (3 if s.size != 1 else 2) # three that are equals, as it always was, or a country with all sorts in it
 	if not few: Crowns.nations(self, realms)
 	for i in realms if few else 0:
 		var kind: Dictionary = DB.REALMS[i] if not Shore.here(self) else Shore.POWERS[i]

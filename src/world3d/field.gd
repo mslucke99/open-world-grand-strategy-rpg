@@ -84,6 +84,7 @@ var occasion := Occasion.new(self) # the big days, and whoever comes to them
 var gatehouse := Gatehouse.new(self) # and what the eight of them in autumn look like
 var third := ThirdYear.new(self) # asking a place for a night
 var last := LastNight.new(self) # and the one at the end
+var crossing := Crossing.new(self) # the big stairs on the far shore
 var scratches := Scratches.new(self) # and what is on a wall, a long way down
 var overheard := Overheard.new(self) # what people say without knowing what it is
 var writing := Writing.new(self) # orders on paper, for hosts near and far
@@ -421,7 +422,7 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 	var oz := c.y * 200.0 - land.hz
 	var taken := func(p: Vector2, near: float) -> bool:
 		return (setts.any(func(t): return t.pos.distance_to(p) < World.radius(t) * 1.3 + 14.0) # farmland round the houses
-			or landmarks.covers(p) or Breach.clears(world, p) or Dispatch.clears(world, p) or sites.any(func(q): return q.pos.distance_squared_to(p) < 900.0) or posts.any(func(q): return q.pos.distance_squared_to(p) < 120.0)
+			or landmarks.covers(p) or crossing.covers(p) or Breach.clears(world, p) or Dispatch.clears(world, p) or sites.any(func(q): return q.pos.distance_squared_to(p) < 900.0) or posts.any(func(q): return q.pos.distance_squared_to(p) < 120.0)
 			or hamlets.any(func(q): return q.pos.distance_squared_to(p) < near * near))
 	var by := {}
 	var plant := func(what: Array, x: float, z: float, g: float, s: float, turn: float, tint: float, lean: float) -> void:
@@ -632,19 +633,27 @@ func ground(x: float, z: float) -> float:
 	if deck > -INF: return deck
 	var pier := landmarks.deck(p)
 	if pier > -INF: return maxf(pier, land.ground(x, z))
+	if crossing.node:
+		var stone := crossing.deck(p)
+		if stone > -INF: return stone
 	var height := maxf(land.ground(x, z), -0.9)
 	var stream := land.water_at(p)
 	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(p)): return maxf(height, stream.level)
 	return maxf(height, stream.level - 0.82) if not stream.is_empty() else height
 
 func in_water(p: Vector3) -> bool:
-	if dungeon or land.bridge_height(flat(p)) > -INF or landmarks.deck(flat(p)) > -INF: return false
+	if dungeon or land.bridge_height(flat(p)) > -INF or landmarks.deck(flat(p)) > -INF or crossing.deck(flat(p)) > -INF: return false
+	if crossing.wet(flat(p)): return true
 	var stream := land.water_at(flat(p))
 	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(flat(p))): return false
 	return land.ground(p.x + origin.x, p.z + origin.y) < -0.5 or (not stream.is_empty() and p.y < stream.level + 0.2)
 
 func terrain_speed(p: Vector3) -> float:
 	if dungeon or not player.perch.is_empty() or in_room(p): return 1.0
+	if crossing.node:
+		var slow := crossing.pace()
+		if slow >= 0.0: return slow
+		if crossing.deck(flat(p)) > -INF: return 1.0
 	if in_water(p): return player.hero.terrain_speed(Land.Biome.WATER) * (0.74 if world.logistics.weather() == 3 else 0.89)
 	if meres.wet(flat(p)): return 0.68
 	var on_road := land.has_road(p.x + origin.x, p.z + origin.y) or wayside.on_trail(flat(p)) >= 2
@@ -1137,6 +1146,7 @@ func _process(dt: float) -> void:
 	scratches.tick()
 	third.tick()
 	last.tick(dt)
+	crossing.tick(dt)
 	overheard.tick(dt)
 	talk.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
@@ -1235,7 +1245,7 @@ func _update_near() -> void:
 		_wild_pack(p)
 
 func many_fires(p: Vector2, r: float) -> bool: # nothing wild comes near a host, or a crowd
-	return is_instance_valid(occasion.node) or world.s.armies.any(func(a): return a.pos.distance_to(p) < r and not world.marching(a))
+	return is_instance_valid(occasion.node) or crossing.covers(p) or world.s.armies.any(func(a): return a.pos.distance_to(p) < r and not world.marching(a))
 func _wild_pack(p: Vector2) -> void:
 	var t := world.nearest_sett(p)
 	if t.pos.distance_to(p) < World.radius(t) + 130.0 or player.mounted and randf() < 0.6 or actors.size() > 26: return
@@ -1615,6 +1625,7 @@ func interact_spot() -> Dictionary:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
 		if not in_danger: list.append_array(third.spots())
+		if crossing.node: list.append_array(crossing.spots())
 		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + alley.spots() + guildwork.spots() + auction.spots() + breadline.spots() + citywork.spots() + prowl.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
 		if not in_danger: list.append_array(cast.spots() + fires.spots() + morrow.spots() + dog.spots() + towers.spots() + papers.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:

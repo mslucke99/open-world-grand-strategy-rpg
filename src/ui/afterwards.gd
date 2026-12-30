@@ -88,7 +88,7 @@ static func face() -> Dictionary:
 func _ready() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = w.s.seed
-	var many := {"rota": 96, "sit": 5, "isaude": 60, "tam": 5, "crown": 0, "notyet": 5, "ash": 0, "sell": 96, "land": 48, "no": 60}
+	var many := {"rota": 96, "sit": 5, "isaude": 60, "tam": 5, "crown": 0, "notyet": 5, "ash": 0, "sell": 96, "land": 48, "back": 96, "no": 60}
 	for i in many.get(how, 0): _lamps.append([r.randf(), r.randi() % 3, r.randf() * TAU, i < Book.count(w) or how != "rota"])
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP

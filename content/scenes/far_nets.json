@@ -1,0 +1,24 @@
+{
+	"who": {"girl": {"name": "A girl with some nets", "ink": "#e0b890"}, "ineni": "ineni"},
+	"start": "in", "stays": true, "reach": 14, "leave": "off", "near": 6.5,
+	"set": {"r": 4, "props": [["crate", 1.6, -1.0, 15], ["barrel", -2.2, -1.4]], "stools": [[0, -0.4]],
+		"cast": {"girl": {"at": [0, -0.4], "face": [0.4, 4], "hands": "mend", "look": {"as": "f", "age": 18, "size": 0.93, "skin": 3, "hair": 0, "cut": "scarf", "coat": "#b0763a", "trim": "#3f6a68"}}, "ineni": {"at": [-1.9, 1.4], "face": [0, -0.4], "hands": "both", "if": "ineni_here"}}},
+	"does": {"knew": {"mark": ["far_knew"]}},
+	"beats": {
+		"in": [["*", "Six days of fog. Then oranges, and wet rope, and a quay a long way over your head, with ladders."], ["*", "More have been added at the bottom, over and over, in a great many kinds of wood."],
+			["*", "You have come a long way to ask this. People have died of it. There is nobody to ask but a girl, who is minding some nets."], {"wait": 0.6},
+			{"choose": [{"say": "Who sits up with it, at night?", "to": "her", "id": "who"}, {"say": "We have come about something that was borrowed.", "to": "borrowed"}], "secs": 30, "silent": "looks"}],
+		"looks": [["girl", "You can sit down. They're only nets."], {"choose": [{"say": "Who sits up with it, at night?", "to": "her"}], "secs": 30, "silent": "her"}],
+		"borrowed": [["girl", "*Everything's* borrowed. What did you do, lose it?"], {"choose": [{"say": "Who sits up with it, at night?", "to": "her"}], "secs": 30, "silent": "her"}],
+		"her": [["girl", "What, with *her*?"], {"wait": 0.5}, ["girl", "My aunt does Reachdays."], {"wait": 1.6}, {"act": "knew"}, {"if": {"ineni_here": true}, "to": "ineni"}, {"to": "every"}],
+		"ineni": [["*", "You look at Ineni. Ineni is looking at the sea."], ["ineni", "Nobody ever asked me it in those words."], {"wait": 0.6}, {"to": "every"}],
+		"every": [{"choose": [{"say": "Every night? All night?", "to": "mad"}, {"say": "And nobody minds?", "to": "minds"}], "secs": 20, "silent": "mad"}],
+		"mad": [["girl", "Not the same *person*. That would be mad."], {"wait": 1.2}, {"to": "where"}],
+		"minds": [["girl", "Everybody minds. She minds. You take a cushion."], {"wait": 0.8}, {"to": "where"}],
+		"where": [{"choose": [{"say": "Somebody came here once, to ask for help. Off a ship.", "to": "ship"}, {"say": "Where does one go, to say sorry?", "to": "sorry"}], "secs": 30, "silent": "ship"}],
+		"sorry": [["girl", "What for? No, never mind. The Courts. It's always the Courts. You take a number."], {"to": "stair"}],
+		"ship": [["girl", "What was it called?"], ["you", "The *Small Hours*."], ["girl", "Never heard of it. If it's late, then it's the Courts."], {"to": "stair"}],
+		"stair": [["girl", "It's the big stairs. You can't miss it. You'll wish that you had."], {"act": "up"}, {"wait": 0.4}, ["girl", "Is it true that you light fires on the *ground*?"], {"wait": 0.6}, ["girl", "With her *under* it?"]],
+		"off": [["girl", "Mind the ladder. It's older than it looks, at the bottom."]]
+	}
+}

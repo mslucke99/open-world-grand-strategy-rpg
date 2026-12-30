@@ -11,6 +11,8 @@ static func file(path: String) -> Variant: # "lines/first_watch" -> what is in c
 		_kept[path] = got if got != null else []
 	return _kept[path]
 
+static func has(path: String) -> bool: return _kept.has(path) or FileAccess.file_exists("res://content/%s.json" % path)
+
 static func all(folder: String) -> Array: # every file in a folder, by name
 	var out := []
 	for x in DirAccess.get_files_at("res://content/" + folder): if x.ends_with(".json"): out.append(folder + "/" + x.trim_suffix(".json"))

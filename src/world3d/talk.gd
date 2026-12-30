@@ -34,7 +34,7 @@ func begin(name_: String, data: Dictionary, people: Dictionary, where: Vector3, 
 	at = where
 	acts = acts_
 	done = done_
-	names = People.names(f.world, id if People.made(id) else "", G.hero.h)
+	names = People.names(Soundings.tale(f.world), id if People.made(id) else "", G.hero.h)
 	names.merge(more.get("names", {}), true)
 	_more = more.get("facts", {})
 	line = {}
@@ -52,8 +52,9 @@ var _more := {}              # what else is true, just for this scene
 
 func facts() -> Dictionary:
 	var main: String = _cast.values().filter(func(x): return x is String and People.made(x))[0] if _cast.values().any(func(x): return x is String and People.made(x)) else ""
-	var out := People.facts(f.world, main, G.hero.h) if main != "" else {}
-	for k in People.story(f.world): out[k] = true
+	var told := Soundings.tale(f.world)
+	var out := People.facts(told, main, G.hero.h) if main != "" else {}
+	for k in People.story(told): out[k] = true
 	out["mounted"] = f.player.mounted
 	out["gold"] = G.hero.h.gold
 	out["grain"] = G.hero.h.get("grain", 0)
@@ -154,8 +155,8 @@ func _step(s: Dictionary) -> void:
 		var to: String = s.look[role]
 		a.gazing = false
 		a.gaze = f.player.position + Vector3(0, 1.6, 0) if to == "you" else body(to).position + Vector3(0, 1.6, 0) if body(to) else Vector3.INF if to == "down" else a.position + Vector3(8, 1.2, 5)
-	if s.has("remember"): People.remember(f.world, s.remember[0], s.remember[1], s.remember[2], s.remember[3] if s.remember.size() > 3 else true)
-	if s.has("mark"): People.mark(f.world, s.mark)
+	if s.has("remember"): People.remember(Soundings.tale(f.world), s.remember[0], s.remember[1], s.remember[2], s.remember[3] if s.remember.size() > 3 else true)
+	if s.has("mark"): People.mark(Soundings.tale(f.world), s.mark)
 	if s.has("sound"): Sfx.play(s.sound)
 	if s.has("hours"): G.pass_time(s.hours)
 	if s.has("gold"):

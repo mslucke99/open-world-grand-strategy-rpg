@@ -1,0 +1,15 @@
+{
+	"who": {"qeb": {"name": "A man in a cardigan", "ink": "#cfc0e0"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "near": 5,
+	"set": {"r": 4, "props": [["desk", 0, -1.4]], "stools": [[1.6, -0.6]],
+		"cast": {"qeb": {"at": [0, -2.2], "face": [0, 4], "hands": "write", "look": {"as": "m", "age": 70, "skin": 2, "hair": 1, "grey": 1.0, "cut": "bald", "coat": "#7a6a86", "trim": "#c9b48a"}}}},
+	"does": {},
+	"beats": {
+		"in": [["*", "The Courts of Soundings are a staircase. There is one landing to a year. What you can see from here is the last nine. The rest of it goes down."], ["qeb", "Good morning. Fishing rights are on the left."],
+			{"choose": [{"say": "Have you got anything about a ship called the Small Hours?", "to": "ship"}, {"say": "I'm only looking.", "to": "look"}], "secs": 20, "silent": "look"}],
+		"ship": [{"wait": 0.8}, ["*", "He puts his pen down, very slowly, as if it might go off."], ["qeb", "Have you got the *other* half?"], {"wait": 0.5}, ["qeb", "There would be a docket. On your side. It would say *deferred*. I'd need to see it. I couldn't possibly, without it."],
+			["qeb", "But if you were ever to come across it."], {"wait": 0.6}, ["qeb", "I am here every day. I have been here every day for forty-six years."]],
+		"look": [["qeb", "People don't, as a rule. It's a very good view. Nobody comes up for it."]],
+		"off": [["qeb", "Mind the ninth step. It isn't there."]]
+	}
+}

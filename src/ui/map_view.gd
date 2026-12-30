@@ -416,6 +416,10 @@ func _draw() -> void:
 		draw_rect(Rect2(at_ - Vector2(5, 7), Vector2(10, 14)), Color("#ffcf7a"))
 		draw_line(at_ + Vector2(0, -7), at_ + Vector2(0, 7), Color("#2b2118"), 1.5)
 		draw_line(at_ + Vector2(-5, 0), at_ + Vector2(5, 0), Color("#2b2118"), 1.5)
+	if Soundings.on(world):
+		var top := to_map(Soundings.at(world)) + Vector2(0, -20)
+		draw_rect(Rect2(top - Vector2(7, 9), Vector2(14, 18)), Color("#2b2118"))
+		for i in 3: draw_rect(Rect2(top + Vector2(-5 + i * 3.4, 4 - i * 4), Vector2(10 - i * 3.4, 3)), Color("#ffcf7a"))
 	_draw_quests(f)
 	if G.field:
 		var pl: Player = G.field.player

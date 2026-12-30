@@ -1,0 +1,20 @@
+{
+	"who": {"girl": {"name": "The girl with the nets", "ink": "#e0b890"}, "nefru": {"name": "Nefru Tidemother", "ink": "#8fc7bb"}, "pot": {"name": "A man with an iron pot", "ink": "#d0a070"}, "man": {"name": "Somebody on the quay", "ink": "#a8a090"}},
+	"start": "in", "stays": true, "reach": 14, "leave": "off", "near": 7,
+	"set": {"r": 6, "props": [["barrel", -3.2, -1.2], ["crate", 3.2, 0.4, 25]],
+		"cast": {"girl": {"at": [0, -0.6], "face": [0, 4], "hands": "tuck", "if": "went_names", "look": {"as": "f", "age": 18, "size": 0.93, "skin": 3, "hair": 0, "cut": "scarf", "coat": "#b0763a", "trim": "#3f6a68"}}, "nefru": {"at": [0, -0.6], "face": [0, 4], "hands": "tuck", "if": "went_loan", "look": {"as": "f", "age": 51, "skin": 3, "hair": 0, "grey": 0.4, "cut": "braid", "coat": "#2f7f74", "trim": "#e0c890"}}, "pot": {"at": [0, -0.6], "face": [0, 4], "hands": "both", "if": "went_back", "look": {"as": "m", "age": 60, "skin": 2, "grey": 0.8, "cut": "short", "coat": "#5a5048", "trim": "#c9b48a"}}, "man": {"at": [-2.6, 1.6], "face": [0, -0.6], "hands": "rub", "look": {"as": "m", "age": 44, "cut": "cap", "dress": "any"}}},
+		"crowd": [{"n": 9, "ring": [2.6, 200, 340], "dress": "any", "hands": ["up", "hips", "tuck"], "face": [0, 3]}]},
+	"does": {"ten": {"mark": ["sails_ten"], "sign": [{"n": 1, "who": "Ten off the Better Late II", "note": "They brought their own cushions."}, {"n": 1, "who": "Somebody's aunt, from over the water", "note": "She says that she is up anyway."}], "mood": 0.02}, "gardens": {"mark": ["sails_gardens"], "food": 1.12, "mood": 0.03, "log": "Gardeners have come over the sea with contracts, and pear trees. They are making terraces."}, "pot": {"mark": ["sails_pot"]}},
+	"beats": {
+		"in": [{"if": {"went_names": true}, "to": "ten"}, {"if": {"went_loan": true}, "to": "loan"}, {"to": "back"}],
+		"ten": [["*", "It is a small ship, and rather a bad one. Somebody has painted *Better Late II* on it. There are ten people on the quay, in odd coats, with their sleeves rolled up."], ["man", "They say that they've come to *sit up*. I said, what with?"],
+			["girl", "Hello. My aunt sent me. She said that it would do me good."], {"wait": 0.5}, ["girl", "Are you on? Or just awake?"], {"choose": [{"say": "Just awake.", "to": "awake"}, {"say": "On, more or less.", "to": "on"}], "secs": 20, "silent": "awake"}],
+		"awake": [["girl", "Well, go to bed, then. We'll do it."], {"to": "tenend"}],
+		"on": [["girl", "Move up, then."], {"to": "tenend"}],
+		"tenend": [{"wait": 1.0}, ["*", "Nobody has ever said it to you as if it were easy."], {"act": "ten"}, ["man", "Does she know that there's a *war*?"], ["girl", "Is there? Who's winning?"]],
+		"loan": [["*", "They come in all morning. There are islands behind them, with pear trees on. People have climbed on to the roofs to see. Nobody has shot at anything yet."], ["nefru", "It says here *a coast, with room*. Is this it?"], {"choose": [{"say": "This is it.", "to": "it"}, {"say": "It's better in spring.", "to": "it"}], "secs": 20, "silent": "it"}],
+		"it": [["nefru", "It will do. It's flat. We'll soon mend that."], {"act": "gardens"}, ["*", "An old man gets down on his knees on the sand, and says good morning to it. After a moment, so does the dog."], ["man", "What are they *doing*?"]],
+		"back": [["*", "There are four of them, and they are older than you had thought. One of them is carrying an iron pot, with a lid, in both arms, as you would carry a sleeping cat."], ["pot", "We're early. We said the last week. We like to be early."], {"wait": 0.6}, ["pot", "It's quite all right to change your mind, you know. People do. We'll be at the ford. We'll bring our own chairs."], {"act": "pot"}],
+		"off": [["man", "Don't leave me with them!"]]
+	}
+}

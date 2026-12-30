@@ -1,0 +1,20 @@
+{
+	"who": {"eyvind": {"name": "Eyvind Ten-Oars", "ink": "#c8b07a"}, "ineni": "ineni", "girl": {"name": "The girl with the nets", "ink": "#e0b890"}},
+	"start": "in", "stays": true, "reach": 14, "leave": "off", "near": 6.5,
+	"set": {"r": 4, "props": [["crate", 1.6, -1.0, 15]],
+		"cast": {"eyvind": {"at": [0, -0.6], "face": [0, 4], "hands": "hips", "look": {"age": 50, "size": 1.06, "skin": 1, "hair": 2, "cut": "beard", "coat": "#33424c", "trim": "#9a8a6a", "hat": "cap"}}, "ineni": {"at": [-1.6, 0.0], "face": [0, 4], "hands": "both", "if": "ineni_here"}, "girl": {"at": [2.2, 0.6], "face": [0, 2], "hands": "tuck", "look": {"as": "f", "age": 18, "size": 0.93, "skin": 3, "hair": 0, "cut": "scarf", "coat": "#b0763a", "trim": "#3f6a68"}}}},
+	"does": {},
+	"beats": {
+		"in": [{"if": {"went_run": true}, "to": "ran"}, ["eyvind", "Have you got it? Is that all it is?"], ["*", "He weighs the box in one hand. He gives it back, with two."], {"to": "gate"}],
+		"ran": [["eyvind", "I'm not going to ask what's in those. I can hear what's *behind* them."], {"to": "gate"}],
+		"gate": [["girl", "They've opened the top one. The *Snow* Gate. They haven't done that since before I was born."], {"if": {"went_run": true}, "to": "after"}, ["girl", "It's for you. I think it's a present. You ought to sit down."], {"to": "ask"}],
+		"after": [["girl", "I think it's *at* you."], {"to": "ask"}],
+		"ask": [["*", "There is a noise, a long way up, like a very large animal turning over."], {"choose": [{"say": "Go.", "to": "go", "id": "go"}, {"say": "How many seas is it?", "to": "many"}, {"say": "Not yet.", "to": "off"}], "secs": 30, "silent": "off"}],
+		"many": [["eyvind", "Seven. I counted them coming up. I'd a feeling."], {"choose": [{"say": "Go.", "to": "go"}, {"say": "Not yet.", "to": "off"}], "secs": 30, "silent": "off"}],
+		"go": [["*", "You have never seen a man so happy. The water comes round the corner of the harbour standing up."], {"act": "shake"}, ["eyvind", "HOLD ON TO SOMETHING THAT ISN'T ME."], {"act": "shake"}, ["*", "Over the lip. A drop. Somebody's washing. A whole harbour, waving. Another lip."], {"act": "shake"},
+			{"if": {"ineni_here": true}, "to": "sick"}, {"to": "down"}],
+		"sick": [["ineni", "I was *never* any good at..."], ["*", "They are being extremely sick. You have them by the belt."], {"to": "down"}],
+		"down": [{"act": "shake"}, ["*", "Eyvind is singing. There is something with pear trees on it coming along behind."], {"act": "cross"}],
+		"off": [["eyvind", "Two hours, and then it's only a puddle."]]
+	}
+}

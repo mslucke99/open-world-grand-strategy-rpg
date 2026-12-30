@@ -41,7 +41,7 @@ func _attend(dt: float) -> void: # what has just changed?
 	var h: Hero = G.hero
 	var p: Player = G.field.player
 	var w: World = G.world
-	var new_: bool = w.s.get("ford", {}).get("stage", "over") != "over" # the very first morning: nothing to read
+	var new_: bool = w.s.get("ford", {}).get("stage", "over") != "over" or not G.field.crossing.night.is_empty() # the very first morning: nothing to read
 	if new_: for k in STAY: _up[k] = 0.0
 	elif _said.is_empty(): for k in STAY: stir(k, 16.0) # when you arrive you may look at all of it
 	var tell := func(k: String, what: Variant) -> void:

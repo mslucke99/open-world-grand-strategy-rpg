@@ -1,0 +1,25 @@
+{
+	"who": {"usher": {"name": "The usher", "ink": "#b9b0a0"}, "young": {"name": "The youngest on the bench", "ink": "#bcd0e6"}, "old": {"name": "The oldest on the bench", "ink": "#d8cdb4"}, "qeb": {"name": "Qeb", "ink": "#cfc0e0"}, "clerk": {"name": "A clerk, at the back", "ink": "#a8a090"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true, "near": 5.5,
+	"set": {"r": 7, "tables": [[0, -3.2, 5.0]], "chairs": [[-1.6, -4.1, 180], [0, -4.1, 180], [1.6, -4.1, 180]], "props": [["desk", 0.0, -0.8, 0]],
+		"cast": {"young": {"at": [1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 31, "skin": 3, "hair": 0, "cut": "braid", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "old": {"at": [0, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "m", "age": 66, "skin": 2, "grey": 1.0, "cut": "beard", "coat": "#d08a4a", "trim": "#f0e6cc"}}, "third": {"at": [-1.6, -4.0], "face": [0, 4], "hands": "seat", "look": {"as": "f", "age": 48, "skin": 1, "cut": "scarf", "coat": "#d08a4a", "trim": "#f0e6cc"}},
+			"usher": {"at": [-3.4, -2.2], "face": [0, 3], "hands": "write", "look": {"as": "m", "age": 58, "skin": 3, "cut": "short", "grey": 0.6, "coat": "#5a5048", "trim": "#c9b48a"}}, "qeb": {"at": [0.9, -1.4], "face": [0, 3], "hands": "hold", "look": {"as": "m", "age": 70, "skin": 2, "hair": 1, "grey": 1.0, "cut": "bald", "coat": "#7a6a86", "trim": "#c9b48a"}}},
+		"crowd": [{"n": 11, "row": [-4.8, 1.2, 0.0, 0.7], "hands": ["tuck", "hold"], "face": [0, -2], "dress": "any"}, {"n": 11, "row": [4.9, 1.2, 0.0, 0.7], "hands": ["tuck", "hold"], "face": [0, -2], "dress": "any"}]},
+	"does": {"both": {"mark": ["two_files"]}},
+	"beats": {
+		"in": [["*", "They are standing on the stairs now, all the way down. The usher has given up trying to seat anybody."], ["qeb", "May I?"], {"choose": [{"say": "(Give him the docket.)", "to": "give", "aloud": false, "id": "give"}, {"say": "Careful. It's the only one.", "to": "give"}], "secs": 30, "silent": "give"}],
+		"give": [["*", "It has been in your coat since the winter sitting. It has a ring on it, from a cup. He takes it in both hands. He puts it down on the desk, next to his own."], {"wait": 0.8},
+			["*", "They were written in the same week, by people who never met. It is the first time that they have been in one room."], {"act": "both"}, ["young", "Read them out, please."], {"wait": 0.4}, ["usher", "This is ours."],
+			["usher", "*The relief of the crew cannot be licensed until the article is returned.*"], {"wait": 1.2}, ["usher", "And this is theirs."], ["usher", "*The article cannot be returned until the crew is relieved.*"], {"wait": 2.2},
+			["clerk", "Read it again."], {"wait": 0.6}, ["*", "He reads it again. You can hear people on the stairs, telling the ones below."], {"wait": 1.0}, ["old", "So we were waiting for them."], ["qeb", "Yes."], ["old", "And they were waiting..."], ["qeb", "Yes."], {"wait": 1.8},
+			["young", "For how *long*?"], ["qeb", "One thousand two hundred and ninety-eight years."], {"wait": 1.6}, ["old", "But they are both quite *correct*."], ["qeb", "Yes. That was what was wrong with it."],
+			{"choose": [{"say": "{went} came up these stairs every winter.", "to": "went"}, {"say": "Nobody did anything wrong. And look.", "to": "wrong"}], "secs": 24, "silent": "went"}],
+		"went": [["qeb", "Thirty-six times. There's a box. Every one of them got a stamp."], {"to": "end"}],
+		"wrong": [["old", "No. That's the worst I ever heard."], {"to": "end"}],
+		"end": [["young", "We can't leave it like this. We'll have to ask them what they *want*."], ["old", "Can we *do* that?"], ["young", "I don't see who is going to stop us."], {"act": "sit4"}, {"to": "stay"}],
+		"stay": [{"choose": [{"say": "(Wait for tomorrow, on the stairs.)", "to": "sit", "aloud": false, "id": "stay"}, {"say": "I'll think about it.", "to": "go"}], "secs": 30, "silent": "go"}],
+		"sit": [["*", "You think about it. The lights come on, one sea after another, all the way down."], {"act": "until"}],
+		"go": [["qeb", "They've never asked anybody that before. I'd think about it quite hard."]],
+		"off": [["clerk", "Read it *again*."]]
+	}
+}

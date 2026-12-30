@@ -1,0 +1,25 @@
+{
+	"who": {"eyvind": {"name": "Eyvind Ten-Oars", "ink": "#c8b07a"}, "ineni": "ineni"},
+	"start": "in", "stays": true, "reach": 14, "leave": "off", "near": 7,
+	"set": {"r": 5, "fires": [[2.4, -0.6, 0.6]], "props": [["barrel", -2.6, -1.2], ["crate", -3.2, 0.2, 20], ["sacks", 3.4, -2.0]],
+		"cast": {"eyvind": {"at": [0, -0.6], "face": [0, 4], "hands": "hips", "look": {"age": 50, "size": 1.06, "skin": 1, "hair": 2, "cut": "beard", "coat": "#33424c", "trim": "#9a8a6a", "hat": "cap"}}, "ineni": {"at": [-1.5, -0.2], "face": [0, 4], "hands": "both", "if": "ineni_here"}},
+		"crowd": [{"n": 5, "row": [-3.4, -3.2, 1.6, 0.1], "side": -1, "hands": ["both", "hips", "rub"], "face": [0, 0]}]},
+	"does": {"asked": {"mark": ["row_asked"]}},
+	"beats": {
+		"in": [{"if": {"row_asked": true}, "to": "again"}, {"act": "asked"}, ["*", "There is a long boat with its mast down, and a man counting oars. He gets to ten, and looks round for another one, and sees you."],
+			["eyvind", "You're the one going about asking people for nights."], {"wait": 0.4}, ["eyvind", "Has anybody *told* them?"],
+			{"choose": [{"say": "Told whom?", "to": "whom"}, {"say": "Over there? No.", "to": "no"}], "secs": 14, "silent": "whom"}],
+		"whom": [["eyvind", "Them. Over the water. Whoever it was that {went} went to fetch."], {"to": "no"}],
+		"no": [["eyvind", "Ten of them, on a hill. One goes for help. Nobody's ever gone to see where {went_he} got to."], {"wait": 0.8}, ["eyvind", "We row past it. Everybody rows past it. We thought that it was somebody else's job."],
+			{"if": {"ineni_here": true}, "to": "ineni"}, {"to": "ask"}],
+		"ineni": [["*", "The lens-grinder is sitting on a sea chest, with both hands on it. They have on a good coat, and they look ill."], ["ineni", "It's six days. There is a place where one asks. I know where it is. I went to school across the road from it."],
+			{"wait": 0.6}, ["ineni", "I have told Wat that I'll be late for supper."], {"to": "ask"}],
+		"again": [["eyvind", "Tide's still here. So am I."], {"to": "ask"}],
+		"ask": [["eyvind", "Six over, a few days for them to find the form, and I'll have you home before the barley's in. There's no charge. I'd never dare."],
+			{"choose": [{"say": "Now.", "to": "go", "id": "go"}, {"say": "I have something to finish first.", "to": "wait"}, {"say": "It was thirteen hundred years ago.", "to": "long"}], "secs": 30, "silent": "wait"}],
+		"long": [["eyvind", "Aye. They'll be wondering."], {"to": "ask"}],
+		"wait": [["eyvind", "I'll be here till the weather goes. I'm not going to say that I'm patient. Ask anybody."]],
+		"go": [["eyvind", "Good. Sit in the middle, and don't touch anything that's wet."], {"wait": 0.5}, ["*", "Everything is wet."], {"act": "cross"}],
+		"off": [["eyvind", "It'll keep. It's kept."]]
+	}
+}

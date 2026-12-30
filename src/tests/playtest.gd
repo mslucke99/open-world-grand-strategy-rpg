@@ -11,7 +11,7 @@ func _ready() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
 		if a == "--say": G.toast.connect(func(said, _c = null, _d = null): print("  \"%s\"" % said))
-	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds", "citywork"] else 75.0
+	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds", "citywork", "kethra"] else 75.0
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func(): # long battle runs watch the wall clock themselves
 		print("PLAYTEST TIMEOUT")
 		get_tree().quit(1))
@@ -4512,3 +4512,4 @@ func houses() -> void:
 	await preload("res://src/tests/house_playtest.gd").new(self).play(int(case.get_slice(".", 0)), case.get_slice(".", 1))
 	print("houses ok")
 func realms() -> void: await preload("res://src/tests/people_playtest.gd").new(self).realms()
+func kethra() -> void: await preload("res://src/tests/people_playtest.gd").new(self).kethra() # the big stairs on the far shore

@@ -267,9 +267,17 @@ func move_dir() -> Vector3:
 	var v := Vector3(float(act("right")) - float(act("left")), 0, float(act("back")) - float(act("forward")))
 	return (Basis(Vector3.UP, yaw) * v).normalized()
 
+var carried := false # something else is moving you: see Crossing
 func tick(dt: float) -> void:
 	max_hp = hero.st("max_hp")
 	hp = hero.hp
+	if carried:
+		field.crossing.carry(dt)
+		if carried:
+			moving = 0.0
+			animate(dt)
+			_camera(dt)
+		return
 	if dead:
 		dead_t += dt
 		model.rotation.x = minf(dead_t * 4.0, PI / 2)

@@ -1,0 +1,13 @@
+{
+	"who": {"aunt": {"name": "Somebody's aunt", "ink": "#d8b89a"}},
+	"start": "in", "reach": 6, "leave": "",
+	"beats": {
+		"in": [{"if": {"bowl_seen": true}, "to": "ask"}, ["*", "There is a bowl of water on a post, at the edge of the quay. A woman is sitting by it with some knitting."], ["aunt", "You ask her, and you wait a bit, and you look at the water. If it lies flat, it's a yes."], ["aunt", "This one's for *{art}*. They've all got their own, up the stairs. She likes to know what it's about."], {"act": "seen"}, {"to": "ask"}],
+		"ask": [{"choose": [{"say": "Good morning.", "to": "greet", "id": "greet", "if": {"greeted": false}}, {"say": "{question}", "to": "wait", "id": "asked"}, {"say": "(Leave it.)", "to": "bye", "aloud": false}], "secs": 40, "silent": "bye"}],
+		"greet": [{"act": "greet"}, ["*", "Nothing happens. But you have the idea that something has turned round to look."], {"to": "ask"}],
+		"wait": [{"act": "ask"}, ["*", "One breath."], {"wait": 1.8}, ["*", "Two."], {"wait": 1.8}, ["*", "Three."], {"wait": 1.8}, {"if": {"flat": true}, "to": "yes"}, {"to": "no"}],
+		"yes": [["*", "The water lies as flat as a plate."], {"act": "give"}, ["*", "{gives}"], ["aunt", "There. You only have to *ask*."]],
+		"no": [["*", "A ring goes out from the middle of the bowl, and comes back."], ["aunt", "That's a no. It'll be... {why}"], {"wait": 0.4}, ["aunt", "Don't take on. She says no to me twice a day."]],
+		"bye": [["aunt", "Suit yourself. She's not going anywhere."]]
+	}
+}

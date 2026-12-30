@@ -30,6 +30,18 @@ static func at_least(f: Dictionary, stage: String) -> bool: return STAGES.find(f
 static func active(f: Dictionary) -> bool: return f.stage in ["rising", "crisis"]
 static func found(f: Dictionary) -> Array: return f.clues.filter(func(c): return c.found)
 
+static func fleet(w: World, t: Dictionary, hosts: int) -> int: # they land, and hold what they landed on
+	var old: Array = Realms.living(w).filter(func(n): return n.name == "Kethran Fleet")
+	if not old.is_empty(): return old[0].id
+	var land := [t.id]
+	for n in w.links[t.id]: if land.size() < hosts and w.s.setts[n].type < 2: land.append(n)
+	var id := Realms.found(w, "Kethran Fleet", "Kethran", Color(0.15, 0.6, 0.62), land, "the Tidemother")
+	for i in hosts:
+		var a := w._raise(id, "%s Sail" % ["White", "Grey", "Last"][i], t, 680.0, 30.0)
+		a["supply"] = 90.0
+	for n in Realms.living(w): if n.id != id: w.s.truces.erase(Realms.pair(n.id, id))
+	return id
+
 # ---------------------------------------------------------------- at the making of the world
 const ARRIVE := 200.0 # the hour at which a new game is handed to you
 static func begin(w: World, told := []) -> void: # `told`: stories this world has already had
@@ -356,13 +368,7 @@ static func _act(w: World, f: Dictionary) -> void:
 				if stand >= FLEET * 0.75:
 					settle(w, f, "broken", "They were met on the sand at %s by people who had been killing each other in spring. The ships that could turn, turned. The sea brought back toys for a month." % t.name)
 					return
-				var land := [t.id]
-				for n in w.links[t.id]: if land.size() < 3 and w.s.setts[n].type < 2: land.append(n)
-				f["nation"] = Realms.found(w, "Kethran Fleet", "Kethran", Color(0.15, 0.6, 0.62), land, "the Tidemother")
-				for i in 3:
-					var a := w._raise(f.nation, "%s Sail" % ["White", "Grey", "Last"][i], t, 680.0, 30.0)
-					a["supply"] = 90.0
-				for n in Realms.living(w): if n.id != f.nation: w.s.truces.erase(Realms.pair(n.id, f.nation))
+				f["nation"] = fleet(w, t, 3)
 				_stage(w, f, "crisis")
 				w.log_event("fate", "They landed at %s against %d defenders. Behind the soldiers came carts, and goats, and eleven hundred children." % [t.name, stand], {"fate": f.id, "sid": t.id})
 			elif w.s.setts.all(func(t): return t.owner != f.nation): settle(w, f, "broken", "The last of them surrendered on a quay, holding seed jars.")
