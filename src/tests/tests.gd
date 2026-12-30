@@ -4678,3 +4678,105 @@ func old_tales() -> void:
 		print("  %s by %s, %s: %s" % [id, way, "yours" if Fate.yours(f) else "nobody's", f.get("tale", "still walking").left(90)])
 		w.advance(24.0 * 12.0)
 	print("old_tales ok")
+
+## What a country keeps of you: a thing behind the counter, a habit that turns into a custom, what a field is called, who lives in the empty village, and all of it sixty years on.
+func marks() -> void:
+	var w := World.create(4242, 0, 1)
+	var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
+	w.s["called"] = "Wren Halloway"
+	var b := Marks.book()
+	for k in b.habits: for stage in ["habit", "custom", "old"]: assert(b.habits[k][stage].length() < 190, k)
+	# a peg
+	assert(not Marks.warm(w, 3, 1.0) and Marks.peg(w, 3).is_empty())
+	assert(not Marks.warm(w, 3, 2.0) and Marks.warm(w, 3, 1.5))
+	assert(Marks.peg(w, 3).what in b.pegs and Marks.look(w, 3) != "" and not "{" in Marks.look(w, 3))
+	assert(not Marks.warm(w, 3, 9.0), "One is enough")
+	for i in 14: Marks.warm(w, 20 + i, 5.0)
+	assert(Marks.kept(w) == b.pegs.size(), "There are only so many things")
+	for sid in w.s.marks.pegs.keys(): assert(not "{" in Marks.look(w, sid))
+	for sid in w.s.marks.pegs.keys(): if sid != 3: w.s.marks.pegs.erase(sid)
+	var thing: String = Marks.peg(w, 3).what
+	var t: Dictionary = w.s.setts[3]
+	w.set_owner(3, (t.owner + 1) % 3)
+	t["mood"] = 0.8
+	Marks.dawn(w)
+	assert(Marks.peg(w, 3).what == thing, "It changed its flag, and nothing else")
+	w.set_owner(3, (t.owner + 1) % 3)
+	t["mood"] = 0.1
+	Marks.dawn(w)
+	assert(Marks.peg(w, 3).is_empty() and w.s.marks.pegs.size() == 1)
+	var to: int = w.s.marks.pegs.keys()[0]
+	assert(w.s.marks.pegs[to].what == thing and w.s.log[0].kind == "mark" and not "{" in w.s.log[0].text)
+	print("  carried from %s: %s" % [t.name, w.s.log[0].text])
+	# three times
+	var c: Dictionary = w.s.setts[8]
+	assert(not Marks.again(w, "foot", 8) and not Marks.again(w, "foot", 8), "Twice in an hour is once")
+	for i in 2:
+		w.s.hour += 30.0
+		assert(Marks.again(w, "foot", 8) == (i == 1))
+	assert(Marks.arrive(w, 8) == "")
+	w.s.hour += 24.0
+	assert(c.name in Marks.arrive(w, 8) and Marks.arrive(w, 8) == "")
+	w.s.hour += 24.0 * 12.0
+	Marks.dawn(w)
+	assert(not Marks.custom(w, "foot", 8))
+	w.s.hour += 24.0 * 13.0
+	Marks.dawn(w)
+	assert(Marks.custom(w, "foot", 8) and Marks.arrive(w, 8) == "")
+	w.s.hour += 14.0
+	assert(b.habits.foot.custom.format({"town": c.name}) == Marks.arrive(w, 8))
+	for k in ["bury", "watch", "wall", "supper"]:
+		for i in 3:
+			Marks.again(w, k, 8)
+			w.s.hour += 24.0
+	w.s.hour += 24.0 * 26.0
+	Marks.dawn(w)
+	assert(Marks.here(w, 8).size() == 5)
+	var g := {"id": 901, "pos": c.pos + Vector2(120, 0), "n": 300.0, "left": 300.0, "sid": 8, "near": c.name, "h": w.s.hour}
+	w.s["graves"] = [g]
+	Marks.dawn(w)
+	assert(g.left == 240.0, "They bury everybody")
+	# what it is called
+	var heard := {}
+	for i in 30:
+		var x := {"id": 1000 + i * 7, "pos": w.s.setts[i].pos + Vector2(300, 60), "n": 40.0, "left": 0.0, "sid": -1, "near": w.s.setts[i].name, "h": w.s.hour}
+		w.s.graves.append(x)
+		Marks.fought(w, {"sid": -1 if i % 3 else i, "atk": 0, "def": 1 + i % 2, "start": w.s.hour - 5.0 * i}, x, i % 2 == 0)
+		assert(x.has("you") and not x.has("place") and not "{" in x.you.ours)
+		assert(not heard.has(x.you.name) or x.you.name == "The Other Field", x.you.name)
+		heard[x.you.name] = true
+	w.s.hour += 24.0 * 6.0
+	Marks.dawn(w)
+	assert(w.s.graves.filter(func(x): return x.has("you") and x.place == x.you.name).size() == 30 and w.s.log[0].kind == "mark")
+	print("  %s\n  %s" % [", ".join(heard.keys().slice(0, 12)), w.s.log[0].text])
+	# who lives there now
+	for x in w.s.hamlets: x.empty = 0.0 # it was a war when this began
+	assert(Marks.empties(w).is_empty())
+	var ways := ["left", "ours", "theirs", "all", "wood"]
+	var mine: Array = w.s.hamlets.filter(func(x): return not x.has("village")).slice(0, 5)
+	assert(mine.size() == 5)
+	for x in mine:
+		w.set_owner(w.s.counties[x.county].seat, 0)
+		x.empty = 20.0
+	assert(Marks.spots(w).size() == 5)
+	for i in 5:
+		Marks.give(w, mine[i], ways[i])
+		assert(Marks.folk(w, mine[i]) == b.folk[ways[i]].soon)
+	assert(Marks.empties(w).is_empty() and mine[4].empty == INF and mine[1].kind == "veterans")
+	for i in 6: Hamlets.dawn(w)
+	assert(mine.slice(0, 4).all(func(x): return x.empty <= 0.0) and mine[4].empty == INF)
+	w.s.hour += 24.0 * 60.0
+	assert(Marks.folk(w, mine[2]) == b.folk.theirs.year)
+	# it is all still there when you open it again
+	w = World.restore(bytes_to_var(var_to_bytes(w.to_save())))
+	assert(Marks.custom(w, "wall", 8) and w.s.hamlets[mine[4].id].empty == INF and w.s.marks.pegs.size() >= 1)
+	# and sixty years later nobody knows why
+	w.s.winner = 0
+	w.s["peace"] = {"kind": "balance", "h": w.s.hour}
+	var n := Age.turn(w, h, 0, 1)
+	var street := Age.street(n, 8)
+	var said: Array = street.grew.filter(func(x): return x.from == "marks")
+	assert(said.size() >= 5 and said.all(func(x): return not "{" in x.text and x.why != ""), str(said))
+	assert(Marks.folk(n, n.s.hamlets[mine[4].id]) == b.folk.wood.old and n.s.hamlets[mine[4].id].empty == INF)
+	for x in said: print("  %s (%s)" % [x.text, x.why])
+	print("marks ok")

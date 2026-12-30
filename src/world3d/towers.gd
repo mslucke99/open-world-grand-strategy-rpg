@@ -135,6 +135,7 @@ func spots() -> Array:
 func talk(id: int) -> void:
 	var w: World = f.world
 	var t: Dictionary = town.t
+	if not World.daylight(w.s.hour) and not t.has("siege"): Marks.again(w, "wall", t.id)
 	var p := Posts.one(w, t, id)
 	var b := Posts.book()
 	var h: Dictionary = G.hero.h

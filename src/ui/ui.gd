@@ -1241,11 +1241,13 @@ func _hamlet_panel() -> void:
 	var h := _hamlet_of
 	head(Hamlets.title(h))
 	var v := scroll()
-	if h.empty > 0.0: text("Doors stand open. Somebody left bread on the table. They fled the soldiers, and should be back in about %d days." % ceili(h.empty), v)
+	if h.get("folk", "") == "wood": text(Marks.folk(G.world, h), v)
+	elif h.empty > 0.0: text("Doors stand open. Somebody left bread on the table. They fled the soldiers, and should be back in about %d days." % ceili(h.empty), v)
 	else:
 		text("%s speaks for the %d houses here. They live by %s. %s" % [h.face, h.houses, Hamlets.KINDS[h.kind].trade, "Their barn is nearly empty." if h.stores < 20.0 else "The barn is full." if h.stores > 75.0 else "The barn is half full."], v)
 		text("\"%s\"" % ["We do not know you.", "You are the one who stops to talk.", "Sit down. You have earned a chair here."][0 if h.right < 15.0 else 1 if h.right < Hamlets.HOME else 2], v)
 		text(Companies.at_home(G.world, Companies.key(h)), v)
+		if h.has("folk"): text(Marks.folk(G.world, h), v)
 		if Hamlets.fenced(h): text("There is a fence round it. Soldiers get less out of a place with a fence, and its bread and its young people go to %s." % G.world.s.setts[G.world.s.counties[h.county].seat].name, v)
 		text("You have hearthright here: %s, whoever rules the county." % DB.mods_text(Hamlets.KINDS[h.kind].mods) if Hamlets.home(h) else "Hearthright: %d of %d. It would give you %s, whoever rules the county." % [maxf(h.right, 0.0), Hamlets.HOME, DB.mods_text(Hamlets.KINDS[h.kind].mods)], v, 13)
 	for d in G.hamlet_deeds(h):
@@ -2549,9 +2551,16 @@ func _tavern(v: Node, t: Dictionary, mine: bool) -> void:
 	var r2 := row(v)
 	for hrs in [4, 8, 24]: button("Rest %d hours, %d gold" % [hrs, c], func():
 		if G.pay(c):
+			Marks.again(G.world, "table", t.id)
+			Marks.warm(G.world, t.id, 0.3)
+			if not Marks.peg(G.world, t.id).is_empty(): Sleep.stir(G.world, t.county, 0.02) # you sleep better, and so does whatever is under the floor
 			G.rest(hrs)
 			_rumors = []
 			if G.world.s.setts[_town].battle >= 0 or G.world.s.setts[_town].owner != t.owner: close(), r2)
+	button("Leave the price of a supper, for whoever comes next: 4 gold", func():
+		if G.pay(4):
+			Marks.again(G.world, "supper", t.id)
+			G.say(["\"Who for?\" says %s. You say that you do not know." % t.keeper, "%s puts it in a different jar." % t.keeper, "%s writes it down, and looks at you, and writes something else." % t.keeper][int(G.world.s.hour) % 3], Color.WHEAT), v, G.hero.h.gold < 4)
 	head("Work", v)
 	for o in G.offers(t.id):
 		var r := row(v)

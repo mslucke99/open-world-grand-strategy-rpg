@@ -969,6 +969,7 @@ func bury(g: Dictionary) -> void:
 		say("You dig until your hands bleed. %d are still waiting." % g.left, Color.WHEAT)
 		return
 	hero.h["buried"] = hero.h.get("buried", 0) + int(g.n)
+	Marks.again(world, "bury", world.nearest_sett(g.pos).id)
 	did("bury", str(g.id))
 	for a in world.s.armies: if a.pos.distance_to(g.pos) < world.far(900.0): Morale.lift(a, 0.08 if a.nation == nation() else 0.03)
 	say("The last of them is under the ground, theirs and yours alike. +%d influence" % gain_influence(4.0 + minf(g.n * 0.02, 10.0)), Color.LIGHT_GREEN)
@@ -978,6 +979,9 @@ func bury(g: Dictionary) -> void:
 ## You did something that people notice and that teaches you something. `context` is where or on what, so repetition is worth less.
 func did_tell(kind: String, place := "") -> void: # one more thing that you could tell somebody
 	Deeds.keep(world, hero.h, kind, world.s.get("fire", Vector2.ZERO), place)
+	if field and not Shore.here(world) and not kind in ["burgle", "pocket", "beaten", "fire", "stopped"]:
+		var by := world.nearest_sett(field.flat(field.player.position))
+		if by.pos.distance_to(field.flat(field.player.position)) < World.radius(by) + 60.0: Marks.warm(world, by.id, 0.8)
 	for id in Powers.heard(world, kind): power_done(id)
 func power_done(id: String) -> void: # what somebody asked you for is done
 	say("%s: that is done. %s will hear of it." % [Powers.what(world, id), Powers.entry(id).face.short], Color.GOLD)

@@ -44,6 +44,10 @@ func tick(dt: float) -> void:
 			if over: return
 		if said and not day.has("fate") and not day.has("btw") and not f.talk.on() and here.distance_to(me) > 15.0 and (here - me).dot(_ahead()) < 0.0 \
 				and not OldTales.near(w, me).is_empty() and not Story.open(w).any(func(q): return q.id == day.id): return clear() # somebody else is waiting for the square
+		if day.has("hamlet") and said and not f.talk.on():
+			var done: bool = f.world.s.hamlets[day.hamlet].has("folk")
+			if done and (here.distance_to(me) > 42.0 or here.distance_to(me) > 15.0 and (here - me).dot(_ahead()) < 0.0): return clear()
+			if not done and here.distance_to(me) > 13.0: said = false
 		if not said and me.distance_to(here) < data.get("near", 6.5) and _still(): begin()
 		return
 	if f.live or f.in_danger or f.player.dead or f.talk.on(): return
@@ -58,6 +62,7 @@ func tick(dt: float) -> void:
 		if rec.pos.distance_to(me) < 240.0: build(q, rec.pos)
 		if on(): return
 	for q in OldTales.near(w, me): return build(q, q.pos, OldTales.facts(w, Fate.by_id(w, q.fate)))
+	for q in Marks.spots(w): if q.pos.distance_to(me) < 200.0: return build(q, q.pos)
 	if not Between.on(w): return
 	for q in Between.near(w, me): # and whatever the county has going on
 		Between.rec(w, q.btw)["moved"] = false
@@ -527,6 +532,7 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 		var q := Fate.by_id(f.world, day.fate)
 		called.merge(OldTales.names(f.world, q), true)
 		all_facts.merge(OldTales.facts(f.world, q), true)
+	if day.has("hamlet"): called.merge(day.names, true)
 	if day.id == "last_night":
 		all_facts.merge(f.last.facts(), true)
 		called.merge(f.last.names(), true)
@@ -557,6 +563,7 @@ func does(x: Dictionary, pos: Vector2) -> void:
 		if x.has("deed"): G.did_tell(x.deed)
 		if f.talk.on(): f.talk._more.merge(OldTales.facts(f.world, Fate.by_id(f.world, day.fate)), true)
 		return
+	if x.has("give"): Marks.give(f.world, f.world.s.hamlets[day.hamlet], x.give)
 	var got := Story.apply(_tale(), x, pos, G.hero.h)
 	if got.has("gold"):
 		G.hero.h.gold = maxi(G.hero.h.gold + int(got.gold), 0)

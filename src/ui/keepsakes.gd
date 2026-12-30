@@ -413,7 +413,25 @@ static func watch_panel(ui: CanvasLayer, herb: bool) -> void:
 			Sleep.stir(w, Sleep.county_at(w, w.s.get("fire", Vector2.ZERO)), -0.015)
 			ui.close(), v, false, false)
 
+static var _home := {} # the town, when it is not a camp
+static func by_a_hearth(t: Dictionary) -> void: # the same, in a town, with somebody else's wood
+	_home = t
+	G.ui.open_deeds("The fire in the square", func(): return "Everybody has gone to bed. There is a bench, and somebody has left the wood where you can reach it. You put some on.\n\nA shutter opens, somewhere, and somebody looks at you for a while, and it shuts again.\n\nWhat do you tell it?",
+		func(): return (Deeds.untold(G.hero.h).slice(0, 5) + [Deeds.small(G.world)]).map(func(d): return {"text": "Tell it about " + Deeds.text(d), "note": "", "block": "", "do": told.bind(d, false)}))
+static func _until_light(herb: bool) -> bool:
+	if _home.is_empty(): return G.camp_rest(herb)
+	var t: Dictionary = _home
+	_home = {}
+	var w: World = G.world
+	w.s["fire"] = t.pos
+	G.hero.sp = G.hero.st("max_sp")
+	G.hero.hp = minf(G.hero.hp + G.hero.st("max_hp") * 0.3, G.hero.st("max_hp"))
+	G.hero.mp = minf(G.hero.mp + G.hero.st("max_mp") * 0.5, G.hero.st("max_mp"))
+	Marks.again(w, "watch", t.id)
+	G.pass_time(fposmod(6.0 - fmod(w.s.hour, 24.0), 24.0))
+	return true
 static func tell(herb: bool) -> void:
+	_home = {}
 	G.ui.open_deeds("The fire has burned low", func(): return "Everybody else is asleep. You have your back against a saddle, and there is nothing to do but look at it. It is quite good company, for a fire.\n\nAfter a while you find that you are telling it something.",
 		func(): return (Deeds.untold(G.hero.h).slice(0, 5) + [Deeds.small(G.world)]).map(func(d): return {"text": "Tell it about " + Deeds.text(d), "note": "", "block": "", "do": told.bind(d, herb)}))
 
@@ -422,7 +440,8 @@ static func told(d: Dictionary, herb: bool) -> void:
 	var at: Vector2 = w.s.get("fire", Vector2.ZERO)
 	var was: String = Sleep.word(w, Sleep.county_at(w, at))
 	G.ui.close()
-	if not G.camp_rest(herb): return
+	if not _until_light(herb): return
+	at = w.s.get("fire", at)
 	d.told = true
 	Eleven.told(G.hero.h, d.kind)
 	var small: bool = d.kind == "road"

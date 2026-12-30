@@ -78,6 +78,7 @@ var morrow := Morrow.new(self)
 var dog := Dog.new(self)
 var towers := Towers.new(self) # those who keep the wall
 var first_camp := FirstCamp.new(self)
+var keeping := Keeping.new(self) # what a place keeps of you
 var papers := Papers.new(self) # and whatever there is to read
 var sentry := Sentry.new(self) # somebody in old mail, after dark
 var occasion := Occasion.new(self) # the big days, and whoever comes to them
@@ -1145,6 +1146,7 @@ func _process(dt: float) -> void:
 	dog.tick(dt)
 	towers.tick(dt)
 	papers.tick(dt)
+	keeping.tick(dt)
 	sentry.tick(dt)
 	occasion.tick(dt)
 	sights.tick(dt)
@@ -1211,7 +1213,9 @@ func _update_near() -> void:
 		if dist < World.radius(t) + 8.0 and t.battle < 0:
 			if not t.has("walked") or world.s.hour > t.walked + 3.0: # coming in, and not only standing about
 				var odd := Between.arrive(world, t.id)
+				var kept := keeping.came(t)
 				if odd != "": G.say(odd + "  [J]", Color.THISTLE)
+				if kept != "": G.say(kept, Color.WHEAT)
 			t["walked"] = world.s.hour
 			if not t.visited:
 				t.visited = true
@@ -1635,7 +1639,7 @@ func interact_spot() -> Dictionary:
 		if not in_danger: list.append_array(third.spots())
 		if crossing.node: list.append_array(crossing.spots())
 		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + alley.spots() + guildwork.spots() + auction.spots() + breadline.spots() + citywork.spots() + prowl.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
-		if not in_danger: list.append_array(cast.spots() + fires.spots() + morrow.spots() + dog.spots() + towers.spots() + papers.spots())
+		if not in_danger: list.append_array(cast.spots() + fires.spots() + morrow.spots() + dog.spots() + towers.spots() + papers.spots() + keeping.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

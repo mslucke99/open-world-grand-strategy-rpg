@@ -1819,3 +1819,65 @@ func arts() -> void: # the ten old arts, each on a small crowd that means it
 	await pt.shot("arts-safeice")
 	assert(wet <= 4 and p.position.y > -0.1 and f.flat(p.position).distance_to(shore) > 8.0)
 	print("arts ok")
+
+func marks() -> void: # marks-mug, -peg, -boots, -cushion ...: what they keep for you, the fire in the square, the box by the last stone, and an empty village: marks-empty+left
+	var bits: PackedStringArray = pt.case.split("+")
+	Talk.hasty = true
+	G.new_game(4242, 0, 1, "ranger", "Rowan", true)
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.s.player_nation = 0
+	if bits[0] == "empty":
+		var h: Dictionary = w.s.hamlets.filter(func(x): return not x.has("village"))[0]
+		w.set_owner(w.s.counties[h.county].seat, G.nation())
+		h.empty = 20.0
+		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 34.0
+		var q: Dictionary = Marks.spots(w).filter(func(x): return x.hamlet == h.id)[0]
+		await _see({"id": "who_lives", "scene": "who_lives", "script": true}, {"pos": q.pos}, Array(bits.slice(1)))
+		print("%s: %s" % [h.name, Marks.folk(w, h)])
+		return print("marks ok, empty")
+	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 1 and x.owner == G.nation())[0]
+	Marks.warm(w, t.id, 9.0)
+	w.s.marks.pegs[t.id].what = bits[0]
+	for i in 3:
+		w.s.hour += 24.0
+		for k in ["foot", "bury", "watch"]: Marks.again(w, k, t.id, t.pos + Vector2(0, World.radius(t) + 14.0))
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 24.0 + 22.5
+	f.place_player(t.pos + Vector2(0, World.radius(t) + 18.0))
+	await pt.wait(3.0)
+	f.player.yaw = 0.3
+	await pt.shot("marks-%s-stone" % bits[0])
+	f.place_player(t.pos + Vector2(0, World.radius(t) - 6.0))
+	await pt.wait(2.0)
+	var k: Keeping = f.keeping
+	assert(k.town and k.fire != Vector3.INF and k.shelf != Vector3.INF, "fire %s, shelf %s" % [k.fire, k.shelf])
+	var fire: Vector3 = k.fire + k.town._org
+	var from: Vector3 = fire + (k.town._org - fire).normalized() * 3.2
+	f.player.position = f.at(f.flat(from))
+	f.player.yaw = atan2(f.player.position.x - fire.x, f.player.position.z - fire.z)
+	f.player.pitch = -0.15
+	await pt.wait(1.5)
+	await pt.shot("marks-%s-fire" % bits[0])
+	print(f.interact_spot().get("label", "nothing here"))
+	var room: Dictionary = k.town.rooms.filter(func(q): return q.id.ends_with("tavern"))[0]
+	var shelf: Vector3 = k.shelf + k.town._org
+	f.player.position = room.c.lerp(Vector3(shelf.x, room.c.y, shelf.z), 0.45)
+	f.player.yaw = atan2(f.player.position.x - shelf.x, f.player.position.z - shelf.z)
+	f.player.pitch = -0.2
+	await pt.wait(1.5)
+	var looks: Array = f.keeping.spots()
+	await pt.shot("marks-%s-inn" % bits[0])
+	assert(not looks.is_empty(), "far %.1f" % f.player.position.distance_to(shelf))
+	looks[0].do.call()
+	await pt.wait(0.8)
+	await pt.shot("marks-%s-look" % bits[0])
+	print(f.talk.line.text)
+	var was: float = w.s.hour
+	Keepsakes.by_a_hearth(t)
+	await pt.wait(0.4)
+	await pt.shot("marks-%s-sit" % bits[0])
+	Keepsakes.told(Deeds.small(w), false)
+	await pt.wait(1.0)
+	assert(absf(fmod(w.s.hour, 24.0) - 6.0) < 0.6 and w.s.hour > was and w.s.nights[-1].who == "you")
+	print("marks ok, ", bits[0])

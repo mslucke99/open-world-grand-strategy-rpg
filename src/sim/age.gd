@@ -64,6 +64,7 @@ static func turn(w: World, h: Dictionary, nat: int, diff: int) -> World:
 	Relics.begin(n)
 	Relics.pass_on(n, old.get("relics", []))
 	_statue(n, old)
+	Marks.pass_on(n, old)
 	s["annals"] = _annals(n, old)
 	n.logistics = Logistics.new(n)
 	n.advance(24.0 * 6.0)
@@ -168,6 +169,7 @@ static func street(w: World, sid: int) -> Dictionary:
 	if o.has("imports"): all.append({"text": "There is a shop with a thumbprint for a sign.", "why": "A crate of %s from %s was opened here." % [o.imports.goods, o.imports.from], "from": "imports"})
 	if o.get("retaken", 0) > 0 or o.owner != o.home: all.append({"text": "The street signs have been painted over at least twice.", "why": "%s changed hands in the war." % o.name, "from": "owner"})
 	if o.has("fort") and o.fort.walls.any(func(x): return x < 0.7): all.append({"text": "Half the houses on the east side are built of very good, very large stones.", "why": "The wall came down in the war, and nobody wastes stone.", "from": "walls"})
+	all.append_array(Marks.echoes(w, sid))
 	for c in past.clauses: if c.sid == sid: all.append({"text": "Market day begins with a clerk reading one sentence nobody listens to.", "why": "It is the clause you left here about the %s. It was %s." % [c.kind, c.state], "from": "clause"})
 	q["grew"] = all
 	return q

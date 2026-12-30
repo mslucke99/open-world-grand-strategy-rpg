@@ -6,7 +6,7 @@ The third draft, piece by piece, on the branch `third-draft`. A line is only mar
 |---|---|---|
 | Lore of the three relics | [25](25-what-it-kept.md) | done |
 | Bracelets, amulets and long books in play: eight ways to come by one, waking, pairs, watches, what an army gains, libraries, laying a glass down | [25](25-what-it-kept.md) | done. [What was decided on the way](25-what-it-kept.md#as-it-was-built) |
-| First watch: who sits up, what you tell the fire, what your company tells it about you, and what it tells you back | [08](08-until-relieved.md#the-most-ordinary-question-in-the-genre), [02](02-the-night-watch.md) | done for camps. Inns and hearths come with stage 1 |
+| First watch: who sits up, what you tell the fire, what your company tells it about you, and what it tells you back | [08](08-until-relieved.md#the-most-ordinary-question-in-the-genre), [02](02-the-night-watch.md) | done, for camps and for the fire in any town square |
 | How the land sleeps, county by county | [03](03-the-hallowmark.md#how-the-country-sleeps) | done: battles, unburied dead and running glasses wake it, watches settle it, and a land that sleeps badly gives less |
 | Words in files of their own, and a picker that never repeats itself in a season | [18](18-look-sound-voice.md), [20](20-how-to-build-it.md) | done. Relics, what you tell the fire, mates and mornings use it. Older lines move over as their scenes are rebuilt |
 | A new name, with old saves carried over | [README](README.md#the-name) | done |
@@ -15,6 +15,7 @@ The third draft, piece by piece, on the branch `third-draft`. A line is only mar
 | A screen that empties itself. Hold Alt to look round, and places have their names written on the country | [18](18-look-sound-voice.md#on-the-screen) | done, with a setting to keep it all there. The four books are still panels |
 | Destinies that come and find you: 36 scenes, three answers, what a refusal costs, one line on the screen, the compass and the map, and an ending that stops you | [26](26-callers.md) | done for nine of them. The other thirteen have ways of their own to find you |
 | The rest of the 22 old stories: a hill that gets up, a quiet that is catching, riders on the eighth night, a queue, a raft, a balcony, and five more | [15](15-the-old-stories.md#as-it-was-built) | done. Test `old_tales` ends all eleven in 32 ways, plays `olden-NAME` |
+| What a country keeps of you: a mug behind the counter, habits that turn into customs, what they call the field, who lives in the empty village, and a fire in every square to sit up by | [13](13-making-the-world.md#as-it-was-built) | done. Test `marks`, plays `marks-THING` |
 | Carved people: heads that turn, eyebrows, eyelids, elbows, and twenty things to do with their hands | [18](18-look-sound-voice.md#people) | done. The second of the three styles was taken without asking, so that work could go on. It can still be changed |
 | People and scenes as files, and a home found for each of them in any world | [20](20-how-to-build-it.md#words-people-and-places-as-files), [24](24-notes-to-grow.md#3-people-a-great-many-and-a-few) | done: sixteen people. Tests `cast_files`, `ten_worlds`, `telling` |
 | Talking: answers by number, scenes you can walk out of, and nine minutes with Berta | [17](17-scenes.md#nine-minutes) | done |

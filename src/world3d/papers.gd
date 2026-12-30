@@ -39,6 +39,7 @@ func read(id: String) -> void:
 	Reader.open(G.ui, Library.pages(w, t, id))
 func board() -> void:
 	var w: World = f.world
+	f.keeping.read(town.t)
 	var h: Dictionary = G.hero.h
 	var out := []
 	for id in Library.post(w, h): # yours first

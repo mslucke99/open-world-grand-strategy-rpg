@@ -30,7 +30,8 @@ static func after(w: World, b: Dictionary) -> void:
 	g.n += n
 	g.left += n
 	g["h"] = w.s.hour
-	if g.n >= PLACE and not g.has("place"):
+	if b.has("you"): Marks.fought(w, b, g, b.you)
+	elif g.n >= PLACE and not g.has("place"):
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([w.s.seed, g.id, "field"])
 		g["place"] = "%s of %s" % [["The Red Acre", "Crowsmeal", "The Long Silence", "The Widows' Field", "The Thirsty Ground", "The Last Furrow"][r.randi() % 6], g.near]

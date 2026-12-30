@@ -53,6 +53,7 @@ func answer(o: Dictionary) -> void:
 	if o.has("to"): go(o.to)
 
 ## What is wrong with a scene, for the test: beats that nothing leads to, roads that lead nowhere, people nobody introduced.
+const STEPS := ["if", "to", "choose", "silent", "secs", "wait", "mien", "hands", "look", "remember", "mark", "sound", "hours", "gold", "act", "gone", "over", "say", "who"]
 static func faults(id: String, d: Dictionary) -> Array:
 	var out := []
 	var reach := {}
@@ -72,6 +73,7 @@ static func faults(id: String, d: Dictionary) -> Array:
 				elif not s[0] in ["*", "you"] and not d.get("who", {}).has(s[0]): out.append("%s/%s: who is %s?" % [id, b, s[0]])
 				elif String(s[1]).length() > 170: out.append("%s/%s: that is a speech of %d letters: %s" % [id, b, String(s[1]).length(), s[1]])
 				continue
+			for k in s: if not k in STEPS: out.append("%s/%s: nobody knows how to %s" % [id, b, k])
 			for x in [s] + s.get("choose", []): for k in x.get("if", {}): # an array is any one of those. A range is [">", 40]
 				if x["if"][k] is Array and x["if"][k].any(func(v): return v is float and v >= 999.0): out.append("%s/%s: %s is not a range" % [id, b, x["if"][k]])
 			for k in ["to", "silent"]: if s.has(k): todo.append(s[k])

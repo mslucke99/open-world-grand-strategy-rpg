@@ -1,0 +1,28 @@
+{
+	"who": {"key": {"name": "A woman with a key", "ink": "#d8b088"}, "sergeant": {"name": "One of your old sergeants", "ink": "#c0b090"}, "theirs": {"name": "A man with a handcart", "ink": "#a0b8b0"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 5, "stools": [[-1.4, 0.2]], "props": [["cart", 3.2, -1.2, 200], ["sacks", -3.0, -1.4, 20], ["barrel", 1.2, -2.8, 0]],
+		"cast": {"key": {"at": [-1.0, -1.0], "face": [0, 3], "hands": "both", "look": {"as": "f", "age": 58, "cut": "scarf", "coat": "#6a4a3a", "trim": "#c9b48a"}},
+			"sergeant": {"at": [0.6, -1.7], "face": [0, 3], "hands": "tuck", "look": {"age": 51, "cut": "beard", "wide": 1.1, "coat": "#4a5044", "trim": "#8a8a72"}},
+			"theirs": {"at": [2.3, -0.4], "face": [-0.6, 2], "hands": "hips", "look": {"age": 39, "cut": "short", "coat": "#4a5a66", "trim": "#a9a08a"}}},
+		"crowd": [{"n": 4, "ring": [4.2, 150, 235], "hands": ["tuck", "both", ""], "dress": "any"}]},
+	"does": {"left": {"give": "left", "inf": 3}, "ours": {"give": "ours"}, "theirs": {"give": "theirs", "inf": 2}, "all": {"give": "all", "inf": -4}, "wood": {"give": "wood"}},
+	"beats": {
+		"in": [["*", "The doors of {place} are open. On one of the tables there is some bread that has been there for a while."], ["key", "Are you who we ask?"], ["sergeant", "I'd say so."], {"to": "ask"}],
+		"ask": [["key", "I've got the key. There isn't a door that it *fits*, now. But I've got it."], {"choose": [
+			{"say": "How many of you are there?", "to": "left_talk", "once": true}, {"id": "ours", "say": "And you, sergeant?", "to": "ours_talk", "once": true}, {"id": "theirs", "say": "Who is that, with the cart?", "to": "theirs_talk", "once": true},
+			{"id": "give", "say": "I have decided.", "to": "pick"}, {"id": "off", "say": "I'll come back.", "to": "off"}]}],
+		"left_talk": [["key", "Eleven. It was forty. Some of them are only slow."], ["key", "We're not asking for much. We would like it to be *ours*, and we would like nobody to be sorry about it."], {"to": "ask"}],
+		"ours_talk": [["sergeant", "We were promised land. I've got it in writing. It was you who wrote it."], ["sergeant", "There are thirty of us, and nobody's going to eat *us* out. We'd have it ploughed by Reachday."], ["key", "They'd put up a flagpole."], ["sergeant", "It's only a small one."], {"to": "ask"}],
+		"theirs_talk": [["theirs", "You burnt us out. Not you. Your side. It was in the spring."], ["theirs", "We've been walking since. I'm a baker. My wife says I'm to tell you that I'm a *good* one."], ["sergeant", "He is, as well. We've had some."], {"to": "ask"}],
+		"pick": [{"choose": [
+			{"id": "left", "say": "It is theirs. It's the ones who are left.", "to": "left"}, {"id": "to_ours", "say": "My old soldiers. They were promised.", "to": "ours"}, {"id": "to_theirs", "say": "The baker, and whoever is with him.", "to": "theirs"},
+			{"id": "all", "say": "All of you.", "to": "all"}, {"id": "wood", "say": "Nobody. Leave it for the wood.", "to": "wood"}, {"id": "back", "say": "I am still thinking.", "to": "ask", "aloud": false}]}],
+		"left": [{"act": "left"}, ["key", "Right."], ["*", "She looks at the key for a while. Then she goes and hangs it up on the nail where it used to be, next to a door that is not there."], ["key", "You can go now. We'd sooner do the next bit by ourselves."]],
+		"ours": [{"act": "ours"}, ["sergeant", "We shan't let you down."], ["key", "No. I don't expect that you will."], ["*", "She gives him the key. He does not know what to do with it, and salutes."]],
+		"theirs": [{"act": "theirs"}, ["theirs", "Here? But it's *yours*."], ["key", "He can have my sister's oven. It only draws if you shout at it."], ["*", "Nobody shakes hands. He takes one handle of the cart, and after a moment somebody takes the other."]],
+		"all": [{"act": "all"}, ["sergeant", "All of us?"], ["key", "With *them?*"], ["theirs", "With *that?*"], ["*", "It is the first thing that they have agreed on. You leave while it lasts."]],
+		"wood": [{"act": "wood"}, ["key", "Oh."], ["key", "Well. It was a wood before. My gran used to say so."], ["*", "She puts the key down on the bread table, and shuts the door that is not there, very quietly, with both hands."]],
+		"off": [["key", "We're not going anywhere. That's rather the *point*."]]
+	}
+}

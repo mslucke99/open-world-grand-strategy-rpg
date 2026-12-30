@@ -1,0 +1,121 @@
+{
+  "pegs": {
+    "mug": {"thing": "a mug", "label": "A mug, at the end of the counter", "look": "It stands at the end of the counter, by itself. When the inn is full they use a jug, and nobody touches that one. Your name is on the bottom, spelt wrong."},
+    "peg": {"thing": "a peg with nothing on it", "label": "An empty peg", "look": "There is a row of pegs, with a wet coat on every one of them but the last. Two people are holding their coats."},
+    "cushion": {"thing": "a cushion", "label": "A cushion, on a chair by the stove", "look": "Somebody has embroidered it, badly, with what may be your horse."},
+    "boots": {"thing": "a pair of boots", "label": "A pair of boots", "look": "They are yours. They are being mended. They have been being mended since the {season} of {year}."},
+    "bowl": {"thing": "a bowl with a chip in it", "label": "A bowl with a chip in it", "look": "You made the chip. Nobody else may have it. There was some trouble about it with a bishop."},
+    "key": {"thing": "a key on a bit of red wool", "label": "A key, on a nail", "look": "It has red wool on it, so that you can find it in the dark. It is for the back door. Nobody has said so."},
+    "slate": {"thing": "a slate", "label": "The slate", "look": "These are the people who owe. Your name is at the top of it, and there is nothing after your name."},
+    "spoon": {"thing": "a very large spoon", "label": "A very large spoon", "look": "It is on a hook of its own. Somebody has remembered how you eat."},
+    "blanket": {"thing": "a horse blanket", "label": "A blanket, over the end of the bench", "look": "It smells of horse. After a while you are fairly sure which one."},
+    "candle": {"thing": "a candle end", "label": "A candle, in the window", "look": "There is a notch in it for every time that you have come. They light it when it rains."}
+  },
+  "saved": [
+    "A family has come into {town} from {from} with a hen, a clock and {thing}. They say that it is not theirs. They are minding it.",
+    "Somebody has walked from {from} to {town} with {thing} under one arm. It was the only thing that they went back for.",
+    "They got a cart out of {from}, and there was not much on it. There was {thing}. It is behind the counter in {town} now, until you want it."
+  ],
+  "habits": {
+    "foot": {
+      "habit": "By the last stone before {town} somebody has put a box, for getting down off a horse.",
+      "custom": "A carter was getting down at the last stone as you came up. He said that you had to. He said that it was for the horse's knees.",
+      "old": "Everybody gets down at the last stone and walks into {town}. It is out of respect for a saint. There never was a horse.",
+      "why": "You used to get down there, for the horse's sake."
+    },
+    "bury": {
+      "habit": "There are four spades by the gate at {town}, in a row, and they are clean. Nobody has said what they are for.",
+      "custom": "They bury everybody, at {town}. They used to turn them over first, to see whose they were.",
+      "old": "On the first day of winter, at {town}, the names of the dead are read out from both sides, mixed up. It is thought to be the law.",
+      "why": "You buried theirs as well as yours, and did it three times."
+    },
+    "read": {
+      "habit": "They have moved the board at {town}, so that you can read it out of the rain.",
+      "custom": "There is a queue at the board in {town}. People read it before they go anywhere. They say that it is only manners.",
+      "old": "Nobody may go in at the gate of {town} before they have read the board. There has been nothing on it for eleven years.",
+      "why": "It was always the first thing that you did."
+    },
+    "supper": {
+      "habit": "There was a supper paid for, at {town}, when you came in. It turned out to be yours.",
+      "custom": "You put your money down for a supper, and there were nine paid for already. There was some argument about whose turn it was to eat one.",
+      "old": "At the inn at {town} there is always one supper too many. It is bad luck to ask whose it is.",
+      "why": "You used to leave the price of one, for whoever came next."
+    },
+    "table": {
+      "habit": "The inn at {town} was full, and nobody was sitting at the table by the window. A man was standing next to it, with his soup.",
+      "custom": "They turn your chair to the wall, at {town}, when you are not there. Strangers are told that the leg is broken.",
+      "old": "At the inn at {town} there is a chair turned to the wall. It is for the wind.",
+      "why": "It was where you sat."
+    },
+    "watch": {
+      "habit": "By the hearth at {town} there is a stool, with a blanket folded on it.",
+      "custom": "Somebody was up when you came by. They have a list, at {town}. It is mostly grandmothers.",
+      "old": "Somebody sits up by the hearth at {town}, every night. They will tell you that it is to keep the cat company.",
+      "why": "You sat up there three times, and somebody looked out of a window."
+    },
+    "wall": {
+      "habit": "On the wall at {town} somebody has put a nail in, at the height of your hat.",
+      "custom": "They say good night to each other on the wall at {town} now, one after another, all the way round. It takes four minutes.",
+      "old": "At the second bell the watch at {town} say good night to each other round the wall. No enemy has ever come while they were doing it. Nobody knows why it is done.",
+      "why": "You used to go up and say good night to them."
+    },
+    "dog": {
+      "habit": "There were three dogs waiting by the gate at {town}. They seemed to be expecting somebody.",
+      "custom": "All the dogs at {town} hold up one paw. It is of no use to anybody.",
+      "old": "There is a stone dog by the gate at {town}, and one of its paws has been worn away.",
+      "why": "You always held out a hand to the dogs."
+    }
+  },
+  "folk": {
+    "left": {
+      "soon": "Eleven of them have come back. There are four roofs and a pig, and they do not discuss it.",
+      "year": "Four roofs have become six. They still count each other before supper.",
+      "old": "It is a proud, narrow, difficult place, and it remembers everything.",
+      "why": "You gave it back to the ones who were left."
+    },
+    "ours": {
+      "soon": "The furrows are very straight. Somebody has marked out a square, and nobody has been told to stand in it, and they do.",
+      "year": "They have a well, a flagpole, and four babies who are all called after sergeants.",
+      "old": "The sergeant's great-granddaughter has the inn. You may not be late for breakfast.",
+      "why": "You gave it to your old soldiers. They had been promised something."
+    },
+    "theirs": {
+      "soon": "For two months nobody has spoken to them, or been spoken to. Yesterday somebody's cow got out.",
+      "year": "There are two words here for bread, and people have begun to use the wrong one on purpose.",
+      "old": "They have the best cooking in the county, and two words for bread.",
+      "why": "You gave it to people whom your own side had burnt out."
+    },
+    "all": {
+      "soon": "There have been a great many meetings. You have been sent for twice.",
+      "year": "There have been fewer meetings. There is a wall down the middle of the green, and it is one stone high.",
+      "old": "Nobody here can tell you who came first, although all of them will.",
+      "why": "You let all three of them have it, and went away."
+    },
+    "wood": {
+      "soon": "There are foxgloves in the ovens.",
+      "year": "There are birches in the lane as high as your knee, and something has moved into the bakehouse.",
+      "old": "Children dare each other to go in. On one night of the year there is always a loaf on the wall.",
+      "why": "You left it for the wood."
+    }
+  },
+  "ours": ["The Victory of {town}", "{you}'s Stand", "The Glorious Action near {town}", "{you}'s Field", "The Relief of {town}"],
+  "lost": ["The Orderly Withdrawal from {town}", "The Unfortunate Affair near {town}", "{you}'s Field", "The Matter of {town}"],
+  "theirs": ["The Day of the Long Spoons", "Never Mind", "The Day the Mule Knew Best", "The Loan of a Ladder"],
+  "names": [
+    {"text": "Wet Boots", "if": {"sky": "rain"}}, {"text": "The Long Puddle", "if": {"sky": "rain"}}, {"text": "Where the Flag Shrank", "if": {"sky": "rain"}},
+    {"text": "Whose Side Are You", "if": {"sky": "fog"}}, {"text": "Is That You", "if": {"sky": "fog"}}, {"text": "The Wrong Tents", "if": {"sky": "fog"}},
+    {"text": "Bad Hair", "if": {"sky": "storm"}}, {"text": "Hold My Hat", "if": {"sky": "storm"}},
+    {"text": "Cold Ham", "if": {"season": 3}}, {"text": "The Hard Ground", "if": {"season": 3}},
+    {"text": "The Bee Field", "if": {"season": [0, 1]}}, {"text": "Mind the Lambs", "if": {"season": 0}},
+    {"text": "Somebody's Turnips", "if": {"season": 2}}, {"text": "Sixteen Geese", "if": {"season": 2}},
+    {"text": "Before Breakfast", "if": {"part": "dawn"}}, {"text": "After the Eggs", "if": {"part": "dawn"}},
+    {"text": "Mind the Step", "if": {"part": "night"}}, {"text": "Lend Me a Lantern", "if": {"part": "night"}},
+    {"text": "Idiot's Ford", "if": {"near": "water"}}, {"text": "The Wrong Bank", "if": {"near": "water"}}, {"text": "Nobody Can Swim", "if": {"near": "water"}},
+    {"text": "The Other Hill", "if": {"near": "hill"}}, {"text": "A Bit Further Up", "if": {"near": "hill"}},
+    {"text": "Rather Late", "if": {"won": true}}, {"text": "Beg Pardon", "if": {"won": true}},
+    {"text": "Not That Way", "if": {"won": false}}, {"text": "Leave the Kettle", "if": {"won": false}},
+    {"text": "The Wrong Door", "if": {"wall": true}}, {"text": "Aunt Edda's Wall", "if": {"wall": true}},
+    {"text": "Three Left Boots"}, {"text": "The Flat Tent"}, {"text": "Two Flags"}, {"text": "The Loud Cow"}, {"text": "Where the Cook Sat"}, {"text": "Too Many Carts"},
+    {"text": "The Wrong Mill"}, {"text": "Excuse Me"}, {"text": "Hat Hill"}, {"text": "The Man with the Drum"}, {"text": "Five Bells"}
+  ]
+}

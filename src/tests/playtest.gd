@@ -506,6 +506,7 @@ func turnings() -> void:
 func fires() -> void: # the night before, in a host of ours
 	await preload("res://src/tests/battle_playtest.gd").new(self).fires()
 func olden() -> void: await preload("res://src/tests/people_playtest.gd").new(self).olden() # one of the eleven later destinies, where you can walk up to it: olden-quiet+argue
+func marks() -> void: await preload("res://src/tests/people_playtest.gd").new(self).marks() # what a place keeps of you: marks-mug, marks-empty+give+left
 func day() -> void: await preload("res://src/tests/people_playtest.gd").new(self).day() # one of the big days, by its name in story.json, and what to answer: day-easy_1+sit+told
 func eight() -> void: await preload("res://src/tests/people_playtest.gd").new(self).eight() # the eight days in the first autumn: eight-door+taken
 func story() -> void: await preload("res://src/tests/people_playtest.gd").new(self).story() # what a county has going on: story-spoon+both

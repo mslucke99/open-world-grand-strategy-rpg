@@ -44,5 +44,7 @@ func tick(dt: float) -> void:
 func spots() -> Array:
 	if not is_instance_valid(node) or f.in_danger or f.player.mounted or node.position.distance_squared_to(f.player.position) > 3.2 or f.player.moving > 0.3: return []
 	return [{"pos": node.position, "r": 1.0, "label": G.hero.h.dog.name, "do": func():
+		var by: Dictionary = f.world.nearest_sett(f.flat(f.player.position))
+		if by.pos.distance_to(f.flat(f.player.position)) < World.radius(by): Marks.again(f.world, "dog", by.id)
 		G.hero.h.dog["pats"] = G.hero.h.dog.get("pats", 0) + 1
 		f.talk.aside(["%s leans on you.", "%s has found something dead, and would like you to have it.", "%s looks at you, and then at the horse, and then at you.", "%s puts a paw on your boot, and leaves it there."][G.hero.h.dog.pats % 4] % G.hero.h.dog.name)}]

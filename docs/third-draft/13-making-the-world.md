@@ -186,3 +186,19 @@ laws    = {id, sentence, case, h, up: [places], against}
 - **Free.** Anything worth doing to a map is done to somebody.
 - **Monuments to you.** The best result is one where nobody remembers whose idea it was.
 - **A second job.** If a work needs feeding every three days, it is a pet.
+
+## As it was built
+
+Four of the five inks are in, in every world. Law was there already.
+
+- **A peg by the door.** Every place has a feeling about you, and there is no number for it on any screen. Do a few things there, sleep there, come back. One day the inn has a mug, a peg, a cushion, a pair of boots, a bowl, a key, a slate, a spoon, a blanket or a candle that is yours, and nobody says a word. There are ten, one of each to a world. If the town is stormed, somebody carries it to the next one.
+- **Three times.** Eight odd things are watched for: getting down off your horse before the gate, burying whoever is there, reading the board first, leaving the price of a supper, coming back to the same table, sitting up by the fire, saying good night to the people on the wall, and holding a hand out to the dogs. After the third time they have noticed. After a season without you they do it themselves. Four of the eight do something: a town that buries everybody does it for both armies, and it needs no orders.
+- **What it is called.** A field that you fought on has three names. The council puts up a board with one of them. The other side has its own. The one on the map is what travelled best, and it depends on the weather, the hour, the season, the ground and who won.
+- **Who lives there now.** If a hamlet in your realm has been eaten empty, three people are standing in it when you come by, and one of them has a key. There are five answers.
+- **Sixty years later** all of it is still going on, and there is a wrong reason for each.
+
+A low fire with a bench by it now burns in every town, and you can [sit up there](08-until-relieved.md#the-most-ordinary-question-in-the-genre) as well as in a camp.
+
+Left out for now: the twelve works, because they belong to [one map](03-the-hallowmark.md), roads named after whoever could not find them, and children named after your horse.
+
+The words are in `content/marks.json`. Test `marks`, plays `marks-mug` (or any of the ten) and `marks-empty+give+left`.

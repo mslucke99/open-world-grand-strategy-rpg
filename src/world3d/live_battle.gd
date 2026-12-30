@@ -705,6 +705,7 @@ func _finish(atk_won: bool) -> void:
 	_clear_front()
 	f.live = null
 	b.live = false
+	if my_side in [0, 1]: b["you"] = atk_won == (my_side == 0) # whoever was there has to explain where it was
 	var home: Array = []
 	if hope:
 		if hope.over == "": hope.finish(my_side >= 0 and atk_won == (my_side == 0))
