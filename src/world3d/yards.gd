@@ -83,7 +83,7 @@ static func town(t: Town, size: int, rad: float, col: Color, mark: Color) -> voi
 	for i in range(0, plan.plots.size(), step): # smoke from a few of the roofs
 		var p: Dictionary = plan.plots[i]
 		if p.use not in ["house", "shop", "hovel", "workshop"] or hearths >= [5, 8, 12][size]: continue
-		t.f.ambience.smoke(t, t.paint.mouth(p) + Vector3.UP * 0.3)
+		t.f.ambience.smoke(t, t.paint.mouth(p) + Vector3.UP * (0.3 + plan.step(p)))
 		hearths += 1
 	var highland: bool = t.style == RegionalArt.Style.HIGHLAND
 	var placed := 0
@@ -91,7 +91,7 @@ static func town(t: Town, size: int, rad: float, col: Color, mark: Color) -> voi
 		if placed >= [7, 9, 12][size]: break
 		var q := Vector2.from_angle(r.randf() * TAU) * r.randf_range(plan.sq, rad - 5.0)
 		if not plan.room_disc(q, 2.2) or t.f.land.has_road(t.t.pos.x + q.x, t.t.pos.y + q.y): continue
-		var p := Vector3(q.x, 0, q.y)
+		var p := Vector3(q.x, plan.rise(q), q.y)
 		tree(t, p, ["cypress", "palm", "olive"][r.randi() % 3] if RegionalArt.abroad else ["birch", "pine", "birch"][r.randi() % 3] if highland else ["oak", "birch", "oak"][r.randi() % 3], r.randi() % 3, r.randf_range(0.55, 0.85))
 		t.f.add_obstacle([t._org.x + p.x, t._org.z + p.z, 0.35, t.t.id])
 		plan.mark_disc(q, 1.6, TownPlan.GREEN)
@@ -99,7 +99,7 @@ static func town(t: Town, size: int, rad: float, col: Color, mark: Color) -> voi
 	for i in [3, 6, 12][size]: # and what stands about in the lanes
 		var q := Vector2.from_angle(r.randf() * TAU) * r.randf_range(plan.sq, rad - 6.0)
 		if not plan.room_disc(q, 1.7): continue
-		var p := Vector3(q.x, 0, q.y)
+		var p := Vector3(q.x, plan.rise(q), q.y)
 		match i % 4:
 			0: Dressing.cart(b, p, r.randf() * TAU, i % 3)
 			1: Dressing.hay(b, p, 0.62)
@@ -161,6 +161,7 @@ static func _beyond(t: Town, b: MB, r: RandomNumberGenerator, rad: float, size: 
 		var at: Vector2 = t.t.pos + q
 		var h := land.ground(at.x, at.y)
 		if h < 1.5 or not land.river_at(at, 9.0).is_empty(): continue
+		if size > 0 and range(4).any(func(g): return q.dot(t.plan.axis(g)) > 0.0 and absf(q.cross(t.plan.axis(g))) < 23.0): continue # people live along there
 		var low := h
 		var clear := true
 		for k in 8:

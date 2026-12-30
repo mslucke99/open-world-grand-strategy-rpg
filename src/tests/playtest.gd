@@ -11,7 +11,7 @@ func _ready() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
 		if a == "--say": G.toast.connect(func(said, _c = null, _d = null): print("  \"%s\"" % said))
-	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds"] else 75.0
+	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds", "citywork"] else 75.0
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func(): # long battle runs watch the wall clock themselves
 		print("PLAYTEST TIMEOUT")
 		get_tree().quit(1))
@@ -4145,6 +4145,19 @@ func capitals() -> void:
 		eye.look_at(f.at(t.pos + k) + Vector3.UP * 13.0)
 		await wait(0.35)
 		await shot("way-" + tag)
+		if want.size() < 3: # from the top, looking back down, and from above
+			eye.position = f.at(t.pos + k - d * 13.0 + d.orthogonal() * 3.0) + Vector3.UP * 2.2
+			eye.look_at(f.at(t.pos) + Vector3.UP * 2.0)
+			await wait(0.35)
+			await shot("down-" + tag)
+			eye.position = f.at(t.pos - d * 58.0 + d.orthogonal() * 46.0) + Vector3.UP * 46.0
+			eye.look_at(f.at(t.pos + k * 0.5))
+			await wait(0.35)
+			await shot("over-" + tag)
+			eye.position = f.at(t.pos + d * 112.0 + d.orthogonal() * 42.0) + Vector3.UP * 11.0
+			eye.look_at(f.at(t.pos + d * 98.0) + Vector3.UP * 3.0)
+			await wait(0.35)
+			await shot("bank-" + tag)
 		var road := Vector2.from_angle(t.id) # up from the nearest gate
 		eye.position = f.at(t.pos + k - d * 30.0 + d.orthogonal() * 13.0) + Vector3.UP * 5.0
 		eye.look_at(f.at(t.pos + k) + Vector3.UP * 13.0)
@@ -4359,6 +4372,55 @@ func comrade() -> void:
 	print("comrade ok")
 
 ## A storm that is over the wall, quarter by quarter. streetwar-TYPE.SIDE  (0 attacks, 1 defends)
+## The houses outside a wall, in peace, under siege, afterwards and rebuilt: skirts-SEED[.type]
+func skirts() -> void:
+	var c := case.split(".")
+	G.SAVE = "user://playtest_skirts.dat"
+	G.new_game(int(c[0]), 0, 1, "knight", "Tester")
+	var w: World = G.world
+	var f: Node3D = G.field
+	var type := int(c[1]) if c.size() > 1 else 2
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == 0 and x.type == type and x.battle < 0)[0]
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 10.0
+	var rad := World.radius(t)
+	f.place_player(t.pos + Siege.quarter_dir(t, 0) * (rad + 22.0))
+	await wait(2.5)
+	var town: Town = f.towns[t.id]
+	print("%s: %d houses outside, by gate %s, %.1f thousand triangles" % [t.name, town.outside.lots.size(), range(4).map(func(q): return town.outside.lots.filter(func(p): return p.q == q).size()), town.outside._mi.mesh.get_faces().size() / 3000.0])
+	assert(town.outside.lots.size() >= (12 if type == 2 else 6))
+	var eye := Camera3D.new()
+	f.add_child(eye)
+	eye.far = 1500.0
+	var best: int = range(4).reduce(func(a, b): return b if town.outside.lots.filter(func(p): return p.q == b).size() > town.outside.lots.filter(func(p): return p.q == a).size() else a)
+	var look := func(tag: String) -> void:
+		var d: Vector2 = Siege.quarter_dir(t, best)
+		f.place_player(t.pos + d * (rad + 24.0) + d.orthogonal() * 2.0)
+		eye.make_current()
+		await wait(1.6)
+		eye.position = f.at(t.pos + d * (rad + 50.0) + d.orthogonal() * 3.0) + Vector3.UP * 5.0
+		eye.look_at(f.at(t.pos + d * (rad + 8.0)) + Vector3.UP * 2.5)
+		await wait(0.4)
+		await shot("skirts-%d-%s" % [type, tag])
+		eye.position = f.at(t.pos + d * (rad + 16.0) - d.orthogonal() * 1.0) + Vector3.UP * 1.8
+		eye.look_at(f.at(t.pos + d * (rad + 34.0) + d.orthogonal() * 10.0) + Vector3.UP * 1.5)
+		await wait(0.3)
+		await shot("skirts-%d-%s-near" % [type, tag])
+	await look.call("peace")
+	Siege.open(w, t, -Siege.quarter_dir(t, best))
+	Skirts.answer(w, t, "hold")
+	assert(Skirts.look(w, t, best) == Skirts.STANDS and Skirts.look(w, t, t.siege.front) == Skirts.WRECK)
+	await look.call("held")
+	Skirts.answer(w, t, "burn")
+	await look.call("burnt")
+	Siege.lift(w, t)
+	w.s.hour += Skirts.BARE + 1.0
+	await look.call("frames")
+	w.s.hour += 24.0 * 16.0
+	await look.call("again")
+	assert(Skirts.look(w, t, best) == Skirts.AGAIN and t.skirts.name != "")
+	f.place_player(t.pos + Vector2(900, 900))
+	await wait(1.5)
+	print("skirts ok")
 func streetwar() -> void:
 	G.SAVE = "user://playtest_streets%s.dat" % case.replace(".", "")
 	var c := case.split(".")
@@ -4368,7 +4430,9 @@ func streetwar() -> void:
 	prepare("knight", 14, 6)
 	var w: World = G.world
 	var fd: Node3D = G.field
-	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == (0 if me == 1 else 1) and x.type == type and x.battle < 0)[0]
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == (0 if me == 1 else 1) and x.type == type and x.battle < 0 and (c.size() < 3 or Crowns.built(w, x) != ""))[0] # .crown: in a capital, where it goes uphill
+	w.s.truces.erase(Realms.pair(0, 1))
+	Tale.rec(w).erase("quiet")
 	for a in w.s.armies.filter(func(x): return x.nation == 1 - t.owner and not x.has("patrol")).slice(0, 1):
 		a.merge({"target": t.id, "state": "siege", "order": "attack", "pos": t.pos + World.camp_offset(t), "men": 700.0, "supply": 80.0}, true)
 		t.garrison = World.CAP[type] * 0.8

@@ -13,7 +13,7 @@ var _told := {}
 var _warned := -1
 
 func _init(field: Node3D) -> void: f = field
-func at(q: Vector2) -> Vector3: return town._org + Vector3(q.x, 0, q.y)
+func at(q: Vector2) -> Vector3: return town.spot(q)
 func _me() -> Vector2: return Vector2(f.player.position.x - town._org.x, f.player.position.z - town._org.z)
 func court(w: Dictionary) -> Vector2: return w.c - w.dir * w.r * 0.35
 func ward(use: String) -> Dictionary:
@@ -456,7 +456,7 @@ func _fire(q: Dictionary) -> void:
 	var w := {}
 	for x in town.plan.wards: if w.is_empty() or x.c.distance_to(p.pos) < w.c.distance_to(p.pos): w = x
 	var root := Node3D.new()
-	root.position = Vector3(p.pos.x, 0, p.pos.y)
+	root.position = Vector3(p.pos.x, town.plan.step(p), p.pos.y)
 	town.add_child(root)
 	_signs.append(root)
 	var top: float = town.paint.height(p)

@@ -75,7 +75,7 @@ func _look_for_doors() -> void:
 		var town: Town = f.towns[sid]
 		if town.t.battle >= 0 or town.position.distance_to(f.player.position) > town.plan.rad + 30.0: continue
 		var me := Vector2(f.player.position.x - town.position.x, f.player.position.z - town.position.z)
-		for d in doors(town): if me.distance_squared_to(d.at) < REACH * REACH: _near.append({"sid": sid, "i": d.i, "pos": town.position + Vector3(d.at.x, 0, d.at.y)})
+		for d in doors(town): if me.distance_squared_to(d.at) < REACH * REACH: _near.append({"sid": sid, "i": d.i, "pos": town.spot(d.at)})
 
 func shut(sid: int, service: Dictionary) -> void: # a hall, shop or school after hours
 	open_door(sid, Houses.SEATS.get(service.kind, Houses.FAR))
@@ -581,7 +581,7 @@ func _rounds(_dt: float) -> void:
 		for k in 6: if (town.position + Vector3(pts[from].x, 0, pts[from].y)).distance_to(f.player.position) < 28.0: from = G.rng.randi() % pts.size() # never out of thin air
 		_beat = {"pts": pts, "k": from, "sid": town.t.id}
 		for k in 2:
-			var a: Actor = f.spawn("spearman", town.t.owner, town.position + Vector3(pts[from].x + k * 1.2, 0, pts[from].y))
+			var a: Actor = f.spawn("spearman", town.t.owner, town.spot(pts[from] + Vector2(k * 1.2, 0)))
 			a.calm = true
 			a.stride = 1.5
 			a.title = "The watch"
@@ -596,7 +596,7 @@ func _rounds(_dt: float) -> void:
 		preload("res://src/gfx/regional_building.gd").lantern(b, Vector3(0.45, 1.2, -0.35), 0.0)
 		patrol[0].add_child(b.node())
 	var pts: Array = _beat.pts
-	var goal: Vector3 = town.position + Vector3(pts[_beat.k].x, 0, pts[_beat.k].y)
+	var goal: Vector3 = town.spot(pts[_beat.k])
 	var a: Actor = patrol[0]
 	if Vector2(a.position.x - goal.x, a.position.z - goal.z).length() < 2.5 or G.rng.randf() < 0.004: _beat.k = (_beat.k + 1) % pts.size()
 	a.post = goal

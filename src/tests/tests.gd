@@ -1691,6 +1691,44 @@ func layout() -> void: # one world to a shard, the last of them wide
 	print("%d places: %s, living by %s" % [w.s.setts.size(), kinds, livings])
 	assert(kinds.size() >= 8)
 
+## The houses outside a wall go down in a siege, are chimneys, then frames, and then a street with a name.
+func skirts() -> void:
+	var w := World.create(4242, 0, 1, false, 10)
+	var ways := {}
+	for t in w.s.setts:
+		if t.type == 0:
+			Siege.open(w, t, Vector2.RIGHT)
+			assert(not t.has("skirts"))
+			Siege.lift(w, t)
+			continue
+		for q in 4: assert(Skirts.look(w, t, q) == Skirts.STANDS)
+		assert(Skirts.says(w, t, 0) != "" and Skirts.says(w, t, 0) == "")
+		Siege.open(w, t, Vector2.RIGHT)
+		var front: int = t.siege.front
+		var how: String = t.skirts.how
+		ways[how] = ways.get(how, 0) + 1
+		assert(t.owner != 0 or how == "left")
+		for q in 4: assert(Skirts.look(w, t, q) == (Skirts.WRECK if q == front or how == "burn" else Skirts.STANDS), "%s %d" % [how, q])
+		if t.owner == 0: for a in ["hold", "burn"]:
+			Skirts.answer(w, t, a)
+			assert(Skirts.held(t) == (a == "hold") and Skirts.look(w, t, (front + 1) % 4) == (Skirts.STANDS if a == "hold" else Skirts.WRECK))
+		Siege.lift(w, t)
+		assert(t.skirts.name in Skirts.NAMES and Skirts.look(w, t, front) == Skirts.WRECK)
+		var name_: String = t.skirts.name
+		var then: float = w.s.hour
+		w.s.hour = then + Skirts.BARE + 1.0
+		assert(Skirts.look(w, t, front) == Skirts.FRAME)
+		Siege.open(w, t, -Siege.quarter_dir(t, front)) # and here they are again
+		assert(Skirts.look(w, t, front) == Skirts.WRECK and Skirts.look(w, t, t.siege.front) == Skirts.WRECK)
+		Siege.lift(w, t)
+		w.s.hour += Skirts.FRAMES + 1.0
+		assert(Skirts.look(w, t, front) == Skirts.AGAIN and t.skirts.name == name_)
+		w.s.hour = then
+	print("skirts ", ways)
+	assert(ways.size() == 3)
+	var again := World.restore(bytes_to_var(var_to_bytes(w.to_save())))
+	assert(again.s.setts.filter(func(t): return t.has("skirts")).size() == w.s.setts.filter(func(t): return t.type > 0).size())
+
 ## Every realm has something in its capital that you can see from the square, walk up to, and find again after the city has changed hands.
 func crowning() -> void:
 	for seed_ in [4242, 77, 19]:

@@ -38,10 +38,10 @@ const ASKS := {
 		"say": [["It costs what the law says it costs.", "Nobody sleeps on the wall again. Nobody sings there either.", {"will": 0.05, "mood": -0.06, "honour": -5.0}],
 			["Send him home, and stand his watch yourself.", "Six hours of dark and wind. By morning the whole wall has heard who it was.", {"will": 0.08, "hours": 6.0, "honour": 4.0}],
 			["He can carry stone until he is awake.", "He is awake.", {"wall": 0.05}]]},
-	"skirts": {"head": "The houses outside", "text": "There are sixty houses outside the wall, up against the ditch, with gardens. Anybody could hide in them. The people who live there are standing at the back of the hall, holding things.",
-		"say": [["Burn them tonight, before anyone else does.", "It takes four minutes, and an hour, and all night. Nobody can come near the ditch now without being seen.", {"wall": 0.12, "mood": -0.12, "honour": -8.0}],
-			["Hold them. Whoever lives there gets a spear, and whoever does not gets a turn.", "Somebody has painted the name of the street on a barrel, and put the barrel across it.", {"men": 14.0, "will": 0.05, "food": -0.03}],
-			["Leave them, and bring in the people, and the beds.", "Within the week you can see who is sleeping there instead. They have fed the cat.", {"mood": 0.05, "food": -0.06}]]},
+	"skirts": {"head": "The houses outside", "text": "There are houses outside the wall, all along the road at every gate, with gardens. Anybody could hide in them. The people who live there are standing at the back of the hall, holding things.",
+		"say": [["Burn them tonight, before anyone else does.", "It takes four minutes, and an hour, and all night. Nobody can come near the ditch now without being seen.", {"wall": 0.12, "mood": -0.12, "honour": -8.0, "skirts": "burn"}],
+			["Hold them. Whoever lives there gets a spear, and whoever does not gets a turn.", "Somebody has painted the name of the street on a barrel, and put the barrel across it.", {"men": 14.0, "will": 0.05, "food": -0.03, "skirts": "hold"}],
+			["Leave them, and bring in the people, and the beds.", "Within the week you can see who is sleeping there instead. They have fed the cat.", {"mood": 0.05, "food": -0.06, "skirts": "left"}]]},
 	"harvest": {"head": "The last of the barley", "text": "It is standing out there, ripe, between the gate and the tents, and it is going to rain. The miller has counted the hours. The captain has counted the riders.",
 		"say": [["Every cart, and every soldier, for one morning.", "They cut it with swords, some of them. The last cart comes in with an arrow in the horse's hat.", {"food": 0.2, "men": -10.0, "will": 0.04}],
 			["Leave it. Count sacks.", "It rains. From the wall you can watch it go flat.", {"will": -0.05}]]},
@@ -141,6 +141,7 @@ static func answer(w: World, t: Dictionary, i: int) -> Dictionary:
 		f.walls[g.front] = minf(f.walls[g.front] + e.get("wall", 0.0), 1.0)
 		f.gates[g.front] = minf(f.gates[g.front] + e.get("gate", 0.0), 1.0)
 	if e.has("out"): t.refugees = 0.0
+	if e.has("skirts"): Skirts.answer(w, t, e.skirts)
 	if e.has("day"): for a_ in Siege.crew(w, t): a_.until = maxf(a_.until, w.s.hour + e.day)
 	if e.has("hurt"): for a_ in Siege.crew(w, t): a_.men = maxf(a_.men * (1.0 - e.hurt), 40.0)
 	if e.has("works") and g.job != "": g.works[g.job] = 0.0

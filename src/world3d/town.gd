@@ -45,6 +45,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	TownHouses.warm_up()
 	plan = f.town_plan(t)
 	plan.renew()
+	plan.level(f.land, t.pos)
 	paint = TownHouses.new(plan, style, hash([G.world.s.seed, t.id]), col, th, Manner.of(G.world, t))
 	if size > 0 or not paint.way.is_empty():
 		wallc = paint.walls[0]
@@ -100,7 +101,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	_square_details(size)
 	held = _works(size, rad, col)
 	if plan.keep != Vector2.INF:
-		var kp := Vector3(plan.keep.x, 0, plan.keep.y)
+		var kp := Vector3(plan.keep.x, plan.rise(plan.keep), plan.keep.y)
 		var kr := atan2(-plan.keep.x, -plan.keep.y)
 		var kc: Color = Color("#bdb29a") if style != RegionalArt.Style.HIGHLAND else Color("#8e8f86")
 		if plan.crown != "": # a capital has something of its own there
@@ -131,6 +132,9 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	if t.seat and size > 0: plan.set_aside(Warden.is_capital(f.world, t))
 	Yards.town(self, size, rad, col, th)
 	_houses()
+	if size > 0:
+		outside = Outside.new(self)
+		add_child(outside)
 	var mi := _b.node()
 	add_child(mi)
 	for i in 1 + size:
@@ -156,6 +160,7 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	add_child(name_l)
 	_b = null
 
+var outside: Outside          # the houses on the wrong side of the wall
 var alive := {}               # what moves about a landmark
 var _foot := 3.0
 func _process(dt: float) -> void: # the mill goes round with the wind
@@ -225,10 +230,10 @@ func _first_wall() -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([G.world.s.seed, t.id, "first wall"])
 		for q in plan.old_wall:
-			var p := Vector3(q.pos.x, 0, q.pos.y)
+			var p := Vector3(q.pos.x, plan.rise(q.pos), q.pos.y)
 			var bs := Basis(Vector3.UP, q.rot)
 			var turn := Vector3(0, q.rot, 0)
-			stone.box(p + Vector3.UP * (q.high * 0.5 - 0.2), Vector3(q.w + 0.1, q.high + 0.4, 1.2), c.darkened(r.randf() * 0.08), turn)
+			stone.box(p + Vector3.UP * (q.high * 0.5 - 0.7), Vector3(q.w + 0.1, q.high + 1.4, 1.2), c.darkened(r.randf() * 0.08), turn)
 			for k in 3: # the top has been coming down for years
 				var h := r.randf_range(0.2, 0.9)
 				stone.box(p + bs * Vector3((k - 1) * q.w * 0.33, q.high + h * 0.5 - 0.1, 0), Vector3(q.w * 0.31, h, 1.1), c.lightened(r.randf() * 0.10), turn)
@@ -236,11 +241,11 @@ func _first_wall() -> void:
 			elif r.randf() < 0.16: stone.box(p + bs * Vector3(r.randf_range(-1, 1), 0.25, 1.1), Vector3(0.9, 0.5, 0.7), c, Vector3(0, r.randf() * 3.0, 0))
 		var i := 0
 		for q in plan.arches:
-			var p := Vector3(q.pos.x, 0, q.pos.y)
+			var p := Vector3(q.pos.x, plan.rise(q.pos), q.pos.y)
 			var bs := Basis(Vector3.UP, q.rot)
 			var turn := Vector3(0, q.rot, 0)
 			for s in [-1, 1]:
-				stone.box(p + bs * Vector3(s * (q.half + 1.2), 3.4, 0), Vector3(2.7, 7.0, 2.7), c, turn).box(p + bs * Vector3(s * (q.half + 1.2), 0.4, 0), Vector3(3.1, 1.4, 3.1), c.darkened(0.14), turn)
+				stone.box(p + bs * Vector3(s * (q.half + 1.2), 2.6, 0), Vector3(2.7, 8.6, 2.7), c, turn).box(p + bs * Vector3(s * (q.half + 1.2), 0.4, 0), Vector3(3.1, 1.4, 3.1), c.darkened(0.14), turn)
 				Building.lantern(b, p + bs * Vector3(s * (q.half - 0.15), 3.4, 1.5), q.rot)
 				if q.open:
 					for k in 3: stone.box(p + bs * Vector3(s * (q.half + 0.5 + k * 0.8), 7.1 + 0.5 * k, 0.2 * (k - 1)), Vector3(0.9, 0.7 + k, 2.2), c.lightened(0.05 * k), turn)
@@ -264,7 +269,7 @@ func _first_wall() -> void:
 func _houses() -> void:
 	for i in plan.plots.size():
 		var p: Dictionary = plan.plots[i]
-		var at_ := Vector3(p.pos.x, 0, p.pos.y)
+		var at_ := Vector3(p.pos.x, plan.step(p), p.pos.y)
 		var face := Vector3(sin(p.rot), 0, cos(p.rot))
 		if p.use == "merchants" or p.use != "poor": _obs(at_, p.w / 2 + 0.12, p.d / 2 + 0.12, p.rot, paint.height(p) + (0.9 if style == RegionalArt.Style.KETHRAN else 1.4))
 		else: _obs(at_, p.w / 2 - 0.4, p.d / 2 - 0.4, p.rot, 0.9)
@@ -312,6 +317,7 @@ func _orchards() -> void: # many trees of a few kinds, drawn together
 	var rows := {}
 	var i := 0
 	for q in paint.trees():
+		q[1].y += plan.rise(Vector2(q[1].x, q[1].z))
 		rows.get_or_add([q[0], i % 2], []).append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled(Vector3.ONE * q[2]), q[1]))
 		f.add_obstacle([_org.x + q[1].x, _org.z + q[1].z, 0.32, t.id])
 		i += 1
@@ -615,6 +621,9 @@ func paved(p: Vector2) -> bool: # nothing wild grows on worked land
 		var what := plan.at(here)
 		if what in [TownPlan.WAY, TownPlan.HOUSE] or what == TownPlan.KEPT or what == TownPlan.FREE and plan.size == 2 and here.length() < plan.rad * 0.5: return true
 	for q in fields + ponds: if Vector2(q.c.x, q.c.z).distance_squared_to(p) < 100.0: return true
+	if outside and here.length() < plan.rad + 60.0:
+		for q in outside.lots: if q.pos.distance_squared_to(here) < 40.0: return true
+		if here.length() < plan.rad + 39.0: for g in 4: if here.dot(plan.axis(g)) > 0.0 and absf(here.cross(plan.axis(g))) < 3.6: return true # the way in
 	return false
 
 func closest_gate_to(p: Vector2) -> Vector3:
@@ -1035,7 +1044,8 @@ func _square(r: RandomNumberGenerator) -> Vector3: # somewhere to be: the square
 		else:
 			var w: Dictionary = plan.ways[r.randi() % plan.ways.size()]
 			if w.rank < 2: q = w.pts[r.randi() % w.pts.size()].limit_length(plan.rad - 9.0)
-	return _org + Vector3(q.x, 0, q.y)
+	return spot(q)
+func spot(q: Vector2) -> Vector3: return _org + Vector3(q.x, plan.rise(q), q.y) # on the ground, so far from the middle
 
 ## Where someone ought to be now, or their own doorstep if they should be indoors.
 func _whereabouts(p: Dictionary) -> Vector3:

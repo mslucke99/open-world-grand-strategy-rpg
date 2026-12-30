@@ -19,7 +19,7 @@ func draw(b: MB, col: Color, mark: Color) -> void:
 		b.surface(RegionalArt.material(RegionalArt.Surface.PAVER), 1.7).cyl(_v(plan.axis(g) * plan.rad * 0.52, 0.045), 8.6, 8.6, 0.02, Color(0.57, 0.53, 0.47), 22)
 	if plan.size > 0: _lamps(b, col, mark)
 
-func _v(q: Vector2, y := 0.0) -> Vector3: return Vector3(q.x, y, q.y)
+func _v(q: Vector2, y := 0.0) -> Vector3: return Vector3(q.x, y + plan.rise(q), q.y)
 
 func _square(b: MB) -> void:
 	var line := plan.outline()
@@ -60,14 +60,25 @@ func _ribbon(b: MB, pts: PackedVector2Array, half: float, stone: bool, y: float,
 		if i > 0:
 			var c := tone.lightened(_r.randf() * 0.06)
 			var under := _v(pts[i], -9.0)
-			m.tri(_v(was[0], y), _v(was[1], y), _v(next[0], y), under, c)
-			m.tri(_v(was[1], y), _v(next[1], y), _v(next[0], y), under, c)
+			var climb := plan.rise(pts[i]) - plan.rise(pts[i - 1])
+			if plan.steep(pts[i]) > 0.0 or plan.steep(pts[i - 1]) > 0.0: # on a hill it follows the ground more closely
+				var many := ceili(half / 0.9)
+				for k in many:
+					var a := [was[0].lerp(was[1], k / float(many)), was[0].lerp(was[1], (k + 1) / float(many)), next[0].lerp(next[1], k / float(many)), next[0].lerp(next[1], (k + 1) / float(many))]
+					m.tri(_v(a[0], y + 0.05), _v(a[1], y + 0.05), _v(a[2], y + 0.05), under, c)
+					m.tri(_v(a[1], y + 0.05), _v(a[3], y + 0.05), _v(a[2], y + 0.05), under, c)
+				if stone and absf(climb) > 0.10: for k in 2: # long shallow steps, for horses and old people
+					var on := pts[i - 1].lerp(pts[i], 0.25 + 0.5 * k)
+					kerb.box(_v(on, 0.09), Vector3(half * 2.0 - 0.3, 0.16, 0.26), Color("#a49c87").darkened(_r.randf() * 0.08), Vector3(0, atan2(d.x, d.y), 0))
+			else:
+				m.tri(_v(was[0], y), _v(was[1], y), _v(next[0], y), under, c)
+				m.tri(_v(was[1], y), _v(next[1], y), _v(next[0], y), under, c)
 			if stone and kerbed: for k in 2: # kerbs, a few of them gone, none across a side street
 				var mid := (was[k] + next[k]) * 0.5
 				var out := mid + side * (0.9 if k else -0.9)
 				if _r.randf() < 0.10 or plan.at(out) == TownPlan.WAY and plan.at(out + side * (1.2 if k else -1.2)) == TownPlan.WAY: continue
 				var run := next[k] - was[k]
-				kerb.box(_v(mid, 0.05), Vector3(run.length() * 0.97, 0.17, 0.26), Color("#a49c87").darkened(_r.randf() * 0.12), Vector3(0, atan2(-run.y, run.x), 0))
+				kerb.box(_v(mid, 0.05), Vector3(run.length() * 0.97, 0.17, 0.26), Color("#a49c87").darkened(_r.randf() * 0.12), Vector3(0, atan2(-run.y, run.x), atan2(climb, run.length())))
 		was = next
 
 func _lamps(b: MB, col: Color, mark: Color) -> void:

@@ -129,7 +129,7 @@ func bake(w: World) -> void:
 	_tiles.clear()
 	_tiles.resize(tnx * tnz)
 	_near_tile.clear()
-	for i in tnx * tnz: _near_tile.append({"edges": [], "flats": [], "bridges": [], "spurs": [], "ways": []})
+	for i in tnx * tnz: _near_tile.append({"edges": [], "flats": [], "bridges": [], "spurs": [], "ways": [], "mounds": []})
 	for e in w.s.edges:
 		var a: Vector2 = w.s.setts[e[0]].pos
 		var b: Vector2 = w.s.setts[e[1]].pos
@@ -138,7 +138,9 @@ func bake(w: World) -> void:
 		var box := Rect2(line[0], Vector2.ZERO)
 		for p in line: box = box.expand(p)
 		_note("ways", line, box.position, box.end, CELL * 4.0)
-	for t in w.s.setts: _note_flat(t.pos, World.radius(t) * 1.3, World.radius(t) * 1.3 + 95.0)
+	for t in w.s.setts:
+		_note_flat(t.pos, World.radius(t) * 1.3, World.radius(t) * 1.3 + 95.0)
+		if Crowns.built(w, t) != "": _note("mounds", [t.pos, float(t.id), World.radius(t)], t.pos, t.pos, World.radius(t) + CELL * 2.0)
 	for p in w.s.pois: _note_flat(p.pos, 18.0, 34.0)
 	for q in bridges: _note("bridges", q, q.pos, q.pos, q.half + 40.0 + CELL * 2.0)
 	var lines := []
@@ -177,6 +179,12 @@ func _way(w: World, from: Dictionary, to: Dictionary) -> PackedVector2Array:
 		_note("spurs", [meet, bend], meet.min(bend), meet.max(bend), CELL * 3.0)
 		_note("spurs", [bend, gate], bend.min(gate), bend.max(gate), CELL * 3.0)
 	return line
+
+## A capital has an up and a down. Its citadel stands on a hill inside the walls: a long slope towards the square, and a bank behind. q: from the middle of the place.
+const HILL := 8.0
+static func mound(q: Vector2, turn: float, rad: float) -> float:
+	var up := clampf((57.0 - q.distance_to(Vector2.from_angle(turn + PI / 4) * rad * 0.66)) / 37.0, 0.0, 1.0)
+	return 0.0 if up <= 0.0 else HILL * lerpf(up, smoothstep(0.0, 1.0, up), 0.45) * (1.0 - smoothstep(rad - 21.0, rad - 12.0, q.length()))
 
 func near_spur(p: Vector2, wide: float) -> bool: # is this on the way to somebody's gate
 	var ti := clampi(floori((p.x + hx) / (CELL * TILE)), 0, tnx - 1)
@@ -221,6 +229,13 @@ func _make_tile(id: int) -> Array:
 			for i in range(maxi(ci - n, 0), mini(ci + n, TILE) + 1):
 				var d := Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz).distance_to(c)
 				h[j * w + i] = lerpf(f[3], h[j * w + i], smoothstep(f[1], f[2], d))
+	for m in near.mounds:
+		var c: Vector2 = m[0]
+		var n := int(m[2] / CELL) + 1
+		var ci := roundi((c.x + hx) / CELL) - i0
+		var cj := roundi((c.y + hz) / CELL) - j0
+		for j in range(maxi(cj - n, 0), mini(cj + n, TILE) + 1):
+			for i in range(maxi(ci - n, 0), mini(ci + n, TILE) + 1): h[j * w + i] += mound(Vector2((i0 + i) * CELL - hx, (j0 + j) * CELL - hz) - c, m[1], m[2])
 	_carve_waterways(h, i0, j0, near.bridges)
 	return [h, road]
 

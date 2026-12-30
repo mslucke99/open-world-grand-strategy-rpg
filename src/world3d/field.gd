@@ -1188,6 +1188,7 @@ func _update_near() -> void:
 			var n: Town = towns[t.id]
 			if dist > 1000.0 or n.owner_shown != t.owner:
 				clear_obstacles(t.id)
+				if n.outside: clear_obstacles(n.outside.own())
 				n.clear_people()
 				n.queue_free()
 				towns.erase(t.id)

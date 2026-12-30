@@ -67,15 +67,26 @@ func _pitch(p: Dictionary) -> float: return way.pitch if way.has("pitch") and pl
 func draw(which: Array, greens: Array, hearts: Array) -> MB:
 	var b := MB.new()
 	var r := RandomNumberGenerator.new()
+	var hilly := plan.crown != ""
+	var since := {}
 	for i in which:
 		r.seed = hash([seed_, i, "house"])
+		if hilly: since = b.mark()
 		one(b, plan.plots[i], r)
+		if not hilly: continue
+		var p: Dictionary = plan.plots[i]
+		var y := plan.step(p)
+		var deep := y - plan.footing(p)
+		if absf(y) > 0.02: b.lift(since, y)
+		if deep > 0.05: _mat(b, S.STONE).box(Vector3(p.pos.x, y - deep * 0.5 - 0.25, p.pos.y), Vector3(p.w + 0.24, deep + 0.7, p.d + 0.24), Color("#8f8874"), Vector3(0, p.rot, 0)) # what it takes to be level on a hill
+	if hilly: since = b.mark()
 	for i in greens:
 		r.seed = hash([seed_, i, "green"])
 		green(b, plan.greens[i], r)
 	for i in hearts:
 		r.seed = hash([seed_, i, "heart"])
 		heart(b, plan.wards[i], r)
+	if hilly: b.drape(since, plan.rise)
 	return b
 
 func one(b: MB, p: Dictionary, r: RandomNumberGenerator) -> void:
@@ -654,7 +665,14 @@ func heart(b: MB, w: Dictionary, r: RandomNumberGenerator) -> void:
 	var yaw := atan2(-out.x, -out.z)
 	var rr: float = w.r
 	var paved: bool = plan.size == 2 and w.use in ["merchants", "temple", "citadel"]
-	if w.use != "gardens": _mat(b, S.PAVER if paved else S.GRAVEL if style == 1 or w.use == "chapel" else S.DIRT, 2.2).cyl(c + Vector3.UP * 0.01, rr, rr, 0.03, Color("#8b8272") if paved else Color("#99805f") if style != 1 else Color("#84806f"), 24)
+	if plan.crown != "" and w.use == "citadel": # in small pieces, so that it lies on the hill it was laid on
+		var pave := _mat(b, S.PAVER, 2.2)
+		var ring := func(k: int, i: int) -> Vector3: return c + Vector3(cos(i * TAU / 36.0), 0, sin(i * TAU / 36.0)) * minf(k * 1.9, rr) + Vector3.UP * 0.09
+		for k in ceili(rr / 1.9): for i in 36:
+			var tone := Color("#8b8272").lightened(0.05 * ((i * 7 + k * 3) % 4) * 0.4)
+			pave.tri(ring.call(k, i), ring.call(k + 1, i), ring.call(k + 1, i + 1), c + Vector3.DOWN * 9.0, tone)
+			if k > 0: pave.tri(ring.call(k, i), ring.call(k + 1, i + 1), ring.call(k, i + 1), c + Vector3.DOWN * 9.0, tone)
+	elif w.use != "gardens": _mat(b, S.PAVER if paved else S.GRAVEL if style == 1 or w.use == "chapel" else S.DIRT, 2.2).cyl(c + Vector3.UP * 0.01, rr, rr, 0.03, Color("#8b8272") if paved else Color("#99805f") if style != 1 else Color("#84806f"), 24)
 	match w.use:
 		"merchants":
 			for i in 3:

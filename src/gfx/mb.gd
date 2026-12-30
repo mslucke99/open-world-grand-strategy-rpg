@@ -121,6 +121,18 @@ func roof(pos: Vector3, size: Vector3, col: Color, rot := 0.0, gable: MB = null,
 		ends._face(p, f, m, tint, bs)
 	return self
 
+## Lifts whatever has been drawn since `mark` was called, or lets it hang over the ground: how(x, z) is how far up each point goes.
+func mark() -> Dictionary:
+	var m := {"": v.size()}
+	for k in _tiles: m[k] = _tiles[k].v.size()
+	return m
+func lift(since: Dictionary, up: float) -> void:
+	for i in range(since[""], v.size()): v[i] += Vector3(0, up, 0)
+	for k in _tiles: _tiles[k].lift({"": since.get(k, 0)}, up)
+func drape(since: Dictionary, how: Callable) -> void:
+	for i in range(since[""], v.size()): v[i] += Vector3(0, how.call(Vector2(v[i].x, v[i].z)), 0)
+	for k in _tiles: _tiles[k].drape({"": since.get(k, 0)}, how)
+
 func _add_surface(m: ArrayMesh, mat: Material) -> void:
 	if v.is_empty(): return
 	var arr := []

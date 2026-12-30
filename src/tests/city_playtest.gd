@@ -63,6 +63,7 @@ func run(seed_: int, only := "") -> void:
 	print("%s: %s" % [t.name, cw.town.plan.wards.map(func(x): return "%s (%s)" % [x.name, cw.folk[x.use].title])])
 	for kind in ["bread", "quarrel", "parcel", "child", "fire", "thief"]:
 		if only != "" and only != kind: continue
+		if kind == "bread" and not cw.town.plan.wards.any(func(x): return "bread" in Quarters.NEEDS[x.use]): continue # nobody here is that poor, or that pious
 		var t0: float = f.world.s.hour
 		if kind == "fire":
 			for i in 400:

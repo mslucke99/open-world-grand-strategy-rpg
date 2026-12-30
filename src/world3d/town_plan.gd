@@ -73,6 +73,34 @@ static func draw_up(land: Land, t: Dictionary) -> TownPlan:
 	p._first = p.grid.duplicate()
 	return p
 
+# ---------------------------------------------------------------- up and down
+var _gh := PackedFloat32Array() # the height of the ground at every corner of the land's own grid that this place covers, above the middle of it
+var _gn := 0
+var _go := Vector2.ZERO         # from the middle of the place to the first corner
+func steep(q: Vector2) -> float: return Land.mound(q, turn, rad) if crown != "" else 0.0 # as it was meant, for choosing where things go
+func level(land: Land, pos: Vector2) -> void: # as it is, for setting them down
+	if crown == "" or not _gh.is_empty(): return
+	var c := Land.CELL
+	var first := Vector2(floorf((pos.x - rad - 6.0 + land.hx) / c), floorf((pos.y - rad - 6.0 + land.hz) / c)) * c - Vector2(land.hx, land.hz)
+	_go = first - pos
+	_gn = ceili((rad + 6.0) * 2.0 / c) + 3
+	var base := land.ground(pos.x, pos.y)
+	for j in _gn: for i in _gn: _gh.append(land.ground(first.x + i * c + 0.01, first.y + j * c + 0.01) - base)
+func rise(q: Vector2) -> float: # how far above the middle of the place you stand here
+	if _gh.is_empty(): return 0.0
+	var u := (q - _go) / Land.CELL
+	var i := clampi(floori(u.x), 0, _gn - 2)
+	var j := clampi(floori(u.y), 0, _gn - 2)
+	u -= Vector2(i, j)
+	var o := j * _gn + i
+	if u.x + u.y < 1.0: return _gh[o] + (_gh[o + 1] - _gh[o]) * u.x + (_gh[o + _gn] - _gh[o]) * u.y
+	return _gh[o + _gn + 1] + (_gh[o + _gn] - _gh[o + _gn + 1]) * (1.0 - u.x) + (_gh[o + 1] - _gh[o + _gn + 1]) * (1.0 - u.y)
+func step(p: Dictionary) -> float: return rise(p.pos + Vector2(sin(p.rot), cos(p.rot)) * (p.d * 0.5 + 0.9)) # a house stands level with its own doorstep
+func footing(p: Dictionary) -> float: # and goes down to the lowest corner
+	var x: Vector2 = Vector2(cos(p.rot), -sin(p.rot)) * p.w * 0.5
+	var z: Vector2 = Vector2(sin(p.rot), cos(p.rot)) * p.d * 0.5
+	return minf(minf(rise(p.pos + x + z), rise(p.pos + x - z)), minf(rise(p.pos - x + z), rise(p.pos - x - z)))
+
 var _first := PackedByteArray()
 func renew() -> void: grid = _first.duplicate() # as it was drawn up, before anybody planted a tree
 
@@ -152,7 +180,7 @@ func nook(from: Vector2, wide: float, among: Array, gap: float) -> Vector2: # th
 		var k := maxi(int(r * 1.6), 6)
 		for j in k:
 			var c := from + Vector2.from_angle(j * TAU / k + hall_dir().angle()) * r
-			if c.length() < rad * 0.92 and c.distance_to(well) > wide + 3.5 and room_disc(c, wide, among): return c
+			if c.length() < rad * 0.92 and c.distance_to(well) > wide + 3.5 and steep(c) <= 0.0 and room_disc(c, wide, among): return c
 	return Vector2.INF
 
 func room_disc(c: Vector2, r: float, among: Array = [FREE]) -> bool:
@@ -341,7 +369,7 @@ func _seat(what: String, w: float, d: float, want: float) -> void:
 	push_error("no room for the %s" % what)
 
 func _put_seat(what: String, c: Vector2, rot: float, w: float, d: float) -> bool:
-	if not room(c, w * 0.5 + 0.7, d * 0.5 + 0.5, rot): return false
+	if not room(c, w * 0.5 + 0.7, d * 0.5 + 0.5, rot) or steep(c + c.normalized() * d) > 0.0: return false # whoever serves the traveller does it on the level
 	seats[what] = {"pos": c, "rot": rot}
 	mark_rect(c, w * 0.5 + 0.35, d * 0.5 + 0.35, rot, HOUSE)
 	var face := Vector2(sin(rot), cos(rot))
@@ -373,7 +401,7 @@ func _furnish_square() -> void: # stalls in rows, a well, the war standard and t
 		stalls.append({"pos": c, "rot": atan2(-c.x, -c.y) if size == 0 else atan2(-along.x * row, -along.y * row)})
 	for i in 400: # off the square, but in sight of it
 		var c := Vector2.from_angle(start_ley + i * 2.4) * (sq + 5.5 + i * 0.10)
-		if room_disc(c, 4.4):
+		if room_disc(c, 4.4) and steep(c * 1.1) <= 0.0:
 			ley = c
 			mark_disc(c, 4.6, KEPT)
 			return
@@ -447,6 +475,10 @@ func _town(t: Dictionary) -> void:
 		mark_disc(axis(g) * (rad - 8.0) - axis(g).orthogonal() * 6.5, 2.4, KEPT)
 	if crown != "": # the broad way: whoever stands in the square can see what the city is for
 		var d := keep.normalized()
+		for a in range(-26, 27, 2): for k in 13: # nobody builds on the bank
+			var q := d.rotated(deg_to_rad(a)) * (rad - 21.5 + k)
+			if steep(d.rotated(deg_to_rad(a)) * (rad - 23.0)) > 0.8: mark_disc(q, 2.2, KEPT)
+		for a in [-0.27, 0.0, 0.27]: _blocks.append([d.rotated(a) * (rad - 15.0), 10.0])
 		var pts := PackedVector2Array()
 		var to := keep.length() - 14.0
 		for i in 9: pts.append(d * lerpf(edge(d.angle()) - 1.0, to, i / 8.0))

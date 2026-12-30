@@ -20,6 +20,19 @@ Towns have [plans, quarters and people](../design/20-streets-and-quarters.md), b
 | **Below** | a dungeon entrance | drains and cisterns that join up and come out somewhere |
 | **Houses** | 160 to 179 plots | 300 to 400, many of them joined in terraces |
 
+The middle column is how it was when this was written. Since then a town has grown to 64 m from the centre and a city to 118.
+
+**As it was built, so far.** Each of the ten capitals has:
+
+- **the thing you walk towards**, standing where another city has its keep. Branmere's white stair with the blue door, Corford's clock without hands, Holhaven's queue of small lamps, the goat in the forty-foot gate, the Barn, seven fires on a rock, and so on. Someone in your company says something the first time you see it, and there is one more line for whoever walks up to the foot of it;
+- **an up and a down**. The quarter round it stands on a hill eight metres high, with houses set into the slope on stone footings. Other towns and cities are still flat;
+- **a broad way** with long shallow steps, from the market to the top, so that the thing can be seen from the square;
+- **the first wall**, a ring in the middle of the city, in pieces, with houses against it and gates that somebody has built a home on top of.
+
+And every town and city with a wall, capital or not, now has **the Skirts**: a dozen to two dozen houses along the road at its gates, with an inn and a tannery. A siege takes down the ones on the side where the tents are, for ladders. The rest are burned, held or left, and round [the model](11-cities-that-fight-back.md#the-room-with-the-model-in-it) it is you who says which. For eight days after the tents have gone there is nothing but chimneys. Then there are frames of new timber. After a season people live there again, behind a wall that comes up to your belt, in a street that has a name now.
+
+The landmark belongs to the city and not to the crown: when a capital falls, the stair is still a stair. The rest of the pages below (sixty-one towers, forty bridges, a gorge) is not built. It waits for the hand-made country.
+
 **There is room.** I measured the map. Around each of the sixteen cities the nearest village is about 400 to 600 metres away. A city with a wall at 130 metres and suburbs out to 200 fits everywhere without moving anything.
 
 ## Ten rules for a city worth defending

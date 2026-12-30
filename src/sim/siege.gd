@@ -63,6 +63,7 @@ static func open(w: World, t: Dictionary, dir := Vector2.ZERO) -> Dictionary: # 
 	if not f.has("oil"): f["oil"] = 1.0
 	Charter.called(w, t)
 	Keys.besieged(w, t)
+	Skirts.begin(w, t)
 	return t.siege
 
 static func note(w: World, t: Dictionary, text: String, kind := "siege_news", data := {}) -> void: # told to whoever is near, remembered by the siege
@@ -137,8 +138,9 @@ static func tick(w: World) -> void:
 			elif t.battle < 0 and w.at_war(leader(list).nation, t.owner): _hour(w, t, list)
 		elif t.has("fort"): _mend(w, t, 1.0)
 
-static func lift(_w: World, t: Dictionary) -> void:
+static func lift(w: World, t: Dictionary) -> void:
 	t.erase("siege")
+	Skirts.over(w, t)
 
 static func _mend(w: World, t: Dictionary, speed: float) -> void: # towns patch themselves up over a season; money makes it quicker
 	var f: Dictionary = t.fort

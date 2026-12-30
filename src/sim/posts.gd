@@ -124,7 +124,7 @@ static func why(w: World, t: Dictionary, p: Dictionary, foe := -1) -> String: # 
 		if did == "" or l[0][1] < 0.0: return b.keepers[p.k]["good" if l[0][1] > 0.0 else "bad"]
 		return String(b.why.you).format({"did": did})
 	return b.why[l[0][0]]
-static func word(m: float) -> String: return "will hold for an hour after it is over" if m > 1.12 else "in good heart" if m > 1.02 else "as usual" if m > 0.9 else "grumbling" if m > 0.76 else "angry" if m > 0.6 else "past caring"
+static func word(m: float) -> String: return "ready to hold for an hour after it is over" if m > 1.12 else "in good heart" if m > 1.02 else "as usual" if m > 0.9 else "grumbling" if m > 0.76 else "angry" if m > 0.6 else "past caring"
 
 ## What the people on this stretch of the wall make it worth, against an ordinary day: between 0.86 and 1.1. It never decides anything by itself.
 static func temper(w: World, t: Dictionary, q: int, foe := -1) -> float:
