@@ -37,20 +37,52 @@ const ASKS := {
 	"asleep": {"head": "Asleep on the wall", "text": "The same watchman, the second time, in the same corner. He has been up for four nights. The others are waiting to see what it costs.",
 		"say": [["It costs what the law says it costs.", "Nobody sleeps on the wall again. Nobody sings there either.", {"will": 0.05, "mood": -0.06, "honour": -5.0}],
 			["Send him home, and stand his watch yourself.", "Six hours of dark and wind. By morning the whole wall has heard who it was.", {"will": 0.08, "hours": 6.0, "honour": 4.0}],
-			["He can carry stone until he is awake.", "He is awake.", {"wall": 0.05}]]}}
+			["He can carry stone until he is awake.", "He is awake.", {"wall": 0.05}]]},
+	"skirts": {"head": "The houses outside", "text": "There are sixty houses outside the wall, up against the ditch, with gardens. Anybody could hide in them. The people who live there are standing at the back of the hall, holding things.",
+		"say": [["Burn them tonight, before anyone else does.", "It takes four minutes, and an hour, and all night. Nobody can come near the ditch now without being seen.", {"wall": 0.12, "mood": -0.12, "honour": -8.0}],
+			["Hold them. Whoever lives there gets a spear, and whoever does not gets a turn.", "Somebody has painted the name of the street on a barrel, and put the barrel across it.", {"men": 14.0, "will": 0.05, "food": -0.03}],
+			["Leave them, and bring in the people, and the beds.", "Within the week you can see who is sleeping there instead. They have fed the cat.", {"mood": 0.05, "food": -0.06}]]},
+	"harvest": {"head": "The last of the barley", "text": "It is standing out there, ripe, between the gate and the tents, and it is going to rain. The miller has counted the hours. The captain has counted the riders.",
+		"say": [["Every cart, and every soldier, for one morning.", "They cut it with swords, some of them. The last cart comes in with an arrow in the horse's hat.", {"food": 0.2, "men": -10.0, "will": 0.04}],
+			["Leave it. Count sacks.", "It rains. From the wall you can watch it go flat.", {"will": -0.05}]]},
+	"meadow": {"head": "The sluice", "text": "Open the sluice, and the whole of the low meadow goes under, and nothing on wheels crosses it for a month. It is Edmund's meadow. Edmund is standing here. He has brought his hat, to hold.",
+		"say": [["Open it. I am sorry, Edmund.", "He says that it was always a bit wet. The ram goes in up to the axles, and stays there.", {"works": true, "day": 24.0, "mood": -0.04}],
+			["No. We will still have to eat, next year.", "He does not say anything at all. In the morning he is on the wall, with both his sons and the hat on.", {"men": 6.0, "will": 0.04}]]},
+	"old_wall": {"head": "The old wall", "text": "There is another wall inside this one, from their great-grandmothers' time. It would do very well. Forty households have built their kitchens against it, and on it, and through it.",
+		"say": [["Knock them through.", "By evening there is a second wall, and forty stoves in the street, all of them still warm.", {"wall": 0.18, "will": 0.03, "mood": -0.1}],
+			["Leave the kitchens, and hope.", "Somebody brings you a pie. It is that sort of a decision.", {"mood": 0.05, "will": -0.02}],
+			["Ask them which stones they could spare.", "Quite a lot, it turns out. There is one kitchen now with a really good view.", {"wall": 0.07, "mood": 0.02}]]},
+	"bad_tower": {"head": "Who gets {tower}", "text": "It is where they will come. Everybody round the model knows it. {who} have it now, and they are looking at the table. Nobody wants to be the one to say it.",
+		"say": [["The best we have go there, and {who} go where it is quiet.", "They go down the stairs one way, and the others come up it the other way, and somebody hands over a kettle.", {"post": 0.18, "will": 0.03}],
+			["{who} stay where they are.", "They have understood the question. They go back up. They are very careful to shut the door quietly.", {"post": -0.12, "men": 4.0}],
+			["I'll be up there with them.", "Nobody says anything. Then somebody moves the little wooden figure that is you, on the model, and stands it on top.", {"post": 0.25, "will": 0.05, "hours": 4.0, "honour": 4.0}]]},
+	"parley": {"head": "Six people with a white cloth", "text": "Six of them want to go out and talk. The baker, the midwife, two carters, and a pair of sisters. The smith says he will throw them off the wall himself. One of them is his mother.",
+		"say": [["Let them try.", "They come back at dusk, with nothing agreed, and a cheese. But both sides have had a day of it, and it was a good cheese.", {"day": 18.0, "will": -0.02, "mood": 0.04}],
+			["Nobody goes out.", "The smith is pleased for about as long as it takes to get home.", {"will": 0.03, "mood": -0.03}],
+			["Send the smith with them.", "He carries his mother's basket. He is a surprisingly good listener, for the size of him.", {"day": 24.0, "mood": 0.05}]]},
+	"model": {"head": "The children and the model", "text": "Everybody has gone home. The children have got in, as they do, and are playing with the model, and one of them has walked her little wooden soldier straight into the middle of the town. She did not use a gate.",
+		"say": [["Show me that again.", "She shows you. It is a drain. It has been a drain for a hundred and ten years. By midnight it is a wall.", {"wall": 0.12, "will": 0.03}],
+			["Bed, all of you.", "They go. In the morning the little soldier is still standing in the square, looking pleased.", {"mood": 0.01}]]}}
 
 static func open(w: World, t: Dictionary) -> bool: # is this a place where you would be asked
 	return t.has("siege") and t.type > 0 and t.owner == w.s.player_nation and t.battle < 0 and t.siege.terms.is_empty()
 static func now(w: World, t: Dictionary) -> Dictionary: # what they want to know, or {}
 	var k: String = t.get("siege", {}).get("ask", {}).get("now", "")
-	return ASKS[k] if k != "" and open(w, t) else {}
+	return _fill(w, t, ASKS[k]) if k != "" and open(w, t) else {}
+static func _fill(w: World, t: Dictionary, q: Dictionary) -> Dictionary: # with the names of the place in it
+	var p := Posts.tower(w, t, t.siege.front)
+	var names := {"tower": p.get("name", "the tower"), "who": p.get("who", "the watch")}
+	var put := func(x: String) -> String:
+		var y := x.format(names)
+		return y.left(1).to_upper() + y.substr(1)
+	return {"head": put.call(q.head), "text": put.call(q.text), "say": q.say.map(func(a): return [put.call(a[0]), put.call(a[1]), a[2]])}
 
 static func hour(w: World, t: Dictionary) -> void: # of a siege
 	if not open(w, t): return
 	var q: Dictionary = t.siege.get_or_add("ask", {"n": 0, "next": t.siege.since + FIRST, "now": "", "since": 0.0, "seen": [], "said": []})
 	if q.now != "":
 		if w.s.hour < q.since + PATIENCE: return
-		q.said.append({"h": w.s.hour, "what": ASKS[q.now].head, "how": "Nobody decided, so it was decided by nobody."})
+		q.said.append({"h": w.s.hour, "what": _fill(w, t, ASKS[q.now]).head, "how": "Nobody decided, so it was decided by nobody."})
 		q.now = ""
 		q.next = w.s.hour + GAP - PATIENCE
 		return
@@ -62,7 +94,7 @@ static func hour(w: World, t: Dictionary) -> void: # of a siege
 	q.seen.append(q.now)
 	q.n += 1
 	q.since = w.s.hour
-	w.log_event("ring", "In %s they need an answer: %s. Somebody is waiting by the hall." % [t.name, _small(ASKS[q.now].head)], {"sid": t.id, "to": t.owner})
+	w.log_event("ring", "In %s they need an answer: %s. Somebody is waiting by the hall." % [t.name, _small(_fill(w, t, ASKS[q.now]).head)], {"sid": t.id, "to": t.owner})
 
 static func stand(t: Dictionary, by: float) -> void: if t.has("siege"): t.siege["stood"] = minf(t.siege.get("stood", 0.0) + by, 1.0)
 static func _cost(w: World, t: Dictionary, share: float) -> void: # what a bad night costs them
@@ -84,6 +116,8 @@ static func does(a: Array) -> String:
 	if e.has("gate"): out.append("the gate facing them made good")
 	if e.has("day"): out.append("no storm for a day")
 	if e.has("hurt"): out.append("they lose 7% and what they are building")
+	elif e.has("works"): out.append("what they are building is lost")
+	sign_.call("post", "those on that tower take heart", "those on that tower will remember it")
 	sign_.call("mood", "people think better of us", "people think worse of us")
 	sign_.call("honour", "your name gains by it", "your name suffers")
 	if e.has("gold"): out.append("%d gold" % -e.gold)
@@ -93,9 +127,11 @@ static func does(a: Array) -> String:
 ## Your answer, by number. Returns {said, gold, honour, hours} for the hero's side of it.
 static func answer(w: World, t: Dictionary, i: int) -> Dictionary:
 	var q: Dictionary = t.siege.ask
-	var a: Array = ASKS[q.now].say[i]
+	var asked := _fill(w, t, ASKS[q.now])
+	var a: Array = asked.say[i]
 	var e: Dictionary = a[2]
 	var g: Dictionary = t.siege
+	if e.has("post"): Posts.lift(w, t, Posts.tower(w, t, g.front).id, e.post, "stood up for them, round the model" if e.post > 0.0 else "")
 	var f := Siege.fort(w, t)
 	t.food = clampf(t.food + (e.get("food", 0.0) - e.get("sick", 0.0)) * Logistics.STORAGE[t.type], 0.0, Logistics.STORAGE[t.type])
 	g.will = clampf(g.will + e.get("will", 0.0) + (e.get("brave", 0.0) * (1.0 if g.will > 0.5 else -1.0)), 0.0, 1.0)
@@ -109,8 +145,8 @@ static func answer(w: World, t: Dictionary, i: int) -> Dictionary:
 	if e.has("hurt"): for a_ in Siege.crew(w, t): a_.men = maxf(a_.men * (1.0 - e.hurt), 40.0)
 	if e.has("works") and g.job != "": g.works[g.job] = 0.0
 	for use in e.get("like", {}): Quarters.like(w, t.id, use, e.like[use])
-	q.said.append({"h": w.s.hour, "what": ASKS[q.now].head, "how": a[1]})
-	g.log.push_front({"h": w.s.hour, "text": "%s: %s" % [ASKS[q.now].head, a[1]]})
+	q.said.append({"h": w.s.hour, "what": asked.head, "how": a[1]})
+	g.log.push_front({"h": w.s.hour, "text": "%s: %s" % [asked.head, a[1]]})
 	stand(t, 0.12)
 	q.now = ""
 	q.next = w.s.hour + GAP

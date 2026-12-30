@@ -49,6 +49,8 @@ var worst := [Vector3.INF, Vector3.INF]
 var fled_banner := [false, false]
 var fallen_captains := [0, 0]
 var pulse: Pulse           # rushes and rests, in the open
+var great: GreatLive       # what a city has under it
+var bells: Bells           # and when to give a place up
 var hinge: Hinge
 func quiet() -> bool: return pulse != null and pulse.quiet()
 func hit(army: int, at_: int) -> float: return b.get("hits", {}).get(army, {}).get(at_, 0.0) # men a company has lost here so far
@@ -207,7 +209,9 @@ func push(by: float) -> void:
 	if not staged() or ended: return
 	var phase: int = b.get("phase", 0)
 	if G.world.push_front(b, by): _finish(true)
-	elif b.get("phase", 0) != phase: _set_front()
+	elif b.get("phase", 0) != phase:
+		if bells: bells.fell(phase)
+		_set_front()
 
 func add_men(s: int, share: float) -> void:
 	if s == 0: b.atk_men = minf(b.atk_men + men0(0) * share, men0(0))
@@ -564,6 +568,7 @@ func _contest_front(dt: float) -> void:
 	if G.world.push_front(b, clampf(lead * 0.0032, -0.011, 0.0155) * dt / G.world.hold(b)): # a minute or more for each position, however well it goes
 		_finish(true)
 	elif b.get("phase", 0) != phase:
+		if bells: bells.fell(phase)
 		shock(1, objective_pos, 60.0, -0.12)
 		shock(0, objective_pos, 60.0, 0.12)
 		for u in units[1]: u.armor += _front_armor() - old_armor
@@ -618,6 +623,10 @@ func tick(dt: float) -> void:
 		pulse.tick(dt)
 		hinge.tick(dt)
 		if ended: return
+	if staged():
+		_great(dt)
+		if bells == null: bells = Bells.new(self)
+		bells.tick(dt)
 	if hope: hope.tick(dt)
 	if their_hope: their_hope.tick(dt)
 	if staged(): _call_hope(dt)
@@ -653,6 +662,22 @@ func tick(dt: float) -> void:
 	elif men0(0) > 0.0 and ar < 0.3: _finish(false)
 
 ## The third army has had enough: what is left of it runs, and the battle goes on without it.
+func _great(dt: float) -> void: # what the hearth of a city does about it
+	var t: Dictionary = G.world.s.setts[b.sid]
+	if great:
+		if Great.awake(G.world, t): great.tick(dt)
+		else:
+			great.clear()
+			great = null
+		return
+	if not Great.has(t) or not t.has("siege") or not f.towns.has(b.sid) or f.towns[b.sid].ramparts == null: return
+	var due: int = 2 if t.theme == "shadow" else 0 if t.theme in ["fire", "frost", "archery", "storm", "bulwark"] else 1 # each has its place
+	if not Great.awake(G.world, t):
+		if b.get("phase", 0) != due or age < 14.0 or not Great.can(t) or b.get("pressure", 0.0) < 0.3 and age < 60.0: return
+		Great.wake(G.world, t)
+	elif b.get("phase", 0) < due: return
+	great = GreatLive.new(self)
+
 func _drive_off(s: int) -> void:
 	for u in units[s]: if is_instance_valid(u) and not u.dead: _rout(u)
 	units[s] = []
@@ -667,6 +692,8 @@ func _rout(u: Actor) -> void: # run from the field and vanish
 	u.expires = 5.0
 
 func _finish(atk_won: bool) -> void:
+	if great: great.clear()
+	if bells: bells.clear()
 	ended = true
 	f.soundscape.hush = 1.0
 	if hinge: hinge.clear()
@@ -756,6 +783,8 @@ func _finish(atk_won: bool) -> void:
 				if G.world.at_war(u.side, G.nation()): u.aggro = 14.0
 
 func release(dead: bool) -> void:
+	if great: great.clear()
+	if bells: bells.clear()
 	if ended: return
 	ended = true
 	_clear_front()

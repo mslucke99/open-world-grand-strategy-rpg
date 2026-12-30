@@ -1567,6 +1567,7 @@ func interact_spot() -> Dictionary:
 				list.append({"pos": player.position, "label": "Climb over the wall", "do": player.scale_wall.bind(towns[sid]._org + l.top, towns[sid]._org + l.inside)})
 	if dungeon == null: list.append_array(fairground.gate_spots())
 	if live and live.hinge: list.append_array(live.hinge.spots())
+	if live and live.bells: list.append_array(live.bells.spots())
 	if dungeon == null and live == null:
 		if not in_danger:
 			var handover := DelveCache.handover_spot(self)
@@ -1680,6 +1681,7 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 			if att.gallop() > 0.7: o["stagger"] = maxf(o.get("stagger", 0.0), 0.5)
 		if blow and tgt.mounted and att.d.look == "spear": amount *= 1.9
 		if o.has("shot"): amount *= (0.5 if tgt.cover or tgt.order == "shields" and tgt.leader else 1.0) * (0.55 if not tgt.perch.is_empty() else 1.0)
+	if att and live and live.great: amount *= live.great.blow(att, tgt)
 	if tgt.status.has("mark"): amount *= 1.5
 	if tgt.status.has("shock"): amount *= 1.12
 	if att and tgt.status.has("shock") and tgt.chill > 0.0:

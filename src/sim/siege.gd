@@ -182,6 +182,7 @@ static func _hour(w: World, t: Dictionary, list: Array) -> void:
 	if w.s.hour >= g.next:
 		g.next = w.s.hour + 6.0
 		_inside(w, t, list, men)
+		if t.has("siege"): Great.think(w, t)
 		if t.has("siege"): _bargain(w, t, list)
 	Ring.hour(w, t)
 
@@ -240,6 +241,9 @@ static func _inside(w: World, t: Dictionary, list: Array, men: float) -> void:
 			lead.men = maxf(lead.men * 0.97, 60.0)
 			if target != "": g.works[target] = 0.0
 			g.will = minf(g.will + 0.06, 1.0)
+			if g.get("held", false):
+				g.erase("held")
+				note(w, t, "The people of %s have their ditch back. Somebody has gone out to see what is left of the cabbages." % t.name)
 			note(w, t, "The garrison of %s sallies out%s." % [t.name, " and burns %s" % WORKS[target].name if target != "" else " and is home before anyone can stop it"])
 		else:
 			t.garrison = maxf(t.garrison * 0.95, 10.0)

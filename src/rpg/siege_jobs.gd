@@ -21,7 +21,8 @@ static func list(t: Dictionary) -> Array:
 		if t.type > 0:
 			var mine := [Posts.gate(w, t, g.front), Posts.tower(w, t, g.front)]
 			if not mine.all(func(p): return Posts.knows(w, t, p.id, G.nation())): add.call("angry", "Find out who on that wall is angry", "%s and %s face the camp. Somebody out here used to drink with them." % [Posts.cap(mine[0].name), mine[1].name], 12, "gold", 3.0)
-			else: for p in mine: if Posts.mood(w, t, p, G.nation()) < 0.9: add.call("turn%d" % p.id, "Talk to %s, at %s, over the ditch" % [p.who, p.name], "They are %s. %d%% chance that they find something else to look at tonight." % [Posts.word(Posts.mood(w, t, p, G.nation())), _turn(h, t, p) * 100], 6, "influence", 2.0)
+			if Great.has(t) and Great.rec(t).left > 0 and not G.nation() in Great.rec(t).ready: add.call("ready", Great.about(t).ready, "This place has %s. %s Better to have something in hand." % [Great.about(t).name, Great.about(t).about], 20, "gold", 3.0)
+			if mine.all(func(p): return Posts.knows(w, t, p.id, G.nation())): for p in mine: if Posts.mood(w, t, p, G.nation()) < 0.9: add.call("turn%d" % p.id, "Talk to %s, at %s, over the ditch" % [p.who, p.name], "They are %s. %d%% chance that they find something else to look at tonight." % [Posts.word(Posts.mood(w, t, p, G.nation())), _turn(h, t, p) * 100], 6, "influence", 2.0)
 		if g.job != "": add.call("work", "Work beside the sappers on %s" % Siege.WORKS[g.job].name, "Six hours that do the work of %s." % ("fifteen" if Company.has(h, "sapper") else "ten"), 0, "gold", 6.0)
 		if not f.lanterns.is_empty() and f.lanterns[g.front] > 0.05: add.call("snuff", "Go over the wall at night for a ward-lantern", "%d%% chance to put it out and be gone. You are hurt if they catch you." % (_sneak(h, t) * 100), 0, "gold", 5.0)
 		if g.terms.is_empty(): add.call("parley", "Walk to the gate and talk terms", "They will listen if hope is running out. %d%% chance." % (_parley(h, t) * 100), 8, "influence", 1.0)
@@ -29,6 +30,7 @@ static func list(t: Dictionary) -> Array:
 	elif _side(t) == 1:
 		if not f.walls.is_empty() and f.get("funded", 0.0) < w.s.hour: add.call("fund", "Pay masons to mend the walls by night", "Repairs go six times faster for two days.", 90 + 60 * t.type, "gold")
 		add.call("watch", "Stand a night on the wall, listening", "If they are digging, you will hear it. The garrison takes heart either way.", 0, "gold", 8.0)
+		if Great.can(t) and not Great.awake(w, t): add.call("great", "Go down to the hearth, and wake %s" % Great.about(t).name, "%s %s It can be done %s." % [Great.about(t).about, Great.about(t).cost, "twice in one siege" if Great.rec(t).left == 2 else "once more"], 8)
 		add.call("steady", "Speak to the frightened captains", "The garrison's will to hold rises.", 10)
 		if not g.get("hoard", false): add.call("hoard", "Find out who is hiding grain", "Somebody always is.", 0, "gold", 5.0)
 		if ["engines", "ram", "tower"].any(func(k): return g.works.get(k, 0.0) > 0.0): add.call("burn", "Slip out at night and burn what they are building", "%d%% chance. You are hurt if they catch you." % (_sneak(h, t) * 100), 0, "gold", 5.0)
@@ -130,6 +132,14 @@ static func act(t: Dictionary, j: Dictionary) -> bool:
 			g.terms = {}
 			g.will = maxf(g.will, 0.42)
 			G.say("They will hold. They are looking at you when they say it.", Color.WHEAT)
+		"ready":
+			Great.rec(t).ready.append(G.nation())
+			G.say("It takes three hours, and nobody asks what it is for until it is done.", Color.LIGHT_GREEN)
+		"great":
+			var bit: bool = Great.wake(w, t)
+			G.say(Great.about(t).live, Color("#f1c27a"))
+			if not bit: G.say("They had thought of that, out there.", Color.GRAY)
+			h.gain(t.theme, 40.0, w)
 		"angry":
 			for p in [Posts.gate(w, t, g.front), Posts.tower(w, t, g.front)]:
 				Posts.learn(w, t, p.id, G.nation())
@@ -178,6 +188,8 @@ static func report(t: Dictionary) -> Array:
 		out.append("Wall facing the camp: %s.   Gate: %s.   Ward-lantern: %s." % ["breached" if f.walls[q] <= Ramparts.BREACH else "%d%% sound" % (f.walls[q] * 100), "broken" if f.gates[q] <= Ramparts.BREACH else "%d%% sound" % (f.gates[q] * 100), "dark" if f.lanterns[q] <= 0.05 else "lit"])
 	if t.type > 0: for p in [Posts.gate(w, t, g.front), Posts.tower(w, t, g.front)]:
 		out.append("%s is kept by %s%s" % [Posts.cap(p.name), p.who, ", who are %s. %s" % [Posts.word(Posts.mood(w, t, p, Siege.leader(Siege.crew(w, t)).get("nation", -1))), Posts.why(w, t, p, Siege.leader(Siege.crew(w, t)).get("nation", -1))] if Posts.knows(w, t, p.id, G.nation()) else "."])
+	if g.get("held", false): out.append("[color=#f0a070]The besiegers hold the ditch. The next storm begins at the gate.[/color]")
+	if Great.has(t): out.append("Under it: %s. %s%s" % [Great.about(t).name, Great.about(t).about, " [color=#f1c27a]It is awake.[/color]" if Great.awake(w, t) else ""])
 	if G.nation() in f.known: out.append("Its flaw: %s. %s" % [Siege.FLAWS[f.flaw].text, Siege.FLAWS[f.flaw].use])
 	if not g.terms.is_empty(): out.append("Terms are agreed. It opens in %d hours if no relief comes." % maxf(g.terms.until - w.s.hour, 0.0))
 	else: out.append("If they stormed it now: about %d in 100." % (Siege.odds(w, t) * 100))

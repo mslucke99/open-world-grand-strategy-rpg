@@ -1,0 +1,11 @@
+{
+	"count": ["three", "five", "seven"],
+	"for": ["come in from outside", "off the wall and into the streets", "to the last door"],
+	"early": ["They come in walking. One of them has stopped to shut a garden gate.", "Everybody is in. There was time to bring the soup.", "They come in, looking back at it. It was a good place. They could have held it for a bit."],
+	"good": ["They come in running, all of them, and the last one turns round in the gate and puts out her tongue.", "In, in, in. Somebody is counting out loud, and gets to the end, and starts to cry.", "They had been waiting for it. Nobody would have said so."],
+	"late": ["Not all of them. You can hear them, from inside.", "The gate has to be shut. The person who shuts it says a name, quite quietly, and then shuts it.", "Some of them do not come. They are holding the way open for the ones who do."],
+	"none": ["Nobody rang. They are still out there, some of them. They were waiting for the bell.", "There was a rope, and somebody was supposed to be standing next to it."],
+	"heard": ["They are ringing. They're going in! Go on, go ON!", "That's their bell. Count it. Count it!", "Hear that? They're giving it up."],
+	"eight": "Nobody rings eight.",
+	"ropes": ["The rope is still warm.", "The rope has a rag round it, where the hands go."]
+}

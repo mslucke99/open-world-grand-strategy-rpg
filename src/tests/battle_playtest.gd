@@ -316,3 +316,101 @@ func towers() -> void: # who keeps the wall
 		assert(Posts.mood(w, t, p) > was, "they thought better of it: %.2f, %.2f" % [was, Posts.mood(w, t, p)])
 		await pt.wait(0.5)
 	print("towers ok")
+
+func great() -> void: # the great defence of a city, from the wrong side of it
+	var kind: String = pt.case if pt.case in Great.LINES else "fire"
+	G.new_game(77, 0, 1, "knight", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	for n in w.s.nations: n.think = INF
+	w.s["sky"] = {"is": 0, "until": w.s.hour + 40.0}
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + (20.0 if kind in ["fire", "storm"] else 11.0)
+	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == 1)[0]
+	t.theme = kind
+	t.garrison = 320.0
+	var host: Dictionary = w.s.armies.filter(func(a): return a.nation == 0 and not a.has("patrol"))[0]
+	host.merge({"men": 900.0, "target": t.id, "order": "attack", "state": "siege", "pos": t.pos + World.camp_offset(t), "until": w.s.hour + 60.0}, true)
+	host.captain.rank = 0
+	var g := Siege.open(w, t)
+	for x in ["ladders", "tower"]: g.works[x] = 1.0
+	if kind == "bulwark": t.fort.walls[g.front] = 0.0
+	w.rng.seed = 5
+	f.place_player(host.pos)
+	await pt.wait(0.5)
+	var b := w.start_assault(host)
+	b.phase = 2 if kind == "shadow" else 0 if kind in ["fire", "frost", "archery", "storm", "bulwark"] else 1
+	if kind in ["faith", "command", "shadow"]: t.fort.gates[g.front] = 0.0
+	b.pressure = 0.32
+	f.join_siege(b.id)
+	await pt.wait(0.5)
+	var L: LiveBattle = f.live
+	assert(L and L.b == b)
+	L.age = 14.0
+	await _until(func(): return L.great != null, 6.0)
+	assert(L.great != null, "it wakes")
+	L.great.felt = maxf(L.great.felt, 1.0) if not Great.answered(t) else L.great.felt
+	var here: Vector3 = L.great.gate
+	var out: Vector3 = L.great.out
+	f.player.position = f.at(f.flat(here + out * (30.0 if kind != "shadow" else -22.0) + out.cross(Vector3.UP) * 9.0))
+	f.player.yaw = atan2(out.x, out.z)
+	f.player.pitch = -0.12
+	var n := 0.0
+	var taken := false
+	while n < 24.0 and is_instance_valid(f) and f.live == L and L.great and (L.great.hits < 6 or n < 7.0):
+		G.hero.hp = G.hero.st("max_hp")
+		var i := 0
+		for u in L.units[0]: # up to where it can reach them
+			if is_instance_valid(u) and not u.dead and i < 8 and n < 1.0: u.position = f.at(f.flat(here + out * ({"fire": 11.0, "frost": 8.0, "faith": 1.0, "great": 7.0, "blade": 5.0, "shadow": -20.0, "bulwark": 24.0}.get(kind, 14.0)) + out.cross(Vector3.UP) * (i - 4) * 1.5))
+			i += 1
+		if not taken and n > 5.0:
+			taken = true
+			await pt.shot("great_" + kind)
+		await pt.get_tree().process_frame
+		n += pt.get_process_delta_time()
+	if not taken: await pt.shot("great_" + kind)
+	print("  %s: %d times in %.0f seconds, %s" % [Great.about(t).name, L.great.hits if L.great else -1, n, "answered" if Great.answered(t) else "in full"])
+	assert(L.great == null or L.great.hits > 0, "and does something")
+	if f.live: f.live.release(false)
+	print("great ok")
+
+func bells() -> void: # three bells, from inside
+	G.new_game(77, 0, 1, "knight", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	for n in w.s.nations: n.think = INF
+	w.s["sky"] = {"is": 0, "until": w.s.hour + 40.0}
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 11.0
+	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == 0)[0]
+	t.garrison = 320.0
+	var host: Dictionary = w.s.armies.filter(func(a): return w.at_war(a.nation, 0) and not a.has("patrol"))[0]
+	host.merge({"men": 900.0, "target": t.id, "order": "attack", "state": "siege", "pos": t.pos + World.camp_offset(t), "until": w.s.hour + 60.0}, true)
+	Siege.open(w, t)
+	f.place_player(t.pos + World.camp_offset(t).normalized() * (World.radius(t) - 20.0))
+	await pt.wait(0.5)
+	var b := w.start_assault(host)
+	f.join_siege(b.id)
+	await pt.wait(1.0)
+	var L: LiveBattle = f.live
+	assert(L and L.b == b and L.my_side == 1 and L.bells != null)
+	for go in [["early", 0.1], ["good", 0.5], ["late", 0.9]]:
+		var ph: int = b.phase
+		b.pressure = go[1]
+		var men: float = b.def_men
+		f.player.position = L.bells.pos + L._approach * -1.6
+		f.player.yaw = atan2(-L._approach.x, -L._approach.z)
+		f.player.pitch = -0.05
+		await pt.wait(0.3)
+		b.pressure = go[1]
+		var sp: Array = L.bells.spots()
+		assert(sp.size() == 1, "there is a rope")
+		print("  ", sp[0].label)
+		if ph == 0: await pt.shot("rope")
+		b.def_men = men
+		sp[0].do.call()
+		assert(b.phase == ph + 1 and L.bells.rung.has(ph), "it is given up")
+		assert((b.def_men < men - 1.0) == (go[0] == "late"), "late is dear: %s" % go[0])
+		await pt.wait(1.3)
+		if ph == 0: await pt.shot("bells")
+	assert(L.bells.spots().is_empty(), "nobody rings eight")
+	if f.live: f.live.release(false)
+	print("bells ok")

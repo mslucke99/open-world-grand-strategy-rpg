@@ -3644,3 +3644,94 @@ func posts() -> void:
 	for l in Posts.book().greet.values() + [Posts.book().named.values(), Posts.book().why.values()]: for x in l: assert(x.length() <= 170, x)
 	print("  ", "\n   ".join(Posts.lines(w, w.s.setts.filter(func(x): return x.type == 2)[0], 0)))
 	print("posts ok")
+
+## The ten great defences: each can be woken twice, does what it says, costs something, and can be answered.
+func greats() -> void:
+	var w := World.create(77, 0, 1, false)
+	for n in w.s.nations: n.think = INF
+	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == 1)[0]
+	var host: Dictionary = w.s.armies.filter(func(a): return a.nation == 0 and not a.has("patrol"))[0]
+	var said := {}
+	for k in Great.LINES:
+		var c: Dictionary = Content.file("great")[k]
+		for x in ["name", "about", "wake", "live", "ready", "answer", "cost"]: assert(c.get(x, "") != "" and c[x].length() <= 175, k + " " + x)
+		var shrugged := 0
+		var lost := 0.0
+		for i in 60:
+			t.theme = k
+			t.erase("siege")
+			t.erase("fort")
+			t.food = 300.0
+			t.mood = 0.5
+			host.merge({"men": 900.0, "target": t.id, "order": "attack", "state": "siege", "pos": t.pos + World.camp_offset(t), "until": w.s.hour + 1.0}, true)
+			host.captain.rank = 0
+			host.captain.theme = "blade" if k != "blade" else "frost"
+			var g := Siege.open(w, t)
+			for x in ["ladders", "ram", "tower"]: g.works[x] = 1.0
+			g.works["mine"] = 0.5
+			t.fort.walls = [0.2, 0.2, 0.2, 0.2]
+			var ready := Siege.readiness(w, t, 0)
+			if not Great.wake(w, t): shrugged += 1
+			else:
+				var moved: bool = host.men < 899.0 or host.until > w.s.hour + 20.0 or Siege.readiness(w, t, 0) < ready - 0.01 or g.will > 0.9
+				assert(moved, "%s does nothing" % k)
+			lost += ready - Siege.readiness(w, t, 0)
+			assert(Great.awake(w, t) and Great.rec(t).left == 1)
+			Great.wake(w, t)
+			assert(not Great.can(t))
+		said[k] = "%d in 60 answered, readiness -%.2f" % [shrugged, lost / 60.0]
+		assert(shrugged >= 14 and shrugged <= 40, "%s: %s" % [k, said[k]])
+		t.erase("siege")
+		Siege.open(w, t)
+		Great.rec(t).ready.append(0)
+		assert(not Great.wake(w, t), "whoever has something in hand can use it")
+	for k in said: print("  %s: %s" % [k, said[k]])
+	print("greats ok")
+
+## A storm that gets as far as the gate keeps the ditch, and the next one begins there. Seen from far away.
+func half_storm() -> void:
+	var held := 0
+	var tried := 0
+	var next := 0
+	var stops := []
+	var w := World.create(77, 0, 1, false)
+	for n in w.s.nations: n.think = INF
+	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 1 and x.owner == 1)[0]
+	var host: Dictionary = w.s.armies.filter(func(a): return a.nation == 0 and not a.has("patrol"))[0]
+	for i in 40:
+		t.erase("siege")
+		t.erase("fort")
+		t.battle = -1
+		t.owner = 1
+		t.garrison = 260.0
+		t.food = 100.0
+		host.merge({"men": 900.0, "target": t.id, "order": "attack", "state": "siege", "pos": t.pos + World.camp_offset(t), "until": w.s.hour + 1.0}, true)
+		Siege.open(w, t)
+		var b := w.start_assault(host)
+		assert(b.phase == 0)
+		for h in 200:
+			w._auto_battle(b)
+			w.s.hour += 1.0
+			if t.battle < 0: break
+		if t.owner == 0: continue
+		tried += 1
+		stops.append("%d at %.0f%% to %.0f%%, %.0f h" % [b.phase, 100.0 * b.atk_men / b.atk0, 100.0 * b.def_men / b.def0, w.s.hour - b.start])
+		if not t.has("siege") or not t.siege.get("held", false): continue
+		held += 1
+		assert(host.state == "siege" and host.target == t.id and host.men > 90.0)
+		b = w.start_assault(host)
+		assert(b.phase == 1, "it begins at the gate")
+		next += 1
+		w.end_battle(b, false)
+	print("half_storm: %d of %d that failed kept the ditch. They stopped: %s" % [held, tried, stops])
+	assert(tried > 5 and held > 0)
+	w = World.create(1234, 0, 1, false) # and the country does not come apart because of it
+	var falls := 0
+	var seen := {}
+	for d in 60 * 24:
+		w.advance(1.0)
+		for l in w.s.log.slice(0, 12):
+			if l.get("kind", "") == "capture" and not seen.has([l.h, l.text]):
+				seen[[l.h, l.text]] = true
+				falls += 1
+	print("half_storm ok: %d places changed hands in sixty days, shares %s" % [falls, w.s.nations.map(func(n): return w.s.setts.filter(func(x): return x.owner == n.id).size())])

@@ -1018,6 +1018,7 @@ func start_assault(a: Dictionary) -> Dictionary:
 	b["pressure"] = 0.5 if plan.get("scouted", false) else 0.0
 	Siege.open(self, t, a.pos - t.pos)["scouted"] = plan.get("scouted", false)
 	t.siege.terms = {}
+	if t.siege.get("held", false) and t.type > 0: b["phase"] = 1 # they already have the ditch
 	t.erase("siege_plan")
 	b["from"] = (a.pos - t.pos).normalized()
 	b["luck"] = exp(rng.randfn(0.0, Siege.LUCK * FORCE))
@@ -1140,7 +1141,7 @@ const GRIP := [0.97, 1.0, 1.1]   # sets the odds of an unwatched assault: see th
 const FORCE := 1.8              # twice the men also lose half as many each hour, so walls have to count for more than their number says
 func fortification(b: Dictionary) -> float:
 	var t: Dictionary = s.setts[b.sid]
-	return maxf(pow(Siege.wall(self, t, b.atk), FORCE) * HOLD[t.type][b.get("phase", 0)], 0.7)
+	return maxf(pow(Siege.wall(self, t, b.atk), FORCE) * HOLD[t.type][b.get("phase", 0)], 0.7) * Great.worth(self, t)
 
 ## The same for a fight you stand in, where walls are walls and need no such help.
 func hold(b: Dictionary) -> float:
@@ -1165,6 +1166,7 @@ func push_front(b: Dictionary, amount: float) -> bool:
 
 func assault_outcome(b: Dictionary) -> int:
 	if b.atk_men < b.atk0 * 0.30: return 0
+
 	if b.def_men < maxf(b.def0 * 0.25, 1.0): return 1
 	if s.hour - b.start >= ASSAULT_H[s.setts[b.sid].type]: return 0
 	return -1
@@ -1187,6 +1189,11 @@ func _auto_battle(b: Dictionary) -> void:
 		g.men = maxf(g.men - (a + d / wall) * losses * 0.5 * g.men / maxf(g.men + (b.atk_men + b.def_men) * 0.5, 1.0), 0.0)
 		if g.men < g.men0 * 0.4: leave_fray(b, g, true)
 	if siege:
+		if b.atk_men < b.atk0 * 0.5 and a < d * 0.66 and s.setts[b.sid].type > 0 and not b.get("raid", false): # anybody can see how this ends. Most captains stop there, and keep what they have
+			b["orderly"] = true
+			if b.def_men < b.def0 * 0.85: b["phase"] = maxi(b.get("phase", 0), 1)
+			end_battle(b, false)
+			return
 		var outcome := assault_outcome(b)
 		if outcome >= 0: end_battle(b, outcome == 1)
 		elif push_front(b, clampf(0.035 + (a / maxf(d, 1.0) - 1.0) * 0.095, -0.025, 0.13)):
@@ -1254,8 +1261,18 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 	elif b.has("relief"): log_event("field", ("The siege of %s is broken by the relief." if atk_won else "The relief of %s is beaten off. The ring holds.") % s.setts[b.relief].name, {"to": win_n, "sid": b.relief, "relieved": atk_won})
 	else: log_event("field", "%s won a battle in the field." % nation(win_n).name, {"to": win_n})
 	# Losers fall back only once ownership has changed, so they never flee into the town they just lost.
+	var stay_out: bool = b.sid >= 0 and not atk_won and t.type > 0 and b.get("phase", 0) >= 1 and a_ratio > 0.38 and t.has("siege") and at_war(b.atk, t.owner) and not b.get("raid", false) # they did not get in, but they did not go home either
+	if stay_out:
+		t.siege["held"] = true
+		Siege.note(self, t, "The %s are thrown back from %s, but only as far as the ditch. They hold it now." % [nation(b.atk).adj, Posts.gate(self, t, t.siege.front).name])
 	for id in b.armies + b.defenders:
 		var a := army(id)
+		if stay_out and id in b.armies and a.nation == b.atk and a.men > 150.0:
+			a.state = "siege"
+			a.order = "attack"
+			a.target = t.id
+			a.pos = t.pos + camp_offset(t)
+			a.until = s.hour + rng.randf_range(20.0, 40.0)
 		if a.state == "fight": _retreat(a)
 	for g in b.others: if not g.gone: leave_fray(b, g)
 	Relics.after_battle(self, b, atk_won)
