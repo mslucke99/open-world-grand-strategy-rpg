@@ -56,7 +56,7 @@ static func turn(w: World, h: Dictionary, nat: int, diff: int) -> World:
 	s.erase("fates")
 	Fate.begin(n, was)
 	for f in old.get("fates", []): if f.stage != "resolved" and Fate.ALL[f.id].kind in ["great", "lesser"]:
-		s.fates[0] = {"id": f.id, "stage": "buried", "h": 0.0, "omens": 48.0, "clues": [], "rival": s.fates[0].rival, "ending": "", "acts": 0, "slept": true}
+		s.fates[0] = {"id": f.id, "stage": "buried", "h": 0.0, "omens": s.fates[0].omens, "clues": [], "rival": s.fates[0].rival, "ending": "", "acts": 0, "slept": true}
 		break
 	if old.get("toll", {}).get("state", "") == "dead": s["toll"] = {"i": old.toll.i, "paid": 0, "state": "dead", "until": 0.0, "proof": false, "known": false}
 	s.erase("relics")

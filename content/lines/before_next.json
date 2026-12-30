@@ -1,0 +1,10 @@
+[
+{"id": "bn_1", "say": "In the morning you were going to see how far the road went.", "if": {}},
+{"id": "bn_2", "say": "You had not promised anybody anything, for once.", "if": {}},
+{"id": "bn_3", "say": "You had said that you would {job}, and you had said it in front of people.", "if": {"next": "contract"}},
+{"id": "bn_4", "say": "And there was {story}. You were going to find {who}, and ask.", "if": {"next": "destiny"}},
+{"id": "bn_5", "say": "You had been asked about something, and it was yours now. Nobody could say yet what it was. {who} might know.", "if": {"next": "omen"}},
+{"id": "bn_6", "say": "They were still fighting at {there}. You could go, or you could not.", "if": {"next": "battle"}},
+{"id": "bn_7", "say": "Somebody was looking for you. They had been asking at the inns.", "if": {"next": "caller"}},
+{"id": "bn_8", "say": "{mate} was hurt, and was being very brave about it, out loud.", "if": {"next": "hurt"}}
+]

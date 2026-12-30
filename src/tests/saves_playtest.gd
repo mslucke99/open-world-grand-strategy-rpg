@@ -30,7 +30,7 @@ func run() -> void:
 	G.ui.show_title()
 	await pt.wait(1.0)
 	await pt.shot("saves-first-evening")
-	assert(not _press("Continue") and not _press("Load Game"))
+	assert(not _press("\"I have the watch") and not _press("Load Game"))
 	G.SAVE = Saves.fresh()
 	var first: String = G.SAVE
 	G.new_game(4242, 0, 1, "knight", "Mira")
@@ -129,7 +129,16 @@ func run() -> void:
 	assert(gone == [target.get_base_dir()] and G.ui._runs.size() == 3 and not G.ui._runs.any(func(q): return q.own == target))
 	gone.clear() # the old one is a file among others, and only that file goes
 	assert(Saves.bin(Saves.old[0]) and gone == Saves.old and Saves.runs().size() == 2)
-	assert(_press("Back") and _press("Continue"))
+	assert(_press("Back") and _press("\"I have the watch"))
+	for i in 40:
+		if not G.ui.find_children("*", "Control", false, false).filter(func(c): return c is Bedtime).is_empty(): break
+		await pt.wait(0.1)
+	await pt.wait(3.6)
+	await pt.shot("saves-before")
+	Bedtime.leave(G.ui, Bedtime.good_night(G.world, G.hero.h), func(): pass)
+	await pt.wait(1.9)
+	await pt.shot("saves-bed")
+	await pt.wait(1.0)
 	await _settle()
 	assert(G.field != null and G.SAVE == G.ui._runs[0].own)
 	print("saves ok")

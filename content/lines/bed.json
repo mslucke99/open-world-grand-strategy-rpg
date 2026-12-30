@@ -1,0 +1,12 @@
+[
+{"id": "bed_1", "say": "It will all still be here.", "if": {}},
+{"id": "bed_2", "say": "I'll put the kettle on when it gets light.", "if": {}},
+{"id": "bed_3", "say": "Take the good blanket.", "if": {"alone": false}},
+{"id": "bed_4", "say": "They are still at it over at {there}. They'll be at it in the morning.", "if": {"next": "battle"}},
+{"id": "bed_5", "say": "There's somebody on the road with a lantern, asking for you. They'll keep.", "if": {"next": "caller"}},
+{"id": "bed_6", "say": "{who} isn't going anywhere. You can ask tomorrow.", "if": {"next": ["destiny", "omen"]}},
+{"id": "bed_7", "say": "You said you'd {job}. You didn't say you'd do it tonight.", "if": {"next": "contract"}},
+{"id": "bed_8", "say": "I've had a look at {mate}. It's only a scratch, for all the noise.", "if": {"next": "hurt"}},
+{"id": "bed_9", "say": "It's stopped raining. I'd have woken you if it had got in.", "if": {"wet": true}},
+{"id": "bed_10", "say": "It's cold enough to hear things. There's nothing to hear.", "if": {"season": 3}}
+]

@@ -272,8 +272,8 @@ func _title_panel() -> void:
 	else:
 		var q: Dictionary = _runs[0]
 		var last: Dictionary = q.saves[q.last]
-		button("Continue", func(): _reload(last.story if last.story != "" else "Back to the war", q.own, q.last), null, false, false)
-		text("[center]%s[/center]" % col("%s\n%s" % [Saves.whose(last), Saves.line(last)], Color(0.72, 0.68, 0.58)), null, 13)
+		button("\"I have the watch.\"", func(): _reload(last.story if last.story != "" else "Back to the war", q.own, q.last, true), null, false, false)
+		text("[center]%s[/center]" % col("Go on with %s\n%s" % [Saves.whose(last), Saves.line(last)], Color(0.72, 0.68, 0.58)), null, 13)
 	button("New Game", func():
 		ng.seed = randi() % 100000
 		_preview = null
@@ -286,10 +286,11 @@ func _title_panel() -> void:
 	button("Quit", func(): get_tree().quit(), null, false, false)
 	text("[center]%s[/center]" % col("Version %s%s" % [ProjectSettings.get_setting("application/config/version", ""), ".   F9 keeps a note when something goes wrong" if Prefs.notes else ""], Color(0.72, 0.68, 0.58)), null, 13)
 
-func _reload(words: String, own: String, kind: String) -> void:
+func _reload(words: String, own: String, kind: String, told := false) -> void:
 	Curtain.over(self, words, func():
 		G.SAVE = own
-		if not G.load_game(kind): G.say("The save could not be read", Color.TOMATO))
+		if not G.load_game(kind): G.say("The save could not be read", Color.TOMATO)
+		elif told: Bedtime.recall(self, Bedtime.before(G.world, G.hero.h)))
 
 func open_runs() -> void: # every playthrough, from the title
 	_sure = ""
@@ -428,14 +429,16 @@ func pause_panel() -> void:
 	if G.world.s.fair.stage in ["fair", "battle"]: button("Skip to the morning after" if G.field.live == null else "Skip to the morning after (not from inside the battle)", G.skip_fair, null, G.field.live != null, false)
 	if Breach.on(G.world): button("Leave the siege to them, and hear how it ended" if G.field.live == null else "Leave the siege to them (not from inside the battle)", G.skip_breach, null, G.field.live != null, false)
 	if Dispatch.on(G.world): button("Let somebody else carry it, and hear how it ended" if G.field.live == null else "Let somebody else carry it (not from inside a battle)", G.skip_dispatch, null, G.field.live != null, false)
-	button("Save and return to title", func():
-		G.save_and_leave()
+	button("Save and return to title", func(): _to_bed(func():
 		G.end_session()
-		show_title(), null, false, false)
-	button("Save and quit", func():
-		G.save_and_leave()
-		get_tree().quit(), null, false, false)
+		show_title()), null, false, false)
+	button("Save and quit", func(): _to_bed(func(): get_tree().quit()), null, false, false)
 	if Prefs.notes: text("[center]%s[/center]" % col("F9 keeps a note when something goes wrong", Color(0.72, 0.68, 0.58)), null, 13)
+
+func _to_bed(then: Callable) -> void: # nobody asks if you are sure
+	var said := Bedtime.good_night(G.world, G.hero.h)
+	G.save_and_leave()
+	Bedtime.leave(self, said, then)
 
 func open_settings() -> void: open(_settings_panel, Vector2(620, 460))
 func _settings_panel() -> void: # from the title and from the pause menu

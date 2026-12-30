@@ -101,6 +101,7 @@ func biome(x: float, z: float, height: float) -> Biome:
 func biome_at(x: float, z: float) -> Biome:
 	return biome(x, z, ground(x, z))
 
+func built() -> bool: return not _tiles.is_empty() # is there ground yet? The war can be thought through without any
 func has_road(x: float, z: float, margin := 0) -> bool:
 	var i := roundi((x + hx) / CELL)
 	var j := roundi((z + hz) / CELL)

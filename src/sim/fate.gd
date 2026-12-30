@@ -31,6 +31,7 @@ static func active(f: Dictionary) -> bool: return f.stage in ["rising", "crisis"
 static func found(f: Dictionary) -> Array: return f.clues.filter(func(c): return c.found)
 
 # ---------------------------------------------------------------- at the making of the world
+const ARRIVE := 200.0 # the hour at which a new game is handed to you
 static func begin(w: World, told := []) -> void: # `told`: stories this world has already had
 	if w.s.has("fates") or Shore.here(w): return
 	w.s["fates"] = []
@@ -45,8 +46,9 @@ static func begin(w: World, told := []) -> void: # `told`: stories this world ha
 		_: for k in ["great", "lesser", "personal", "aftermath"]: draw.call(k)
 	var small: Array = w.s.fates.filter(func(f): return ALL[f.id].kind in ["lesser", "personal"]) # one of the small ones finds you in the first two days, the great one in the first week
 	if small.size() == 2 and (small[0].id == "oath" or small[1].id != "oath" and r.randf() < 0.5): small.reverse()
-	for i in small.size(): small[i].omens = 24.0 * (r.randf_range(1.2, 1.8) if i == 0 else r.randf_range(9.0, 13.0))
-	for f in w.s.fates: if ALL[f.id].kind == "great": f.omens = 24.0 * r.randf_range(4.0, 7.0)
+	var from := maxf(w.s.get("hour", 0.0), ARRIVE) # the war has been going for eight days when you get there, and nobody comes to see you before that
+	for i in small.size(): small[i].omens = from + 24.0 * (r.randf_range(1.2, 1.8) if i == 0 else r.randf_range(9.0, 13.0))
+	for f in w.s.fates: if ALL[f.id].kind == "great": f.omens = from + 24.0 * r.randf_range(4.0, 7.0)
 	var who := range(w.s.rivals.size())
 	for f in w.s.fates:
 		if who.is_empty(): who = range(w.s.rivals.size())

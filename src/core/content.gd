@@ -16,3 +16,9 @@ static func all(folder: String) -> Array: # every file in a folder, by name
 	for x in DirAccess.get_files_at("res://content/" + folder): if x.ends_with(".json"): out.append(folder + "/" + x.trim_suffix(".json"))
 	out.sort()
 	return out
+
+static func every(folder := "") -> Array: # and in all the folders inside it
+	var here := "res://content/" + folder
+	var out: Array = all(folder) if folder != "" else Array(DirAccess.get_files_at(here)).filter(func(x): return x.ends_with(".json")).map(func(x): return x.trim_suffix(".json"))
+	for d in DirAccess.get_directories_at(here): out.append_array(every(d if folder == "" else folder + "/" + d))
+	return out

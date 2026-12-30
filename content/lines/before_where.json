@@ -1,0 +1,14 @@
+[
+{"id": "bw_1", "say": "You had got as far as {place}.", "if": {}},
+{"id": "bw_2", "say": "You had stopped within sight of {place}, and got off, and stood there for a bit.", "if": {"in": "open"}},
+{"id": "bw_3", "say": "You were on the road by {place}, with the sun in your eyes.", "if": {"in": "road", "light": "morning"}},
+{"id": "bw_4", "say": "You were on the road by {place}, and it was getting late.", "if": {"in": "road", "light": "evening"}},
+{"id": "bw_5", "say": "You had got in to {place} after everybody else had shut their doors.", "if": {"in": "town", "light": "night"}},
+{"id": "bw_6", "say": "You were in {place}, and it was the middle of the day, and nobody there was in a hurry but you.", "if": {"in": "town", "light": "day"}},
+{"id": "bw_7", "say": "It was raining on {place}. It was raining on you as well.", "if": {"wet": true}},
+{"id": "bw_8", "say": "You were in {place}, under somebody's porch, waiting for the rain to make up its mind.", "if": {"in": "town", "wet": true}},
+{"id": "bw_9", "say": "There was snow on the road to {place}, and only one set of tracks in it. They were yours.", "if": {"in": "road", "season": 3}},
+{"id": "bw_10", "say": "It was dark, and {place} was a light. It was not a very big one.", "if": {"in": "open", "light": "night"}},
+{"id": "bw_11", "say": "You were at {place}, in the smoke, and somebody was shouting for water.", "if": {"war": true}},
+{"id": "bw_12", "say": "You had put a fire in somewhere outside {place}, and it had drawn at the first try.", "if": {"in": "open", "light": "evening"}}
+]

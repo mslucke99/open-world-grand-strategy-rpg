@@ -3346,7 +3346,7 @@ func callers() -> void:
 		var id: String = ids[i]
 		for way in ["take", "later", "leave"]:
 			var w := World.create(77 if i % 2 == 0 else 4242, 0, 1)
-			w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": 30.0, "clues": [], "rival": 0, "ending": "", "acts": 0}]
+			w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": Fate.ARRIVE + 30.0, "clues": [], "rival": 0, "ending": "", "acts": 0}]
 			var f: Dictionary = w.s.fates[0]
 			var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
 			for n in 3: h.retinue.append(Company.sign_on(w, {"type": "spearman", "name": ["Edda Pike", "Tam Oakes", "Bel Rook"][n]}))
@@ -3398,9 +3398,66 @@ func callers() -> void:
 			print("  %s, %s: rose on day %d, %s. Came with %s" % [id, way, int(f.get("rose", 0.0) / 24.0), (f.ending if f.stage == "resolved" else f.stage) + (", by somebody else" if f.has("settled_by") else ""), " ".join(seen)])
 	for sd in 12: # something finds you before the third day, wherever you are
 		if sd % shards != shard: continue
-		var w := World.create(sd * 37 + 5, 0, 1, false, 3 if sd % 3 != 1 else 2, sd % 3)
+		var w := World.create(sd * 37 + 5, 0, 1, true, 3 if sd % 3 != 1 else 2, sd % 3)
 		var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
 		w.s["fire"] = w.s.setts[0].pos
-		w.advance(24.0 * 2.0)
-		assert(Callers.due(w, h).get("beat", "") == "first", str(w.s.fates.map(func(f): return [f.id, f.omens / 24.0, f.stage])))
+		assert(w.s.hour == Fate.ARRIVE and Callers.due(w, h).is_empty(), "Let them get their boots on")
+		w.advance(24.0 * 3.0)
+		assert(Callers.due(w, h).get("beat", "") == "first" and w.s.fates.filter(func(f): return f.stage != "buried").size() == 1, str(w.s.fates.map(func(f): return [f.id, f.omens / 24.0, f.stage])))
 	print("callers ok")
+
+## Going to bed and getting up again: there is always something to say, whatever is true tonight, and it always makes a sentence.
+func bed() -> void:
+	var w := World.create(99, 0, 1)
+	var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
+	h["pos"] = w.s.setts[0].pos
+	assert(Bedtime.watcher(h) == "" and Bedtime.before(w, h).size() == 3)
+	for n in 2: h.retinue.append(Company.sign_on(w, {"type": "spearman", "name": ["Edda Pike", "Tam Oakes"][n]}))
+	h.retinue[1].heart = 1.0
+	assert(Bedtime.watcher(h) == "Tam")
+	h.retinue[1].hp = 0.2
+
+	h.retinue[1].hp = 1.0
+	h["contracts"] = [{"text": "Clear the Old Cut", "gold": 1, "inf": 1}]
+	var kinds := {}
+	var state := w.rng.state
+	for d in 40:
+		w.s.hour += 7.0
+		h.pos = w.s.setts[d % w.s.setts.size()].pos.lerp(Vector2.ZERO, (d % 4) * 0.03)
+		Deeds.keep(w, h, Content.file("lines/told").keys()[d % Content.file("lines/told").size()], h.pos)
+		h["called"] = w.s.hour
+		if d == 20: for f in Callers.all(w): Callers.take_up(w, f)
+		for s in Bedtime.before(w, h) + [Bedtime.good_night(w, h)[1]]:
+			assert(s != "" and not "{" in s and s.length() < 130 and s.ends_with("."), s)
+			kinds[s] = true
+		w.s.said = {}
+	assert(kinds.size() > 40 and w.rng.state == state, "The war is not thrown with these dice")
+	w.advance(24.0 * 3.0)
+	h.erase("called")
+	assert(Bedtime.next(w, h).next == "caller")
+	Callers.answer(w, h, Callers.due(w, h).f, "first", "take")
+	assert(Bedtime.next(w, h).next == "omen" and Bedtime.next(w, h).who != "")
+	print("bed ok, %d things to say. Last: %s" % [kinds.size(), " ".join(Bedtime.before(w, h))])
+
+## The rules for words. Every line in every file under content/ is read, and so is every page of the library.
+func words() -> void:
+	var bad := []
+	var many := [0]
+	var months := RegEx.create_from_string("(?i)\\b(january|february|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b")
+	var young := RegEx.create_from_string("(?i)\\b(okay|ok|teenager|scientist|weekend|boyfriend|girlfriend|airplane|plastic|electric|robot|genetic|sabotage|stress(ed)?|feedback|deadline|process(ed|ing)|miles?|kilomet(re|er)s?)\\b")
+	var old_ := RegEx.create_from_string("(?i)\\b(thee|thou|thy|'tis|'twas|my liege|mayhap|verily|hath|doth)\\b")
+	var look := func(self_: Callable, x: Variant, at: String) -> void:
+		if x is Dictionary: for k in x: if not k in ["id", "coat", "as", "when", "if", "kind", "needs"]: self_.call(self_, x[k], at + "." + str(k))
+		if x is Array: for i in x.size(): self_.call(self_, x[i], at + "[%d]" % i)
+		if not x is String: return
+		many[0] += 1
+		for r in [["a month or a weekday from our world", months], ["a word that is too young", young], ["a word out of a costume", old_]]:
+			var m: RegExMatch = r[1].search(x)
+			if m: bad.append("%s: %s (%s)" % [at, r[0], m.get_string()])
+		if "\u2014" in x or "\u2013" in x: bad.append("%s: a long dash" % at)
+		if "  " in x.strip_edges() and not "\n" in x: bad.append("%s: two spaces" % at)
+		if at.begins_with("lines/") and x.length() > 120: bad.append("%s: %d letters is a speech" % [at, x.length()])
+	for f in Content.every(): look.call(look, Content.file(f), f)
+	for b in bad: print("  ", b)
+	assert(bad.is_empty() and many[0] > 200, "%d of %d" % [bad.size(), many[0]])
+	print("words ok: %d of them read" % many[0])
