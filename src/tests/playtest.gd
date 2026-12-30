@@ -503,6 +503,52 @@ func calls_late() -> void: # the ones who come later, are sent away, or are not 
 	await wait(1.0)
 	await preload("res://src/tests/calls_playtest.gd").new(self).run(1)
 
+func screen() -> void: # nothing on it unless it has just changed or you have just asked
+	G.new_game(99, 1, 2, "knight", "Mira")
+	await wait(1.0)
+	var hud: Hud = G.ui.hud
+	var p: Player = G.field.player
+	G.hero.h.contracts = [{"type": "clear", "poi": G.world.s.pois[3].id, "gold": 90, "inf": 8, "text": "Clear %s" % G.world.s.pois[3].name}]
+	for i in 24:
+		G.field.place_player(G.world.s.setts[4].pos + Vector2.from_angle(i * TAU / 24.0) * (World.radius(G.world.s.setts[4]) + 90.0))
+		await wait(0.25)
+		if G.camp_blocker() == "": break
+	await wait(0.6)
+	assert(hud.shown("body") and hud.shown("sky") and hud.shown("jobs"), "When you arrive you may look at all of it")
+	await shot("screen-arrive")
+	hud.toasts.clear()
+	for k in hud._up: hud._up[k] = 0.0
+	await wait(1.8)
+	var up := hud.STAY.keys().filter(func(k): return hud.sheets[k].visible)
+	print("still up when nothing happens: ", up)
+	assert(up.is_empty(), str(up))
+	await shot("screen-quiet")
+	for i in 12:
+		p.yaw += 0.12
+		await wait(0.03)
+	await wait(0.3)
+	assert(hud.shown("way") and not hud.shown("body"), "Somebody who turns round is looking for something")
+	await shot("screen-turn")
+	G.hero.hp -= 30.0
+	await wait(0.4)
+	assert(hud.shown("body"))
+	await shot("screen-hurt")
+	Input.action_press("look")
+	for n in 3:
+		p.yaw += 1.3
+		await wait(0.5)
+		await shot("screen-look-%d" % n)
+	assert(hud.STAY.keys().all(func(k): return hud.shown(k)))
+	Input.action_release("look")
+	G.hero.hp = G.hero.st("max_hp")
+	await wait(1.0)
+	Prefs.quiet = false
+	for k in hud._up: hud._up[k] = 0.0
+	await wait(1.2)
+	assert(hud.STAY.keys().all(func(k): return hud.shown(k)), "Or all of it, always")
+	Prefs.quiet = true
+	print("screen ok")
+
 func night() -> void:
 	G.new_game(99, 1, 2, "knight", "Mira")
 	await wait(1.0)

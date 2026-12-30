@@ -6,6 +6,7 @@ const FASTEST := 3.0
 static var mouse := 1.0      # times the usual speed
 static var invert := false   # pull the mouse towards you to look up
 static var full := false
+static var quiet := true     # nothing on the screen unless it has just changed
 static var notes := false    # F9 is listening (main.gd says so)
 static var _keep := true
 
@@ -24,6 +25,7 @@ static func take(path: String) -> void:
 	mouse = clampf(float(c.get_value("mouse", "speed", mouse)), SLOWEST, FASTEST)
 	invert = bool(c.get_value("mouse", "invert", invert))
 	full = bool(c.get_value("screen", "full", full))
+	quiet = bool(c.get_value("screen", "quiet", quiet))
 
 static func save(path := FILE) -> void:
 	if not _keep and path == FILE: return
@@ -31,6 +33,7 @@ static func save(path := FILE) -> void:
 	c.set_value("mouse", "speed", mouse)
 	c.set_value("mouse", "invert", invert)
 	c.set_value("screen", "full", full)
+	c.set_value("screen", "quiet", quiet)
 	c.save(path)
 
 ## How far to turn for a movement of the mouse: x to the side, y up and down.

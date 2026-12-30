@@ -24,7 +24,7 @@ var _sure := ""              # what has been pressed once, and has to be pressed
 
 const KEYS := {"forward": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D, "sprint": KEY_SHIFT, "jump": KEY_SPACE, "dodge": KEY_Q, "swap": KEY_X, "horse": KEY_H, "walk": KEY_Z, "arrow": KEY_T, "loadout": KEY_V, "raid": KEY_R,
 	"heal_potion": KEY_F, "mana_potion": KEY_G, "interact": KEY_E, "slot1": KEY_1, "slot2": KEY_2, "slot3": KEY_3, "slot4": KEY_4, "slot5": KEY_5, "slot6": KEY_6,
-	"speak": KEY_Y, "word": KEY_U, "orders": KEY_TAB, "company": KEY_N, "map": KEY_M, "character": KEY_C, "inventory": KEY_I, "realm": KEY_B, "journal": KEY_J, "help": KEY_F1, "quicksave": KEY_F5}
+	"speak": KEY_Y, "word": KEY_U, "look": KEY_ALT, "orders": KEY_TAB, "company": KEY_N, "map": KEY_M, "character": KEY_C, "inventory": KEY_I, "realm": KEY_B, "journal": KEY_J, "help": KEY_F1, "quicksave": KEY_F5}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -254,6 +254,7 @@ func show_title() -> void:
 		add_child(_title)
 		move_child(_title, 0)
 	hud.toasts.clear() # what the last game had to say
+	hud._said.clear()
 	_runs = Saves.runs()
 	open(_title_panel, Vector2(540, 420))
 func _title_panel() -> void:
@@ -440,7 +441,7 @@ func _to_bed(then: Callable) -> void: # nobody asks if you are sure
 	G.save_and_leave()
 	Bedtime.leave(self, said, then)
 
-func open_settings() -> void: open(_settings_panel, Vector2(620, 460))
+func open_settings() -> void: open(_settings_panel, Vector2(620, 500))
 func _settings_panel() -> void: # from the title and from the pause menu
 	head("Settings")
 	_slider("Overall volume", Sfx.volume, func(x):
@@ -456,6 +457,9 @@ func _settings_panel() -> void: # from the title and from the pause menu
 			Prefs.invert = i == 1
 			Prefs.save()],
 			["Graphics", Look.NAMES, Look.level, func(i): Look.choose(i, G.field)],
+			["What is on the screen", ["Only what has changed", "All of it, always"], int(not Prefs.quiet), func(i):
+			Prefs.quiet = i == 0
+			Prefs.save()],
 			["Screen", ["Window", "Full screen"], int(Prefs.full), func(i): Prefs.fill(i == 1)]]:
 		var r := row()
 		text(q[0], r)
@@ -481,7 +485,8 @@ func open_help() -> void: open(help_panel, Vector2(900, 740))
 func help_panel() -> void:
 	head("How to play")
 	var v := scroll()
-	text("""[b]WASD[/b] move   [b]Mouse[/b] look   [b]Shift[/b] run flat out   [b]Z[/b] walk or run   [b]Space[/b] jump   [b]Q[/b] dodge (untouchable while rolling)
+	text("""[b]Hold Alt[/b] to look round: how you are, what time it is, what you have promised, and the names of places. It all goes away again when nothing is happening. You can keep it there in the settings.
+[b]WASD[/b] move   [b]Mouse[/b] look   [b]Shift[/b] run flat out   [b]Z[/b] walk or run   [b]Space[/b] jump   [b]Q[/b] dodge (untouchable while rolling)
 [b]Left click[/b] attack (hold and release with a bow)   [b]Right click[/b] block (needs a shield if you use a staff)
 [b]X[/b] swap to bow and back   [b]T[/b] change arrows   [b]1-6[/b] abilities   [b]F / G[/b] health / mana potion   [b]H[/b] mount, dismount or whistle for your horse
 [b]V[/b] next loadout   [b]R[/b] storm the enemy settlement you stand in with your own band   [b]E[/b] speak, enter, open, climb   [b]M[/b] map   [b]C[/b] character and perks   [b]I[/b] gear   [b]B[/b] what the realm gives you   [b]J[/b] journal   [b]N[/b] your company   [b]Tab[/b] orders   [b]Y[/b] speak your sentence of power   [b]U[/b] choose which   [b]F5[/b] save   [b]Esc[/b] menu

@@ -20,6 +20,7 @@ To open the project in the editor, import `project.godot`.
 |---|---|---|---|
 | WASD, mouse | move, look | M | war map, travel, petitions |
 | Shift / Z | run flat out / switch between walk and run | R | storm the enemy settlement you are in |
+| Alt (hold) | look round: how you are, what you have promised, the names of places | | |
 | Space / Q | jump / dodge | C | attributes, skills, perks, ability bar |
 | Left click | attack (hold, then release a bow) | I | gear |
 | Right click | block | B | what the realm gives you |
