@@ -51,6 +51,7 @@ The first draft was a map with a war on it. The [second](../design/README.md) tu
 | 20 | [How to build it](20-how-to-build-it.md) | the first slice, eight stages, ten jobs to begin with, risks | light |
 | 23 | [Where ideas came from](23-where-ideas-came-from.md) | what we borrowed from books, games, history and other people's houses, and what we do differently | **everything** |
 | 24 | [Notes to grow](24-notes-to-grow.md) | your notes of 29 December, not planned out yet: when the hand-made world comes, livelier generated ones, ways to make people, mountain trails, buildings from all over the world | open |
+| 27 | [Made of parts](27-made-of-parts.md) | every kind of model in the game, and whether to borrow it, make it in Blender or leave it to code | open |
 
 Marked as before: **[exists]**, **[extends]**, **[new]**. Every number is somewhere to start.
 
