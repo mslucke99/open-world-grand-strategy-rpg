@@ -50,8 +50,13 @@ static func names(w: World, h: Dictionary, f: Dictionary) -> Dictionary:
 	var near := w.nearest_sett(at)
 	var q := rival(w, f)
 	var some: Array = h.retinue.filter(func(m): return not m.has("away") and not m.has("until"))
+	if OldTales.has(f.id): return _named(OldTales.names(w, f), w, h, f, near, q, some)
 	var place: String = w.s.setts[f.landing].name if f.has("landing") else w.s.setts[f.mill].name if f.has("mill") else w.s.setts[f.at].name if f.has("at") else near.name
 	return {"town": near.name, "place": place, "rival": q.name if not q.is_empty() else "Somebody else", "who": f.get("who", "Somebody").split(" ")[0], "name": h.name, "mate": some[0].name.split(" ")[0] if not some.is_empty() else "Somebody at the inn", "deed": "it"}
+static func _named(n: Dictionary, w: World, h: Dictionary, f: Dictionary, near: Dictionary, q: Dictionary, some: Array) -> Dictionary:
+	if not n.has("one"): n.merge({"one": "One of them", "two": "The other"})
+	if not f.has("nid"): n["realm"] = w.nation(near.owner).name
+	return n.merged({"town": near.name, "rival": q.name if not q.is_empty() else "Somebody else", "who": "Somebody", "name": h.name, "mate": some[0].name.split(" ")[0] if not some.is_empty() else "Somebody at the inn"}, true)
 static func fill(s: String, n: Dictionary) -> String: # *so* is a voice, and {so} is a name
 	var out := s.format(n)
 	var parts := out.split("*")
@@ -122,6 +127,7 @@ static func hand_over(w: World, f: Dictionary) -> void: # it is theirs, and so i
 ## Every dawn. Something that has begun to move does not stand still because you do: every six days without a new thread it touches something of yours. Returns what to say.
 static func press(w: World, h: Dictionary) -> Array:
 	if Shore.here(w): return []
+	OldTales.note(w, h)
 	var out := []
 	for f in all(w):
 		if not Fate.active(f) or f.get("stance", "") == "theirs" or not f.has("asked"): continue
@@ -153,6 +159,10 @@ static func touch(w: World, h: Dictionary, f: Dictionary, i: int) -> String:
 	n.mate = some.back().name.split(" ")[0] if not some.is_empty() else "Somebody at the inn"
 	var gold := func(share: float, most: int) -> void: h.gold -= mini(int(h.gold * share), most)
 	var mood := func(by: float) -> void: t["mood"] = clampf(t.get("mood", 0.5) - by, 0.0, 1.0)
+	if OldTales.has(f.id):
+		OldTales.touch(w, h, f, clampi(i, 0, 2), t)
+		w.s.version += 1
+		return fill(line, n)
 	match f.id + str(clampi(i, 0, 2)):
 		"fever0": if not some.is_empty(): some.back().hp = minf(some.back().hp, 0.3)
 		"fever1", "farsails0", "reavers1":
@@ -206,6 +216,9 @@ static func goal(w: World, f: Dictionary) -> Dictionary: # {text, pos}: the next
 	var c := lead(w, f)
 	var ask: Dictionary = {} if c.is_empty() else {"text": "Ask %s" % whom(w, c) if not c.has("poi") else "Look in %s" % whom(w, c), "pos": c.pos}
 	if not Fate.active(f): return ask if not ask.is_empty() else {"text": "Wait. It has not moved yet"}
+	if OldTales.has(f.id):
+		var old := OldTales.goal(w, f, ask)
+		return old if not old.is_empty() else ask if not ask.is_empty() else {"text": "You know all that anybody knows  [J]"}
 	match f.id:
 		"fever":
 			var ill: int = w.s.setts.filter(func(t): return t.get("sick", 0.0) > 0.0).size()

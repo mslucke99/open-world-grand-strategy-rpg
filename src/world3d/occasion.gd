@@ -25,11 +25,11 @@ func tick(dt: float) -> void:
 	if _t > 0.0: return
 	_t = 0.4
 	var w: World = f.world
-	if not Tale.on(w) or f.dungeon: return
-	for q in Story.tick(w): _tell(q)
+	if f.dungeon or Shore.here(w) and not Tale.on(w): return
+	if Tale.on(w): for q in Story.tick(w): _tell(q)
 	var me: Vector2 = f.flat(f.player.position)
 	if on():
-		var gone: bool = here.distance_to(me) > (330.0 if not said else 150.0) or Story.at(w, day.id).get("state", "") == "missed" and not f.talk.on()
+		var gone: bool = here.distance_to(me) > (330.0 if not said else 150.0) or Tale.on(w) and Story.at(w, day.id).get("state", "") == "missed" and not f.talk.on()
 		if f.live or gone and not f.talk.on(): return clear()
 		if not said and folk.values().any(func(a): return typeof(a) == TYPE_OBJECT and not is_instance_valid(a)): return clear() # the ground was swept. It goes up again
 		if day.has("till") and said and not f.talk.on() and not Tale.did(w, day.till) and here.distance_to(me) > 13.0: said = false # you have not said yes yet
@@ -37,10 +37,17 @@ func tick(dt: float) -> void:
 			var moved: bool = Between.rec(w, day.btw).get("moved", false)
 			if moved and (here.distance_to(me) > 42.0 or here.distance_to(me) > 15.0 and (here - me).dot(_ahead()) < 0.0): return clear() # they have gone home behind your back
 			if not moved and here.distance_to(me) > 13.0: said = false
+		if day.has("fate") and not f.talk.on():
+			var over: bool = not OldTales.spots(w).any(func(s): return s.scene == day.scene)
+			if over and (not said or here.distance_to(me) > 42.0 or here.distance_to(me) > 15.0 and (here - me).dot(_ahead()) < 0.0): return clear()
+			if said and not over and here.distance_to(me) > 13.0: said = false
+			if over: return
+		if said and not day.has("fate") and not day.has("btw") and not f.talk.on() and here.distance_to(me) > 15.0 and (here - me).dot(_ahead()) < 0.0 \
+				and not OldTales.near(w, me).is_empty() and not Story.open(w).any(func(q): return q.id == day.id): return clear() # somebody else is waiting for the square
 		if not said and me.distance_to(here) < data.get("near", 6.5) and _still(): begin()
 		return
 	if f.live or f.in_danger or f.player.dead or f.talk.on(): return
-	for q in Story.open(w):
+	for q in Story.open(w) if Tale.on(w) else []:
 		var rec := Story.at(w, q.id)
 		if q.scene == "" or q.has("hours") and not Story.ready(w, q): continue
 		if q.get("at", "") == "ride": rec.pos = Ride.where(w)
@@ -50,6 +57,7 @@ func tick(dt: float) -> void:
 			continue
 		if rec.pos.distance_to(me) < 240.0: build(q, rec.pos)
 		if on(): return
+	for q in OldTales.near(w, me): return build(q, q.pos, OldTales.facts(w, Fate.by_id(w, q.fate)))
 	if not Between.on(w): return
 	for q in Between.near(w, me): # and whatever the county has going on
 		Between.rec(w, q.btw)["moved"] = false
@@ -83,9 +91,9 @@ func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	facts = more
 	var set_: Dictionary = data.get("set", {})
 	var r: float = set_.get("r", 5.0)
-	here = _room(at_, r, 90, INF, 0.0 if q.get("at", "") == "ride" else 1.6 if q.has("btw") or Story.at(f.world, q.id).get("sid", -1) >= 0 else 4.0) if q.get("at", "") != "you" else at_
+	here = _room(at_, r, 90, INF, 0.0 if q.get("at", "") == "ride" else 1.6 if q.has("btw") or q.has("fate") or Story.at(f.world, q.id).get("sid", -1) >= 0 else 4.0) if q.get("at", "") != "you" else at_
 	yaw = set_.yaw if set_.has("yaw") else atan2(at_.x - here.x, at_.y - here.y) if at_.distance_to(here) > 3.0 else posmod(hash([q.id, f.world.s.seed]), 628) / 100.0
-	if q.has("btw") and not set_.has("yaw"): yaw = _way_in(yaw, data.get("near", 6.5) + 6.0)
+	if (q.has("btw") or q.has("fate")) and not set_.has("yaw"): yaw = _way_in(yaw, data.get("near", 6.5) + 6.0)
 	if q.id.begins_with("eight_") or q.id in ["hinge", "cellar"]: yaw = f.gatehouse.facing(q, here, yaw)
 	if q.get("at", "") == "you": yaw = atan2(f.flat(f.player.position).x - here.x, f.flat(f.player.position).y - here.y)
 	var sea := Vector2.ZERO
@@ -224,7 +232,7 @@ func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 		"sacks": Dressing.sacks(b, p, y)
 		"cart": Dressing.cart(b, p, y, 1)
 		"hay": Dressing.hay(b, p)
-		"carpet": b.box(p + Vector3.UP * 0.02, Vector3(5.0, 0.03, 3.4), Color("#7a2f33"), Vector3(0, y, 0))
+		"carpet": b.box(p + Vector3.UP * 0.05, Vector3(5.0, 0.05, 3.4), Color("#7a2f33"), Vector3(0, y, 0))
 		"desk":
 			b.box(p + Vector3.UP * 0.5, Vector3(1.3, 1.0, 0.6), Color("#4f3624"), Vector3(0, y, 0))
 			b.box(p + Vector3.UP * 1.03, Vector3(0.5, 0.05, 0.4), Color("#efe6cf"), Vector3(0.1, y, 0))
@@ -344,7 +352,7 @@ func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 			for k in [-0.18, 0.18]: b.box(p + Basis(Vector3.UP, y) * Vector3(k, 0.13, 0), Vector3(0.035, 0.26, 0.28), Color("#5a3d28"), Vector3(0, y, 0))
 			b.cyl(p + Basis(Vector3.UP, y) * Vector3(0.0, 0.25, 0), 0.08, 0.12, 0.08, Color("#b98d55"), 9)
 			b.cyl(p + Basis(Vector3.UP, y) * Vector3(0.0, 0.33, 0), 0.13, 0.13, 0.015, Color("#cdbf9f"), 9)
-		_: f.gatehouse.prop(self, b, x, p, y)
+		_: if not OldSights.prop(b, x, p, y): f.gatehouse.prop(self, b, x, p, y)
 
 static func _ship(b: MB, p: Vector3, y: float) -> void: # eighty feet of her, on trestles, a long way from any water
 	var t := Basis(Vector3.UP, y)
@@ -405,10 +413,12 @@ func _some(x: Dictionary, role := "") -> Actor:
 	var look: Dictionary = {}
 	if People.made(id): look = People.file(id).look.duplicate()
 	look.merge(x.get("look", {}), true)
+	if x.has("looks"): look.merge(x.looks.get(facts.get("waits", ""), {}), true)
 	if look.has("dress"): look.merge(_coat(look.dress, RandomNumberGenerator.new()), true)
 	if look.is_empty(): look = {"age": 40, "cut": "short", "coat": "#6d6152", "trim": "#54483a"}
 	Cast.dress(a, look)
 	if look.has("size"): a.model.scale *= look.size
+
 	if x.get("mounted", false): a.saddle(Models.person("horse", Color(["#6b4a30", "#8a6a48", "#4a3a30", "#a08a6a"][posmod(int(p.x * 7.0), 4)]), Color("#c9a25a"), "", posmod(int(p.z), 2)))
 	a.calm = true
 	a.slot = 1
@@ -423,6 +433,7 @@ func _some(x: Dictionary, role := "") -> Actor:
 	return a
 func _wanted(x: Dictionary) -> bool: # "if": something that has been done, "not": or has not
 	if x.has("here") and not People.here(_tale(), x.here): return false
+	if x.has("fact") and float(facts.get(x.fact[0], 0)) < float(x.fact[1]): return false
 	return not x.has("if") or Story.known(_tale(), x["if"]) != x.get("not", false)
 func _show(role: String) -> void:
 	if folk.get(role) and is_instance_valid(folk[role]): folk[role].model.visible = true
@@ -512,6 +523,10 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 	all_facts.merge(facts, true)
 	var called := Story.names(w, here)
 	if day.has("btw"): called.merge(Between.names(w, day.btw), true)
+	if day.has("fate"):
+		var q := Fate.by_id(f.world, day.fate)
+		called.merge(OldTales.names(f.world, q), true)
+		all_facts.merge(OldTales.facts(f.world, q), true)
 	if day.id == "last_night":
 		all_facts.merge(f.last.facts(), true)
 		called.merge(f.last.names(), true)
@@ -523,6 +538,7 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 	for k in data.get("does", {}): acts[k] = does.bind(data.does[k], pos)
 	for role in folk: acts["show_" + role] = _show.bind(role)
 	acts.merge({"part": _part, "light_up": light_up, "ride_on": _ride_on, "walk_down": func(): f.last.fetch(), "battle": _battle, "night_goes": _night_goes, "carry_on": func(): said = true, "boots": func(): f.sentry._boots(f.at(pos), 2), "eight": func(): _toll(8), "sit": func(): f.player.hands = "sit", "stand": func(): f.player.hands = ""}, false)
+	if day.has("fate"): acts.merge(f.sights.acts(self), true)
 	var who := folk.duplicate()
 	if day.id.begins_with("eight_"):
 		if day.id in ["eight_door", "eight_passage"]: EightDays.rec(w)["busy"] = true
@@ -536,6 +552,11 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 	if folk.is_empty(): f.talk.point = f.at(here) + Vector3.UP
 func does(x: Dictionary, pos: Vector2) -> void:
 	if day.has("btw"): _between(x)
+	if x.has("fate"):
+		Destinies.did(Fate.by_id(f.world, day.fate), x.fate, String(x.get("title", "")).format(OldTales.names(f.world, Fate.by_id(f.world, day.fate))))
+		if x.has("deed"): G.did_tell(x.deed)
+		if f.talk.on(): f.talk._more.merge(OldTales.facts(f.world, Fate.by_id(f.world, day.fate)), true)
+		return
 	var got := Story.apply(_tale(), x, pos, G.hero.h)
 	if got.has("gold"):
 		G.hero.h.gold = maxi(G.hero.h.gold + int(got.gold), 0)
@@ -603,6 +624,7 @@ func _over(how: String, q: Dictionary) -> void:
 		return
 	if q.has("till") and not Tale.did(f.world, q.till): return # it will keep
 	if q.has("btw"): return Between.passed(f.world, q.btw)
+	if q.has("fate"): return G.save_soon()
 	if Story.at(f.world, q.id).has("state"): Story.finish(f.world, q.id)
 	if ended.is_valid(): ended.call(how)
 	G.save_soon()

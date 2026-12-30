@@ -276,6 +276,37 @@ It is not sad, or not only. You are the last people who were ever mistaken for t
 
 (There is a way to have a last fight about it, if you want one. A frightened council does pass the [last statute](../design/07-destinies.md#21-the-last-statute), and you have till midnight. A country with ninety-six doors open is a very good place to be on the run.)
 
+## As it was built
+
+All 22 are in the game now. Nine came with the second draft and [come and find you](26-callers.md). Eleven more are new. The other two are people you would have met anyway: the Whole Crown is [Isaude](07-people.md#isaude-carrow), who runs the good town in every world, and the Nation of One is [the Undersigned](05-powers-without-crowns.md#the-large-and-the-dead), who writes to you first.
+
+Each of the eleven has a cause in the war, something it does every few days, a place where you can walk up to it, a rival who may settle it before you do, and three or more ways to end. If nobody does anything, it ends by itself, and somebody pays for that.
+
+| | What brings it | What it does to the war | Where you meet it | How it can end |
+|---|---|---|---|---|
+| **The Lie-In** | a month with little fighting | whole counties go pale. Garrisons shrink and trade stops, and you can see the hills through people | the market of a pale town | noise in four counties, an argument, a song, being bored aloud |
+| **The Tenant** | a city that has changed hands | a hill walks to a town every few days, and arrives at four in the morning | the town it is coming to, by yourself, with the fire lit | bed, chains, or the sea after seven towns |
+| **The Prophet** | bad temper in three realms | villages take down their gates. They are happy, and there is hardly any garrison in them | her table | left alone, given laws, bought, crushed, or told the rest of it |
+| **The Regent** | a rope, or an empty chair | he sends sieges home and signs truces over cards | under the balcony | coached, found out, or the real one fetched home |
+| **The Ledger** | four towns that cannot pay a garrison | towns change flags with no blow struck | the end of the queue | *not before the spring*, or a run |
+| **The Hunt** | anybody who is famous enough | on the eighth night it takes whoever is best known, captains and rivals first | anywhere, and then a harbour with no name | outrun, forgotten, or everybody walked home |
+| **The Empty Hands** | enough threads | your side is braver, and your warrant is thinner | on a carpet, with people kneeling | refused, taken, or looked up in the old roll |
+| **The Bought Death** | the third time you fall | somebody in the nearest village dies when you should have | at home, after dark | *stop*, or *ask for all of us* |
+| **The Quarrel of Victors** | the peace | two friends of yours go to war over one town | a table in a field | ask the town |
+| **The Grudge Court** | after the war, three people you never went back to | nothing. It is about you | a raft | sorry, paid, laughed at, or nobody came |
+| **The Reply** | a season after the peace | nothing. It is one person, with a parcel | the harbour | what you say when somebody asks who is in charge |
+
+What was decided on the way:
+
+- **Four in a game, as before,** and a season between them. The last three wait for the peace.
+- **The hill is real.** It stands on the map where it stood this morning, and you can ride out and look at it. A town can be emptied before it comes.
+- **The riders keep to dry land.** Standing in a river holds them for a while, and then not at the same place again. If they catch you, you wake up by the harbour, and you have a net in your hands.
+- **Nobody is hanged on the stage.** The miller is a name in the news, and so is what it cost.
+- **"Tell people that it was Berta"** takes three inns. It does work, and then she is the one who has to go out in the middle of the night.
+- **The roll never says who you are.** The woman who keeps it rubs a line out with her thumb, and says what is in the design. That is all.
+
+The words are in `content/destinies.json` and `content/scenes/old_*.json`, and what each of them does is in `src/sim/old_tales.gd`. Tests `fates` and `old_tales`. Plays `olden-NAME+answer`, with `olden-hunt+chase` and `olden-hunt+chase+swim` for the night itself.
+
 ## What it must not become
 
 - **All explained.** Leave some of them people's own fault. A bank is a bank.

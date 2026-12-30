@@ -1,0 +1,32 @@
+{
+	"who": {"tobin": {"name": "The crown of {realm}", "ink": "#e0c070"}, "lady": {"name": "An old lady in very good black", "ink": "#b8a8c8"}, "pig": {"name": "A man with a petition", "ink": "#b0a080"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 7, "chairs": [[0, -1.2, 180], [1.9, -1.4, 190]], "props": [["carpet", 0, 0, 0]],
+		"cast": {"tobin": {"at": [0, -1.0], "face": [0, 3], "hands": "seat", "look": {"age": 34, "cut": "short", "coat": "#5a2f5e", "trim": "#e0b84a", "hat": "cap"}}, "lady": {"at": [1.9, -1.2], "face": [0, 3], "hands": "seat", "look": {"as": "f", "age": 80, "cut": "long", "grey": 1.0, "coat": "#24212c", "trim": "#8a8296"}},
+			"pig": {"at": [-1.9, 0.8], "face": [0, -1], "hands": "hide", "look": {"age": 55, "cut": "bald", "coat": "#6d5f44", "trim": "#4a4032"}}},
+		"crowd": [{"n": 4, "row": [-3.4, -2.6, 0, 1.5], "face": [0, 4], "hands": [""], "dress": "court"}, {"n": 4, "row": [3.6, -2.6, 0, 1.5], "face": [0, 4], "hands": [""], "dress": "court"}, {"n": 6, "ring": [5.4, 35, 145], "hands": ["hold", "tuck", ""], "dress": "any"}]},
+	"does": {"coach": {"fate": "coach"}, "still": {"fate": "still", "deed": "regent"}, "exposed": {"fate": "exposed"}, "home": {"fate": "home", "deed": "regent"}, "laugh": {"fate": "laugh"}},
+	"beats": {
+		"in": [["*", "There is somebody on the chair, in a good deal of gold, and he is listening to a man talk about a pig."], ["tobin", "And how does the *pig* feel about it?"], {"wait": 0.8}, ["pig", "Nobody's ever asked him, sire."], ["tobin", "Well, then."], {"look": {"tobin": "you"}}, {"wait": 1.0}, ["*", "He has seen you. He has gone rather white, under the paint."], ["tobin", "Oh, *no*."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "You are the wrong height.", "to": "height", "id": "height"}, {"say": "You used to play me.", "to": "play", "id": "play", "if": {"height_asked": true}}, {"say": "What do you want?", "to": "want", "id": "want"}, {"say": "Would you like some help with it?", "to": "coach", "id": "coach", "if": {"height_asked": true}},
+			{"say": "Ask them all to stop.", "to": "still", "id": "still", "if": {"helped": true}}, {"say": "Where is the real one?", "to": "real", "id": "real", "if": {"threads": [">", 6]}}, {"say": "There is a woman in {good} you ought to meet.", "to": "meet", "id": "meet", "if": {"isaude": true, "helped": true, "laughed": false}},
+			{"say": "Tell everybody.", "to": "tell", "id": "tell", "aloud": false}], "secs": 34, "silent": "next"}],
+		"next": [["lady", "Next."], ["*", "Nobody is. They are all waiting to see what you do."], {"to": "hub"}],
+		"height": [{"mark": "height_asked"}, ["tobin", "I'm *sitting down*. How can you possibly tell?"], ["lady", "It's the feet."], {"wait": 0.6}, ["tobin", "It was only going to be for a week."], {"to": "hub"}],
+		"play": [["tobin", "Eleven nights a month. You were a great deal harder than this. I never knew what you *wanted*."], {"to": "hub"}],
+		"want": [["tobin", "I've played eleven kings. They are all about wanting something. And I got up on that balcony, and there were six hundred people, and I couldn't think of a thing."], {"wait": 0.8}, ["tobin", "So I asked *them*."], {"to": "hub"}],
+		"coach": [{"choose": [{"say": "Stand as if you had to be somewhere else, and stayed."}, {"say": "Stop before you say no. They will do it for you."}, {"say": "Look at whoever is at the back."}], "secs": 20, "silent": "try"}, {"to": "try"}],
+		"try": [["*", "He tries it. All along the carpet the guards stand up a little straighter, and do not know why."], ["tobin", "*Oh*, that's good. Where did you get that?"], {"act": "coach"}, {"mark": "helped"}, {"to": "hub"}],
+		"still": [["tobin", "Stop what?"], {"choose": [{"say": "The war."}], "secs": 12, "silent": "actor"}, {"to": "actor"}],
+		"actor": [{"wait": 1.4}, ["tobin", "I'm an *actor*."], {"choose": [{"say": "Yes."}, {"say": "I know. That's why."}], "secs": 12, "silent": "pause"}, {"to": "pause"}],
+		"pause": [{"wait": 1.0}, ["tobin", "How long would you leave it? Before the line?"], ["lady", "Longer than you can bear."], ["*", "He looks at her. She has never given him a note before. He gets up, and goes to do it."], {"act": "still"}],
+		"real": [["tobin", "He's at a harbour. He guts fish. He is *terribly* happy. He writes."], ["lady", "He writes to *you?*"], {"wait": 1.4}, ["lady", "What does he say?"], ["tobin", "He asks if you're sleeping."], {"wait": 1.4}, ["*", "The old lady looks at the man with the pig for some time."],
+			{"choose": [{"say": "I could fetch him.", "to": "fetch"}, {"say": "I'd leave him there.", "to": "fish"}], "secs": 18, "silent": "fish"}],
+		"fetch": [["lady", "Do. You may tell him that he can bring a fish."], {"act": "home"}],
+		"fish": [["lady", "Yes. I dare say."], {"to": "hub"}],
+		"meet": [["tobin", "Why? What's the matter with her?"], {"choose": [{"say": "She can't put it down."}], "secs": 12, "silent": "ah"}, {"to": "ah"}],
+		"ah": [["tobin", "*Ah*."], ["*", "It is arranged in four days. They sit on the back stairs, and he plays her a scene. It is a woman who is trying to put down a crown, and it has stuck to her glove."], {"wait": 0.8}, ["*", "Isaude Carrow laughs. Nobody has ever heard her do that. She has to hold on to the banister."], {"act": "laugh"}, ["lady", "I should like to see that one *again*."], {"to": "hub"}],
+		"tell": [["*", "It is very quiet. He could deny it. He is quite good enough."], {"wait": 1.4}, ["tobin", "No. I'm not. I'm so sorry, everybody."], ["*", "He takes it off with both hands, and looks for somewhere clean to put it."], ["pig", "But what about my *pig?*"], {"act": "exposed"}],
+		"off": [["tobin", "Do come *again*."], ["lady", "Next."]]
+	}
+}

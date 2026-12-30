@@ -1,0 +1,23 @@
+{
+	"who": {"one": {"name": "{one}", "ink": "#d8a070"}, "two": {"name": "{two}", "ink": "#90b0c8"}, "mayor": {"name": "A woman in a hat with a feather", "ink": "#d0c080"}, "sergeant": {"name": "A sergeant with the salt", "ink": "#b0a890"}},
+	"start": "in", "stays": true, "reach": 14, "leave": "off", "busy": true,
+	"set": {"r": 7, "tables": [[0, -0.8, 6.4, 0]], "chairs": [[-3.9, -0.8, 90], [3.9, -0.8, 270], [0, -1.8, 0, true]], "props": [["tent", -7.4, -4.6, 0], ["tent", -5.2, -6.2, 0], ["tent", 7.4, -4.6, 0], ["tent", 5.2, -6.2, 0], ["pole", 0.0, -2.6, 0]],
+		"cast": {"one": {"at": [-3.8, -0.8], "face": [0, -0.8], "hands": "seat", "look": {"age": 45, "cut": "beard", "coat": "#8a3f34", "trim": "#d6b25a"}}, "two": {"at": [3.8, -0.8], "face": [0, -0.8], "hands": "seat", "look": {"as": "f", "age": 43, "cut": "braid", "coat": "#34586e", "trim": "#c9c2ae"}},
+			"mayor": {"at": [1.5, 1.0], "face": [0, 0], "hands": "tuck", "look": {"as": "f", "age": 57, "cut": "scarf", "wide": 1.1, "coat": "#7a6a3a", "trim": "#d9cfa4", "hat": "straw"}}, "sergeant": {"at": [-0.9, 0.5], "face": [2, 0.2], "hands": "both", "look": {"age": 50, "cut": "bald", "coat": "#6a5440", "trim": "#3a332a"}}},
+		"crowd": [{"n": 4, "row": [-6.2, -2.8, 0.7, -0.5], "face": [-3, 0], "hands": ["", "hips"], "dress": "ours"}, {"n": 4, "row": [6.2, -2.8, -0.7, -0.5], "face": [3, 0], "hands": ["", "hips"], "dress": "foe"}]},
+	"does": {"one": {"fate": "one"}, "two": {"fate": "two"}, "split": {"fate": "split"}, "town": {"fate": "town"}, "asked": {"fate": "asked", "deed": "supper"}},
+	"beats": {
+		"in": [["*", "It is a long table, for two people. The salt is being carried from one end to the other, under a white flag."], {"look": {"one": "you", "two": "you"}}, ["one", "Ah! Here's somebody who *remembers*."], ["two", "Yes. They'll remember what they *wrote*."], ["*", "They have a letter each. You know the handwriting."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "Read them to me.", "to": "read", "id": "read"}, {"say": "Who is that, in the hat?", "to": "mayor", "id": "mayor", "if": {"asked_town": false}}, {"say": "I'm asking her.", "to": "asked", "id": "asked", "if": {"asked_town": true}}, {"say": "I promised it to {one}.", "to": "one", "id": "one"}, {"say": "I promised it to {two}.", "to": "two", "id": "two"},
+			{"say": "Cut it down the middle.", "to": "split", "id": "split"}], "secs": 32, "silent": "salt"}],
+		"salt": [["sergeant", "Salt, sir. With the compliments of the other end."], {"to": "hub"}],
+		"read": [["one", "*When this is over you ought to have {town}. I can't think of anybody better.*"], ["two", "*If there is any justice, {town} will be yours.*"], {"wait": 0.6}, ["one", "It's a very nice letter."], ["two", "Mine's longer."], ["*", "It was true. That is what is so annoying. It was true both times."], {"to": "hub"}],
+		"mayor": [["*", "She has been standing there since the soup. Nobody has introduced her."], ["mayor", "I'm {town}."], ["one", "I beg your pardon?"], ["mayor", "I'm the mayor of it. I have been to that end, and I have been to that end. I did wonder if anybody was thinking of *asking*."], {"act": "town"}, {"to": "hub"}],
+		"asked": [{"wait": 1.0}, ["mayor", "Well! I shall have to go and see."], ["*", "It takes two days. Nobody at the table likes to go to bed. When she comes back she has it written down, and has taken off the hat."],
+			["mayor", "*We'd rather be left alone, if it is all the same to you.*"], {"wait": 1.4}, ["one", "*Is* it all the same to us?"], ["two", "I never wanted the place. I wanted to be *given* it."], {"wait": 0.8}, ["mayor", "But you're both to come to supper."], {"act": "asked"}],
+		"one": [["two", "I see."], ["*", "The letter is folded, along the old folds, and comes down the table to you with the salt."], {"act": "one"}],
+		"two": [["one", "Of course. You must do as you think right."], {"wait": 0.8}, ["one", "Of *course* you must."], {"act": "two"}],
+		"split": [["mayor", "Down the middle of *what?*"], ["*", "Somebody has fetched a ruler."], {"act": "split"}],
+		"off": [["sergeant", "They've gone, sir. Shall I take the salt back?"]]
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"who": {"judge": {"name": "The ferrywoman", "ink": "#90b8c0"}, "law": {"name": "A solicitor", "ink": "#a8a8b0"}, "one": {"name": "{g1}", "ink": "#d0a898"}, "two": {"name": "{g2}", "ink": "#b8b088"}, "three": {"name": "{g3}", "ink": "#a8b8a0"}, "child": {"name": "A child with a bag of apples", "ink": "#e0c878"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 7, "benches": [[-2.6, -0.4, 3.2, 70], [2.6, -0.4, 3.2, 110]], "tables": [[0, -2.4, 1.6, 0]], "stools": [[0, 0.6]], "props": [["raft", 0, -0.6, 0], ["barrel", 4.6, 1.6, 0], ["pole", -4.4, -2.6, 0]],
+		"cast": {"judge": {"at": [0, -3.1], "face": [0, 2], "hands": "tuck", "look": {"as": "f", "age": 48, "cut": "braid", "wide": 1.1, "coat": "#4a6a72", "trim": "#2f4a50"}}, "law": {"at": [1.7, -2.3], "face": [0, 1], "hands": "count", "look": {"age": 52, "cut": "short", "coat": "#3a3a44", "trim": "#c9c2ae"}},
+			"one": {"at": [-2.4, 0.6], "face": [0, 0.6], "hands": "tuck", "fact": ["n_list", 1], "look": {"as": "f", "age": 44, "cut": "scarf", "coat": "#6a5a5a", "trim": "#c9bfa4"}}, "two": {"at": [2.5, 0.5], "face": [0, 0.6], "hands": "hips", "fact": ["n_list", 2], "look": {"age": 36, "cut": "beard", "coat": "#6a6a4a", "trim": "#3a3a2a"}},
+			"three": {"at": [-2.8, -1.0], "face": [0, 0.6], "hands": "tuck", "fact": ["n_list", 3], "look": {"age": 67, "cut": "bald", "coat": "#5a6a5a", "trim": "#8a8a72"}}, "child": {"at": [3.4, 1.6], "face": [0, 0], "hands": "both", "look": {"as": "f", "age": 9, "cut": "braid", "size": 0.68, "coat": "#8a7a4a", "trim": "#d9cfa4"}}},
+		"crowd": [{"n": 6, "ring": [4.0, 190, 350], "hands": ["tuck", "hips", ""], "dress": "any", "fact": ["n_list", 4]}]},
+	"does": {"paid": {"fate": "paid"}, "sorry": {"fate": "sorry", "deed": "sorry", "title": "They have a good deal to say"}, "dismissed": {"fate": "dismissed"}, "empty": {"fate": "empty", "deed": "hat"}},
+	"beats": {
+		"in": [{"if": {"n_list": 0.0}, "to": "none"}, ["judge", "Is this them?"], ["law", "This is the party in question."], ["judge", "There's a stool. It's a bit wet."], ["*", "You sit on it. It is."], {"to": "hear"}],
+		"hear": [["one", "You don't remember me. It's quite all right. That's what I have come to *say*."], ["one", "You came through my kitchen. You were after somebody else. You were quite polite. You broke the jug."], {"wait": 0.8}, ["one", "It was my mother's."], {"if": {"n_list": ["<", 2]}, "to": "well"}, ["two", "You let me go. I'd like that written down. And then you forgot about me, and your people hadn't."],
+			{"if": {"n_list": ["<", 3]}, "to": "well"}, ["three", "It was four gold pieces, in a sock. You would have given it back, if you'd thought about it. That's what I can't get over."], {"to": "well"}],
+		"well": [["judge", "Well? Is there anything that you want to say?"], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "You are right. I'm sorry.", "to": "sorry", "id": "sorry"}, {"say": "What does it come to?", "to": "paid", "id": "paid"}, {"say": "There was a war on.", "to": "war", "id": "war"}, {"say": "Did nobody have anything good to say?", "to": "hat", "id": "hat"}], "secs": 30, "silent": "drip"}],
+		"drip": [["*", "The raft goes up a little, and down a little. Everybody waits."], {"to": "hub"}],
+		"hat": [["child", "*I* have! You gave me your hat!"], ["law", "Is that relevant?"], ["judge", "I'll say what's relevant. What sort of a hat?"], ["child", "A *wet* one. The cat's in it now."], ["*", "It is written down, on the back of the tide table."], {"to": "hub"}],
+		"sorry": [["*", "You stand up to say it. The raft tips. Everybody puts out a hand to steady it, all at once, and then looks at the hand."], {"wait": 1.2}, ["one", "Is that all?"], {"choose": [{"say": "Yes. I haven't got a reason."}, {"say": "No. Tell me about the jug."}], "secs": 16, "silent": "jug"}, {"to": "jug"}],
+		"jug": [{"wait": 1.2}, ["one", "It was blue."], {"act": "sorry"}],
+		"paid": [["*", "You go along the benches with your purse. Most of them have it worked out."], ["one", "It was only a jug. You can't get them now."], ["*", "She takes the money. She looks at it as if it were the answer to some other question."], {"act": "paid"}],
+		"war": [["law", "That is unfortunately *quite correct*."], {"wait": 1.0}, ["judge", "Is that what you came to say?"], {"choose": [{"say": "Yes.", "to": "off2"}, {"say": "No. I'm sorry.", "to": "sorry"}], "secs": 14, "silent": "off2"}],
+		"off2": [["judge", "Then I can't find anything the matter with it."], ["*", "She is not looking at you when she says so."], {"act": "dismissed"}],
+		"none": [["*", "There are two long benches, and there is nobody on them."], ["law", "There must be some mistake. I have a *list*."], ["judge", "Read it out, then."], {"wait": 1.2}, ["law", "They've all been crossed off."], ["child", "I'm a *witness!*"], ["judge", "Are you? Who for?"], ["child", "It was raining. There was a *hat*..."], {"act": "empty"}],
+		"off": [["judge", "We're here until the tide goes."]]
+	}
+}

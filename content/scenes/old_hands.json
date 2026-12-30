@@ -1,0 +1,28 @@
+{
+	"who": {"gen": {"name": "A genealogist", "ink": "#b8a8c8"}, "lady": {"name": "An old lady, who has buried two of them", "ink": "#a8a0b8"}, "captain": {"name": "The captain of the guard", "ink": "#d0a078"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 7, "tables": [[2.4, -1.6, 1.8, 10]], "chairs": [[-2.0, -1.5, 160]], "props": [["carpet", 0, 0.4, 0]],
+		"cast": {"gen": {"at": [2.2, -0.6], "face": [0, 2.4], "hands": "both", "look": {"age": 47, "cut": "short", "coat": "#4a3f56", "trim": "#d8c890", "hat": "cap"}}, "lady": {"at": [-2.0, -1.3], "face": [0, 2.4], "hands": "seat", "look": {"as": "f", "age": 80, "cut": "long", "grey": 1.0, "coat": "#2a2632", "trim": "#c9a24a"}},
+			"captain": {"at": [0, -1.8], "face": [0, 3], "hands": "", "look": {"age": 41, "cut": "short", "coat": "#573a3a", "trim": "#c9b68a", "hat": "kettle"}}},
+		"crowd": [{"n": 5, "row": [-3.6, -2.0, 0, 1.25], "face": [0, 2.6], "hands": ["kneel"], "dress": "court"}, {"n": 5, "row": [3.9, -2.0, 0, 1.25], "face": [0, 2.6], "hands": ["kneel"], "dress": "court"}, {"n": 6, "ring": [5.6, 220, 320], "hands": ["", "tuck"], "dress": "any"}]},
+	"does": {"up": {}, "rule": {"fate": "rule"}, "renounced": {"fate": "renounced", "deed": "nobody"}, "rewritten": {"fate": "rewritten", "deed": "nobody"}},
+	"beats": {
+		"in": [["*", "There is a carpet. Nobody has told you to walk on it. Nobody else is walking on it."], ["gen", "There was a small branch just here, you see, in 297. It was thought to have died of a cold."], ["lady", "It ends in you."], ["*", "Down both sides of the square they are on one knee. It sounded like a very large house, settling."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "Get up.", "to": "up", "id": "up"}, {"say": "Who drew this?", "to": "drew", "id": "drew"}, {"say": "What should I have to do?", "to": "do", "id": "do"}, {"say": "I'm nobody's heir.", "to": "nobody", "id": "nobody"}, {"say": "Bring me the Statute.", "to": "statute", "id": "statute", "if": {"threads": [">", 7]}},
+			{"say": "Hold out your hand.", "to": "take", "id": "take", "aloud": false}], "secs": 30, "silent": "wait"}],
+		"wait": [["*", "Nobody hurries you. It is the most frightening thing about it."], {"to": "hub"}],
+		"up": [{"act": "rise"}, ["*", "They get up. All of them, at once."], {"wait": 0.8}, ["captain", "You see?"], ["*", "You do see. That is what is the matter with it."], {"to": "hub"}],
+		"drew": [["gen", "I did. That is to say, I *found* it. That is..."], {"if": {"sure": false}, "to": "hub"}, {"choose": [{"say": "The last line is in newer ink than the paper."}], "secs": 14, "silent": "ink"}, {"to": "ink"}],
+		"ink": [{"wait": 1.0}, ["gen", "It *is*, isn't it?"], ["*", "He looks at it for a while. He was so pleased with the gold."], {"to": "hub"}],
+		"do": [["lady", "Nothing. You would come out on the balcony. You would stop saying no."], ["lady", "It isn't difficult. It's *not* doing it that is difficult. I have been watching you."], {"to": "hub"}],
+		"take": [["lady", "You are quite sure?"], {"choose": [{"say": "Yes.", "to": "rule"}, {"say": "No.", "to": "hub"}], "secs": 14, "silent": "hub"}],
+		"rule": [["*", "It is put into your hand. It is not at all heavy."], {"wait": 1.0}, ["captain", "What would you like us to do?"], {"act": "rule"}, ["*", "It is a perfectly simple question. You notice that you have an answer."]],
+		"nobody": [["lady", "Who told you so?"], {"if": {"sure": true}, "to": "roll"}, {"choose": [{"say": "Nobody had to."}, {"say": "I just don't want it."}], "secs": 14, "silent": "knees"}, {"to": "knees"}],
+		"roll": [{"choose": [{"say": "The woman who keeps the old roll. She called me *love*."}], "secs": 14, "silent": "knees"}, {"to": "knees"}],
+		"knees": [{"wait": 1.2}, ["lady", "How very sensible."], {"act": "rise"}, ["*", "They all get up. You can hear every one of the knees."], {"act": "renounced"}, ["captain", "Has anybody got a chair?"]],
+		"statute": [["*", "It takes four people to carry it, because of the box. It is only one page."], ["gen", "*That no one person shall hold all ten.*"], {"choose": [{"say": "Put in a line, underneath."}], "secs": 14, "silent": "line"}, {"to": "line"}],
+		"line": [["captain", "What does it say?"], {"choose": [{"say": "*And that nobody may be asked to.*"}], "secs": 14, "silent": "read"}, {"to": "read"}],
+		"read": [{"wait": 1.0}, ["*", "The old lady reads it. Then she reads it again."], ["lady", "I could have done with that. In 297."], {"act": "rise"}, {"act": "rewritten"}],
+		"off": [["captain", "As you were. As we *all* were."]]
+	}
+}

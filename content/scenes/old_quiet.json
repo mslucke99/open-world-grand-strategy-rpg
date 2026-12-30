@@ -1,0 +1,22 @@
+{
+	"who": {"white": {"name": "A young woman in white", "ink": "#e6e2d6"}, "mayor": {"name": "The mayor of {town}", "ink": "#c8b08a"}, "one": {"name": "One neighbour", "ink": "#b4c08a"}, "two": {"name": "The other neighbour", "ink": "#d0a080"}, "back": {"name": "Somebody at the back", "ink": "#a8a8b8"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 6, "fires": [[0, 0, 0.4]], "stools": [[-1.0, -0.6]], "props": [["bundle", -2.4, -1.6, 20], ["barrel", 4.6, -1.8, 0]],
+		"cast": {"white": {"at": [-1.0, -0.6], "face": [0, 0], "hands": "sit", "look": {"as": "f", "age": 20, "cut": "long", "dress": "white"}}, "mayor": {"at": [1.7, -1.5], "face": [0, 1.5], "hands": "tuck", "look": {"age": 58, "cut": "bald", "wide": 1.15, "coat": "#6a5a4a", "trim": "#c9b68a"}},
+			"one": {"at": [-2.6, 0.7], "face": [0, 0.6], "hands": "tuck", "look": {"age": 49, "cut": "beard", "coat": "#5f6b57", "trim": "#3a3a32"}}, "two": {"at": [2.7, 0.6], "face": [0, 0.6], "hands": "tuck", "look": {"as": "f", "age": 52, "cut": "scarf", "coat": "#74584a", "trim": "#c9bfa4"}}},
+		"crowd": [{"n": 9, "ring": [4.4, 185, 355], "hands": ["tuck", "", "tuck"], "dress": "any"}]},
+	"does": {"woke": {"fate": "woke", "deed": "noise"}},
+	"beats": {
+		"in": [["*", "Nobody looks round. It is not rude. They would have, if they had thought of it."], {"wait": 0.8}, ["white", "Shh. Good morning. It's sleeping so *well*."], ["mayor", "We are all very well, thank you."], ["one", "Thank you."], ["two", "Thank you."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "What are you doing?", "to": "doing", "id": "doing"}, {"say": "When did any of you last have an argument?", "to": "argue", "id": "argue"}, {"say": "It isn't tired. It's bored.", "to": "bored", "id": "bored", "if": {"threads": [">", 5]}},
+			{"say": "Sing something rude.", "to": "sing", "id": "sing", "aloud": false}], "secs": 30, "silent": "off"}],
+		"doing": [["white", "I say soothing things to it. I've been here for nine nights. I don't get tired. I don't get *anything*."], {"look": {"white": "you"}}, ["*", "She holds up a hand to show you how steady it is. You can see the fire through it."], {"to": "hub"}],
+		"bored": [{"wait": 0.8}, ["white", "*Bored?*"], ["mayor", "With us?"], ["*", "Under the floor something turns over, like somebody in the next room who has heard their own name."], ["white", "Then what does it *like?*"], {"choose": [{"say": "Company."}, {"say": "Other people's business."}], "secs": 12, "silent": "argue"}, {"to": "argue"}],
+		"argue": [["mayor", "An argument?"], {"wait": 1.0}, ["one", "There was the wall."], ["two", "That was settled."], ["one", "Was it?"], ["two", "You moved it back."], {"wait": 0.6}, ["one", "*I* moved it back?"], ["*", "There is some colour in his face."],
+			["two", "With your brother. In the night. It was only a hand's breadth."], ["one", "It was a hand's breadth when your *grandmother* built it!"], {"to": "up"}],
+		"sing": [["*", "You know one about a bishop and a ladder. You know all of it."], {"wait": 1.0}, ["*", "In the third verse somebody at the back joins in, very quietly, as if it was being pulled out of them on a string."], ["mayor", "You've left out the one with the *goose!*"], {"to": "up"}],
+		"up": [{"mien": {"one": "cross", "two": "cross"}}, ["back", "Keep your voices down!"], ["two", "*You* keep yours down!"], ["*", "It goes along the street like a row of shutters going up."], ["white", "Oh, please. Oh, *please* don't, you'll wake it. You'll..."], {"wait": 1.2},
+			["white", "That's cold. That's my *foot*. That's my own foot!"], {"act": "woke"}, ["*", "She is standing up. She is as solid as a door. She has begun to cry, and to look for somebody to be cross with."], ["mayor", "I should like it noted that I never cared for that bell."]],
+		"off": [["white", "Sleep well."]]
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"who": {"one": {"name": "{guest1}", "ink": "#d8b070"}, "two": {"name": "{guest2}", "ink": "#d8a0a8"}, "three": {"name": "{guest3}", "ink": "#a0b8c8"}},
+	"start": "in", "stays": true, "reach": 14, "leave": "off", "busy": true,
+	"set": {"r": 6, "fires": [[0, 0, 0.6]], "stools": [[1.9, 0.3]], "props": [["pot", 0, 0, 0], ["net", -2.2, 0.9, 20], ["net", 2.8, -1.4, 80], ["barrel", 4.2, -1.8, 0], ["barrel", 4.8, -1.0, 0], ["crate", -4.2, -1.6, 25], ["badchair", -1.5, -1.6, 20]],
+		"cast": {"one": {"at": [-0.7, -1.7], "face": [0, 2], "hands": "hips", "look": {"age": 54, "cut": "beard", "coat": "#5a6a74", "trim": "#c9bfa4"}}, "two": {"at": [1.9, 0.3], "face": [0, 0], "hands": "mend", "look": {"as": "f", "age": 31, "cut": "scarf", "coat": "#8a6a5a", "trim": "#d9cfb8"}},
+			"three": {"at": [-2.4, 0.2], "face": [0, 0], "hands": "mend", "look": {"age": 40, "cut": "bald", "wide": 1.25, "coat": "#6b7a5a", "trim": "#4a4a3a"}}},
+		"crowd": [{"n": 6, "ring": [4.6, 195, 345], "hands": ["mend", "sit", "hold"], "dress": "any"}]},
+	"does": {"harbour": {"fate": "harbour", "deed": "harbour"}, "alone": {"fate": "alone"}, "stay": {"fate": "stay", "title": "Three days"}},
+	"beats": {
+		"in": [["*", "It is a small harbour. It has no name. Somebody has put a net in your hands, and there is a hole in it."], ["three", "It's over and under. You'll get it. I was *hopeless*."], ["*", "You know who that is. Everybody knows who that is. They have all got fish scales on them."], ["one", "I've made a chair."], ["*", "It is a very bad chair."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "What is this place?", "to": "place", "id": "place"}, {"say": "Can't you leave?", "to": "leave", "id": "leave"}, {"say": "Come home.", "to": "home", "id": "home"}, {"say": "Shall I say that I didn't find you?", "to": "say", "id": "say"}, {"say": "Stay a little.", "to": "stay", "id": "stay", "aloud": false}], "secs": 30, "silent": "net"}],
+		"net": [["*", "You do a bit of the net. It is over and under."], {"to": "hub"}],
+		"place": [["two", "Somebody can't stop thinking about us. So it keeps us where it can *see* us."], ["one", "They will have stopped talking about us by the spring. I haven't slept like this since I was nine."], {"to": "hub"}],
+		"leave": [["three", "It's just there. It goes up past the pump."], ["*", "It does. It is a perfectly good road. There is a duck on it."], {"to": "hub"}],
+		"home": [["one", "What for?"], {"choose": [{"say": "They miss you.", "to": "miss"}, {"say": "They've put somebody else in your place. He is no good.", "to": "good"}, {"say": "Somebody has got to finish it.", "to": "miss"}], "secs": 18, "silent": "hub"}],
+		"good": [["one", "*Who* have they put?"], {"wait": 0.8}, ["one", "Him? He couldn't find a *river*."], {"to": "miss"}],
+		"miss": [{"wait": 1.2}, ["*", "They have all stopped mending."], ["two", "Has my sister still got the shop?"], {"choose": [{"say": "She keeps a lamp in the window."}, {"say": "I don't know. You could ask her."}], "secs": 16, "silent": "chair"}, {"to": "chair"}],
+		"chair": [{"wait": 1.0}, ["one", "I should want to bring the chair."], {"act": "harbour"}, ["*", "It takes most of a day to get everybody up past the pump. Somebody has to go back for the duck."]],
+		"say": [["three", "*Would* you?"], ["*", "They are all trying to look as if it did not matter."], {"choose": [{"say": "I never saw you.", "to": "never"}, {"say": "No. I'm sorry.", "to": "hub"}], "secs": 16, "silent": "hub"}],
+		"never": [["one", "That's very good of you. Mind the pump."], ["*", "You go up the road by yourself. At the top you look back. There is a harbour, and nobody in it that you could put a name to."], {"act": "alone"}],
+		"stay": [["*", "You stay for a while. You get quite good at it. In the evenings somebody reads, and nobody asks you to do anything at all."], {"act": "stay"}, {"to": "hub"}],
+		"off": [["three", "Over and *under!*"]]
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"who": {"wenna": {"name": "Wenna Stile", "ink": "#c0b078"}, "son": {"name": "The miller's son", "ink": "#d8d2bc"}, "sergeant": {"name": "A sergeant without his badge", "ink": "#a0b088"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 7, "tables": [[0, -0.6, 7.6, 0]], "fires": [[0, 2.6, 0.7]], "benches": [[0, -1.7, 7.0, 0]], "props": [["barrel", 4.8, -0.4, 0], ["sacks", -5.0, -0.8, 30], ["crate", 5.2, -2.0, 15]],
+		"cast": {"wenna": {"at": [0.0, 0.5], "face": [0, 3], "hands": "wring", "look": {"as": "f", "age": 60, "cut": "scarf", "wide": 1.1, "coat": "#6a5a42", "trim": "#8d8a62"}}, "son": {"at": [2.3, 0.4], "face": [0, 2], "hands": "tuck", "look": {"age": 22, "cut": "short", "coat": "#c9c2ae", "trim": "#8a8270"}},
+			"sergeant": {"at": [-2.2, 0.5], "face": [0, 2], "hands": "test", "look": {"age": 44, "cut": "beard", "coat": "#5f6a4c", "trim": "#3c4032"}}},
+		"crowd": [{"n": 9, "row": [-3.2, -1.7, 0.8, 0], "hands": ["seat"], "face": [0, 0], "dress": "any"}, {"n": 5, "ring": [5.2, 200, 340], "hands": ["hold", "", "hips"], "dress": "any"}]},
+	"does": {"told": {"fate": "told", "deed": "wenna"}, "laws": {"fate": "laws", "title": "Nine laws, and most of a pot"}, "crushed": {"fate": "crushed"}},
+	"beats": {
+		"in": [["*", "The gate of {town} is lying on six barrels, and there are forty people eating at it. Somebody moves up."], ["wenna", "Sit *down*. You're letting the cold in."], ["sergeant", "There isn't a wall, Wenna."], ["wenna", "Then it's getting in from everywhere. *Sit.*"], ["*", "You find that you have a knife, and a leek."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "Nobody ought to own a hearth?", "to": "own", "id": "own"}, {"say": "Who hanged the miller?", "to": "miller", "id": "miller"}, {"say": "They are going to send soldiers.", "to": "lords", "id": "lords"},
+			{"say": "There's more to it than that.", "to": "more", "id": "more", "if": {"threads": [">", 6]}}, {"say": "I've come to take you in.", "to": "take", "id": "take"}], "secs": 30, "silent": "peel"}],
+		"peel": [["*", "You peel the leek. It is surprisingly hard to stop."], {"to": "hub"}],
+		"own": [["wenna", "I only said that it was cold. He's got nine fires up there, and he can only sit at one."], ["wenna", "And everybody who's in charge of keeping this place warm goes to bed at ten o'clock. Well, I ask you."], {"to": "hub"}],
+		"miller": [{"wait": 1.4}, ["son", "He used to lean on the scales. He did it for thirty years. They all knew."], ["wenna", "I wasn't there. I was asleep."], {"wait": 0.8}, ["wenna", "I haven't been to bed since."], ["son", "She brushed his hat."], {"to": "hub"}],
+		"lords": [["wenna", "What for? There's plenty."], ["sergeant", "I *was* the soldiers. It's very hard to go on with it, once you have had the soup."], {"choose": [{"say": "Then write down what you want.", "to": "laws"}, {"say": "You could all go home.", "to": "home"}], "secs": 18, "silent": "hub"}],
+		"home": [["*", "They look at you quite kindly."], ["wenna", "This is it, love."], {"to": "hub"}],
+		"laws": [["wenna", "I can't write."], ["son", "I can."], ["*", "The table goes quiet, for the miller's son."], ["son", "The first one's about soup. What's the last one?"], {"wait": 0.8}, ["wenna", "You say, lad."], {"wait": 1.2}, ["son", "Nobody hangs anybody."], ["wenna", "Hands up, then."], ["*", "It takes some time. Every one of them looks at him first."], {"act": "laws"}],
+		"more": [["*", "You tell her the rest of it. What is under the floor, and who has sat up with it, and that it was never anybody important."], {"wait": 1.0}, ["*", "The soup goes cold. Nobody minds."], ["wenna", "So it's not *his* hearth. And it isn't ours."], {"choose": [{"say": "It belongs to whoever is up."}, {"say": "It's somebody's turn. That's all."}], "secs": 18, "silent": "thurs"}, {"to": "thurs"}],
+		"thurs": [{"wait": 1.0}, ["wenna", "Well, I can do Reachdays."], ["sergeant", "I could do a Fellday."], ["son", "I'll do one. Only not the same night as any of *them*."], ["wenna", "No, love."], {"act": "told"}],
+		"take": [["wenna", "Can I finish the washing-up?"], {"choose": [{"say": "Yes.", "to": "wash"}, {"say": "Never mind. Sit down.", "to": "never"}], "secs": 16, "silent": "never"}],
+		"never": [["wenna", "Good. You can dry."], {"to": "hub"}],
+		"wash": [["*", "She does it slowly. She dries every one. Nobody says anything. Then forty people stand up."], {"act": "crushed"}],
+		"off": [["wenna", "Take some bread!"]]
+	}
+}

@@ -1,0 +1,28 @@
+{
+	"who": {"clerk": {"name": "A clerk of the Long Loan", "ink": "#a8b8a0"}, "baker": {"name": "A baker, in the queue", "ink": "#d8b890"}, "soldier": {"name": "A soldier, in the queue", "ink": "#b8a868"}, "chest": {"name": "The treasurer", "ink": "#b0a8c0"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 7, "tables": [[0, -1.2, 2.2, 0]], "chairs": [[-0.4, -2.0, 0], [1.9, -1.9, 200]], "props": [["box", 1.0, -1.2, 0], ["crate", -2.6, -2.2, 0], ["desk", 3.6, -2.6, -20]],
+		"cast": {"clerk": {"at": [-0.4, -2.0], "face": [0, 2], "hands": "seat", "look": {"age": 33, "cut": "short", "coat": "#3d423a", "trim": "#c9c2ae"}}, "chest": {"at": [1.9, -1.8], "face": [0, 2], "hands": "seat", "look": {"as": "f", "age": 74, "cut": "scarf", "grey": 1.0, "coat": "#34303a", "trim": "#8a8272"}},
+			"baker": {"at": [-1.2, 0.5], "face": [0, -1.4], "hands": "tuck", "look": {"as": "f", "age": 46, "cut": "scarf", "wide": 1.12, "coat": "#c9b494", "trim": "#e8e2d0"}}, "soldier": {"at": [-2.3, 0.9], "face": [0, -1.4], "hands": "hold", "look": {"age": 29, "cut": "short", "coat": "#7a6d4a", "trim": "#3c3a30", "hat": "kettle"}}},
+		"crowd": [{"n": 9, "row": [-3.3, 1.5, -0.35, 0.9], "face": [0, -1.4], "hands": ["tuck", "hold", ""], "dress": "any"}]},
+	"does": {"trusted": {"fate": "trusted", "deed": "queue"}, "run": {"fate": "run"}, "shares": {"fate": "shares"}, "audited": {"fate": "audited", "title": "Page nine"}},
+	"beats": {
+		"in": [["*", "It is a very quiet queue. It goes round the well, and it has not moved since eight o'clock."], ["baker", "Is this the end of it?"], ["soldier", "I think that it's the middle."], ["clerk", "Do have your papers ready. Page nine."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "What are you queuing for?", "to": "queue", "id": "queue"}, {"say": "What does it say on page nine?", "to": "nine", "id": "nine"}, {"say": "What is in the box?", "to": "box", "id": "box"}, {"say": "I should like a share.", "to": "share", "id": "share"}, {"say": "Let me see the books.", "to": "audit", "id": "audit", "if": {"threads": [">", 7]}},
+			{"say": "I don't want my money before the spring.", "to": "spring", "id": "spring", "if": {"seen_box": true}}, {"say": "There is nothing in the box!", "to": "run", "id": "run", "if": {"seen_box": true}}], "secs": 32, "silent": "cough"}],
+		"cough": [["*", "Somebody coughs. Everybody looks at them, in case it was news."], {"to": "hub"}],
+		"queue": [["baker", "We heard that other people were."], ["soldier", "I thought that I'd better have mine, if everybody was having theirs."], ["clerk", "There is no cause for alarm. It says so at the top of all our paper."], {"to": "hub"}],
+		"nine": [["clerk", "*That the party of the first part, being everybody, owes the party of the second part, being us.*"], ["baker", "How much?"], ["clerk", "Ah. It's *compound*."], {"to": "hub"}],
+		"box": [["chest", "The reserve."], {"choose": [{"say": "And what is the reserve?"}], "secs": 14, "silent": "all"}, {"to": "all"}],
+		"all": [["chest", "It is what there is, if everybody asks."], {"if": {"threads": ["<", 5]}, "to": "hub"}, {"choose": [{"say": "Has anybody ever asked?", "to": "open"}, {"say": "I see.", "to": "hub"}], "secs": 14, "silent": "hub"}],
+		"open": [{"wait": 1.0}, ["*", "She looks at the clerk's back. She opens it, about as far as you would open a door to a stranger."], ["*", "There is one copper band in it, gone green on one side. That is all there is. It is all there has been for a hundred and forty years."], {"mark": "seen_box"}, ["chest", "It has always been *enough*. So long as nobody looked."], {"to": "hub"}],
+		"spring": [{"wait": 1.4}, ["*", "It was a silly thing to say. You could hear a pen drop, and the clerk drops one."], {"choose": [{"say": "Stay where you are.", "aloud": false}, {"say": "Well, somebody had to be first."}], "secs": 10, "silent": "yawn"}, {"to": "yawn"}],
+		"yawn": [{"wait": 1.6}, ["baker", "I could wait. I only wanted it because he did."], ["soldier", "I only wanted it because *she* did."], ["*", "It goes down the queue like a yawn."], {"wait": 0.8}, ["chest", "May I put it down, now?"], {"act": "trusted"}],
+		"run": [{"wait": 0.8}, ["*", "You say it quite loudly. It is perfectly true. That is the last thing that anybody hears for some time."], ["soldier", "What do you mean, *nothing?*"], {"act": "run"}],
+		"share": [["clerk", "A hundred and fifty. It never goes *down*."], {"choose": [{"say": "Here.", "to": "buy"}, {"say": "No, thank you.", "to": "hub"}], "secs": 16, "silent": "hub"}],
+		"buy": [["*", "He gives you a piece of very good paper. There is a small picture on it of somebody waiting."], {"act": "shares"}],
+		"audit": [["*", "It takes all night, and two candles. He turns over for you. He has never been so happy."], ["clerk", "There are eleven on that side."], {"choose": [{"say": "And seven on this one."}], "secs": 12, "silent": "say"}, {"to": "say"}],
+		"say": [{"wait": 1.0}, ["clerk", "Oh, I *say*."], {"act": "audited"}],
+		"off": [["clerk", "You will lose your place!"]]
+	}
+}

@@ -1,0 +1,29 @@
+{
+	"who": {"them": {"name": "{waiter}", "ink": "#e0c0a0"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 4.5, "fires": [[0, 0, 0.6]], "stools": [[1.4, 0.5]], "chairs": [[-1.2, 0.3, 100]], "props": [["pot", 0, 0, 0], ["basketwork", 1.7, -1.4, 0], ["bundle", -2.3, -1.0, 0]], "lamps": [[-2.0, 1.2, 1.1]],
+		"cast": {"them": {"at": [-1.2, 0.3], "face": [0, 0], "hands": "seat", "look": {"as": "f", "age": 63, "cut": "scarf", "grey": 0.7, "coat": "#7a5f52", "trim": "#c9bfa4"},
+			"looks": {"teacher": {"as": "m", "age": 66, "cut": "bald", "coat": "#3f4452", "trim": "#a33a32"}, "left": {"age": 31, "cut": "long", "grey": 0.0, "coat": "#5a6a62"}, "owed": {"as": "m", "age": 48, "cut": "beard", "grey": 0.2, "coat": "#5d4c38", "wide": 1.15}, "nobody": {"as": "m", "age": 24, "cut": "short", "grey": 0.0, "coat": "#6f7378", "trim": "#4a3f36", "hat": "old"}}}}},
+	"does": {"stop": {"fate": "stop", "deed": "home"}, "all": {"fate": "all", "deed": "home"}, "keep": {"fate": "keep"}},
+	"beats": {
+		"in": [{"if": {"waits": "nobody"}, "to": "tag"}, ["*", "There is a lamp in the window. It has been there since you left."], ["*", "They have their back to you. They are talking to the fire, very low, as you would talk to a horse."], {"wait": 0.8}, ["them", "Not {name}. Please. Anybody else."], {"wait": 1.0}, ["them", "Not {name}. Please. Anybody else."],
+			{"choose": [{"say": "I'm home.", "to": "home"}, {"say": "Stay where you are, and listen.", "to": "listen", "aloud": false}], "secs": 16, "silent": "listen"}],
+		"listen": [["them", "They were never any good at looking after their feet. You will have noticed that."], {"wait": 0.8}, ["them", "Not {name}. Please. *Anybody* else."], {"wait": 1.0}, {"to": "home"}],
+		"home": [{"look": {"them": "you"}}, {"wait": 0.8}, ["them", "Oh! Oh, you're *thin*."], {"to": "hub"}],
+		"tag": [["*", "Somebody is sitting by the barrow, at a fire that gives no heat. There is a bone tag on their wrist. It says 277."], ["them", "You'll be {name}. I owed you a night."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "How long have you been doing this?", "to": "long", "id": "long"}, {"say": "It heard you.", "to": "heard", "id": "heard"}, {"say": "You have to stop.", "to": "stop", "id": "stop", "if": {"heard_asked": true}}, {"say": "Then ask for all of us.", "to": "all", "id": "all", "if": {"heard_asked": true, "threads": [">", 6]}},
+			{"say": "Say nothing. You are very tired.", "to": "keep", "id": "keep", "aloud": false, "if": {"heard_asked": true}}], "secs": 28, "silent": "kettle"}],
+		"kettle": [["*", "The fire moves a little. You both look at it."], {"to": "hub"}],
+		"long": [{"if": {"waits": "nobody"}, "to": "longtag"}, ["them", "Since you went. It doesn't take long. I do it while the kettle boils."], ["them", "I never thought that it was *listening*."], {"to": "hub"}],
+		"longtag": [["them", "Since the ford. You sat up with me. Nobody had put me on your list, you just did it."], ["them", "I thought, well, I'll see *that* one home."], {"to": "hub"}],
+		"heard": [{"mark": "heard_asked"}, ["*", "You tell them about the dates. Then you tell them the names. {dead1}. {dead2}. {dead3}."], {"wait": 1.6}, ["them", "I only meant..."], {"wait": 1.0}, ["them", "I didn't mean *anybody*."], {"to": "hub"}],
+		"stop": [{"wait": 1.0}, ["them", "And then what happens to you?"], {"choose": [{"say": "Whatever happens to everybody."}, {"say": "I'll be careful."}], "secs": 18, "silent": "like"}, {"to": "like"}],
+		"like": [["them", "I don't *like* it."], {"choose": [{"say": "No."}, {"say": "Nor do I."}], "secs": 14, "silent": "cup"}, {"to": "cup"}],
+		"cup": [{"wait": 1.2}, ["*", "After a while they put the cup away. It is only then that you see how tired they are."], {"act": "stop"}],
+		"all": [["them", "All of who?"], {"choose": [{"say": "Everybody."}], "secs": 14, "silent": "know"}, {"to": "know"}],
+		"know": [{"wait": 0.8}, ["them", "I don't know all their *names*."], {"choose": [{"say": "I know some."}], "secs": 14, "silent": "some"}, {"to": "some"}],
+		"some": [["*", "You sit down on the other side of the fire. You begin with {dead1}."], {"act": "all"}],
+		"keep": [["*", "You have some soup. The good blanket is out. Nobody says anything more about it."], {"wait": 1.0}, ["*", "Later on, when they think that you are asleep, you hear it. *Not {name}. Please.*"], {"act": "keep"}],
+		"off": [["them", "Have you got a *scarf?*"]]
+	}
+}

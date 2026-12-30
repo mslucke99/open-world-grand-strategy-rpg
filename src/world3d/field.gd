@@ -81,6 +81,7 @@ var first_camp := FirstCamp.new(self)
 var papers := Papers.new(self) # and whatever there is to read
 var sentry := Sentry.new(self) # somebody in old mail, after dark
 var occasion := Occasion.new(self) # the big days, and whoever comes to them
+var sights := OldSights.new(self) # what some of the old stories look like from the road
 var gatehouse := Gatehouse.new(self) # and what the eight of them in autumn look like
 var third := ThirdYear.new(self) # asking a place for a night
 var last := LastNight.new(self) # and the one at the end
@@ -205,7 +206,7 @@ func _update_sky() -> void:
 		RegionalArt.set_wetness([0.0, 0.55, 0.10, 0.82][weather])
 		_sky_step = -1
 	var mist := maxf(ford.mist(), morrow.mist())
-	env.fog_density = lerpf(env.fog_density, [0.0009, 0.0025, 0.0130, 0.0050][weather] + mist, 0.045 if mist <= 0.0 or env.fog_density > 0.01 else 1.0)
+	env.fog_density = lerpf(env.fog_density, [0.0009, 0.0025, 0.0130, 0.0050][weather] + mist + sights.haze(), 0.045 if mist <= 0.0 or env.fog_density > 0.01 else 1.0)
 	env.fog_sky_affect = 0.2 + minf(mist * 22.0, 0.55)
 	_weather_rain.emitting = weather in [1, 3]
 	_weather_rain.amount_ratio = 1.0 if weather == 3 else 0.54
@@ -1146,6 +1147,7 @@ func _process(dt: float) -> void:
 	papers.tick(dt)
 	sentry.tick(dt)
 	occasion.tick(dt)
+	sights.tick(dt)
 	scratches.tick()
 	third.tick()
 	last.tick(dt)
@@ -1964,6 +1966,12 @@ func _respawn() -> void:
 	if G.woke_elsewhere(lost): return
 	place_player(home.pos + Vector2(0, 7))
 	G.say("You wake in %s, %d gold lighter. The war did not wait." % [home.name, lost], Color.KHAKI)
+	_paid(home.id)
+func _paid(sid: int) -> void: # and somebody did, for you to be lying here
+	var got := OldTales.fell(world, sid)
+	if got.has("hours"): G.pass_time(got.hours)
+	if got.has("hp"): player.hero.hp = player.hero.st("max_hp") * got.hp
+	if got.has("say"): G.say(got.say, Color.THISTLE)
 
 func heal(t: Actor, amount: float, show_n := true) -> float:
 	if t.dead: return 0.0

@@ -549,6 +549,116 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	if q.scene == "": return
 	await _see(q, rec, want)
 
+func olden() -> void: # one of the eleven later destinies, brought to where you can walk up to it: olden-quiet+argue. Before the answers: s4242 a seed, few not many threads, mother/owed/nobody.. who waits, page the page about it, chase the eighth night, sit the night the hill comes
+	var bits: PackedStringArray = pt.case.split("+")
+	var id := bits[0]
+	var want := Array(bits.slice(1))
+	var take := func(k: String) -> bool:
+		if not k in want: return false
+		want.erase(k)
+		return true
+	Talk.hasty = true
+	G.new_game(77 if take.call("s77") else 4242, 1, 1, "ranger", "Rowan", true, 0, "", 10 if take.call("ten") else 3)
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	var few: bool = take.call("few")
+	var roll: bool = take.call("roll")
+	w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": w.s.hour + 24.0, "clues": [], "rival": -1, "ending": "", "acts": 0}]
+	var q: Dictionary = w.s.fates[0]
+	for k in OldTales.WAITING: if take.call(k): G.hero.h["waits"] = {"who": k, "sid": w.nearest_sett(f.flat(f.player.position)).id, "nat": w.s.player_nation}
+	G.hero.h.gold = 900
+	if Fate.ALL[id].kind == "aftermath":
+		Congress.settle(w, {"kind": "balance"}, [])
+		w.s["epilogue"] = true
+		if id == "grudge" and not take.call("clean"):
+			for n in [0, 3, 5, 8]: Folk.town(w, n).people[1].regard = -20.0
+	for d in 110:
+		w.advance(24.0)
+		OldTales.note(w, G.hero.h)
+		if Fate.active(q): break
+	assert(Fate.active(q), "It never began")
+	for d in {"quiet": 16, "prophet": 12, "ledger": 14, "hunt": 9}.get(id, 3): w.advance(24.0)
+	for c in q.clues: c.found = not few
+	if few: for c in q.clues.slice(0, 3): c.found = true
+	G.hero.h.hp = 9999.0
+	print("%s on day %d: %s" % [id, w.s.hour / 24.0, w.s.log.slice(-3).map(func(e): return e.get("text", e))])
+	if take.call("chase"):
+		await _eighth(q, "swim" in want)
+		return
+	if id == "hunt": q["caught"] = true
+	if id == "hunt": q["put"] = true
+	if id == "tenant":
+		OldTales.did(w, q, "out", G.hero.h, q.at)
+		w.advance(maxf(q.due - 3.4 - w.s.hour, 0.0))
+	OldTales.note(w, G.hero.h)
+	for h in 48:
+		if OldTales.spots(w).any(func(s): return (s.scene == "old_roll") == roll): break
+		w.advance(1.0)
+	w.advance(0.6)
+	var s: Dictionary = OldTales.spots(w).filter(func(x): return (x.scene == "old_roll") == roll)[0]
+	f.after_time_skip()
+	if Between.on(w): Between.settle(w).clear()
+	print("at %05.2f, %s: %s. Next: %s" % [fmod(w.s.hour, 24.0), s.pos, s.text, Callers.goal(w, q).text])
+	if id == "tenant":
+		f.place_player(OldTales.where(w, q) + Vector2(0, 190))
+		f.player.yaw = 0.0
+		await pt.wait(2.0)
+		await pt.shot("olden-tenant-walking")
+	if take.call("page"):
+		f.place_player(s.pos + Vector2(0, 20))
+		await pt.wait(1.0)
+		G.ui.open_fate(q)
+		await pt.wait(0.8)
+		await pt.shot("olden-%s-page" % id)
+		for d in Destinies.deeds(q): print("  * %s | %s | %s" % [d.text, d.block, d.note])
+		G.ui.close()
+	await pt.wait(1.2)
+	G.ui.close() # peace has a page of its own
+	print("still %s: live %s, danger %s, talk %s, line %s, panel %s, mounted %s" % [f.occasion._still(), f.live, f.in_danger, f.talk.quiet(), f.talk.line, G.ui.panel.visible, f.player.mounted])
+	await _see({"id": s.scene, "scene": s.scene, "at": "old", "script": true}, {"pos": s.pos}, want)
+	if id == "tenant":
+		for i in 3:
+			await pt.wait(2.0)
+			await pt.shot("olden-tenant-home%d" % i)
+	await pt.wait(3.0)
+	await pt.shot("olden-%s-end" % id)
+	print("%s: %s | %s | %s" % [id, q.stage, q.ending, q.get("tale", "")])
+	print("olden ok, %s" % pt.case)
+func _eighth(q: Dictionary, swim: bool) -> void: # there is no moon
+	var f: Node3D = G.field
+	var w: World = G.world
+	q["yours"] = true
+	w.s["fame"] = 900.0
+	w.advance(q.next - 6.9 - w.s.hour)
+	var at: Vector2 = w.s.setts[3].pos + Vector2(420, 60)
+	if swim: for b in w.land.bridges: at = b.pos + b.dir * (b.half + 34.0)
+	f.place_player(at)
+	f.after_time_skip()
+	for i in 60:
+		await pt.wait(0.1)
+		if not f.sights.riders.is_empty(): break
+	assert(not f.sights.riders.is_empty(), "Nobody came: %s %s" % [w.s.hour, q])
+	print("%d of them, at %.0f m" % [f.sights.riders.size(), f.sights.riders[0].position.distance_to(f.player.position)])
+	for i in 5:
+		var near: Array = f.sights.riders.filter(func(a): return is_instance_valid(a))
+		if near.is_empty(): break
+		near.sort_custom(func(a, b): return a.position.distance_to(f.player.position) < b.position.distance_to(f.player.position))
+		var to: Vector2 = f.flat(near[0].position) - f.flat(f.player.position)
+		f.player.yaw = atan2(-to.x, -to.y)
+		f.player.pitch = -0.05
+		await pt.shot("olden-chase%d" % i)
+		print("  the nearest is %.1f m away, wet %.0f, held %.1f, hour %.2f" % [to.length(), f.sights._wet, f.sights._held, fmod(w.s.hour, 24.0)])
+		if swim and i == 1: for b in w.land.bridges: if b.pos.distance_to(at) < 80.0: f.player.position = f.at(b.pos + b.dir.orthogonal() * 16.0)
+		await pt.wait(4.0)
+	for i in 200:
+		await pt.wait(0.2)
+		if q.get("caught", false) and q.get("put", false) or q.stage == "resolved" or swim and i > 60: break
+	await pt.wait(3.5)
+	print("caught %s, put %s, at %s, bay %s, nights %d" % [q.get("caught", false), q.get("put", false), f.flat(f.player.position), q.bay, q.nights])
+	await pt.shot("olden-chase-after")
+	print("olden ok, chase")
+
 func eight() -> void: # one of the eight days: eight-door+taken. Whoever is on the other side of the wall starts over there
 	var bits: PackedStringArray = pt.case.split("+")
 	var q := Story.entry("eight_" + bits[0])

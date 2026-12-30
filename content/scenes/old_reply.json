@@ -1,0 +1,26 @@
+{
+	"who": {"envoy": {"name": "The envoy", "ink": "#80c0c0"}, "boy": {"name": "The ship's boy", "ink": "#a0d0b8"}, "master": {"name": "The harbour master", "ink": "#b0b8c8"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 6, "tables": [[0, -0.9, 2.6, 0]], "stools": [[-0.9, 0.3], [0.9, 0.3]], "fires": [[2.9, -1.4, 0.4]], "props": [["pot", 0.75, -0.9, 0, 0.78], ["crate", -3.2, -1.8, 10], ["sacks", 3.8, -2.4, 0]],
+		"cast": {"envoy": {"at": [0, -1.9], "face": [0, 2], "hands": "tuck", "look": {"as": "f", "age": 66, "cut": "long", "grey": 0.8, "skin": 2, "coat": "#2a5f66", "trim": "#d8c48a"}}, "boy": {"at": [1.7, -1.7], "face": [0, 2], "hands": "both", "look": {"age": 11, "cut": "short", "skin": 2, "size": 0.74, "coat": "#2f6f6a", "trim": "#d9cfb8"}},
+			"master": {"at": [-2.3, -0.4], "face": [0, 0], "hands": "hide", "look": {"age": 59, "cut": "beard", "coat": "#3a5264", "trim": "#c9b68a", "hat": "cap"}}},
+		"crowd": [{"n": 7, "ring": [5.0, 195, 330], "hands": ["tuck", "hips", ""], "dress": "any"}]},
+	"does": {"me": {"fate": "me"}, "crown": {"fate": "crown"}, "berta": {"fate": "berta", "deed": "reply"}, "turns": {"fate": "turns", "deed": "reply"}},
+	"beats": {
+		"in": [["*", "There is a cloth on the quay, and there are eleven cups on it."], ["envoy", "Good morning. Are *you* in charge?"], ["master", "They have all said yes, so far."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "What did our letter say?", "to": "letter", "id": "letter"}, {"say": "What is in the parcel?", "to": "parcel", "id": "parcel"}, {"say": "Yes. It's me.", "to": "me", "id": "me"}, {"say": "You'll want the crown.", "to": "crown", "id": "crown"}, {"say": "You'll want Berta.", "to": "berta", "id": "berta", "if": {"berta": true}},
+			{"say": "Nobody is.", "to": "turns", "id": "turns", "if": {"threads": [">", 6]}}, {"say": "Nobody that anybody could agree about.", "to": "turns", "id": "agree", "if": {"n_voices": [">", 2], "threads": ["<", 6]}}], "secs": 32, "silent": "tea"}],
+		"tea": [["envoy", "There is no hurry. There is *tea*."], {"to": "hub"}],
+		"letter": [["envoy", "*We do not know if there is anybody there. We have made a small fire. It is difficult at night. Is it difficult for you?*"], {"wait": 1.4}, ["envoy", "It took a long time to reach us. And then we all had to agree about the answer."], {"choose": [{"say": "What is the answer?"}], "secs": 14, "silent": "yes"}, {"to": "yes"}],
+		"yes": [{"wait": 0.8}, ["envoy", "*Yes.*"], {"to": "hub"}],
+		"parcel": [["*", "It is a pot. It is iron, and very old, and it has a handle at each side."], ["envoy", "You lent it to us. We have mended it."], ["boy", "*Eleven times!*"], {"to": "hub"}],
+		"me": [["envoy", "Oh, how good. Then you can tell me who is sitting up *tonight*."], {"choose": [{"say": "I am."}, {"say": "I'd have to ask."}], "secs": 14, "silent": "kind"}, {"to": "kind"}],
+		"kind": [{"wait": 1.0}, ["*", "The envoy looks at you very kindly, and moves the sugar to your side."], {"act": "me"}],
+		"crown": [["envoy", "Is that the one with the boots?"], ["master", "They have *all* got boots."], {"act": "crown"}],
+		"berta": [["envoy", "And what is Berta?"], {"choose": [{"say": "She has a cart."}, {"say": "She knows where everything is."}], "secs": 14, "silent": "ah"}, {"to": "ah"}],
+		"ah": [["envoy", "*Ah*. We have one of those."], {"act": "berta"}],
+		"turns": [["*", "The envoy puts down the cup."], ["envoy", "Would you say that again?"], {"choose": [{"say": "There isn't anybody. We take it in turns."}], "secs": 16, "silent": "laugh"}, {"to": "laugh"}],
+		"laugh": [{"wait": 1.2}, ["*", "It is some time before you can tell that this is laughing. Then it is some time before you can tell that it is not."], ["envoy", "So do *we*."], ["boy", "Can I go and tell them? Can I ring the *bell?*"], {"act": "turns"}],
+		"off": [["boy", "They didn't say yes *or* no!"]]
+	}
+}

@@ -1057,6 +1057,7 @@ func _whereabouts(p: Dictionary) -> Vector3:
 					if q.distance_squared_to(p.actor.position) < p.shelter.distance_squared_to(p.actor.position): p.shelter = q
 		return p.shelter
 	p.erase("shelter")
+	if G.world.s.hour < t.get("empty", -1.0): return p.home # it is only a town, tonight
 	if p.role == "tavern": return p.work
 	var h: float = fmod(G.world.s.hour, 24.0) + p.off
 	if h < p.from or h >= BEDTIME: return p.home
@@ -1067,7 +1068,7 @@ func _whereabouts(p: Dictionary) -> Vector3:
 func _daily_round(arriving: bool) -> void:
 	var fight: bool = t.battle >= 0
 	var hour: float = fmod(G.world.s.hour, 24.0)
-	var out_: bool = not fight and hour > 8.5 and hour < 18.2 and G.world.logistics.weather() != 3 and G.world.besiegers(t.id).is_empty()
+	var out_: bool = not fight and G.world.s.hour >= t.get("empty", -1.0) and hour > 8.5 and hour < 18.2 and G.world.logistics.weather() != 3 and G.world.besiegers(t.id).is_empty()
 	if out_ != _children: # they play in the square until they are called in
 		_children = out_
 		if out_: for i in [2, 4, 6][t.type]: f.critters.add("child", t.pos + Vector2.from_angle(i * 1.3 + t.id) * 6.0, 700000 + t.id, i)

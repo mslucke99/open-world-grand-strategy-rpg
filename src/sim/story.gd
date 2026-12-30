@@ -264,4 +264,4 @@ static func _petition(w: World, x: Dictionary, sid: int) -> void: # anybody may 
 static func quiet(w: World, days_: float, pos := Vector2.INF, far := 0.0) -> void: Tale.rec(w)["quiet"] = {"until": w.s.hour + days_ * 24.0, "pos": pos, "far": far}
 static func hushed(w: World, p: Vector2) -> bool: # nobody begins anything here tonight
 	var q: Dictionary = Tale.rec(w).get("quiet", {})
-	return not q.is_empty() and w.s.hour < q.until and (q.pos == Vector2.INF or q.pos.distance_to(p) < q.far) or Ride.near(w, p) or FourBanners.still(w, p) or not w.s.get("stairs", {}).is_empty() and w.s.stairs.pos.distance_to(p) < 420.0
+	return not q.is_empty() and w.s.hour < q.until and (q.pos == Vector2.INF or q.pos.distance_to(p) < q.far) or Ride.near(w, p) or FourBanners.still(w, p) or OldTales.still(w, p) or not w.s.get("stairs", {}).is_empty() and w.s.stairs.pos.distance_to(p) < 420.0

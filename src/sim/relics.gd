@@ -22,7 +22,8 @@ const WATCH_MODS := {"hand": {"retinue_dmg": 0.2, "dmg_all": 0.08}, "hearth": {"
 const STIRS := 3
 const WAKES := 8
 const OWN := [{}, {"dmg_all": 0.05, "f_first_strike": 1.0}, {"move": 0.06}, {"hp_regen": 0.8, "retinue_hp": 0.08}, {}, {"dmg_all": 0.08}, {}, {"armor": 14.0, "block": 0.05}, {"cdr": 0.06}] # a glass round your own neck
-const FATED := {"farsails": "glass", "magister": "book:mere", "oldhost": "glass", "reavers": "book:burn", "fever": "band:dale", "double": "band", "oath": "band", "soldiers": "glass", "statute": "book:hallow"}
+const FATED := {"farsails": "glass", "magister": "book:mere", "oldhost": "glass", "reavers": "book:burn", "fever": "band:dale", "double": "band", "oath": "band", "soldiers": "glass", "statute": "book:hallow",
+	"quiet": "glass", "tenant": "band", "prophet": "band", "regent": "glass", "ledger": "band", "hunt": "band", "hands": "band", "bought": "book", "victors": "glass", "reply": "book"}
 const DRAIN := 0.02           # what one night of a running glass takes out of the sleep of the county it is in
 const LOOSE := 4.0            # days until something that was dropped has found a new place to be
 const CHAPTER_XP := 45.0

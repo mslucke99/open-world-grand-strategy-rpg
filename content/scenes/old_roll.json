@@ -1,0 +1,14 @@
+{
+	"who": {"keeper": {"name": "The woman who keeps the roll", "ink": "#c0b0a0"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 4, "chairs": [[0, -1.1, 0]], "stools": [[0.9, 0.9]], "props": [["desk", 0, -0.4, 0], ["crate", -1.9, -0.9, 20], ["crate", -2.5, -0.2, -15]],
+		"cast": {"keeper": {"at": [0, -1.2], "face": [0, 2], "hands": "write", "look": {"as": "f", "age": 69, "cut": "long", "grey": 0.9, "coat": "#4f4a56", "trim": "#c9bfa4"}}}},
+	"does": {"sure": {"fate": "sure"}},
+	"beats": {
+		"in": [["*", "She has had the desk carried out, for the light. She has the old roll open before you have finished your name."], ["keeper", "Now, then. 297. Which of us is looking for what?"], {"choose": [{"say": "There is supposed to be a small branch."}, {"say": "They say that it ends in me."}], "secs": 20, "silent": "branch"}, {"to": "branch"}],
+		"branch": [["*", "She turns over one page, and then she turns it back. She licks her thumb, and rubs it along the last line. It comes off."], {"wait": 1.0}, ["keeper", "Well, that's *Reachday's* ink."], ["keeper", "There was a cold, and it was a small branch, and they all died of it. That's in the old ink. I'm sorry, if you were hoping."], {"choose": [{"say": "I wasn't.", "to": "not", "id": "not"}, {"say": "I was, a bit.", "to": "bit", "id": "bit"}], "secs": 20, "silent": "not"}],
+		"bit": [["keeper", "They all are, a bit. That's what it is *for*."], {"to": "not"}],
+		"not": [{"wait": 0.8}, ["keeper", "You're nobody's heir, love. You're just whoever turned up."], {"act": "sure"}, ["*", "She blots it, and shuts it, and asks you if you would mind carrying it back in. It weighs more than you do."]],
+		"off": [["keeper", "Mind the third stair."]]
+	}
+}

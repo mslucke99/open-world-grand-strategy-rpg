@@ -4612,3 +4612,69 @@ func _kethra_words() -> Array: # nothing on the stairs asks for a name that nobo
 	for a in Shore.ARTS: if not Crossing.GIVES.has(a): out.append(a)
 	if d.winters.size() != Soundings.FLIGHTS or d.steps.size() != Soundings.STEPS or d.flood.lips.size() < Soundings.SEAS: out.append("there are not enough of them")
 	return out
+
+## Every way that each of the eleven can end, from its own scene or its own page. Nothing is left standing in the war that it had hold of, and every line makes a sentence.
+func old_tales() -> void:
+	var ways := {"quiet": ["woke+woke+party", "bells+wedding+argue+argue+party", "war"], "tenant": ["out+asleep", "chain+chain+chain+down", "ran", "fetched"], "prophet": ["told", "laws", "crushed"],
+		"regent": ["coach+laugh+still", "exposed", "home"], "ledger": ["trusted", "run", "shares", "buy+read+audited"], "hunt": ["night+night+night", "berta+berta+berta", "caught+stay+harbour", "caught+alone"],
+		"hands": ["sure+renounced", "rule", "rewritten"], "bought": ["stop", "all", "keep"], "victors": ["one", "two", "split", "town+asked", "salt"], "grudge": ["paid", "sorry", "dismissed", "empty"], "reply": ["voice+turns", "me", "crown", "berta"]}
+	assert(ways.keys() == OldTales.IDS)
+	var i := -1
+	for id in OldTales.IDS: for way in ways[id]:
+		i += 1
+		if i % shards != shard: continue
+		var w := World.create([77, 4242][i % 2], 0, 1)
+		Tale.begin(w)
+		w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": 72.0, "clues": [], "rival": -1, "ending": "", "acts": 0}]
+		var f: Dictionary = w.s.fates[0]
+		var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
+		h.gold = 900
+		if Fate.ALL[id].kind == "aftermath":
+			w.advance(24.0 * 30.0)
+			Congress.settle(w, {"kind": "balance"}, [])
+			w.s["epilogue"] = true
+		if id == "bought": h["waits"] = {"who": ["mother", "owed", "nobody"][i % 3], "sid": 4, "nat": 0}
+		for d in 130:
+			w.advance(24.0)
+			OldTales.note(w, h)
+			if Fate.active(f): break
+		assert(Fate.active(f), "%s never began" % id)
+		for d in 12: w.advance(24.0)
+		assert(Fate.active(f), "%s was over before you got there: %s" % [id, f.ending])
+		var seen := false
+		for hour in 24 * 9: # there is an hour, and a place
+			w.advance(1.0)
+			if not OldTales.spots(w).is_empty(): seen = true
+			if seen: break
+		if not id in ["tenant", "hunt", "quiet"]: assert(seen, "%s is nowhere to be found" % id)
+		for s in OldTales.spots(w):
+			var data: Dictionary = Content.file("scenes/" + s.scene)
+			assert(s.pos.is_finite() and s.text != "" and not "{" in s.text and data.beats.has(data.start))
+			assert(OldTales.near(w, s.pos + Vector2(3, 0))[0].fate == id)
+		for c in f.clues: assert(not "{" in c.text)
+		var goal := Callers.goal(w, f)
+		assert(goal.text != "" and not "{" in goal.text, goal.text)
+		var lines := []
+		for what in way.split("+"):
+			var sid: int = f.at if f.has("at") else -1
+			if id == "ledger" and what == "buy": sid = f.took[0]
+			if id == "quiet" and what in ["bells", "wedding", "argue"] and not f.pale.is_empty(): sid = w.s.counties[f.pale[0]].seat
+			var got := OldTales.did(w, f, what, h, sid)
+			lines.append(got)
+			for k in got: assert(k in ["gold", "inf", "honour", "dread", "renown", "rest", "hours", "say"], "%s:%s says %s" % [id, what, k])
+			assert(not "{" in str(got.get("say", "")))
+			h.gold = maxi(h.gold + int(got.get("gold", 0)), 0)
+			var w2 := World.restore(bytes_to_var(var_to_bytes(w.to_save()))) # and it keeps, in between
+			assert(str(w2.s.fates) == str(w.s.fates))
+		if way == "ran": assert(f.flat.size() > 0 and Fate.active(f))
+		else:
+			assert(f.stage == "resolved" and f.tale != "" and not "{" in f.tale, "%s by %s: %s" % [id, way, f.stage])
+			assert(not w.s.setts.any(func(t): return t.has("plough")) and not w.s.rivals.any(func(q): return q.state == "gone" and f.ending != "hidden"))
+			if id == "ledger" and f.ending != "shares": assert(not w.s.setts.any(func(t): return t.owner == f.nid), "the Loan still has a town")
+			assert(OldTales.spots(w).is_empty() and OldTales.did(w, f, way.split("+")[0], h).is_empty(), "and it is over")
+		if id == "bought":
+			var after := [OldTales.fell(w, 0), OldTales.fell(w, 1)]
+			assert(after[0].has("hours") == (way == "stop") and after[0].is_empty() == (way == "all"), "%s: %s" % [way, after])
+		print("  %s by %s, %s: %s" % [id, way, "yours" if Fate.yours(f) else "nobody's", f.get("tale", "still walking").left(90)])
+		w.advance(24.0 * 12.0)
+	print("old_tales ok")

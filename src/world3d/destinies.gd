@@ -260,7 +260,30 @@ static func here() -> Dictionary: # the town you are standing in
 	var t := G.world.nearest_sett(p)
 	return t if t.pos.distance_to(p) < World.radius(t) + 30.0 else {}
 
+static func did(q: Dictionary, what: String, title := "", sid := -1) -> void: # one of the eleven: what you said, or paid for, and what it came to
+	var h: Dictionary = G.hero.h
+	var was: String = q.stage
+	var got := OldTales.did(G.world, q, what, h, sid)
+	if got.get("gold", 0) != 0:
+		h.gold = maxi(h.gold + int(got.gold), 0)
+		G.say("%+d gold" % int(got.gold), Color.GOLD)
+	if got.has("inf"): G.gain_influence(got.inf)
+	for k in ["honour", "dread", "renown"]: if got.has(k): h[k] = h.get(k, 0.0) + got[k]
+	if got.has("rest"):
+		G.hero.hp = G.hero.st("max_hp")
+		for m in h.retinue: m["heart"] = 1.0
+	if got.has("say"): G.say(got.say, Color.WHEAT)
+	if q.stage == "resolved" and was != "resolved":
+		if q.id == "tenant" and q.ending == "asleep": G.field.sights.home()
+		if Fate.yours(q):
+			G.hero.gain_level_xp(150.0)
+			G.gain_influence(12.0)
+	G.ui.map_dirty = true
+	if got.has("hours"): Curtain.over(G.ui, title, func() -> void: G.pass_time(got.hours))
+	if G.ui.panel.visible: G.ui.refresh()
+	G.save_soon()
 static func deeds(q: Dictionary) -> Array:
+	if OldTales.has(q.id): return OldDeeds.list(q) if not Shore.here(G.world) else []
 	if Shore.here(G.world): return far_deeds(q)
 	var out := []
 	var w: World = G.world
@@ -378,6 +401,12 @@ static func deeds(q: Dictionary) -> Array:
 					Folk.remember(w, Folk.town(w, q.mill).people[0], "You shut the mill, and you were right, and we were hungry until spring.", 6.0)
 					say.call("The miller of %s cries, and shows you the grain. It had seemed a shame to waste it. The fever will burn out now." % w.s.setts[q.mill].name),
 					"You do not know where it starts: seven threads, or rank 3 in Medicine" if Fate.found(q).size() < 7 and G.craft("medicine") < 3 else go.call(q.mill))
+				var hill := Fate.by_id(w, "soldiers")
+				if not q.has("sealed") and not hill.is_empty() and Fate.active(hill): put.call("Ask the Soldiers' Kingdom to dig for clean water", func(): # they have shovels, and nobody has asked them for anything since the peace
+					q["sealed"] = true
+					hill.men = maxf(hill.men - 400.0, 0.0)
+					G.did("heal", "spring")
+					say.call("Four hundred of them come down off the hill with shovels. They find a spring under the third field, and they stay to see that nobody shuts it."), "They have not come this far down: five threads" if Fate.found(q).size() < 5 else "")
 		"double":
 			if Fate.active(q):
 				var next := Fate.next_stop(w, q)

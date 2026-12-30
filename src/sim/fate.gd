@@ -15,6 +15,17 @@ const ALL := {
 	"fever": {"name": "The Red Fever", "kind": "lesser", "play": "medicine", "latest": 30, "page": "A sickness travels by cart, the way bread does. It is nobody's plan. It is somebody's mistake."},
 	"double": {"name": "The Double", "kind": "personal", "play": "crime", "latest": 24, "page": "Somebody with your face has been where you have been. Some people want them hanged, and some have named a child after them."},
 	"oath": {"name": "The Oath in the Ranks", "kind": "personal", "play": "trust", "latest": 28, "page": "One of your own is not who they said."},
+	"quiet": {"name": "The Lie-In", "kind": "great", "play": "company", "latest": 56, "page": "Everybody has been so careful not to wake it. It is sleeping much too well, and the counties are going pale, one after another. There is nobody to fight. What it needs is noise."},
+	"tenant": {"name": "The Tenant", "kind": "great", "play": "siegecraft", "latest": 50, "page": "A hill has got to its feet. It goes from town to town, by night, and where it has been there is a flat place. It does not seem to be angry. It seems to be looking for something."},
+	"prophet": {"name": "The Prophet of Ploughs", "kind": "lesser", "play": "persuasion", "latest": 32, "page": "A woman who grows leeks says that nobody ought to own a hearth. Hamlets have listened, and then garrisons. It is spreading by kindness, and it has already hanged somebody."},
+	"regent": {"name": "The Masked Regent", "kind": "lesser", "play": "intrigue", "latest": 36, "page": "One crown has begun to answer its letters. It is the wrong height. Whoever is under it is doing very well, and somebody ought to decide what is to be done."},
+	"ledger": {"name": "The Iron Ledger", "kind": "lesser", "play": "trade", "latest": 34, "page": "The Long Loan has lent to every side, and now it would like its money. It takes towns without a blow, by paying their garrisons on time. All of it rests on what is in one very small box."},
+	"hunt": {"name": "The Wild Hunt", "kind": "lesser", "play": "pursuit", "latest": 30, "page": "On nights with no moon riders cross the whole country in one straight line, and the best-known person in it is not there in the morning. The list is getting shorter, and you can read."},
+	"hands": {"name": "The Empty Hands", "kind": "personal", "play": "choice", "latest": 26, "page": "They have found a family tree, and it ends in you. Nobody is asking you to do anything. You would only have to stop saying no."},
+	"bought": {"name": "The Bought Death", "kind": "personal", "play": "exploration", "latest": 28, "page": "Every time that you have fallen you have got up again, and every time somebody else in the same town has not. Somebody made a bargain, in your name."},
+	"victors": {"name": "The Quarrel of Victors", "kind": "aftermath", "play": "strategy", "latest": 0, "page": "The two people that you won with have each been promised the same valley. Both of the promises are in your handwriting."},
+	"grudge": {"name": "The Grudge Court", "kind": "aftermath", "play": "reputation", "latest": 0, "page": "Everybody you ever robbed, ransomed or forgot has met in an inn, by accident. They have hired a raft, and they would like to be heard."},
+	"reply": {"name": "The Reply", "kind": "aftermath", "play": "diplomacy", "latest": 0, "page": "One ship has come, with no soldiers on it. It has brought the answer to a very old letter, and it would like to see whoever is in charge."},
 	"soldiers": {"name": "The Soldiers' Kingdom", "kind": "aftermath", "play": "strategy", "latest": 0, "page": "Peace has put everybody who can fight out of work, on the same day, in the same rain."},
 	"statute": {"name": "The Last Statute", "kind": "aftermath", "play": "stealth", "latest": 0, "page": "The war is over. Somebody has asked what Freehands are for."}}
 
@@ -86,7 +97,7 @@ static func _place(w: World, r: RandomNumberGenerator, i: int) -> Dictionary: # 
 
 static func _sow(w: World, f: Dictionary) -> void: # omens: twelve small things, each with an ordinary explanation
 	var r := rng(w, f.id)
-	var lines: Array = []
+	var lines: Array = OldTales.words(f.id).omens if OldTales.has(f.id) else []
 	match f.id:
 		"magister": lines = _magister(w, f, r)
 		"oldhost": lines = ["A grave open from the inside. \"Foxes,\" they say, and do not look at it.", "A drum under a field. It stops when you stand still.", "A widow set a place for her husband again last week. He ate, she says.", "Armour stolen off a battlefield, all of it four hundred years out of fashion.", "A sentry who saluted a column at night, and only then counted the heads.", "The dead outside have been moved into straight lines.", "A child's rhyme: \"Orsane, Orsane, call them home, last to leave and first to roam.\"", "Boots in the mud, hundreds, going one way, and no tread on any of them.", "A priest who has stopped saying \"rest\".", "The last order Ysmere gave was never carried out. Nobody remembers what it said.", "They pass villages where the dead are buried, and do not stop.", "An old general's tomb, with the lid on and nobody home."]
@@ -99,7 +110,7 @@ static func _sow(w: World, f: Dictionary) -> void: # omens: twelve small things,
 		"statute": lines = ["A clerk who will not meet your eye.", "The Assize has bought a great deal of rope.", "A new law, read quickly, at the end of a long day.", "Another Freehand's horse, with nobody on it.", "Your name on a list, spelled correctly for once.", "\"They thanked us,\" somebody says. \"That was when I packed.\"", "A sanctuary that does not ask names has run out of beds.", "The gate guard says you had better not be here tomorrow.", "A Justiciar who voted against it, and has been given a very small office.", "Somebody chalks an open hand on doors that will let you in.", "The Quiet Hands are offering a discount.", "It ends at midnight. It does not say which midnight."]
 	for i in lines.size():
 		var c := _place(w, r, i)
-		c["text"] = lines[i] if lines[i] is String else lines[i].text
+		c["text"] = String(lines[i] if lines[i] is String else lines[i].text).replace("{town}", w.nearest_sett(c.pos).name).replace("*", "")
 		if lines[i] is Dictionary: c["fact"] = lines[i].fact
 		c["found"] = false
 		c["by"] = false
@@ -185,6 +196,8 @@ static func _unmake(w: World, f: Dictionary) -> void: # something real stops hav
 			t["mood"] = maxf(t.get("mood", 0.5) - 0.3, 0.0)
 			t.trade = 0.0
 			w.log_event("unmade", "Carts for %s are turning back. Nobody can remember where it is, including the people in it." % t.name, {"sid": t.id})
+	var lie := OldTales.on(w, "quiet") # one of them wants less of the world. The other is running out of it
+	if not lie.is_empty() and not t.county in lie.pale: OldTales._pale(w, lie, t.county)
 	for n in Realms.living(w): if n.id != t.owner and w.rng.randf() < 0.5: Court.recall(w, t.owner, n.id, "each is sure the other did it, whatever happened at %s" % t.name, -0.06)
 
 # ---------------------------------------------------------------- the coast
@@ -286,7 +299,7 @@ static func _wakes(w: World, f: Dictionary, aftermath: bool) -> bool:
 		"reavers": return day > 20.0 and coast(w).slice(0, 5).any(func(c): return w.s.setts[c.sid].garrison < w.full(w.s.setts[c.sid]) * 0.12)
 		"fever": return day > 14.0 and w.s.setts.any(func(t): return t.refugees > 45.0)
 		"double", "oath": return found(f).size() > ENOUGH # it has a name, and you went on asking
-	return false
+	return OldTales.has(f.id) and OldTales.wakes(w, f, day)
 ## Crises keep their distance from each other, and from the week you lose a city.
 static func may_rise(w: World, f: Dictionary) -> bool:
 	if f.get("forced", false): return not all(w).any(func(o): return o != f and active(o) and ALL[o.id].kind == "great" and ALL[f.id].kind == "great")
@@ -299,6 +312,7 @@ static func _rise(w: World, f: Dictionary) -> void:
 	_stage(w, f, "rising")
 	w.s["last_rise"] = w.s.hour
 	f["rose"] = w.s.hour
+	if OldTales.has(f.id): return OldTales.rise(w, f)
 	match f.id:
 		"magister": f["next"] = w.s.hour
 		"oldhost":
@@ -333,6 +347,7 @@ static func _rise(w: World, f: Dictionary) -> void:
 
 static func _act(w: World, f: Dictionary) -> void:
 	var days: float = (w.s.hour - f.rose) / 24.0
+	if OldTales.has(f.id): return OldTales.act(w, f, days)
 	match f.id:
 		"magister":
 			if w.s.hour >= f.next:
@@ -469,6 +484,11 @@ static func _rival(w: World, f: Dictionary) -> void:
 static func casebook(f: Dictionary) -> Array: return f.clues.filter(func(c): return c.by)
 
 static func rival_settles(w: World, f: Dictionary, q: Dictionary) -> void: # they had what you could have had, and they were not you
+	if OldTales.has(f.id):
+		f["settled_by"] = q.id
+		if not OldTales.rival(w, f, q): f.erase("settled_by")
+		else: _sung(w, f, q)
+		return
 	q.wins += 1
 	q["renown"] = q.get("renown", 0) + 1
 	f["settled_by"] = q.id
@@ -518,6 +538,12 @@ static func rival_settles(w: World, f: Dictionary, q: Dictionary) -> void: # the
 			w.log_event("fate", "%s has hired half the hill, on credit, to dig a canal. Nobody has asked where to." % who, {"fate": f.id, "rival": q.id})
 			f.rival = -1
 			return
+	_sung(w, f, q, false)
+static func _sung(w: World, f: Dictionary, q: Dictionary, count := true) -> void:
+	if count:
+		q.wins += 1
+		q["renown"] = q.get("renown", 0) + 1
+	var who := q.name as String
 	Rivals.deed(w, q, "ended %s, and people buy them drinks for it" % ALL[f.id].name)
 	News.add(w, "folk", "Everybody is singing about %s, who ended %s." % [who, ALL[f.id].name], q.pos, {"rival": q.id})
 
@@ -526,6 +552,7 @@ static func settle(w: World, f: Dictionary, ending: String, tale: String, person
 	_stage(w, f, "resolved")
 	f.ending = ending
 	f["tale"] = tale
+	if f.id == "statute": w.log_event("fate", "In the town hall they have ruled a line under the last name in the roll. The pupil did it, with a ruler. \"Nobody new?\" said the pupil. \"Nobody new,\" said the woman who keeps it, and then she turned over, and there was a clean page.", {"fate": f.id})
 	f.erase("raid")
 	if f.id == "magister":
 		var p := Folk.person(w, f.suspects[f.culprit].pid)
@@ -538,7 +565,7 @@ static func settle(w: World, f: Dictionary, ending: String, tale: String, person
 	for q in Relics.fated(w, f, yours(f)): if yours(f): w.log_event("relic", "Among what was left of it there was %s. It is yours now." % Relics.plain(q), {"kind": q.kind, "id": q.id})
 
 static func yours(f: Dictionary) -> bool: # was it you who ended it, and not somebody else, or time?
-	return f.stage == "resolved" and f.get("settled_by", -1) < 0 and not f.ending in ["left", "kept", "neighbour", "outlasted", "gone", "settled"]
+	return f.stage == "resolved" and f.get("settled_by", -1) < 0 and not f.ending in ["left", "kept", "neighbour", "outlasted", "gone", "settled"] and not f.ending in OldTales.NOT_YOURS
 
 # ---------------------------------------------------------------- what is lying where you stand
 static func clue_at(w: World, key: String, id: int) -> Dictionary: # {f, c} an unfound clue with this person, hamlet or place
