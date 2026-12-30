@@ -501,3 +501,82 @@ func sentry() -> void: # somebody in old mail, on a rise, after dark
 	assert(f.sentry.out.is_empty())
 	if how == "bed": assert(w.s.nights[-1].who == "you" and Tale.rec(w).living == 1)
 	print("sentry ok, %s" % how)
+
+func day() -> void: # a day out of story.json, with the clock put to it
+	var bits: PackedStringArray = pt.case.split("+")
+	var q := Story.entry(bits[0])
+	assert(not q.is_empty(), "There is no such day: %s" % bits[0])
+	var want := Array(bits.slice(1))
+	Talk.hasty = true
+	G.new_game(4242, 1, 1, "ranger", "Rowan", true)
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	for k in q.get("needs", []): Tale.mark(w, k.get_slice("|", 0))
+	for x in Story.all(): # everything before it has been and gone
+		if x.id == q.id: break
+		Tale.rec(w).get_or_add("occ", {})[x.id] = {"state": "done", "pos": Vector2.ZERO, "sid": -1, "h": 0.0}
+	if q.has("after"): Tale.rec(w).done[q.after[0]] = w.s.hour - q.after[1] * 24.0 - 1.0
+	var t: float = q.from[0] * 96.0 + q.from[1] + q.from[2] / 24.0 + 0.012 if q.has("from") else floorf(Story.now(w)) + (q.hours[0] + 0.3 if q.has("hours") else 12.0) / 24.0
+	w.advance(fposmod(t * 24.0 - w.s.hour, 24.0))
+	w.s["born"] = roundf(t - w.s.hour / 24.0)
+	Roster.rec(w).left = maxi(276 - 2 * Almanac.days(w), 0)
+	f.after_time_skip()
+	await pt.wait(1.0)
+	f.occasion._t = 0.0
+	await pt.wait(0.8)
+	var rec := Story.at(w, q.id)
+	print("%s, %s: %s at %s, %s" % [q.id, Almanac.said(w), rec.get("state", "nothing"), rec.get("pos", ""), w.s.setts[rec.sid].name if rec.get("sid", -1) >= 0 else "in the open"])
+	assert(rec.get("state", "") == "open", "Its day has come, and nothing has")
+	if q.scene == "": return
+	w.s.armies.map(func(a): if a.pos.distance_to(rec.pos) < 1200.0 and not a.state in ["siege"]: a.pos += Vector2(5000, 0))
+	var at: Vector2 = rec.pos if q.get("at", "") != "you" else Vector2(w.s.setts[People.stage(w).get("fair", 0)].pos + Vector2(260, 40))
+	f.place_player(at + Vector2(0, 90.0 if q.get("at", "") != "you" else 0.0))
+	for i in 80:
+		await pt.wait(0.1)
+		if f.occasion.on() and (f.occasion.rest.is_empty() or is_instance_valid(f.occasion.rest[0])): break
+	assert(f.occasion.on(), "Nobody has put anything up")
+	var o: Occasion = f.occasion
+	print("%d people, %d of them somebody, yaw %.2f, middle %s, first of the rest at %s" % [o.rest.size() + o.folk.size(), o.folk.size(), o.yaw, o.here, f.flat(o.rest[0].position) if not o.rest.is_empty() else ""])
+	var side := Vector2(sin(o.yaw), cos(o.yaw))
+	var stand: Vector2 = o.here + side * (o.data.get("near", 6.5) + 3.0)
+	f.player.position = f.at(stand)
+	f.player.yaw = atan2(f.flat(f.player.position).x - o.here.x, f.flat(f.player.position).y - o.here.y)
+	f.player.pitch = -0.12
+	await pt.wait(1.2)
+	if not o.on(): await pt.wait(1.5)
+	await pt.shot("day-%s-set" % q.id)
+	f.player.position = f.at(o.here + side * (minf(o.data.get("near", 6.5), 7.0) - 1.6))
+	for i in 160:
+		await pt.wait(0.1)
+		if f.talk.on(): break
+	assert(f.talk.on(), "Nobody says anything")
+	Talk.hasty = false
+	await pt.wait(1.2)
+	await pt.shot("day-%s-first" % q.id)
+	Talk.hasty = true
+	var said := []
+	var t0 := Time.get_ticks_msec()
+	var shots := 0
+	while f.talk.on() and Time.get_ticks_msec() - t0 < 60000:
+		await pt.get_tree().process_frame
+		if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
+		if not f.talk.options.is_empty():
+			var ids: Array = f.talk.options.map(func(x): return x.get("id", x.get("to", x.say)))
+			var hit: Array = want.filter(func(x): return x in ids)
+			if shots < 2:
+				shots += 1
+				await pt.shot("day-%s-choose%d" % [q.id, shots])
+				if f.talk.options.is_empty(): continue
+			var i: int = ids.find(hit[0]) if not hit.is_empty() else 0
+			said.append("  > " + String(f.talk.options[i].say))
+			want.erase(ids[i])
+			f.talk.pick(i)
+	print("\n".join(said))
+	assert(not f.talk.on(), "It never ended")
+	assert(want.is_empty(), "Nobody asked: %s" % [want])
+	await pt.wait(1.0)
+	await pt.shot("day-%s-after" % q.id)
+	assert(Story.at(w, q.id).state == "done")
+	print("done: %s, nights %d, rank %s, told %s" % [Tale.rec(w).done.keys(), Book.count(w), Tale.rec(w).get("rank", 0), Tale.rec(w).get("told", "")])
+	print("day ok, %s" % pt.case)

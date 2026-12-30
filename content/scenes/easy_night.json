@@ -1,0 +1,36 @@
+{
+	"who": {"mother": {"name": "Her mother", "ink": "#d8b9a0"}, "girl": {"name": "Bet", "ink": "#e6d58a"}, "gran": {"name": "Somebody's grandfather", "ink": "#c4c0b0"}},
+	"start": "dusk", "stays": true, "reach": 14, "leave": "off", "busy": true,
+	"set": {"r": 5, "fires": [[0, 0, 0.7]], "stools": [[0.0, 1.35]], "lamps": [[-3.4, 2.2, 1.7], [3.4, 2.0, 1.7]], "tables": [[0, -4.2, 3.4, 0]],
+		"cast": {"girl": {"at": [0.0, 1.35], "face": [0, 0], "hands": "sit", "look": {"as": "f", "age": 18, "size": 0.62, "cut": "braid", "dress": "children"}}, "mother": {"at": [1.7, 1.9], "hands": "wring", "look": {"as": "f", "age": 33, "cut": "scarf", "coat": "#6d5a52", "trim": "#d8cdb4"}}, "gran": {"at": [-1.9, 1.7], "hands": "tuck", "look": {"age": 69, "cut": "bald", "grey": 1.0, "coat": "#5d5a4c", "trim": "#54483a"}}},
+		"crowd": [{"n": 8, "ring": [3.2, 150, 390], "hands": ["tuck", "", "hips", "tuck"]}, {"n": 4, "ring": [2.5, 200, 330], "dress": "children", "size": 0.66, "age": [18, 19], "hands": ["", "tuck"]}]},
+	"does": {"morning": {"title": "The Easy Night", "until": 4.7}, "quiet": {"eight": ["state"], "mark": ["easy_sat"], "sleep_here": 0.10, "mood_here": 0.05}, "cake": {"mark": ["cake"], "say": "Cake. You had forgotten about cake."}, "went": {"mark": ["easy_seen"]}},
+	"beats": {
+		"dusk": [
+			["*", "It is still light. All of {place} has come out to look at a stool."], {"wait": 0.6},
+			["mother", "You don't have to do it if you don't want to."], ["girl", "I *know*."],
+			["gran", "When I did it I fell in the fire. Not *in* it."], ["mother", "Dad."],
+			["girl", "What if I need to go?"], ["gran", "Then you go, and you're quick."],
+			{"look": {"girl": "you"}}, ["girl", "Are you allowed to watch?"],
+			{"choose": [{"say": "I could sit up too. Over there. I wouldn't help.", "to": "sit", "id": "sit"}, {"say": "What do you have to do?", "to": "what", "id": "what"}, {"say": "I'm only passing. Good luck.", "to": "luck"}], "secs": 26, "silent": "luck"}],
+		"what": [["girl", "You sit there till it's morning. And you've got to tell it things."], ["girl", "And then they come and ask you, and you say it, and there's cake."], ["gran", "It's the shortest there is. That's why it's the little ones who do it."],
+			{"choose": [{"say": "I could sit up too. Over there. I wouldn't help.", "to": "sit", "id": "sit"}, {"say": "Good luck.", "to": "luck"}], "secs": 20, "silent": "luck"}],
+		"luck": [["girl", "I don't *need* luck. It's only sitting."], {"act": "went"}, ["*", "They go in, one after another. It takes a long time, because each of them has thought of one more thing to tell her."]],
+		"sit": [
+			["girl", "You can have the step. You're not to talk to it. It's my go."], ["mother", "Thank you."], ["*", "She says it without any sound, over the top of the girl's head."],
+			{"act": "sit"}, {"wait": 1.0}, {"act": "part"},
+			["girl", "Hello. It's me. I'm Bet. We've got a new goat."], {"wait": 1.2},
+			["girl", "It's brown. It's *mostly* brown. I'll start with the head."], {"act": "morning"}, {"wait": 6.5},
+			["*", "It is getting light. She has told it about the goat, and every person in {place}, and a dream about a bucket."],
+			["*", "She has been asleep for a quarter of an hour. You have not mentioned it."],
+			["*", "They have come out in their blankets. Nobody says anything. Then the old man asks her, very formally, as you would ask a captain:"],
+			{"look": {"girl": "gran"}}, ["gran", "What is the state of the night?"], {"wait": 1.2},
+			["girl", "Quiet, and all well."], {"act": "quiet"}, {"mien": {"girl": "glad"}}, {"act": "stand"},
+			["*", "And then there is a great deal of noise, and somebody has hold of her, and there is cake."], {"act": "cake"},
+			["girl", "I didn't fall asleep." ], {"look": {"girl": "you"}},
+			{"choose": [{"say": "No.", "to": "kept"}, {"say": "Only for a minute.", "to": "told"}], "secs": 14, "silent": "kept"}],
+		"kept": [["*", "She gives you the piece with the most honey on it."]],
+		"told": [["girl", "It was *resting*. It asked me to."], ["*", "You think about that for some days."]],
+		"off": [["girl", "Bye."]]
+	}
+}

@@ -768,7 +768,7 @@ func _field_clashes() -> void:
 			if a.pos.distance_squared_to(d.pos) > sight * sight: continue
 			var center: Vector2 = a.pos.lerp(d.pos, 0.5)
 			var settlement := nearest_sett(center)
-			if center.distance_to(settlement.pos) < radius(settlement) + 27.0 or not land.river_at(center).is_empty(): continue
+			if center.distance_to(settlement.pos) < radius(settlement) + 27.0 or not land.river_at(center).is_empty() or Story.hushed(self, center): continue
 			var battle_ := _make_battle(center, -1, a.nation, d.nation, [a], [d], 0.0)
 			battle_["from"] = (a.pos - d.pos).normalized()
 			battle_["clash"] = true
@@ -1011,7 +1011,7 @@ func start_assault(a: Dictionary) -> Dictionary:
 	if not at_war(t.owner, a.nation):
 		_idle(a, 4.0)
 		return {}
-	if t.battle >= 0: return {}
+	if t.battle >= 0 or Story.hushed(self, t.pos): return {}
 	var crew: Array = s.armies.filter(func(o): return not at_war(o.nation, a.nation) and o.nation != t.owner and o.target == t.id and o.state == "siege")
 	if not a in crew: crew.append(a)
 	var defs := defenders(t.id, t.owner)

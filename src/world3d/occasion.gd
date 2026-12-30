@@ -1,0 +1,299 @@
+class_name Occasion extends RefCounted
+## Puts up whatever a scene file describes: the tables, the lamps, who is standing where. It does so where Story says, when you are near enough to see it, and takes it away
+## afterwards. {"set": {r, yaw, fires, lamps, tables, chairs, stools, crowd, cast, lantern_hills}, "does": {name: what it changes}} besides what Talk reads.
+var f: Node3D
+var day := {}                # the entry in story.json that is up now
+var data := {}
+var node: Node3D
+var here := Vector2.ZERO     # the middle of it, on the map
+var yaw := 0.0
+var folk := {}               # role -> Actor
+var rest: Array = []
+var said := false            # it has begun
+var facts := {}              # what the scene has learnt along the way
+var special := {}            # name -> Callable, from whoever knows more than a file does
+var ended: Callable
+var _t := 0.0
+var _call := {}
+
+func _init(field: Node3D) -> void: f = field
+func on() -> bool: return not day.is_empty()
+
+func tick(dt: float) -> void:
+	_t -= dt
+	if _t > 0.0: return
+	_t = 0.4
+	var w: World = f.world
+	if not Tale.on(w) or f.dungeon: return
+	for q in Story.tick(w): _tell(q)
+	var me: Vector2 = f.flat(f.player.position)
+	if on():
+		var gone: bool = here.distance_to(me) > (330.0 if not said else 150.0) or Story.at(w, day.id).get("state", "") == "missed" and not f.talk.on()
+		if f.live or gone and not f.talk.on(): return clear()
+		if not said and folk.values().any(func(a): return typeof(a) == TYPE_OBJECT and not is_instance_valid(a)): return clear() # the ground was swept. It goes up again
+		if not said and me.distance_to(here) < data.get("near", 6.5) and _still(): begin()
+		return
+	if f.live or f.in_danger or f.player.dead or f.talk.on(): return
+	for q in Story.open(w):
+		var rec := Story.at(w, q.id)
+		if q.scene == "" or q.has("hours") and not Story.ready(w, q): continue
+		if q.get("at", "") == "ride": rec.pos = Ride.where(w)
+		if q.get("at", "") == "you":
+			if _still() and not f.player.mounted and _open_ground(me): build(q, me + _ahead() * 8.0)
+			continue
+		if rec.pos.distance_to(me) < 240.0: build(q, rec.pos)
+		if on(): return
+
+func _still() -> bool: return f.live == null and not f.in_danger and not f.player.dead and f.talk.quiet() and f.talk.line.is_empty() and not G.ui.panel.visible and not f.player.mounted
+func _open_ground(p: Vector2) -> bool: return not f.in_room(f.player.position) and f.world.s.setts.all(func(t): return t.pos.distance_to(p) > World.radius(t) + 30.0)
+func _ahead() -> Vector2: return Vector2(-sin(f.player.yaw), -cos(f.player.yaw))
+func _tell(q: Dictionary) -> void:
+	if not q.has("call"): return
+	var rec := Story.at(f.world, q.id)
+	G.say(String(q.call).format(Story.names(f.world, rec.pos)), Color.WHEAT)
+	if q.get("at", "") != "you": G.ui.map_dirty = true
+
+# ---------------------------------------------------------------- putting it up
+func build(q: Dictionary, at_: Vector2, more := {}) -> void:
+	clear()
+	day = q
+	data = Content.file("scenes/" + q.scene)
+	facts = more
+	var set_: Dictionary = data.get("set", {})
+	var r: float = set_.get("r", 5.0)
+	here = _room(at_, r) if q.get("at", "") != "you" else at_
+	yaw = set_.yaw if set_.has("yaw") else atan2(at_.x - here.x, at_.y - here.y) if at_.distance_to(here) > 3.0 else posmod(hash([q.id, f.world.s.seed]), 628) / 100.0
+	if q.get("at", "") == "you": yaw = atan2(f.flat(f.player.position).x - here.x, f.flat(f.player.position).y - here.y)
+	node = Node3D.new()
+	f.outdoors.add_child(node)
+	var b := MB.new()
+	for x in set_.get("tables", []): table(b, _p(x[0], x[1]), yaw + deg_to_rad(x[3] if x.size() > 3 else 0.0), x[2])
+	for x in set_.get("chairs", []): chair(b, _p(x[0], x[1]), yaw + deg_to_rad(x[2]), x.size() > 3)
+	for x in set_.get("stools", []): b.cyl(_p(x[0], x[1]), 0.17, 0.19, 0.42, Dressing.WOOD, 7)
+	for x in set_.get("fires", []): fire(b, _p(x[0], x[1]), x[2] if x.size() > 2 else 0.7)
+	for i in set_.get("lamps", []).size(): lamp(b, set_.lamps[i], i)
+	for x in set_.get("candles", []): f.ambience.flame(node, _p(x[0], x[1]) + Vector3.UP * x[2], 0.12)
+	for x in set_.get("props", []): _prop(b, x)
+	node.add_child(b.node())
+	for role in set_.get("cast", {}): folk[role] = _some(set_.cast[role], role)
+	for x in set_.get("crowd", []): _crowd(x)
+	if data.has("arrive"): G.say(String(data.arrive).format(Story.names(f.world, here)), Color.WHEAT)
+	for id in folk: if People.made(id) and folk[id]: f.cast.away[id] = true
+
+func _p(x: float, z: float) -> Vector3: return f.at(here + Vector2(x, z).rotated(-yaw))
+func _room(o: Vector2, r: float) -> Vector2: # somewhere flat with nothing standing on it, as near as there is
+	var best := o
+	var top := INF
+	for i in 90:
+		var p := o + Vector2.from_angle(i * 2.399) * sqrt(i) * 5.2
+		var g: float = f.land.ground(p.x, p.y)
+		if g < 0.8 or not f.land.river_at(p, r + 1.0).is_empty(): continue
+		var bad := 0.0
+		for k in 9:
+			var c := p + Vector2.from_angle(k * 0.7) * r * (1.0 if k % 2 == 0 else 0.55)
+			if f.solid(f.at(c) + Vector3.UP * 0.6): bad += 6.0
+			bad += absf(f.land.ground(c.x, c.y) - g) * 1.4
+		var score := bad + p.distance_to(o) * 0.05
+		if score < top:
+			top = score
+			best = p
+	return best
+
+static func table(b: MB, c: Vector3, y: float, long: float) -> void:
+	var t := Basis(Vector3.UP, y)
+	b.box(c + Vector3.UP * 0.76, Vector3(long, 0.07, 0.92), Color("#6b4a30"), Vector3(0, y, 0))
+	b.box(c + Vector3.UP * 0.80, Vector3(long * 0.96, 0.012, 0.5), Color("#d9cfb8"), Vector3(0, y, 0))
+	var n := maxi(int(long / 2.4), 1)
+	for i in n + 1: for z in [-0.34, 0.34]: b.box(c + t * Vector3(lerpf(-0.5, 0.5, float(i) / n) * (long - 0.3), 0.37, z), Vector3(0.08, 0.76, 0.08), Color("#5a3d28"), Vector3(0, y, 0))
+	for i in int(long / 0.75): # what is on it
+		var x := -long * 0.5 + 0.45 + i * 0.75
+		if i % 3 == 0: b.cyl(c + t * Vector3(x, 0.81, 0.06 * (i % 2)), 0.15, 0.13, 0.07, Color("#b98d55"), 9)
+		else: b.cyl(c + t * Vector3(x, 0.81, 0.24 if i % 2 else -0.24), 0.045, 0.05, 0.11, Color("#8a7a5c"), 7)
+static func chair(b: MB, c: Vector3, y: float, empty := false) -> void:
+	var t := Basis(Vector3.UP, y)
+	var wood := Color("#5a3d28") if not empty else Color("#7a5a38")
+	b.box(c + Vector3.UP * 0.46, Vector3(0.48, 0.06, 0.46), wood, Vector3(0, y, 0))
+	b.box(c + t * Vector3(0, 0.86, 0.21), Vector3(0.48, 0.74, 0.05), wood, Vector3(0, y, 0))
+	for x in [-0.2, 0.2]: for z in [-0.18, 0.18]: b.box(c + t * Vector3(x, 0.22, z), Vector3(0.05, 0.46, 0.05), wood, Vector3(0, y, 0))
+	if empty: b.box(c + Vector3.UP * 0.51, Vector3(0.40, 0.06, 0.38), Color("#8a3a32"), Vector3(0, y, 0)) # somebody has put a cushion on it
+func fire(b: MB, c: Vector3, s: float) -> void:
+	for k in 7: b.ball(c + Vector3(cos(k * 0.9), 0.05, sin(k * 0.9)) * 0.52 * maxf(s, 0.6), 0.13, Color("#6d675e"), 0.0, 5)
+	for k in 3: b.cyl(c + Vector3(0, 0.05, 0), 0.05, 0.04, 0.62 * s, Dressing.WOOD.darkened(0.35), 5)
+	f.ambience.flame(node, c + Vector3.UP * 0.08, s)
+	light(c + Vector3.UP * 0.9, 9.0, 1.6)
+func light(p: Vector3, far: float, k: float) -> void:
+	var l := OmniLight3D.new()
+	l.position = p
+	l.light_color = Color(1.0, 0.64, 0.34)
+	l.omni_range = far
+	l.light_energy = k
+	node.add_child(l)
+func lamp(b: MB, x: Array, i: int) -> void: # [x, z, height]. Nought is one set down on the ground
+	var p := _p(x[0], x[1])
+	var h: float = x[2] if x.size() > 2 else 0.0
+	if h > 0.6: b.cyl(p, 0.035, 0.03, h, Dressing.WOOD.darkened(0.2), 5)
+	_lantern(node, p + Vector3.UP * (h + 0.13))
+	if i < 4: light(p + Vector3.UP * (h + 0.35), 7.0, 1.1)
+func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
+	var p := _p(x[1], x[2])
+	var y := yaw + deg_to_rad(x[3] if x.size() > 3 else 0.0)
+	match x[0]:
+		"barrel": Dressing.barrel(b, p)
+		"crate": Dressing.crate(b, p, y)
+		"sacks": Dressing.sacks(b, p, y)
+		"cart": Dressing.cart(b, p, y, 1)
+		"hay": Dressing.hay(b, p)
+		"carpet": b.box(p + Vector3.UP * 0.02, Vector3(5.0, 0.03, 3.4), Color("#7a2f33"), Vector3(0, y, 0))
+		"desk":
+			b.box(p + Vector3.UP * 0.5, Vector3(1.3, 1.0, 0.6), Color("#4f3624"), Vector3(0, y, 0))
+			b.box(p + Vector3.UP * 1.03, Vector3(0.5, 0.05, 0.4), Color("#efe6cf"), Vector3(0.1, y, 0))
+		"bed":
+			b.box(p + Vector3.UP * 0.26, Vector3(0.9, 0.3, 2.0), Color("#6b4a30"), Vector3(0, y, 0))
+			b.box(p + Vector3.UP * 0.46, Vector3(0.86, 0.16, 1.5), Color("#8d6b5a"), Vector3(0, y, 0))
+		"stone":
+			b.cyl(p, 0.75, 0.55, 1.1, Color("#7d786e"), 7)
+		"tent": b.cyl(p, 1.7, 0.05, 2.3, Color("#b9ab8c"), 7)
+
+func _coat(what: String, r: RandomNumberGenerator) -> Dictionary: # {coat, trim}
+	var w: World = f.world
+	var nat: int = w.s.player_nation
+	match what:
+		"ours": return {"coat": w.nation(nat).color.darkened(0.25).to_html(), "trim": "#54483a"} if nat >= 0 else {"coat": "#6d6152", "trim": "#54483a"}
+		"foe":
+			var some: Array = w.s.nations.filter(func(n): return n.id != nat and w.at_war(n.id, nat))
+			return {"coat": (some[0].color if not some.is_empty() else Color("#6a3a3a")).darkened(0.25).to_html(), "trim": "#4a4038"}
+		"host": return {"coat": ["#6d737a", "#727066", "#64707a", "#777a7d"][r.randi() % 4], "trim": "#4a3f36", "hat": "old"}
+		"white": return {"coat": ["#e6e1d3", "#ded8c8", "#eae6da"][r.randi() % 3], "trim": "#b9ae94"}
+		"riders": return {"coat": ["#7a4a2c", "#8a5a34", "#5a3f30", "#94683a"][r.randi() % 4], "trim": "#d3b26a", "hat": ["", "fur", ""][r.randi() % 3]}
+		"forest": return {"coat": ["#4c5a3a", "#5a6646", "#3f4c38"][r.randi() % 3], "trim": "#8a7a50"}
+		"court": return {"coat": ["#2f3440", "#3a3340", "#33302c"][r.randi() % 3], "trim": "#c9bfa4"}
+		"children": return {"coat": ["#7a5a44", "#5a6a72", "#8a7046", "#6a4a4a"][r.randi() % 4], "trim": "#d8cdb4"}
+	return {"coat": Color("#6f6455").lerp(Color(["#5b6a72", "#7a5344", "#5d6a48"][r.randi() % 3]), r.randf()).to_html(), "trim": "#54483a"}
+func _some(x: Dictionary, role := "") -> Actor:
+	if x.has("if") and Tale.did(f.world, x["if"]) == x.get("not", false): return null
+	var p: Vector3 = _p(x.at[0], x.at[1])
+	var a: Actor = f.spawn("militia", -1, p)
+	var id: String = x.get("person", role)
+	var look: Dictionary = {}
+	if People.made(id): look = People.file(id).look.duplicate()
+	look.merge(x.get("look", {}), true)
+	if look.has("dress"): look.merge(_coat(look.dress, RandomNumberGenerator.new()), true)
+	if look.is_empty(): look = {"age": 40, "cut": "short", "coat": "#6d6152", "trim": "#54483a"}
+	Cast.dress(a, look)
+	if look.has("size"): a.model.scale *= look.size
+	if x.get("mounted", false): a.saddle(Models.person("horse", Color(["#6b4a30", "#8a6a48", "#4a3a30", "#a08a6a"][posmod(int(p.x * 7.0), 4)]), Color("#c9a25a"), "", posmod(int(p.z), 2)))
+	a.calm = true
+	a.slot = 1
+	a.title = String(x.get("title", People.file(id).name if People.made(id) else "")).format(Story.names(f.world, here))
+	a.post = p
+	a.hands = x.get("hands", "")
+	var to: Vector3 = _p(x.face[0], x.face[1]) if x.has("face") else _p(0, 0)
+	a.rotation.y = atan2(p.x - to.x, p.z - to.z)
+	a.set_meta("cast", "harrow" if look.get("dress", "") == "host" else id)
+	return a
+func _crowd(x: Dictionary) -> void: # {n, ring: [radius, from, to] or row: [x, z, dx, dz], hands, dress, face, size}
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([day.id, x.get("n", 1), x.get("dress", ""), x.get("ring", x.get("row", []))])
+	for i in int(x.n):
+		var at_ := Vector2.ZERO
+		var k: float = float(i) / maxf(x.n - 1.0, 1.0)
+		if x.has("ring"): at_ = Vector2.from_angle(deg_to_rad(lerpf(x.ring[1], x.ring[2], k)) + r.randf_range(-0.05, 0.05)) * (x.ring[0] + r.randf_range(-0.25, 0.45))
+		else: at_ = Vector2(x.row[0] + x.row[2] * i, x.row[1] + x.row[3] * i) + Vector2(r.randf_range(-0.12, 0.12), r.randf_range(-0.12, 0.12)) * x.get("loose", 1.0)
+		var woman := r.randf() < 0.5
+		var look := {"as": "f" if woman else "m", "age": r.randi_range(x.get("age", [18, 70])[0], x.get("age", [18, 70])[1]), "skin": r.randi() % 4, "hair": r.randi() % 4, "cut": (["long", "braid", "scarf", "short"] if woman else ["short", "beard", "bald", "short", "cap"])[r.randi() % 4]}
+		look.merge(_coat(x.get("dress", "any"), r), true)
+		if x.has("size"): look["size"] = x.size + r.randf_range(-0.05, 0.05)
+		var hands: Array = x.get("hands", [""])
+		var a := _some({"at": [at_.x, at_.y], "face": x.get("face", [at_.x + x.row[3], at_.y - x.row[2]] if x.has("row") and x.get("side", 1) > 0 else [0, 0]), "look": look, "hands": hands[r.randi() % hands.size()], "mounted": x.get("mounted", false)})
+		if x.get("walks", false):
+			a.stride = 1.3
+			a.post = a.position + Vector3(sin(yaw + PI * 0.5), 0, cos(yaw + PI * 0.5)) * 90.0
+		if x.get("lantern", false) and i % 2 == 0: _carry(a)
+		rest.append(a)
+func _carry(a: Actor) -> void: _lantern(a.model, Vector3(-0.36, 0.72, -0.16)) # in the hand that is free
+static var _glass: StandardMaterial3D
+static var _pane: BoxMesh
+static func _lantern(to: Node3D, p: Vector3) -> void:
+	if _glass == null:
+		_glass = StandardMaterial3D.new()
+		_glass.albedo_color = Color("#ffd79a")
+		_glass.emission_enabled = true
+		_glass.emission = Color("#ffb45a")
+		_glass.emission_energy_multiplier = 1.7
+		_pane = BoxMesh.new()
+		_pane.size = Vector3(0.12, 0.16, 0.12)
+		_pane.material = _glass
+	var b := MB.new()
+	b.box(Vector3(0, 0.10, 0), Vector3(0.17, 0.03, 0.17), Color("#3d3a36")).box(Vector3(0, -0.09, 0), Vector3(0.16, 0.03, 0.16), Color("#3d3a36"))
+	for x in [-1, 1]: for z in [-1, 1]: b.box(Vector3(x * 0.066, 0, z * 0.066), Vector3(0.018, 0.18, 0.018), Color("#3d3a36"))
+	var m := b.node()
+	var g := MeshInstance3D.new()
+	g.mesh = _pane
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_child(g)
+	m.position = p
+	to.add_child(m)
+
+func clear() -> void:
+	for id in folk: if People.made(id): f.cast.away.erase(id)
+	for a in folk.values() + rest: if a != null and is_instance_valid(a) and not a.dead: f.remove(a)
+	folk = {}
+	rest = []
+	if is_instance_valid(node): node.queue_free()
+	node = null
+	day = {}
+	data = {}
+	said = false
+	ended = Callable()
+	special = {}
+
+# ---------------------------------------------------------------- and what is said there
+func begin() -> void:
+	said = true
+	var w: World = f.world
+	var pos := here
+	var all_facts := Story.facts(w)
+	all_facts.merge({"honour": G.hero.h.get("honour", 0.0), "level": G.hero.h.level, "unsworn": Unsworn.now(G.hero.h), "home": not w.nearest_sett(here).is_empty() and w.nearest_sett(here).owner == w.s.player_nation}, true)
+	for k in Eight.lines(): all_facts["heard_" + k.k] = Eight.heard(G.hero.h, k.k)
+	all_facts.merge(facts, true)
+	var called := Story.names(w, here)
+	if data.get("names_dead", false):
+		var some := Story.dead(w, here)
+		all_facts["any_dead"] = some.size() == 5
+		for i in some.size(): called["dead%d" % (i + 1)] = some[i]
+	var acts := special.duplicate()
+	for k in data.get("does", {}): acts[k] = does.bind(data.does[k], pos)
+	acts.merge({"part": _part, "ride_on": _ride_on, "carry_on": func(): said = true, "boots": func(): f.sentry._boots(f.at(pos), 2), "eight": func(): _toll(8), "sit": func(): f.player.hands = "sit", "stand": func(): f.player.hands = ""}, false)
+	var who := folk.duplicate()
+	f.talk.begin(day.scene, data, who, f.at(here), acts, _over.bind(day.duplicate()), {"names": called, "facts": all_facts})
+	if folk.is_empty(): f.talk.point = f.at(here) + Vector3.UP
+func does(x: Dictionary, pos: Vector2) -> void:
+	var got := Story.apply(f.world, x, pos, G.hero.h)
+	if got.has("gold"):
+		G.hero.h.gold = maxi(G.hero.h.gold + int(got.gold), 0)
+		if absf(got.gold) >= 20: G.say("%+d gold" % int(got.gold), Color.GOLD)
+	if got.has("inf"): G.say("+%d influence" % G.gain_influence(got.inf), Color.GOLD)
+	if got.has("say"): G.say(String(got.say).format(Story.names(f.world, pos)), Color.WHEAT)
+	if got.has("deed"): G.did_tell(got.deed)
+	if got.has("hours"): Curtain.over(G.ui, String(got.get("title", "")).format(Story.names(f.world, pos)), func(): G.pass_time(got.hours))
+	if got.has("until"): Curtain.over(G.ui, String(got.get("title", "")).format(Story.names(f.world, pos)), func(): G.pass_time(fposmod(got.until - fmod(f.world.s.hour, 24.0), 24.0)))
+	if f.talk.on(): f.talk._more.merge(Story.facts(f.world), true) # it is so now, for the rest of this conversation
+func _part(role := "") -> void: # everybody goes home
+	for a in rest: if is_instance_valid(a): a.post = a.position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 60.0
+func _ride_on() -> void: # four days in the middle of eleven thousand horses. You can get off anywhere
+	var w: World = f.world
+	Curtain.over(G.ui, "The Ride", func() -> void:
+		if f.talk.on(): f.talk.stop("")
+		G.pass_time(minf(30.0, maxf(4.0, (Almanac.FEASTS[Ride.on(w)][0] + 4.0 - fmod(Story.now(w), 96.0)) * 24.0 - 3.0) if Ride.on(w) != "" else 4.0))
+		var to := w.nearest_sett(Ride.where(w) if Ride.on(w) != "" else here, func(t): return not w.at_war(t.owner, w.s.player_nation) and t.battle < 0 and not t.has("siege"))
+		if not to.is_empty(): f.place_player(G._beyond(to))
+		G.say("You get off near %s. You have been called four different names, and answered to all of them." % to.get("name", "somewhere"), Color.WHEAT))
+func _toll(n: int) -> void: for i in n: f.get_tree().create_timer(0.3 + i * 1.5).timeout.connect(func(): if is_instance_valid(f): f.soundscape.call_out("bell", f.player.position + Vector3(0, 10, -60), 0.7, 700.0))
+func _over(how: String, q: Dictionary) -> void:
+	f.player.hands = ""
+	if how == "cut" and not q.get("once", false): # something interrupted it. It can be begun again
+		said = false
+		return
+	if Story.at(f.world, q.id).has("state"): Story.finish(f.world, q.id)
+	if ended.is_valid(): ended.call(how)
+	G.save_soon()

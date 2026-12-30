@@ -1,0 +1,30 @@
+{
+	"who": {"stell": {"name": "The Registrar", "ink": "#b8bcc8"}, "clerk": {"name": "{clerk}", "ink": "#c3b4e0"}, "old": {"name": "An old woman with a sewing basket", "ink": "#d6c19a"}, "man": {"name": "Somebody in fur", "ink": "#c8a070"}},
+	"start": "in", "stays": true, "reach": 26, "leave": "off", "busy": true, "near": 11,
+	"set": {"r": 8, "fires": [[-5.5, 1.0, 0.8], [5.5, 1.0, 0.8]], "tables": [[0, -4.0, 6.4, 0]], "props": [["carpet", 0, -1.4, 90], ["desk", 2.6, -2.4, 20]], "lamps": [[-3.6, -4.2, 1.9], [3.6, -4.2, 1.9]],
+		"chairs": [[-2.6, -5.1, 180], [-1.3, -5.1, 180], [0, -5.1, 180, 1], [1.3, -5.1, 180], [2.6, -5.1, 180]],
+		"cast": {"stell": {"at": [1.3, -4.95], "face": [0, 4], "hands": "sit", "look": {"dress": "court"}}, "clerk": {"person": "linnet", "at": [2.6, -1.9], "face": [0, 4], "hands": "hold"}, "old": {"at": [-3.6, 6.4], "face": [0, -4], "hands": "mend", "look": {"as": "f", "age": 72, "cut": "scarf", "grey": 1.0, "coat": "#574b43", "trim": "#c9bfa4"}}, "man": {"at": [-2.2, 2.6], "face": [0, -4], "hands": "hips", "look": {"age": 52, "cut": "beard", "wide": 1.2, "coat": "#6a3a34", "trim": "#d3b26a", "hat": "fur"}}},
+		"crowd": [{"n": 9, "ring": [5.2, 30, 150], "dress": "court", "face": [0, -4], "hands": ["tuck", "", "hips"]}, {"n": 12, "ring": [7.0, 20, 160], "face": [0, -4], "hands": ["tuck", "", "tuck"]}, {"n": 3, "row": [-2.6, -4.95, 1.3, 0], "dress": "court", "hands": ["sit"], "face": [0, 4]}]},
+	"does": {"heard": {"mark": ["sum", "sitting_seen"], "set": {"seen_sum": true}, "log": "The winter sitting broke up in some confusion. It was about pensions, and then it was not."}, "stood": {"mark": ["stood_up"], "people": [["linnet", "stood_up", 2.0]]}},
+	"beats": {
+		"in": [["*", "Snow to the windowsills, and every crown in the country in one place. It smells of wet dog. They have been at it for two days."], {"wait": 0.8},
+			["man", "Is that it? Can we go?"], ["stell", "There is the docket."], ["man", "How long is the docket?"], ["stell", "It is as long as it is."],
+			["*", "Forty-one items, and a goat. People are putting on their gloves. A young clerk has the paper, and a dreadful cold, and somebody has told her to speak up."],
+			["clerk", "Item the last. The matter of the relief."],
+			["stell", "Deferred."], {"wait": 0.8},
+			["clerk", "I'm so sorry. I have to put something in the box. What *is* it?"], ["*", "Some laughter."], ["stell", "A form of words, my dear."],
+			{"look": {"old": "you"}}, ["old", "What did she say?"],
+			{"choose": [{"say": "She asked what the matter of the relief is.", "to": "tell", "id": "tell"}, {"say": "Say nothing.", "to": "loud", "aloud": false}], "secs": 12, "silent": "loud"}],
+		"tell": [{"act": "stood"}, ["*", "It is so quiet that everybody hears you. A few people turn round to see who you are."], {"to": "sum"}],
+		"loud": [["clerk", "I said, *what is the matter of the relief?*"], {"to": "sum"}],
+		"sum": [["old", "Oh. Well. That's them that stand of a night. There's {left_after} left."], {"wait": 1.8}, ["*", "Nobody is laughing now."],
+			["clerk", "And how many nights?"], ["old", "{nights_after}, dear."], {"wait": 1.0}, ["*", "The clerk writes it down. She looks at it."], {"wait": 1.0},
+			["clerk", "That doesn't go."], ["old", "No. It doesn't, does it?"], {"act": "heard"}, {"wait": 1.4},
+			["stell", "The sitting is adjourned."], ["man", "What doesn't go? What's she mean, *doesn't go*?"],
+			["*", "Everybody starts to talk. Two men in good coats have gone to stand beside the clerk, one on each side."],
+			{"look": {"clerk": "you"}}, {"if": {"stood_up": true}, "to": "looked"}, {"to": "end"}],
+		"looked": [["*", "She has seen you. She holds the paper up a little, so that you can see the sum on it. Then they take it away from her."], {"to": "end"}],
+		"end": [["old", "I'd have brought more wool, if I'd known."]],
+		"off": [["*", "It is very warm in there, and very dull. You go out for some air."]]
+	}
+}

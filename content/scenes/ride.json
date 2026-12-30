@@ -1,0 +1,28 @@
+{
+	"who": {"tove": {"name": "Tove", "ink": "#d9a866"}, "child": {"name": "Somebody small, on a large horse", "ink": "#d8cdb4"}},
+	"start": "come", "stays": true, "reach": 22, "leave": "off", "busy": true, "near": 12,
+	"set": {"r": 9, "cast": {"tove": {"at": [0, 0], "face": [0, 5], "title": "A woman walking beside her horse", "look": {"as": "f", "age": 41, "skin": 2, "cut": "braid", "dress": "riders", "hat": "fur"}}, "child": {"at": [2.6, -1.4], "face": [0, 5], "mounted": true, "look": {"age": 18, "size": 0.72, "cut": "short", "dress": "riders"}}},
+		"crowd": [{"n": 7, "row": [-9, -6, 3.1, 0.4], "dress": "riders", "mounted": true, "walks": true, "side": -1}, {"n": 6, "row": [-8, 6.5, 3.4, -0.3], "dress": "riders", "mounted": true, "walks": true, "side": -1}, {"n": 4, "row": [-6, -10, 3.6, 0], "dress": "riders", "side": -1}],
+		"props": [["cart", -5.5, -2.5, 80], ["cart", 7.0, 2.0, 100]]},
+	"does": {"along": {"mark": ["rode_along"], "say": "You ride with them. Nobody asks what you are for."}, "onion": {"gold": -2, "mark": ["onion"]}, "still": {"mark": ["still_yes"]}, "ask": {"mark": ["asked_tove"]}},
+	"beats": {
+		"come": [
+			["*", "You heard them an hour ago. You thought that it was weather."], {"wait": 1.0},
+			["*", "Horses. Then carts, a smithy with the fire lit, a woman being hairdressed, four hundred goats, and horses."],
+			{"look": {"tove": "you"}},
+			["tove", "Mind your feet. It takes four days, and there's a man at the back who's cross."],
+			{"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "What is this?", "to": "what", "id": "what"}, {"say": "There's a war on. You're in the middle of it.", "to": "war", "id": "war"},
+			{"say": "Can I come along?", "to": "along", "id": "along"}, {"say": "Why does nobody shout?", "to": "soft", "id": "soft"}, {"say": "Safe journey.", "to": "bye"}], "secs": 26, "silent": "bye"}],
+		"what": [["tove", "It's us. All of us. We go up in the spring, and we come back in the autumn. The grass moves, and we go with it."], ["tove", "That's a blacksmith. He's never once been in the same place on his birthday."], {"to": "ask"}],
+		"war": [["tove", "Is it? It was over there, last year."], ["tove", "They stop for us. You can't fight in it. Somebody tried. They were given a goat to hold, and it went off from there."], ["child", "It was *our* goat."], {"to": "ask"}],
+		"soft": [["tove", "You walk soft, up here. The Little One's asleep."], ["*", "Several people laugh. It is an old joke. They have all taken their bells off, all the same."], ["tove", "It's only what you say."], {"to": "ask"}],
+		"along": [["tove", "You're going our way? Well, everybody is, today."], ["child", "You can go on the inside. That's where you go if you're new."], {"act": "along"}, {"act": "ride_on"}, {"wait": 2.0}, {"to": "bye"}],
+		"bye": [{"look": {"tove": "you"}}, ["you", "Goodbye, then."], ["tove", "The answer's still yes."], {"act": "still"}, {"if": {"deaf": true}, "to": "end"},
+			{"choose": [{"say": "The answer to what?", "to": "what_answer"}, {"say": "Goodbye.", "to": "end"}], "secs": 12, "silent": "end"}],
+		"what_answer": [["tove", "Do you know, I've no idea. My gran said it. You say it when you're going."], ["child", "You say it to *horses*."], ["tove", "You do, yes."], {"to": "end"}],
+		"end": [["*", "They go past until long after dark. In the morning there are some hoofprints, and an onion."]],
+		"off": [["tove", "Wrong way! No? All right."]]
+	}
+}

@@ -3,6 +3,7 @@ class_name Cast extends RefCounted
 const CUTS := {"short": Models.Cut.SHORT, "beard": Models.Cut.BEARD, "bald": Models.Cut.BALD, "long": Models.Cut.LONG, "braid": Models.Cut.BRAID, "scarf": Models.Cut.SCARF, "cap": Models.Cut.CAP}
 var f: Node3D
 var there := {}             # id -> Actor
+var away := {}              # those who are wanted somewhere else just now
 var props := {}             # id -> what they have about them
 var _t := 0.0
 
@@ -45,6 +46,9 @@ func tick(dt: float) -> void:
 		_tidy(id)
 	for id in People.settle(w):
 		var q := People.rec(w, id)
+		if away.has(id): # they are wanted somewhere else today
+			if there.has(id): _home(id)
+			continue
 		if q.has("none") or f.talk.on() and f.talk.involves(id): continue # nobody goes home in the middle of a sentence
 		var at_: String = People.where(w, id) if q.state == "here" and w.s.setts[q.sid].battle < 0 else ""
 		if at_ == "fair" and not is_instance_valid(f.fairground.node): at_ = ""

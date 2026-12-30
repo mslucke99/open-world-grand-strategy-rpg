@@ -502,6 +502,7 @@ func pushes() -> void: # a battle in the open, with a lull in it and something t
 	await preload("res://src/tests/battle_playtest.gd").new(self).pushes(case if case != "" else "gap")
 func fires() -> void: # the night before, in a host of ours
 	await preload("res://src/tests/battle_playtest.gd").new(self).fires()
+func day() -> void: await preload("res://src/tests/people_playtest.gd").new(self).day() # one of the big days, by its name in story.json, and what to answer: day-easy_1+sit+told
 func sentry() -> void: await preload("res://src/tests/people_playtest.gd").new(self).sentry()
 func first_camp() -> void: # the night after the fair
 	await preload("res://src/tests/people_playtest.gd").new(self).first_camp()

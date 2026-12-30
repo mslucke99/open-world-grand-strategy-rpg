@@ -1,0 +1,8 @@
+{"days": [
+{"id": "ride_1", "year": 0, "from": [0, 16, 6], "days": 4, "at": "ride", "scene": "ride", "hours": [6, 21], "call": "There is dust on the road to the south, and a sort of humming. Everybody who lives on horseback is on their way north. It will take four days, and nobody will fight in it."},
+{"id": "easy_1", "year": 0, "from": [0, 35, 18], "days": 0.2, "at": "village", "scene": "easy_night", "call": "It is the Easy Night. In {place} the youngest who can manage it is sitting up. People go and look."},
+{"id": "names_1", "year": 0, "from": [0, 71, 18.5], "days": 0.32, "at": "near", "scene": "names_night", "call": "It is Names Night. They are putting out the lamps in {place}.", "missed": {"news": "They read the names at {place}. It took longer than last year."}},
+{"id": "ride_2", "year": 0, "from": [0, 64, 6], "days": 4, "at": "ride", "scene": "ride", "hours": [6, 21], "call": "The Ride is coming back. You can hear it before you can see it, like weather."},
+{"id": "sitting_call", "year": 0, "from": [0, 78, 8], "days": 6, "at": "court", "scene": "", "call": "The winter sitting will be in {court}, on the last two days of the year. Every crown will be there, and anybody may stand at the back."},
+{"id": "sitting", "year": 0, "from": [0, 83, 10], "days": 1.2, "at": "court", "scene": "sitting", "hours": [9, 21], "call": "The winter sitting is in its last day, in {court}.", "missed": {"mark": ["sum"], "news": "A clerk asked a question at the winter sitting in {court}. The printer has a picture of it. It is of the wrong woman."}}
+]}

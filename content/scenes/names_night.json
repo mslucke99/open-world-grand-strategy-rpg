@@ -1,0 +1,25 @@
+{
+	"who": {"reader": {"name": "The one with the book", "ink": "#c9d2d8"}, "woman": {"name": "A woman at the back", "ink": "#d8b9a0"}, "boy": {"name": "Somebody's brother", "ink": "#b9c4a8"}},
+	"start": "in", "stays": true, "reach": 18, "leave": "off", "busy": true, "names_dead": true,
+	"set": {"r": 6, "lamps": [[-1.1, -2.2, 1.5], [1.1, -2.2, 1.5], [-5, 3, 0], [5, 3, 0]], "props": [["desk", 0, -2.0, 0]],
+		"cast": {"reader": {"at": [0, -2.75], "face": [0, 4], "hands": "write", "look": {"as": "f", "age": 58, "cut": "long", "grey": 0.8, "dress": "court"}}, "woman": {"at": [2.4, 4.6], "face": [0, -2], "hands": "tuck", "look": {"as": "f", "age": 44, "cut": "scarf", "coat": "#4f4a52", "trim": "#8a8070"}}, "boy": {"at": [-2.2, 3.2], "face": [0, -2], "hands": "hold", "look": {"age": 22, "cut": "short", "coat": "#5a6a72", "trim": "#54483a"}}},
+		"crowd": [{"n": 9, "ring": [3.6, 25, 155], "hands": ["tuck", "", "hold"], "lantern": true, "face": [0, -2]}, {"n": 11, "ring": [5.0, 15, 165], "hands": ["tuck", "", ""], "lantern": true, "face": [0, -2]}]},
+	"does": {"out": {"eight": ["out"], "mark": ["names"], "sleep_here": 0.10}, "named": {"mark": ["named_one"], "honour": 3, "deed": "bury"}, "rank": {"host": -100}},
+	"beats": {
+		"in": [["*", "All the lamps in the windows are out. Everybody in {place} is in the square with a light, and it is so quiet that you can hear the wax."], {"wait": 1.2},
+			["reader", "Who is still out?"], {"act": "out"}, {"wait": 1.6},
+			{"if": {"any_dead": false}, "to": "none"},
+			["reader", "{dead1}."], {"wait": 1.3}, ["reader", "{dead2}."], {"wait": 1.3}, ["boy", "That's... No. Go on."], ["reader", "{dead3}."], {"wait": 1.3},
+			["*", "Now and then a lantern goes down a little way, and comes up again."],
+			["reader", "{dead4}."], {"wait": 1.0}, ["woman", "He's not *out*. He's at his uncle's."], {"wait": 1.8}, ["*", "Nobody corrects her. The one with the book waits, and turns the page."],
+			["reader", "{dead5}."], {"wait": 1.3}, ["reader", "And whoever I have not got."], ["*", "People say them, then. It is a kind of rustling. It goes on for some time."], {"to": "you"}],
+		"none": [["*", "She opens the book, and looks at the page for a while."], ["reader", "There is nobody new."], ["*", "People look at each other. It takes them a moment to know what to do with their faces."], ["reader", "I'll read last year's, if nobody minds. They'd like to be asked."], {"to": "you"}],
+		"you": [{"look": {"boy": "you"}},
+			{"choose": [{"say": "Say the name of somebody you lost.", "to": "say", "aloud": false, "id": "name"}, {"say": "Say that you do not know what some of them were called.", "to": "unknown", "aloud": false, "id": "unknown"}, {"say": "Stand there.", "to": "stand", "aloud": false}], "secs": 24, "silent": "stand"}],
+		"say": [["*", "You say it. It sounds very small, out of doors."], {"act": "named"}, {"act": "rank"}, ["boy", "Was that one of yours?"], ["*", "He moves up, so that you are standing in the light."], {"to": "end"}],
+		"unknown": [["you", "There were some that I never... I didn't ask what they were called."], {"wait": 1.4}, ["reader", "No. One doesn't, always."], {"act": "named"}, {"act": "rank"}, ["*", "She writes something. She writes it several times."], {"to": "end"}],
+		"stand": [["*", "Nobody minds. A good many people are only standing there."], {"to": "end"}],
+		"end": [{"wait": 0.6}, ["reader", "They can go to bed now."], ["*", "And everybody blows out their light at once. You had not known how dark it was."], {"act": "part"}],
+		"off": [["*", "The list goes on behind you for as long as you can hear it."]]
+	}
+}

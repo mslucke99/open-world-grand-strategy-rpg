@@ -79,6 +79,8 @@ var towers := Towers.new(self) # those who keep the wall
 var first_camp := FirstCamp.new(self)
 var papers := Papers.new(self) # and whatever there is to read
 var sentry := Sentry.new(self) # somebody in old mail, after dark
+var occasion := Occasion.new(self) # the big days, and whoever comes to them
+var scratches := Scratches.new(self) # and what is on a wall, a long way down
 var overheard := Overheard.new(self) # what people say without knowing what it is
 var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
@@ -1126,6 +1128,8 @@ func _process(dt: float) -> void:
 	towers.tick(dt)
 	papers.tick(dt)
 	sentry.tick(dt)
+	occasion.tick(dt)
+	scratches.tick()
 	overheard.tick(dt)
 	talk.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
