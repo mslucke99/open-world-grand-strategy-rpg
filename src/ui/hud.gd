@@ -113,7 +113,10 @@ func _draw() -> void:
 			var c: Dictionary = h.h.contracts[i]
 			_text(Vector2(w - 430, y), "%d  " % (i + 1) + c.text + ("  %d/%d" % [c.n, c.need] if c.has("need") else ""), 13, Color(0.85, 0.82, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, 400)
 			y += 18
-		if G.field.runner.line != "" and h.h.contracts.size() < 4: _text(Vector2(w - 430, y), G.field.runner.line, 13, Color(0.68, 0.72, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 400)
+		if G.field.runner.line != "" and h.h.contracts.size() < 4:
+			_text(Vector2(w - 430, y), G.field.runner.line, 13, Color(0.68, 0.72, 0.62), HORIZONTAL_ALIGNMENT_RIGHT, 400)
+			y += 18
+		if not G.field.live and G.field.dungeon == null: _destinies(w, y + 8)
 		if G.field.live: _battle(w)
 		if p.orders_t > 0.0:
 			var line := ""
@@ -177,6 +180,17 @@ func _battle(w: float) -> void:
 			_text(Vector2(w - 430, 300), "%s  ·  %d with you  ·  %dm" % [Hope.JOBS[L.hope.job].name, L.hope.alive().size(), G.field.player.position.distance_to(L.hope.pos)], 15, Color.AQUAMARINE, HORIZONTAL_ALIGNMENT_RIGHT, 400)
 			if need > 0.0: _bar(Rect2(w - 230, 308, 200, 7), L.hope.held, need, Color.AQUAMARINE)
 
+func _destinies(w: float, y: float) -> void: # what has come looking for you, and the next thing to do about it
+	var list := Callers.marks(G.world)
+	for q in list.slice(0, 3):
+		_text(Vector2(w - 430, y), q.title, 15, Color.THISTLE if q.mine else Color(0.72, 0.66, 0.72, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 400)
+		var far := ""
+		if q.has("pos"):
+			var m: float = q.pos.distance_to(G.field.flat(G.field.player.position))
+			far = "  %dm" % m if m < 950.0 else "  %.1f km" % (m / 1000.0)
+		_text(Vector2(w - 530, y + 17), q.text + far, 13, Color(0.88, 0.84, 0.78) if q.mine else Color(0.7, 0.68, 0.66, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, 500)
+		y += 40
+
 func _compass(w: float, p: Player) -> void:
 	var c := Vector2(w / 2, 26)
 	for i in 26: draw_rect(Rect2(c + Vector2(-260 + i * 20, -14), Vector2(20, 28)), Color(0.05, 0.04, 0.03, 0.55 * minf((13.0 - absf(i - 12.5)) / 5.0, 1.0)))
@@ -215,6 +229,12 @@ func _compass(w: float, p: Player) -> void:
 	for q in G.field.terrace.marks() + G.field.beacon.marks() + G.field.streetfight.marks() + G.field.breadline.marks() + G.field.prowl.marks() + G.field.guildwork.marks(): show.call(q.pos, "%s %dm" % [q.name, q.pos.distance_to(here)], q.get("col", Color.GOLD))
 	for q in G.quest_spots():
 		if not q.get("rough", false): show.call(q.pos, "Quest %d" % q.n, MapView.QUEST)
+	for q in Callers.marks(G.world): # an eye over the bar, so that it is never hidden behind the name of a town
+		if not q.has("pos") or not q.mine: continue
+		var d := wrapf(p.yaw + atan2(q.pos.x - here.x, here.y - q.pos.y), -PI, PI)
+		var tip := c + Vector2(clampf(d / 1.2, -0.9, 0.9) * 250.0, -21.0)
+		draw_colored_polygon(PackedVector2Array([tip + Vector2(-7, 0), tip + Vector2(0, -4.5), tip + Vector2(7, 0), tip + Vector2(0, 4.5)]), Color.THISTLE if absf(d) < 1.15 else Color(Color.THISTLE, 0.5))
+		draw_circle(tip, 1.8, Color(0.16, 0.08, 0.18))
 	if not G.field.live:
 		var next := G.route_waypoint()
 		if not next.is_empty():

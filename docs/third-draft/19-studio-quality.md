@@ -145,7 +145,7 @@ Five is not a small number here. The first five will all get stuck in the same p
 
 Only if it is ever to be shown or sold. None of this has been checked by anyone who does it for a living.
 
-- **The name.** *Banners & Boons* has not been searched. Nor have the names of realms and people. Do that before anyone prints a shirt.
+- **The name.** *[The Tenth Chair](README.md#the-name)* has not been searched, on purpose: looking for a name in public tells the public the name. Nor have the names of realms and people. Do that before anyone prints a shirt.
 - **A patent to stay clear of.** Warner Bros. holds one on hierarchies of enemies that remember you (US 10,926,179). The second draft [already steers round it](../design/10-inspirations.md#a-caution-about-captains). Captains here are people with a job. Nobody gets promoted for having killed you.
 - **Licences.** One file that lists every sound, font and model, where it came from and what it lets us do. The two recordings already have one. **[exists]**
 - **Machine-made work.** Steam changed its form in January 2026. Tools used behind the scenes need no mention, and work made by AI that players see or hear does [\[4\]](#sources). A large part of this game's text and code was written by AI. **Say so, plainly, on the page.** People forgive that a good deal more easily than finding out.

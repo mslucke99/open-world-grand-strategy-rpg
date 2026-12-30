@@ -49,6 +49,7 @@ func _ready() -> void:
 	tent.position = hill.call(9.2, -6.2)
 	add_child(tent)
 	Sites.fire(b, fire, true)
+	Furnish._chair(b, hill.call(4.1, -3.9) + Vector3.DOWN * 0.03, 2.35 + PI, Color(0.47, 0.31, 0.18)) # and nobody is in it
 	Sites.spears(b, hill.call(7.4, -1.8), 0.3)
 	Dressing.sacks(b, hill.call(7.9, -3.4), 0.4)
 	b.cyl(hill.call(3.1, -5.4), 0.06, 0.045, 5.4, Dressing.WOOD, 6)

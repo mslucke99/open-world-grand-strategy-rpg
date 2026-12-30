@@ -25,7 +25,7 @@ const DAYS := 6.0          # to cross, with a fair wind
 const FLOWN := 160.0       # map distance a ship makes in an hour: three times what a cart does
 
 static func here(w: World) -> bool: return w.s.has("shore") # is this the far side?
-static func home(w: World) -> Dictionary: return w.s.far if here(w) else w.s # the state of the home world, wherever you stand
+static func home(w: World) -> Dictionary: return w.s.get("far", w.s) if here(w) else w.s # the state of the home world, wherever you stand. While you are at home, the far one does not know where that is
 
 ## What you carry with you may belong to either shore. Records of a place keep `far`, the shore it is on, because the numbers mean other towns over there.
 static func side(w: World, far: bool) -> Dictionary: return w.s if far == here(w) else w.s.get("far", {})

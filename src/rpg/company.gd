@@ -55,7 +55,7 @@ static func cap(h: Hero, base: int) -> int: # what Command allows, widened by wh
 ## Bread and pay. The first eight look after themselves.
 static func upkeep(h: Hero) -> int:
 	var n: int = h.h.retinue.filter(func(m): return not m.has("until")).size()
-	return ceili(maxf(n - 8.0, 0.0) * 3.0 * (0.67 if has(h, "quartermaster") else 1.0))
+	return ceili(maxf(n - 8.0, 0.0) * 3.0 * (0.67 if has(h, "quartermaster") else 1.0) * (0.5 if h.frugal else 1.0)) # the sixth glass, round your neck
 
 static func dawn(w: World, h: Hero) -> Array: # what the company tells you in the morning
 	var said := []
@@ -70,6 +70,7 @@ static func dawn(w: World, h: Hero) -> Array: # what the company tells you in th
 				h.h.retinue.erase(loose[0])
 				said.append(["You cannot pay everyone. %s has left in the night." % full(loose[0]), Color.TOMATO])
 	for m in h.h.retinue.duplicate():
+		m["days"] = m.get("days", 0) + 1
 		if m.has("away") and m.away.until <= w.s.hour: said.append(_back(w, h, m))
 		if grade(m) == 2 and not m.has("wish") and w.rng.randf() < 0.25:
 			m["wish"] = _wish(w, m)
@@ -154,6 +155,7 @@ static func _back(w: World, h: Hero, m: Dictionary) -> Array:
 	if a.why == "leave":
 		m.wish["done"] = true
 		return ["%s is back. Whatever it was, it is settled." % full(m), Color.LIGHT_GREEN]
+	if a.why == "rank": return ["%s is back, and does not say from where. Their hands are very cold." % full(m), Color.WHEAT]
 	if not a.led: return ["", Color.WHITE]
 	var c: Dictionary = a.contract
 	m["seen"] = m.get("seen", 0) + 1

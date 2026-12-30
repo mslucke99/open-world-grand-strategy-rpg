@@ -1,5 +1,7 @@
 # Banners & Boons: the second draft
 
+*The game has been called [The Tenth Chair](../third-draft/README.md#the-name) since the third draft.*
+
 This is the end goal, not a schedule. The current game is the rough draft: two nations, one island, a war that runs itself, and a hero whose build is fed by the land their side holds. This plan keeps that hook and builds a full game around it.
 
 **One game, many histories.** Every design below belongs to the ordinary campaign. **Market to Highland** is a main-menu shortcut into a known stretch of that game. We can ride the same road after each change and compare outcomes. A new world should offer the same possibilities wherever its geography, people and politics allow. Nobody has to choose that start to get a feature.

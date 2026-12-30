@@ -140,7 +140,7 @@ These are the [eight lines](06-faiths-and-customs.md#eight-lines). Anybody who c
 
 - **A host that is beaten loses its glass.** It is on the captain's neck, and somebody takes it. If you were in the fight, it is you, and then it is your decision.
 - **Every crown knows where its own is.** They call it a regimental medal, or a saint's tooth, and are not at all sure why they are so careful of it. In a new war each realm's best host has one. The others are lost, and someone will dig them up.
-- **A host with a glass draws a crowd.** Enemy councils who learn of it will go out of their way to fight it. It is marked on the war table, once a scout has noticed that a certain army is always early.
+- **A host with a glass gets noticed.** After a while the scouts report that a certain army is always early, and nobody can say how. From then on it has a green bead beside it on the map, whichever side it is on.
 - **You may carry one yourself.** Then your own company is the host. The road is shorter, or the rations last, or everyone wakes up in a better mood. It is a waste, says every officer you know.
 
 ### What it costs
@@ -315,3 +315,17 @@ All of this works in any world, since [every telling](22-other-tellings.md#what-
 - **Free.** A band wants your evenings. A glass takes somebody else's. A book has to be given away before it does the most good.
 - **A leash.** You can finish this game, all of it, with bare wrists and an empty shelf.
 - **Explained.** Nobody in the game says that the band is where it held on. The person who works it out will be sitting by a fire, with their arm along a stone.
+
+## As it was built
+
+A few things had to be decided on the way, and they are true now.
+
+| | |
+|---|---|
+| **A band on one of your company** | gives you half of what it would on your own wrist, and wakes when *they* take the first watch. Only the two on your own wrists can be a pair. A watch counts anyone |
+| **If they leave you** | the band is on your blanket in the morning. Nobody steals one |
+| **Who you find** | a small world has three glasses, or one for each crown if that is more. In a large one there are eight |
+| **A dream** | is about once in three watches, always one that you have not been told about, and always right. The ring on the map is as rough as the land's idea of distance |
+| **What you can tell it** | is what you have really done: battles, burials, a lock picked, a person let up again. Each thing can be told once. If you have run out there is always supper |
+| **A false band** | is not in the game yet, nor is the box at Corford, nor the last night at Stencrest. The books can not be read at their abbeys yet. Those belong to [the later stages](20-how-to-build-it.md) |
+| **The marks on the stones** | are a stair, a button, a pot, a pair of shears, an axe, a gull, a bell, a flake of snow, a door and an open hand, in that order. If your world has the Stones you can copy them down |

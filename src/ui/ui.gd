@@ -195,6 +195,7 @@ func text(s: String, parent: Node = null, size_ := 15) -> RichTextLabel:
 	l.text = s
 	l.add_theme_font_size_override("normal_font_size", size_)
 	l.add_theme_font_size_override("bold_font_size", size_)
+	l.size.x = maxf(panel.custom_minimum_size.x - 80.0, 120.0) # near enough the width it will have, or it is measured one letter to a line and the page is too tall for a moment
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(parent if parent else body).add_child(l)
@@ -256,13 +257,14 @@ func show_title() -> void:
 	_runs = Saves.runs()
 	open(_title_panel, Vector2(540, 420))
 func _title_panel() -> void:
-	var name_ := text("[center][color=#f0d28a]Banners & Boons[/color][/center]", null, 52)
+	var name_ := text("[center][color=#f0d28a]The Tenth Chair[/color][/center]", null, 54)
 	name_.add_theme_font_override("normal_font", Ornament.serif())
 	var line := Control.new()
 	line.custom_minimum_size = Vector2(0, 14)
 	line.draw.connect(func() -> void: Ornament.rule(line, Vector2(30, 6), Vector2(line.size.x - 30, 6)))
 	body.add_child(line)
-	text("[center]An open-world RPG inside a war that does not wait for you.\nThe land your side holds is the build you play.[/center]")
+	var rhyme := text("[center]%s[/center]" % col("Ten at the table, nine in the stone:\nkeep the chair warm till the captain comes home.", Color(0.86, 0.80, 0.66)), null, 17)
+	rhyme.add_theme_font_override("normal_font", Ornament.serif())
 	var road := func(): button("Market to Highland", func(): Curtain.over(self, "Market to Highland", G.start_regional_route), null, false, false)
 	if _runs.is_empty():
 		text("[center]%s[/center]" % col("New here? Begin with Market to Highland: a horse, one road, and the war on both sides of it.", Color("#f0d28a")))
@@ -795,6 +797,16 @@ var _mv_state := []
 var _mv: MapView
 
 func _quest_list(v: Node, mv: MapView) -> void:
+	var called: Array = Callers.shown(G.world)
+	if not called.is_empty(): head("What has come looking for you", v)
+	for q in called:
+		text("%s\n%s" % [col(q.title, MapView.FATE if q.mine else Color.GRAY), q.text.replace("  [J]", "")], v, 14)
+		if q.has("pos"): button("Show and mark", func():
+			marker = q.pos
+			track_convoy = -1
+			mv.zoom = maxf(mv.zoom, 2.4)
+			mv.pan = q.pos
+			mv.queue_redraw(), v)
 	if G.hero.h.contracts.is_empty(): return
 	head("Your quests", v)
 	for q in G.quest_spots():
@@ -1214,17 +1226,19 @@ func _site_unlock(t: Dictionary) -> String:
 func _field_camp_panel() -> void:
 	head("Make camp")
 	text("Rest for %d hours. Recover stamina and up to half your mana." % G.CAMP_HOURS)
-	text("Herbs in your pack   %d" % G.hero.h.herbs)
+	text("Herbs in your pack   %d%s" % [G.hero.h.herbs, "   Somebody has made soup. Nobody saw who." if G.soup() else ""])
+	var late := Keepsakes.night(G.world)
 	for use_herb in [false, true]:
 		var label := "Rest with an herb" if use_herb else "Rest"
-		button("%s  ·  Recover up to %d%% health" % [label, roundi(100 * G.hero.camp_recovery(use_herb))], func():
-			if G.camp_rest(use_herb): close(), null, use_herb and G.hero.h.herbs < 1, false)
+		button("%s  ·  Recover up to %d%% health" % [label, roundi(100 * G.hero.camp_recovery(use_herb or G.soup()))], func():
+			if late: open(Keepsakes.watch_panel.bind(self, use_herb), Vector2(560, 470))
+			elif G.camp_rest(use_herb): close(), null, use_herb and G.hero.h.herbs < 1, false)
 	button("Leave", close, null, false, false)
 
 func open_character() -> void: open(_char_panel, Vector2(1240, 820))
 func _leaves(now: String) -> void: # the character is several pages
 	var r := row()
-	for q in [["Character", open_character], ["Crafts and scars", open_crafts], ["Words", open_words], ["Lessons", open_school], ["Orders", open_orders]]:
+	for q in [["Character", open_character], ["Crafts and scars", open_crafts], ["Words", open_words], ["Lessons", open_school], ["Orders", open_orders], ["Keepsakes", Keepsakes.open]]:
 		button(q[0], func():
 			q[1].call()
 			_tab = "character", r, q[0] == now, false)
@@ -1516,6 +1530,7 @@ func _journal_panel() -> void:
 		button("Show on map", func(): show_quest(c), r)
 		button("Abandon", func(): G.hero.h.contracts.erase(c), r)
 	Strangers.panel(v, self)
+	Keepsakes._elsewhere(self, v, G.world)
 	_summons(v)
 	_menace(v)
 	_word(v)
@@ -1734,13 +1749,25 @@ func _hand(v: Node) -> void: # what you did, and what the war did with it
 func _threads(v: Node) -> void:
 	var list: Array = Fate.all(G.world).filter(func(f): return Fate.at_least(f, "named") or f.stage == "omens" and not Fate.found(f).is_empty())
 	if list.is_empty(): return
-	head("The thread board", v)
+	head("What has come looking for you", v)
+	list.sort_custom(func(a, b): return _weight(a) > _weight(b))
 	for f in list:
+		if Callers.mine(f) and not Shore.here(G.world):
+			var on := Callers.goal(G.world, f)
+			text("%s  %s. %d of 12 threads.\n%s" % [col(Callers.title(f), Color.THISTLE), "It is yours", Fate.found(f).size(), col(on.text.replace("  [J]", ""), Color.WHEAT)], v)
+			var both := row(v)
+			button("Look closely", open_fate.bind(f), both, false, false)
+			if on.has("pos"): button("Mark it on the map", func():
+				marker = on.pos
+				track_convoy = -1
+				G.say("%s. It is on your compass" % on.text, Color.THISTLE), both, false, false)
+			continue
 		var r := row(v)
 		var n: int = Fate.found(f).size()
 		if f.stage == "omens": text("%s  %d odd thing%s, pinned close together" % [col("No name yet.", Color.THISTLE), n, "" if n == 1 else "s"], r)
 		else: text("%s  %s" % [col(Fate.ALL[f.id].name, Color.THISTLE), f.tale if f.stage == "resolved" else "%d threads. It has begun." % n if Fate.active(f) else "%d threads. It has a name, and has not moved yet." % n], r)
 		button("Look closely", open_fate.bind(f), r, false, false)
+func _weight(f: Dictionary) -> int: return 0 if f.stage == "resolved" else (4 if Callers.mine(f) else 0) + (2 if Fate.active(f) else 1)
 var _fate := {}
 func open_fate(f: Dictionary) -> void:
 	_fate = f
@@ -1752,6 +1779,27 @@ func _fate_panel() -> void:
 	var v := scroll()
 	if Fate.at_least(f, "named"): text(Fate.ALL[f.id].page, v)
 	if f.stage == "resolved": text(col(f.tale, Color.GOLD), v)
+	elif Fate.at_least(f, "named"):
+		var says := Callers.names(w, G.hero.h, f)
+		text(col(Callers.fill(Callers.of(f).yours, says), Color.THISTLE), v)
+		text(col(Callers.fill(Callers.of(f).after, says), Color.KHAKI), v)
+	if f.stage != "resolved" and not Shore.here(G.world):
+		var other := Callers.rival(w, f)
+		var stance := row(v)
+		if Callers.mine(f):
+			text("%s  %s" % [col("It is yours.", Color.GOLD), Callers.goal(w, f).text.replace("  [J]", "")], stance)
+			if not other.is_empty() and not f.get("forced", false): button("Leave it to %s" % other.name, func():
+				Callers.hand_over(w, f)
+				map_dirty = true
+				G.say("You write it all down, and send it to %s. What it is after will be theirs" % other.name, Color.THISTLE)
+				refresh(), stance, false, false)
+		else:
+			text("%s is looking into it." % other.name if f.get("stance", "") == "theirs" and not other.is_empty() else "Nobody has said that they will see to it.", stance)
+			button("Take it up", func():
+				Callers.take_up(w, f)
+				Callers.lead(w, f)
+				map_dirty = true
+				refresh(), stance, false, false)
 	for c in Fate.found(f): text("%s  %s" % [col("Day %d" % (int(c.get("h", 0.0) / 24.0) + 1), Color.GRAY), c.text], v)
 	var gap: Array = f.clues.filter(func(c): return not c.found)
 	if not gap.is_empty() and f.stage != "resolved": # where something is missing, not what
@@ -2005,6 +2053,7 @@ func _freehands(v: Node, t: Dictionary) -> void:
 	for q in list:
 		text("%s, Freehand, %s of level %d, pledged to the %s. %s %s." % [col(q.name, Color.GOLD), q["class"], q.level, G.world.nation(q.nation).name, q.name.split(" ")[0], Rivals.TEMPERS[q.temper]], v)
 		if not q.deeds.is_empty(): text("Lately they %s." % q.deeds[0].text, v, 13)
+		Keepsakes.rival(self, v, q)
 		var r := row(v)
 		button("Buy them a drink: 6 gold", func(): if G.pay(6): G.rival_drink(q), r, G.world.s.hour < q.get("drank", -99.0) + 40.0 or G.hero.h.gold < 6)
 		if q.nation != G.nation(): button("Offer them your side's pledge: %d gold" % G.rival_price(q), func(): G.rival_hire(q), r, G.hero.h.gold < G.rival_price(q))
@@ -2333,6 +2382,7 @@ func _hall(v: Node, t: Dictionary, mine: bool) -> void:
 	if Custody.current(w).get("sid", -1) == t.id: button("The keys are on the table", open_custody, v, not Custody.due(w), false)
 	if t.has("founded"): text("Your writ hangs over the fire, in a frame somebody made for it. %s" % ("%s can say it by heart, and does." % t.reeve if mine else "The %s have not taken it down. Nobody here will tell them who signed it." % w.nation(t.owner).adj), v)
 	_clauses(v, t)
+	Keepsakes.library(self, v, t, mine)
 	if t.type == 2 and w.s.warrant < 60.0: button("Answer the Assize: one day (%d%% they accept your account)" % (G.hearing_odds() * 100), func():
 		close()
 		G.hearing(), v, false, false)
@@ -2481,6 +2531,7 @@ func _camp_panel() -> void:
 	var v := scroll()
 	text("Rations %d%%" % a.supply, v)
 	_captain_deeds(v, a)
+	Keepsakes.camp(self, v, a)
 	if G.hero.h.get("grain", 0) >= 20: button("Give 20 grain", func(): G.deliver_grain({}, a), v, a.supply > 76.0)
 	if a.state == "siege":
 		var t: Dictionary = w.s.setts[a.target]

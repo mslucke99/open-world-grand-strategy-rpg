@@ -1,6 +1,6 @@
-# Banners & Boons Windows playtest
+# The Tenth Chair: Windows playtest
 
-Extract the ZIP into a folder you can write to, then double-click **Playtest.cmd**. The game opens to its usual menu and keeps playtest saves under **Banners and Boons Playtest**. Choose **Market to Highland** to ride from Stencrest to Rohaven, or start any campaign.
+Extract the ZIP into a folder you can write to, then double-click **Playtest.cmd**. The game opens to its usual menu and keeps playtest saves under **The Tenth Chair Playtest**. The first time it starts, it copies the ones you had in **Banners and Boons Playtest**, which was the game's old name, and leaves those where they are. Choose **Market to Highland** to ride from Stencrest to Rohaven, or start any campaign.
 
 - **F8** saves a screenshot and marks a good moment.
 - **F9** flags a problem. It saves a screenshot and a copy of the campaign, pauses, and asks for a line about what went wrong. **Enter** keeps the note and **Esc** goes on without one.

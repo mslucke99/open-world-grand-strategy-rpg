@@ -18,7 +18,7 @@ $env:BANNERS_PLAYTEST_OPEN = $Open
 $gameArguments = @('--diagnostics')
 if ($Smoke) { $gameArguments += '--play=diagnostics' }
 $runtime = Join-Path $PSScriptRoot 'Godot_console.exe'
-$pack = Join-Path $PSScriptRoot 'BannersAndBoons.pck'
+$pack = Join-Path $PSScriptRoot 'TheTenthChair.pck'
 $engineLog = Join-Path $report 'engine.log'
 Write-Host "Playtest reports: $report"
 if ($Open) { Write-Host "Opening the moment: $Open" }

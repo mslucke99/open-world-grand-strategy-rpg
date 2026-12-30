@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/name="Banners & Boons"
+config/name="The Tenth Chair"
 config/description="An open-world RPG inside a grand strategy war."
 config/version="0.2.0"
 run/main_scene="res://main.tscn"

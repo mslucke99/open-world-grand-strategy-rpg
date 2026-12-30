@@ -1,4 +1,4 @@
-BANNERS & BOONS
+THE TENTH CHAIR
 Version {VERSION}
 
 An open-world RPG inside a war that does not wait for you.
@@ -9,8 +9,8 @@ TO START
 
   1. Unpack the zip: right-click it and choose "Extract All".
      The game does not run from inside a zip.
-  2. Open the new folder and double-click "Banners and Boons".
-     Keep the two "Banners and Boons" files together. One is the engine and
+  2. Open the new folder and double-click "The Tenth Chair".
+     Keep the two "The Tenth Chair" files together. One is the engine and
      the other is the game.
 
   If Windows stops you with a blue box, choose "More info". The program in this
@@ -69,7 +69,7 @@ YOUR SAVES
   touches an old one: LOAD GAME on the title lists them all.
   They live in this folder. Paste the line into the bar at the top of a window:
 
-      %APPDATA%\Banners and Boons
+      %APPDATA%\The Tenth Chair
 
   A later version may not be able to open them. If you have a campaign you love,
   keep this version too.

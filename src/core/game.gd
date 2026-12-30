@@ -21,6 +21,7 @@ var _ver := -1
 func boot(r: Node) -> void:
 	root = r
 	rng.randomize()
+	if not Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--play")): Saves.bring_over()
 	Sfx.setup(self)
 	Prefs.setup()
 	ui = load("res://src/ui/ui.gd").new()
@@ -259,6 +260,10 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			if mine: say(text, Color.KHAKI)
 			ui.map_dirty = true
 		"fate", "art", "bell": say(text, Color.GOLD)
+		"glass": say(text, Keepsakes.SAND)
+		"relic":
+			say(text, Color.GOLD)
+			hero.refresh(world)
 		"fair", "fairday": say(text, Color.WHEAT)
 		"breach", "dispatch": say(text, Color.LIGHT_GREEN if data.get("good", false) else Color.WHEAT)
 		"crate":
@@ -282,10 +287,14 @@ func _process(dt: float) -> void:
 	if here != Vector2.INF and world.s.has("regional_route"): _visit_route(here)
 	if world.s.version != _ver: on_control_changed()
 	check_contracts_of_arms()
+	if _light != World.daylight(world.s.hour): # some things on your wrists only work after dark
+		_light = not _light
+		hero.refresh(world)
 	_company_dawn()
 	custody_night()
 	_autosave(dt)
 
+var _light := false
 var _rode := 0.0
 func _riders() -> void: # news that has caught up with you
 	if world.s.hour < _rode: return
@@ -312,6 +321,10 @@ func _company_dawn() -> void: # once a day, wherever the day came from
 		_oath()
 		_camp_talk()
 	hero.h.day = day
+	for x in Relics.gather(world, hero.h):
+		say("%s has left. They put %s on your blanket before they went" % [x[1], Relics.name_of(x[0])], Color.WHEAT)
+		hero.refresh(world)
+	for x in Callers.press(world, hero.h): say(x, Color.SALMON)
 	var word := digest.morning()
 	if word != "": say(word, Color(0.85, 0.8, 0.65))
 	if field and not field.live and (hero.h.retinue.size() != n or hero.h.retinue.filter(func(m): return m.has("away")).size() != out_): field.sync_retinue()
@@ -741,6 +754,7 @@ func rest(hours: float) -> void:
 	if field:
 		field.sync_retinue()
 		save_game() # inns and roads are natural resting points, so they autosave
+		if hours >= 4.0: field.caller.at_rest.call_deferred()
 
 func camp_blocker() -> String:
 	if field == null or field.player.dead or field.live or field.in_danger:
@@ -753,6 +767,9 @@ func camp_blocker() -> String:
 		return "Pitch camp outside the settlement."
 	return ""
 
+func soup() -> bool: # Burn's band is awake, and near a fire of yours
+	return Relics.company(world, hero.h).any(func(q): return q.id == "burn" and q.nights >= Relics.WAKES)
+
 func camp_rest(use_herb: bool) -> bool:
 	var blocker := camp_blocker()
 	if blocker != "":
@@ -762,8 +779,8 @@ func camp_rest(use_herb: bool) -> bool:
 	if use_herb: hero.h.herbs -= 1
 	field.player.set_mounted(false)
 	var care := (1.5 if Company.has(hero, "cook") else 1.0) * (1.25 if hero.h.get("company", 0) >= 1 else 1.0)
-	hero.hp = minf(hero.hp + hero.st("max_hp") * hero.camp_recovery(use_herb) * care, hero.st("max_hp"))
-	for m in hero.h.retinue: m.hp = minf(m.hp + 0.35 * care, 1.0)
+	hero.hp = minf(hero.hp + hero.st("max_hp") * hero.camp_recovery(use_herb or soup()) * care, hero.st("max_hp"))
+	for m in hero.h.retinue: m.hp = minf(m.hp + (0.35 if not soup() else 0.8) * care, 1.0)
 	if Company.has(hero, "cook"):
 		for a in world.s.armies: if a.nation == nation() and a.pos.distance_to(field.flat(field.player.position)) < 160.0: Morale.lift(a, 0.06)
 	hero.mp = minf(hero.mp + hero.st("max_mp") * 0.5, hero.st("max_mp"))
@@ -773,6 +790,7 @@ func camp_rest(use_herb: bool) -> bool:
 		hero.practice("camping", 10)
 	pass_time(CAMP_HOURS)
 	say("You rest for %d hours%s." % [CAMP_HOURS, " and dress your wounds with herbs" if use_herb else ""], Color.KHAKI)
+	field.caller.at_rest.call_deferred()
 	return true
 
 func train(sid: int) -> void:
@@ -924,7 +942,10 @@ func bury(g: Dictionary) -> void:
 
 # ---------------------------------------------------------------- crafts, orders, lessons and words
 ## You did something that people notice and that teaches you something. `context` is where or on what, so repetition is worth less.
+func did_tell(kind: String, place := "") -> void: # one more thing that you could tell somebody
+	Deeds.keep(world, hero.h, kind, world.s.get("fire", Vector2.ZERO), place)
 func did(kind: String, context := "") -> void:
+	did_tell(kind)
 	var q: Dictionary = Brotherhoods.DEEDS[kind]
 	if q.has("craft") and Crafts.learn(hero.h, q.craft, q.xp * world.diff().xp, kind + context, world.s.hour):
 		say("%s reaches rank %d  [C]" % [Crafts.LIST[q.craft].name, Crafts.rank(hero.h, q.craft)], Color.LIGHT_GREEN)
@@ -1252,6 +1273,7 @@ func duel_end(q: Dictionary, spare: bool) -> void:
 	hero.gain_level_xp(60.0 + q.level * 6.0)
 	hero.h["dread"] = hero.h.get("dread", 0.0) + (3.0 if spare else 15.0)
 	hero.h["honour"] = hero.h.get("honour", 0.0) + (6.0 if spare else -10.0)
+	Keepsakes.duel(q, spare)
 	say("%s gets up slowly, and laughs" % q.name if spare else "Another Freehand is dead, and it was you", Color.KHAKI if spare else Color.SALMON)
 
 func rival_drink(q: Dictionary) -> void:
@@ -1367,7 +1389,7 @@ func fence_deeds(sid: int) -> Array:
 
 ## What you can do with somebody: [{text, note, block, do}]
 func person_deeds(p: Dictionary) -> Array:
-	var out := thread_deeds("pid", p.id)
+	var out := thread_deeds("pid", p.id) + Keepsakes.person(p)
 	var put := func(text: String, what: Callable, block := "", note := "") -> void: out.append({"text": text, "do": what, "block": block, "note": note})
 	var here: int = p.get("at", p.sid)
 	if p.state == "taken":
@@ -1729,6 +1751,7 @@ func sack(t: Dictionary, how: String) -> void:
 			say("You stand in the street all night with your sword across your knees. In the morning somebody brings you bread.", Color.LIGHT_GREEN)
 		"sack":
 			did("sack")
+			for q in Relics.sacked(world, t.id): say("The library burned for a day. Somebody was seen on the road with %s under their coat" % Relics.name_of(q), Color.SALMON)
 			for id in Brotherhoods.sacked(world, t.id): say("The house of %s burned with the rest." % Brotherhoods.LIST[id].name, Color.SALMON)
 			var gold := 160 + 170 * int(t.type)
 			hero.h.gold += gold
@@ -1787,7 +1810,7 @@ func _levy_deeds(h: Dictionary, c: Dictionary) -> Array: # three ways to ask a h
 			ask.call(some, 0, -22.0, "Nobody argues. Nobody looks at you, either.")}]
 
 func hamlet_deeds(h: Dictionary) -> Array:
-	var out := thread_deeds("hamlet", h.id)
+	var out := thread_deeds("hamlet", h.id) + Keepsakes.hamlet(h)
 	var k: Dictionary = Hamlets.KINDS[h.kind]
 	for c in hero.h.contracts: if c.type == "raise" and h.empty <= 0.0 and h.county == world.s.setts[c.sid].county and not h.id in c.asked: out.append_array(_levy_deeds(h, c))
 	if h.empty > 0.0: return [{"text": "Leave 20 grain in the barn for when they come home", "note": "They have fled the war. Food brings them back sooner.", "block": "You carry no grain" if hero.h.get("grain", 0) < 20 else "", "do": func():
@@ -2033,6 +2056,9 @@ func find_thread(q: Dictionary) -> void:
 	Fate.find(world, q.f, q.c)
 	did("speak", str(q.f.id) + str(int(world.s.hour)))
 	say(q.c.text, Color.THISTLE)
+	if Callers.mine(q.f): # it is yours, so there is always somebody else to ask
+		var on := Callers.goal(world, q.f)
+		say("%s: %s" % [Callers.title(q.f), on.text], Color.KHAKI)
 	if before == "omens" and q.f.stage == "omens": say("You write it down. %s  [J]" % ["It does not fit anywhere yet", "It goes next to the other one", "Three odd things. Somebody ought to be counting", "One more and there would be a shape"][clampi(Fate.found(q.f).size() - 1, 0, 3)], Color.GRAY)
 func leads(sid: int) -> Array: # taverns know who has been telling odd stories
 	if Shore.here(world): return []

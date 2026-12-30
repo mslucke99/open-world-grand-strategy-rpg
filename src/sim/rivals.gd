@@ -31,6 +31,7 @@ static func dawn(w: World) -> void:
 			for p in w.s.pois: if p.cleared < 0.0 and not DB.POIS[p.kind].foes.is_empty() and p.pos.distance_to(t.pos) < w.far(700.0) and q.level > 4.0 + p.tier * 5.0:
 				p.cleared = w.s.hour
 				Country.cleared(w, p, q.nation)
+				for x in Relics.at(w, "poi", p.id): if x.kind == "band": x.at = {"k": "rival", "id": q.id} # what was in it, and fitted
 				deed(w, q, "cleared %s" % p.name)
 				News.add(w, "folk", "%s, a Freehand, has cleared %s." % [q.name, p.name], p.pos, {"rival": q.id})
 				break

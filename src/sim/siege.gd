@@ -152,7 +152,8 @@ static func _hour(w: World, t: Dictionary, list: Array) -> void:
 	var span: float = w.siege_hours(t.type)
 	var men := 0.0
 	for a in list: men += a.men
-	var hands := clampf(men / [150.0, 330.0, 560.0][t.type], 0.2, 1.3)
+	var kept := Relics.siege(w, list)
+	var hands: float = clampf(men / [150.0, 330.0, 560.0][t.type], 0.2, 1.3) * kept.works
 	g.ring = move_toward(g.ring, clampf(men / [150.0, 420.0, 820.0][t.type], 0.0, 1.0), 1.0 / (0.25 * span))
 	# Works
 	if g.job == "" or g.works.get(g.job, 0.0) >= 1.0: g.job = _next_work(w, t, lead)
@@ -170,6 +171,7 @@ static func _hour(w: World, t: Dictionary, list: Array) -> void:
 	var fall := 0.22 + 0.75 * hungry + (0.22 if g.works.get("engines", 0.0) >= 1.0 else 0.0) + 0.12 * float(g.ring >= 0.99) + (0.3 if f.walls.size() > 0 and f.walls[g.front] <= 0.35 else 0.0)
 	if f.flaw == "well" and g.ring >= 0.99: fall += 0.4
 	if f.flaw == "grain": t.food = maxf(t.food - 0.3 / w.thrift(), 0.0)
+	fall *= kept.will
 	if relief(w, t): fall -= 0.6
 	g.will = clampf(g.will - fall / span, 0.0, 1.0)
 	_mend(w, t, 0.0 if f.walls.is_empty() else 1.0)

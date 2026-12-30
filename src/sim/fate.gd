@@ -8,13 +8,13 @@ const RECRUIT := 0.1        # of the unburied who stand up each night, once the 
 const RANK_HOLDS := 700.0   # fewer than this and they cannot keep a line
 static var d_print := false
 const ALL := {
-	"farsails": {"name": "The Far Sails", "kind": "great", "play": "diplomacy", "latest": 140, "page": "A fleet is coming from the other side of the fog, larger than any one realm. They are organised, and reasonable, and afraid. They have brought their children."},
-	"magister": {"name": "The Hollow Magister", "kind": "great", "play": "investigation", "latest": 104, "page": "Somebody with an ordinary life is taking the world apart, one piece at a time. They are not a king or a monster. They have a door, and neighbours."},
-	"oldhost": {"name": "The Old Host Wakes", "kind": "great", "play": "battle", "latest": 130, "page": "The first empire's legions are standing up again. They recruit from battlefields. Every body left in the open is one more in the rank."},
-	"reavers": {"name": "The Reavers' Tide", "kind": "lesser", "play": "expedition", "latest": 90, "page": "Ships from the Far Shore are striking the coast. There are only a few, and somebody is counting their losses as carefully as you are."},
-	"fever": {"name": "The Red Fever", "kind": "lesser", "play": "medicine", "latest": 76, "page": "A sickness travels by cart, the way bread does. It is nobody's plan. It is somebody's mistake."},
-	"double": {"name": "The Double", "kind": "personal", "play": "crime", "latest": 44, "page": "Somebody with your face has been where you have been. Some people want them hanged, and some have named a child after them."},
-	"oath": {"name": "The Oath in the Ranks", "kind": "personal", "play": "trust", "latest": 60, "page": "One of your own is not who they said."},
+	"farsails": {"name": "The Far Sails", "kind": "great", "play": "diplomacy", "latest": 64, "page": "A fleet is coming from the other side of the fog, larger than any one realm. They are organised, and reasonable, and afraid. They have brought their children."},
+	"magister": {"name": "The Hollow Magister", "kind": "great", "play": "investigation", "latest": 46, "page": "Somebody with an ordinary life is taking the world apart, one piece at a time. They are not a king or a monster. They have a door, and neighbours."},
+	"oldhost": {"name": "The Old Host Wakes", "kind": "great", "play": "battle", "latest": 54, "page": "The first empire's legions are standing up again. They recruit from battlefields. Every body left in the open is one more in the rank."},
+	"reavers": {"name": "The Reavers' Tide", "kind": "lesser", "play": "expedition", "latest": 36, "page": "Ships from the Far Shore are striking the coast. There are only a few, and somebody is counting their losses as carefully as you are."},
+	"fever": {"name": "The Red Fever", "kind": "lesser", "play": "medicine", "latest": 30, "page": "A sickness travels by cart, the way bread does. It is nobody's plan. It is somebody's mistake."},
+	"double": {"name": "The Double", "kind": "personal", "play": "crime", "latest": 24, "page": "Somebody with your face has been where you have been. Some people want them hanged, and some have named a child after them."},
+	"oath": {"name": "The Oath in the Ranks", "kind": "personal", "play": "trust", "latest": 28, "page": "One of your own is not who they said."},
 	"soldiers": {"name": "The Soldiers' Kingdom", "kind": "aftermath", "play": "strategy", "latest": 0, "page": "Peace has put everybody who can fight out of work, on the same day, in the same rain."},
 	"statute": {"name": "The Last Statute", "kind": "aftermath", "play": "stealth", "latest": 0, "page": "The war is over. Somebody has asked what Freehands are for."}}
 
@@ -42,7 +42,11 @@ static func begin(w: World, told := []) -> void: # `told`: stories this world ha
 		w.s.fates.append({"id": id, "stage": "buried", "h": 0.0, "omens": r.randf_range(3.0, 12.0) * 24.0, "clues": [], "rival": -1, "ending": "", "acts": 0})
 	match int(w.s.size):
 		1: for k in ["lesser", "personal"]: draw.call(k) # a March has no room for the end of the world
-		_: for k in ["great", "lesser" if r.randf() < 0.5 else "personal", "aftermath"]: draw.call(k)
+		_: for k in ["great", "lesser", "personal", "aftermath"]: draw.call(k)
+	var small: Array = w.s.fates.filter(func(f): return ALL[f.id].kind in ["lesser", "personal"]) # one of the small ones finds you in the first two days, the great one in the first week
+	if small.size() == 2 and (small[0].id == "oath" or small[1].id != "oath" and r.randf() < 0.5): small.reverse()
+	for i in small.size(): small[i].omens = 24.0 * (r.randf_range(1.2, 1.8) if i == 0 else r.randf_range(9.0, 13.0))
+	for f in w.s.fates: if ALL[f.id].kind == "great": f.omens = 24.0 * r.randf_range(4.0, 7.0)
 	var who := range(w.s.rivals.size())
 	for f in w.s.fates:
 		if who.is_empty(): who = range(w.s.rivals.size())
@@ -254,8 +258,9 @@ static func name_it(w: World, f: Dictionary) -> void:
 	w.log_event("fate", "It has a name now: %s. %s" % [ALL[f.id].name, ALL[f.id].page], {"fate": f.id})
 
 static func _wakes(w: World, f: Dictionary, aftermath: bool) -> bool:
-	var day: float = w.s.hour / 24.0
-	if aftermath: return w.s.hour > f.h + 24.0 * (10.0 if f.id == "soldiers" else 8.0)
+	if f.get("forced", false): return w.s.hour > f.h + 24.0 # it has been told to go away three times
+	var day: float = w.s.hour / 24.0 + f.get("hurry", 0.0)
+	if aftermath: return w.s.hour > f.h + 24.0 * 15.0 - f.get("hurry", 0.0) * 12.0
 	if day >= ALL[f.id].latest: return true
 	match f.id:
 		"magister": # one realm sitting on the stones of rival traditions
@@ -266,13 +271,13 @@ static func _wakes(w: World, f: Dictionary, aftermath: bool) -> bool:
 		"farsails": return Realms.living(w).any(func(n): return Shore.harbours(w).filter(func(q): return w.s.setts[q.sid].owner == n.id).size() >= 5) and day > 60.0
 		"reavers": return day > 20.0 and coast(w).slice(0, 5).any(func(c): return w.s.setts[c.sid].garrison < World.CAP[w.s.setts[c.sid].type] * 0.12)
 		"fever": return day > 14.0 and w.s.setts.any(func(t): return t.refugees > 45.0)
-		"double": return found(f).size() >= 3
-		"oath": return found(f).size() >= 3
+		"double", "oath": return found(f).size() > ENOUGH # it has a name, and you went on asking
 	return false
 ## Crises keep their distance from each other, and from the week you lose a city.
 static func may_rise(w: World, f: Dictionary) -> bool:
+	if f.get("forced", false): return not all(w).any(func(o): return o != f and active(o) and ALL[o.id].kind == "great" and ALL[f.id].kind == "great")
 	if all(w).any(func(o): return o != f and active(o) and ALL[o.id].kind != "personal"): return false
-	if w.s.hour < w.s.get("last_rise", -999.0) + 24.0 * 16.0: return false
+	if w.s.hour < w.s.get("last_rise", -999.0) + 24.0 * 12.0: return false
 	return not w.s.setts.any(func(t): return t.type == 2 and t.home == w.s.player_nation and t.owner != t.home and w.s.hour - t.get("taken", -999.0) < 168.0)
 
 static func _rise(w: World, f: Dictionary) -> void:
@@ -445,13 +450,14 @@ static func _rival(w: World, f: Dictionary) -> void:
 		f.rival = -1
 		return
 	var left_: Array = f.clues.filter(func(c): return not c.by)
-	if w.rng.randf() < 0.075 and not left_.is_empty():
+	var told: bool = f.get("stance", "") == "theirs" # you sent them everything you had, and stood back
+	if w.rng.randf() < (0.22 if told else 0.075) and not left_.is_empty():
 		left_.sort_custom(func(a, b): return a.pos.distance_to(q.pos) < b.pos.distance_to(q.pos))
 		left_[0].by = true # you can still find it. They only got there as well
 		var n: int = f.clues.size() - left_.size() + 1
 		if n == 3: Rivals.deed(w, q, "has been asking odd questions in taverns, and writing down the answers")
 		if n == ENOUGH + 1: Rivals.deed(w, q, "keeps a casebook now, and shuts it when anybody sits down")
-	if active(f) and casebook(f).size() >= ENOUGH + 2 and w.s.hour > f.rose + 24.0 * 34.0 and w.rng.randf() < 0.12: rival_settles(w, f, q)
+	if active(f) and casebook(f).size() >= ENOUGH + 2 and w.s.hour > f.rose + 24.0 * (16.0 if told else 34.0) and w.rng.randf() < (0.3 if told else 0.12): rival_settles(w, f, q)
 static func casebook(f: Dictionary) -> Array: return f.clues.filter(func(c): return c.by)
 
 static func rival_settles(w: World, f: Dictionary, q: Dictionary) -> void: # they had what you could have had, and they were not you
@@ -521,6 +527,10 @@ static func settle(w: World, f: Dictionary, ending: String, tale: String, person
 		w.s.version += 1
 	if f.has("poi") and w.s.pois[f.poi].cleared < 0.0: w.s.pois[f.poi].cleared = INF
 	w.log_event("fate", tale, {"fate": f.id, "ending": ending})
+	for q in Relics.fated(w, f, yours(f)): if yours(f): w.log_event("relic", "Among what was left of it there was %s. It is yours now." % Relics.plain(q), {"kind": q.kind, "id": q.id})
+
+static func yours(f: Dictionary) -> bool: # was it you who ended it, and not somebody else, or time?
+	return f.stage == "resolved" and f.get("settled_by", -1) < 0 and not f.ending in ["left", "kept", "neighbour", "outlasted", "gone", "settled"]
 
 # ---------------------------------------------------------------- what is lying where you stand
 static func clue_at(w: World, key: String, id: int) -> Dictionary: # {f, c} an unfound clue with this person, hamlet or place

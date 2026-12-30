@@ -10,6 +10,8 @@ var h := {}
 var stats := {}
 var known := {}      # ability id -> where it comes from
 var arrows := {}
+var frugal := false
+var lent := {}       # attribute points that are not yours: see Relics.gifts
 var hp := 100.0
 var mp := 50.0
 var sp := 80.0
@@ -161,7 +163,12 @@ func refresh(world: World) -> void:
 		DB.add_mods(m, world.far_world.boons(world.far_world.s.player_nation).mods, world.diff().boon * (0.5 if h.get("embers", 0.0) > world.s.hour else 0.2))
 	DB.add_mods(m, b.mods, (0.5 if Shore.here(world) else 1.0) * world.diff().boon * (1.5 if world.nation(world.s.player_nation).has("own") else 1.0))
 	if h.has("old_pledge") and world.s.hour < h.old_pledge.until: DB.add_mods(m, world.boons(h.old_pledge.nation).mods, world.diff().boon * (h.old_pledge.until - world.s.hour) / 72.0)
-	var a: Dictionary = h.attrs
+	var a: Dictionary = h.attrs.duplicate()
+	var kept := Relics.gifts(world, h) # what is on your wrists, and what you read this morning
+	DB.add_mods(m, kept.mods)
+	for k in kept.attrs: a[k] += kept.attrs[k]
+	lent = kept.attrs
+	frugal = Relics.on(world, "neck").get("id", 0) == 6
 	for k in ["dmg_blade", "dmg_great", "dmg_bulwark"]: m[k] = m.get(k, 0.0) + a.might * 0.02
 	for k in ["dmg_archery", "dmg_shadow"]: m[k] = m.get(k, 0.0) + a.agility * 0.02
 	for k in DB.MAGIC: m["dmg_" + k] = m.get("dmg_" + k, 0.0) + a.intellect * 0.02
@@ -254,7 +261,7 @@ func open_perks() -> Array: # tiers reached but not yet chosen: [skill, tier]
 func has_tier(skill: String, tier: int) -> bool:
 	return "%s:%d:0" % [skill, tier] in h.perks or "%s:%d:1" % [skill, tier] in h.perks
 
-func retinue_cap() -> int: return Company.cap(self, 1 + lvl("command") / 15 + int(st("retinue")) + int(h.attrs.presence) / 5)
+func retinue_cap() -> int: return Company.cap(self, 1 + lvl("command") / 15 + int(st("retinue")) + int(h.attrs.presence + lent.get("presence", 0)) / 5)
 
 func equip(it: Dictionary) -> void:
 	var old: Variant = h.gear.get(it.slot)

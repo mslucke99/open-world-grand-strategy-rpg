@@ -11,7 +11,7 @@ static func compute(w: World, nat: int) -> Dictionary:
 		world_themes[t.theme] = world_themes.get(t.theme, 0) + wt
 		if t.owner != nat or t.get("silent", 0.0) > w.s.hour: continue
 		out.themes[t.theme] = out.themes.get(t.theme, 0) + wt
-		_add(out, "settlement", t.id, t.name, site_mods(t), 1.0, t.theme)
+		_add(out, "settlement", t.id, t.name, site_mods(t), Sleep.gift(w, t.county), t.theme)
 		match int(t.site):
 			0: out.abilities[DB.ability_of(t.theme, DB.SITE_ABILITY)] = t.name
 			1:
@@ -28,8 +28,9 @@ static func compute(w: World, nat: int) -> Dictionary:
 		for th in held:
 			var c: Dictionary = w.s.counties[held[th]]
 			var d: Array = DB.DOCTRINES[th][c.doctrine]
-			var k := 1.25 if w.county_control(c.id, nat) == 2 else 1.0
-			if k > 1.0: out.troops["c_" + th] = out.troops.get("c_" + th, 0) + 1 # a county held whole raises its riders
+			var whole: bool = w.county_control(c.id, nat) == 2
+			var k := (1.25 if whole else 1.0) * Sleep.gift(w, c.id)
+			if whole: out.troops["c_" + th] = out.troops.get("c_" + th, 0) + 1 # a county held whole raises its riders
 			var note := ""
 			if held.has(DB.OPPOSED.get(th, "")):
 				k *= 0.6

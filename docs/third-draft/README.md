@@ -1,4 +1,6 @@
-# Banners & Boons: the third draft
+# The Tenth Chair: the third draft
+
+*Called Banners & Boons until now. [Why it has a new name](#the-name).*
 
 Written on 29 December 2026 as a design. **It is being built now.** [What works so far](PROGRESS.md).
 
@@ -38,6 +40,7 @@ The first draft was a map with a war on it. The [second](../design/README.md) tu
 | 17 | [Scenes](17-scenes.md) | twelve scenes written out in full | **heavy** |
 | 21 | [Kethra](21-kethra.md) | the country over the sea | **third year** |
 | 25 | [What it kept](25-what-it-kept.md) | bracelets of vitality, amulets of time, books without end: where they come from, what they do, who has them | the tables are open, the rest is **not** |
+| 26 | [Callers](26-callers.md) | how a destiny comes and finds you, what you can say to it, and what it costs to say no | open |
 | 22 | [Other tellings](22-other-tellings.md) | generated worlds, the Second Age, and small games of one evening | **endings** |
 | | **The cities** | | |
 | 11 | [Cities that fight back](11-cities-that-fight-back.md) | defences, rebuilt from the beginning | light |
@@ -127,6 +130,23 @@ The ones I would fight for, best first.
 - the short streams in the middle of the map are joined into one great river, [the Tarry](03-the-hallowmark.md#six-ways-to-cross-the-country)
 - a day lasts [thirty minutes](08-until-relieved.md#what-if) on this map, where it now lasts ten
 - *the Long Quiet* is renamed [the Lie-In](15-the-old-stories.md#the-lie-in), because another game uses that name, and the *Superconducting Heart* is renamed the Held Breath, because of what it turns out to be
+
+## The name
+
+You asked for a name that fits where the game is going. **The Tenth Chair.**
+
+> *Ten at the table, nine in the stone:*
+> *keep the chair warm till the captain comes home.*
+
+Children skip rope to it, and nobody knows what it means. In every house that can spare one there is a chair which nobody sits in. On the longest night of the year it has a night of its own. It is the seat that you are going to be offered, though it takes about three years for anybody to say so.
+
+It says something true about all three halves of the game. It is an empty place at a table, which is what the story is about. It is a seat at a council of war, which is what the strategy is about. And it is the thing you pull up to a fire at the end of a day's riding.
+
+*Banners & Boons* said what the first draft did: you fight for a banner and get a boon. That is still true, and [B] still shows you which.
+
+**The others I weighed:** *Until Relieved* (good, and it gives away the last hour), *The Small Hours* (soft, and somebody will have used it), *The Long Watch* (somebody certainly has). **It costs little to change it again**: the name is in one line of the project, one line of the title screen and the two build scripts, and your saves move with it.
+
+Nobody has checked whether another game has this name. Looking it up would have meant typing it into somebody's search box, and that is yours to decide.
 
 ## What I am not sure of
 

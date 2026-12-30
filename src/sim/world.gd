@@ -32,6 +32,8 @@ var rng := RandomNumberGenerator.new()
 var links := {}              # sid -> neighbouring sids
 var _acc := 0.0
 var _boon_cache := {}
+var _shelves := {}           # which long books the clerks of each realm are copying from: see Relics.shelf
+var _shelf_at := -1
 
 const RADII := [38.0, 64.0, 118.0]
 static func radius(t: Dictionary) -> float: return t.r if t.has("r") else [34.0, 48.0, 68.0][t.type] # places in older saves keep their size
@@ -438,10 +440,14 @@ static func march_hours(dist: float, rate: float, hour: float) -> float:
 		h = DAWN
 	return total + left
 
+func _going(a: Dictionary) -> float: # weather and mud, and what a host has that makes less of them
+	var v := logistics.road_factor(a.state == "march")
+	return (maxf(v, 1.0) if Relics.dry(self, a) else v) * Relics.pace(self, a)
+
 func _move_armies(dt: float) -> void:
 	for a in s.armies:
 		if not marching(a): continue
-		var left := SPEED * pace() * dt * logistics.road_factor(a.state == "march") * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a) * Strike.pace(self, a) * MarketDay.pace(self, a)
+		var left := SPEED * pace() * dt * _going(a) * (1.4 if a.state == "retreat" else 1.0) * Charter.pace(self, a) * Strike.pace(self, a) * MarketDay.pace(self, a)
 		if a.has("chase"):
 			var prey := army(a.chase)
 			if a.state == "march" and not prey.is_empty() and prey.state == "march" and prey.pos.distance_squared_to(a.pos) < far(850.0) ** 2:
@@ -548,7 +554,7 @@ func _idle(a: Dictionary, rest: float) -> void:
 	a.order = ""
 	a.target = -1
 	a.path = []
-	a.rest = rest
+	a.rest = rest * Relics.rest(self, a)
 	a.known = a.nation == s.player_nation
 
 func _retreat(a: Dictionary) -> void:
@@ -641,6 +647,8 @@ func _dawn() -> void:
 	Strike.dawn(self)
 	Lanes.dawn(self)
 	Guilds.dawn(self)
+	Sleep.dawn(self)
+	Relics.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or Letter.bound(a) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue
 		if a.state == "siege" and (s.setts[a.target].battle >= 0 or a.until - s.hour < 12.0): continue
@@ -805,6 +813,7 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 	var pool := (3.6 + 5.0 * sh) * clampf(1.4 - 0.8 * sh, 0.5, 1.4) * 0.45 # the losing side digs deep
 	pool *= 3.0 * s.setts.size() / 84.0 * 2.0 / Realms.crowns(self)
 	pool *= diff().own_levy if nat == s.player_nation else diff().enemy_levy
+	pool *= Relics.levy(self, nat)
 	var cap := army_cap(nat)
 	for a in s.armies:
 		if a.nation == nat and a.get("patrol", false) and a.state == "idle" and s.setts[a.loc].owner == nat: a.men = minf(a.men + 2.0, PATROL_MAX)
@@ -1156,8 +1165,8 @@ func _auto_battle(b: Dictionary) -> void:
 	var wall := fortification(b) if siege else 1.0
 	var luck: float = b.get_or_add("luck", rng.randf_range(0.82, 1.2))
 	if siege: wall *= GRIP[s.setts[b.sid].type]
-	var a: float = b.atk_men * quality(b.atk) * Captains.worth(self, b.armies) * luck * logistics.battle_strength(b, true) * b.get("cover", 1.0)
-	var d: float = b.def_men * quality(b.def) * Captains.worth(self, b.defenders) * wall / luck * logistics.battle_strength(b, false)
+	var a: float = b.atk_men * quality(b.atk) * Captains.worth(self, b.armies) * luck * logistics.battle_strength(b, true) * b.get("cover", 1.0) * Relics.force(self, b, true)
+	var d: float = b.def_men * quality(b.def) * Captains.worth(self, b.defenders) * wall / luck * logistics.battle_strength(b, false) * Relics.force(self, b, false)
 	var losses := 0.011 if siege else 0.075
 	b.atk_men = maxf(b.atk_men - d * losses * rng.randf_range(0.7, 1.3), 0.0)
 	b.def_men = maxf(b.def_men - a * losses * rng.randf_range(0.7, 1.3), 0.0)
@@ -1191,7 +1200,9 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 		var a := army(id)
 		var attacker: bool = id in b.armies
 		if b.get("clash", false): a["clash_after"] = s.hour + 30.0
+		var had: float = a.men
 		a.men *= (a_ratio if attacker else d_ratio) * (1.0 if attacker == atk_won or b.has("truce") or attacker and b.has("orderly") else 0.8)
+		a.men += maxf(had - a.men, 0.0) * Relics.returns(self, a) # some of the lost walk in before dawn
 		if not b.has("truce"): Morale.lift(a, (0.12 if attacker == atk_won else -0.16) - (0.1 if attacker and b.sid >= 0 else 0.0) * (1.0 - a_ratio)) # a storm costs heart, whatever comes of it
 		if attacker != atk_won and not b.has("truce") and (a_ratio if attacker else d_ratio) < 0.5: Comrades.broken(self, a, " at " + t.name if not t.is_empty() else ", in the field")
 		if attacker == atk_won:
@@ -1237,6 +1248,7 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 		var a := army(id)
 		if a.state == "fight": _retreat(a)
 	for g in b.others: if not g.gone: leave_fray(b, g)
+	Relics.after_battle(self, b, atk_won)
 
 func set_owner(sid: int, nat: int) -> void:
 	s.setts[sid]["taken"] = s.hour

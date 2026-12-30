@@ -68,6 +68,7 @@ var chartering := Chartering.new(self) # what the cities of a province have agai
 var picket := Picket.new(self) # a trade that has put down its tools
 var council := Council.new(self) # two captains who do not agree
 var courier := Courier.new(self) # somebody else's orders, on the road
+var caller := Caller.new(self) # somebody whom a destiny has sent to find you
 var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
 var runner := Runner.new(self) # somebody with a letter for you
@@ -1094,6 +1095,7 @@ func _process(dt: float) -> void:
 	council.tick(dt)
 	envoy.tick(dt)
 	courier.tick(dt)
+	caller.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if Dispatch.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_dispatch_end()
 	if live: live.tick(dt)
@@ -1381,6 +1383,7 @@ func clear_poi(q: Dictionary) -> void:
 	if not thread.is_empty(): G.find_thread(thread)
 	G.did("site", str(q.id))
 	if q.kind in ["ruin", "barrow", "cave"]: G.find_manual(q)
+	Keepsakes.ground(q)
 	Sfx.play("level")
 
 func _poi_mesh(q: Dictionary) -> Node3D:
@@ -1574,6 +1577,7 @@ func interact_spot() -> Dictionary:
 			var a := world.army(id)
 			if a.nation == G.nation() and not camps[id].moving: list.append({"pos": at(a.pos), "r": 9.0, "label": "Speak with %s, commander of the %s" % [a.commander, a.name], "do": func(): G.ui.open_camp(a)})
 			elif world.at_war(a.nation, G.nation()) and not camps[id].moving and not World.daylight(world.s.hour) and world.s.hour > a.get("burned", -99.0) + 20.0: list.append({"pos": at(a.pos), "r": 24.0, "label": "Burn the stores of the sleeping %s" % a.name, "do": burn_stores.bind(a)})
+			if world.at_war(a.nation, G.nation()) and not camps[id].moving and not World.daylight(world.s.hour) and world.s.hour > a.get("burned", -99.0) + 20.0 and a.has("glass") and Relics.of_host(world, a).get("known", false): list.append({"pos": at(a.pos + Vector2(9, 0)), "r": 8.0, "label": "Go in with soft boots, for what %s wears" % a.captain.name, "do": Keepsakes.lift.bind(a)})
 		for id in _wagons:
 			var c := world.logistics.convoy(id)
 			if not c.is_empty() and c.pos.distance_to(flat(player.position)) < 15.0:
@@ -1608,6 +1612,7 @@ func _pray(q: Dictionary) -> void:
 	if q.has("why"): G.say(q.why, Color.KHAKI)
 	Country.cleared(world, q, G.nation())
 	G.did("marvel" if q.kind == "marvel" else "site", str(q.id))
+	if q.get("form", "") == "stones": Keepsakes.stones(q)
 	if q.kind == "marvel" or Crafts.rank(G.hero.h, "lore") >= 2: G.learn_word("It was carved where only somebody kneeling would see it")
 
 # ---------------------------------------------------------------- combat

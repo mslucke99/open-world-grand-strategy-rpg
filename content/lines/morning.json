@@ -1,0 +1,13 @@
+[
+{"id": "am_1", "say": "It is a fine morning. The kettle boils as if it had been waiting to.", "if": {}},
+{"id": "am_2", "say": "Somebody has slept better than they have in weeks, and says so, twice.", "if": {}},
+{"id": "am_3", "say": "The fire is still in. You had not put anything on it.", "if": {}},
+{"id": "am_4", "say": "There is dew on everything except where you were sitting.", "if": {}},
+{"id": "am_5", "say": "The horse has lain down in the night, next to the fire, like a dog.", "if": {}},
+{"id": "am_6", "say": "A hen has laid an egg in your hat. You have no hens.", "if": {}},
+{"id": "am_7", "say": "It rained all round you, by the look of it.", "if": {"wet": true}},
+{"id": "am_8", "say": "The snow has gone from a circle about as wide as a room.", "if": {"season": 3}},
+{"id": "am_9", "say": "The birds have come back. You had not noticed that there were none.", "if": {"sleep": ["restless", "waking"]}},
+{"id": "am_10", "say": "The milk is all right. The farmer brought it up to show you. It has not been, lately.", "if": {"sleep": "light"}},
+{"id": "am_11", "say": "It is so still that you can hear a gate, a long way off, being shut with care.", "if": {"sleep": "deep"}}
+]

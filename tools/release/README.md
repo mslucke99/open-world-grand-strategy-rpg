@@ -12,14 +12,14 @@ The playtest build next door (`tools/playtest`) is for whoever works on the game
 .\tools\release\Build.ps1 -GodotPath <path to the Godot console executable>
 ```
 
-It writes `builds/Banners-and-Boons-<version>.zip` and prints its size and SHA-256.
+It writes `builds/The-Tenth-Chair-<version>.zip` and prints its size and SHA-256.
 
 ## What is in it
 
 | File | What it is |
 |---|---|
-| `Banners and Boons.exe` | the Godot engine as its makers signed it, under another name |
-| `Banners and Boons.pck` | the game |
+| `The Tenth Chair.exe` | the Godot engine as its makers signed it, under another name |
+| `The Tenth Chair.pck` | the game |
 | `READ ME FIRST.txt` | how to start, the keys, F9, where saves are |
 | `Licences` | Godot's licences and the credits for the recordings |
 
@@ -29,7 +29,7 @@ The engine looks for a pack with its own name beside it, so no script or console
 
 - the signature of the engine
 - that no file contains your user name, your folders, or your Git name and address
-- that the packed game compiles, plays its loop test, and keeps its saves in a folder of its own (`%APPDATA%\Banners and Boons`)
+- that the packed game compiles, plays its loop test, and keeps its saves in a folder of its own (`%APPDATA%\The Tenth Chair`)
 
 If something is wrong it says "Do not send this one out" and makes no zip.
 

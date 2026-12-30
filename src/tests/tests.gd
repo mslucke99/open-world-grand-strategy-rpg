@@ -1156,7 +1156,7 @@ func fates() -> void:
 		w.s = {"seed": s * 31 + 7, "size": s % 3, "rivals": range(5)}
 		Fate.begin(w)
 		var ids: Array = w.s.fates.map(func(f): return f.id)
-		assert(ids.size() == (2 if s % 3 == 1 else 3) and ids.all(func(i): return ids.count(i) == 1))
+		assert(ids.size() == (2 if s % 3 == 1 else 4) and ids.all(func(i): return ids.count(i) == 1))
 		var plays: Array = ids.map(func(i): return Fate.ALL[i].play)
 		assert(plays.all(func(p): return plays.count(p) == 1))
 	var ids: Array = Fate.ALL.keys()
@@ -3142,3 +3142,265 @@ func streams() -> void:
 		print("  world %d: %d places, 95 of 100 cut less than %.1f m deep, %d banks under water, %d places with rock above it, sharpest bend %d degrees" % [sd, cuts.size(), most, drowned, dry, roundi(rad_to_deg(sharp))])
 		assert(most < 26.0 and drowned < cuts.size() * 0.12 and dry < cuts.size() * 0.25 and sharp < 1.4)
 	print("streams ok")
+
+## What the land kept: where a world puts it, what it does, whom it leaves for, and that nothing is ever lost or doubled. `kept:0/3` to `kept:2/3` take a world size each.
+func kept() -> void:
+	for size: int in 3:
+		if shards > 1 and size != shard: continue
+		for sd: int in ([5, 77] if size != 2 else [42]):
+			var w := World.create(sd, 0, 1, false, World.realms_of(size), size)
+			var list := Relics.all(w)
+			_whole(w)
+			assert(Relics.all(World.create(sd, 0, 1, false, World.realms_of(size), size)).map(func(q): return str(q.at)) == list.map(func(q): return str(q.at)), "The same world keeps the same things in the same places")
+			for n in w.s.nations: # every crown has a medal, and one book that will not end
+				assert(w.s.armies.filter(func(a): return a.nation == n.id and a.has("glass")).size() == 1)
+				assert(list.filter(func(q): return q.at.k == "shelf" and w.s.setts[q.at.id].owner == n.id).size() == 1)
+			for k in ["poi", "sitter", "rival"]: assert(not Relics.at(w, k).is_empty(), "Nobody has one of these: " + k)
+			var how := {}
+			for q in list: how[q.at.k] = how.get(q.at.k, 0) + 1
+			# yours: wrists, pairs, watches, waking
+			var h := Hero.create("soldier", "Test", w.rng) if DB.BACKGROUNDS.has("soldier") else Hero.create(DB.BACKGROUNDS.keys()[0], "Test", w.rng)
+			h.refresh(w)
+			var bare := h.stats.duplicate()
+			var fell := Relics.rec(w, "band", "fell")
+			var reach := Relics.rec(w, "band", "reach")
+			Relics.take(w, fell)
+			Relics.take(w, reach)
+			h.refresh(w)
+			assert(fell.at.on == "left" and reach.at.on == "right" and Relics.pair_worn(w) == "fell+reach")
+			assert(h.flag("f_first_strike") and is_equal_approx(h.st("dmg_blade") - bare.get("dmg_blade", 0.0), 0.08), "Four points of Might, wherever they come from")
+			for i in Relics.WAKES: Relics.heard(w)
+			h.refresh(w)
+			assert(Relics.state(fell) == "awake" and h.flag("f_execute") and h.flag("f_pierce") and Relics.text(fell).begins_with("+8 Might"))
+			var mate := {"type": "spearman", "name": "Edda Pike", "hp": 1.0}
+			h.h.retinue = [mate]
+			Relics.take(w, Relics.rec(w, "band", "holt"))
+			Relics.lend(w, Relics.rec(w, "band", "holt"), mate)
+			assert(Relics.watches(Relics.company(w, h.h).map(func(q): return q.id)) == ["hand"])
+			h.refresh(w)
+			assert(h.st("retinue_dmg") > bare.get("retinue_dmg", 0.0) + 0.19)
+			mate["away"] = {"until": INF}
+			assert(Relics.watches(Relics.company(w, h.h).map(func(q): return q.id)).is_empty(), "Somebody who is not here cannot stand a watch")
+			for i in 12: h.h.retinue.append({"type": "spearman", "name": "Somebody %d" % i, "hp": 1.0})
+			var due := Company.upkeep(h)
+			var six := Relics.rec(w, "glass", 6)
+			if not six.is_empty() and six.at.k != "host":
+				var before: Dictionary = six.at
+				Relics.take(w, six)
+				Relics.wear(w, six, "neck")
+				h.refresh(w)
+				assert(Company.upkeep(h) == ceili(due / 2.0) and due > 0)
+				six.at = before
+				h.refresh(w)
+			h.h.retinue = []
+			assert(Relics.gather(w, h.h).size() == 1 and Relics.rec(w, "band", "holt").at.k == "hero")
+			for id in Relics.RING: # every pair and every watch names people who exist and does something that the game knows
+				assert(Relics.words().bands.has(id) and Relics.words().stones.has(id) and Relics.words().books.has(id) and Relics.words().books[id].chapters.size() == Relics.FIRST)
+				assert(DB.SKILL_NAMES.has(Relics.words().books[id].skill) and not Relics.page(id).is_empty())
+				assert(Relics.pair(id, Relics.RING[(Relics.RING.find(id) + 1) % 10]) != "")
+				for m in [Relics.ASLEEP.get(id, {}), Relics.PAIRS[Relics.pair(id, Relics.RING[(Relics.RING.find(id) + 1) % 10])], Relics.page(id), Relics.MORE.get(id, {})]: for x in m: assert(DB.STATS.has(x), "No such thing as " + x)
+				if Relics.AWAKE[id] != "": assert(DB.STATS.has(Relics.AWAKE[id]))
+			_whole(w)
+			# an army with a glass
+			var a: Dictionary = w.s.armies.filter(func(x): return x.nation == 0 and x.has("glass"))[0]
+			var o: Dictionary = w.s.armies.filter(func(x): return x.nation == 1 and not x.has("glass") and not x.get("patrol", false))[0]
+			var mine := Relics.of_host(w, a)
+			var old: int = a.glass
+			for k in [1, 5, 7, 2, 6, 4, 8]:
+				a.glass = k
+				var b := {"armies": [a.id], "defenders": [o.id], "sid": -1, "atk0": a.men, "def0": o.men}
+				var c := {"armies": [o.id], "defenders": [a.id], "sid": -1, "atk0": o.men, "def0": a.men}
+				var strong := [Relics.force(w, b, true), Relics.force(w, c, false)]
+				var books: float = 1.06 if Relics.shelf(w, 0).has("wick") else 1.0
+				assert(is_equal_approx(strong[0] / books, {1: 1.12, 5: 1.10}.get(k, 1.0)) and is_equal_approx(strong[1] / books, {5: 1.10, 7: 1.20}.get(k, 1.0)))
+				assert(is_equal_approx(Relics.pace(w, a), (1.25 if k == 2 else 1.0) * (1.06 if Relics.shelf(w, 0).has("reach") else 1.0)))
+				assert((Relics.eats(w, a) < 0.6) == (k == 6) and (Relics.returns(w, a) > 0.2) == (k == 4) and (Relics.siege(w, [a]).will > 1.2) == (k == 8))
+			a.glass = old
+			# it changes hands with the field
+			var fight := {"armies": [o.id], "defenders": [a.id], "sid": -1}
+			Relics.after_battle(w, fight, true)
+			assert(o.get("glass", 0) == old and not a.has("glass") and mine.at.id == o.id)
+			Relics.after_battle(w, {"armies": [a.id], "defenders": [o.id], "sid": -1, "you": 0}, true)
+			assert(mine.at.k == "hero" and not o.has("glass"))
+			Relics.hang(w, mine, a)
+			assert(a.glass == old)
+			# an hour has to come from somewhere, and stops when somebody says so
+			var c: int = Sleep.county_at(w, a.pos)
+			w.s.sleep[c] = 0.5
+			Relics.dawn(w)
+			assert(w.s.sleep[c] < 0.5 and w.s.spent > 0)
+			Relics.stop(w, mine, c)
+			assert(not a.has("glass") and w.s.sleep[c] > 0.7 and Relics.stopped(w) == 1)
+			# books: read, shelved, carried off
+			var q: Dictionary = Relics.at(w, "shelf")[0]
+			var sid: int = q.at.id
+			Relics.take(w, q)
+			assert(Relics.shelf(w, w.s.setts[sid].owner).is_empty())
+			for i in 12: assert(Relics.read(w, h.h, q).text != "")
+			assert(q.chapters == 12 and Relics.read_block(w, h.h) != "")
+			Relics.give_book(w, q, sid)
+			assert(Relics.shelf(w, w.s.setts[sid].owner).has(q.id))
+			assert(Relics.sacked(w, sid).size() == 1 and q.at.k == "loose")
+			w.s.hour += 24.0 * 6.0
+			Relics.dawn(w)
+			assert(q.at.k != "loose", "What was dropped finds somewhere to be")
+			# the land tells you where, and it is never wrong
+			for i in 6:
+				var d := Relics.dream(w, a.pos, w.rng)
+				if not d.is_empty(): assert(d.lead.pos.distance_to(Relics.where(w, d)) <= d.lead.r and d.lead.text != "")
+			_whole(w)
+			# an older save has none of this, and is given it
+			var was: Dictionary = w.to_save().duplicate(true)
+			was.erase("relics")
+			was.erase("sleep")
+			for x in was.armies: x.erase("glass")
+			var back := World.restore(was)
+			_whole(back)
+			var again := World.restore(w.to_save().duplicate(true))
+			assert(Relics.all(again).map(func(x): return str(x.at)) == Relics.all(w).map(func(x): return str(x.at)))
+			print("  size %d, world %d: %s" % [size, sd, ", ".join(how.keys().map(func(k): return "%d %s" % [how[k], k]))])
+	print("kept ok")
+
+func _whole(w: World) -> void: # ten bands, ten books, and as many glasses as there are, each of them in one place
+	var list := Relics.all(w)
+	var seen := {}
+	for q in list:
+		assert(not seen.has([q.kind, q.id]), "Two of the same thing")
+		seen[[q.kind, q.id]] = true
+		if q.at.k in ["poi", "sitter", "rival", "host", "shelf", "person", "market"]: assert(Relics.where(w, q) != Vector2.INF)
+		if q.at.k == "host": assert(w.army(q.at.id).get("glass", 0) == q.id)
+		assert(Relics.holder(w, q) != "")
+	assert(list.filter(func(q): return q.kind == "band").size() == 10 and list.filter(func(q): return q.kind == "book").size() == 10)
+	assert(list.filter(func(q): return q.kind == "glass").size() == (8 if w.s.size != 1 else maxi(3, w.s.nations.size())))
+	for a in w.s.armies: if a.has("glass"): assert(Relics.of_host(w, a).at.get("id", -1) == a.id)
+	assert(w.s.sleep.size() == w.s.counties.size())
+
+## The line picker: the most particular line wins, nothing is said twice in a season, and every line in every file can be said.
+func lines() -> void:
+	var w := World.create(5, 0, 1, false, 2, 1)
+	var r := RandomNumberGenerator.new()
+	var list := [{"id": "a", "say": "Evening.", "if": {}}, {"id": "b", "say": "You're letting it in.", "if": {"rain": true}}, {"id": "c", "say": "No charge.", "if": {"rain": true, "gold": ["<", 5]}}, {"id": "d", "say": "Again?", "if": {"said": "c", "rain": true, "gold": 1}}]
+	assert(Lines.choose(w, list, {}, r).id == "a" and Lines.choose(w, list, {"rain": true, "gold": 9}, r).id == "b")
+	assert(Lines.choose(w, list, {"rain": true, "gold": 1}, r).id == "c")
+	Lines.note(w, "c")
+	assert(Lines.choose(w, list, {"rain": true, "gold": 1}, r).id == "d")
+	Lines.note(w, "d")
+	assert(Lines.choose(w, list, {"rain": true, "gold": 1}, r).id == "b", "Nobody says the same thing twice")
+	w.s.hour += Lines.REST + 1.0
+	assert(Lines.choose(w, list, {"rain": true, "gold": 1}, r).id == "d")
+	assert(Lines.fits({"x": ["one", "two"]}, {"x": "two"}) and not Lines.fits({"x": ["one", "two"]}, {}) and Lines.fits({"x": false}, {}))
+	var n := 0
+	var ids := {}
+	for f in Content.all("lines"):
+		var all: Variant = Content.file(f)
+		if not all is Array: continue
+		for l in all:
+			assert(not ids.has(l.id), "Two lines are called " + l.id)
+			ids[l.id] = true
+			assert(l.say is String and l.say != "" and l.get("if", {}) is Dictionary)
+			var facts := {}
+			for k in l.get("if", {}):
+				var v: Variant = l["if"][k]
+				facts[k] = v if not v is Array else v[0] if not v[0] in [">", "<"] else float(v[1]) + (1.0 if v[0] == ">" else -1.0)
+			var rule: Dictionary = l.get("if", {}).duplicate()
+			rule.erase("said")
+			assert(Lines.fits(rule, facts), "Nobody can ever say " + l.id)
+			n += 1
+	for k in Content.file("lines/told"): assert(k in ["battle", "beaten", "sat", "stopped", "road"] or Brotherhoods.DEEDS.has(k), "Nothing in the game is called " + k)
+	print("lines ok: %d of them" % n)
+
+## The game changed its name, and what was saved under the old one is copied over once. The old folder is only read.
+func renamed() -> void:
+	assert(ProjectSettings.get_setting("application/config/name") == Saves.NAMED)
+	var base := OS.get_user_data_dir().path_join("renamed_%d" % OS.get_process_id())
+	var put := func(f: String, words: String) -> void:
+		DirAccess.make_dir_recursive_absolute(base.path_join(f).get_base_dir())
+		var x := FileAccess.open(base.path_join(f), FileAccess.WRITE)
+		x.store_string(words)
+	var said := func(f: String) -> String: return FileAccess.get_file_as_string(base.path_join(f))
+	for f in ["prefs.cfg", "campaign_2.dat", "campaign_2.dat.bak", "campaign_2.quick.dat", "saves/2026-12-29-01/auto.dat", "saves/2026-12-29-01/auto.1.dat", "playtest_deeds.dat", "logs/godot.log"]: put.call("Banners & Boons/" + f, "old " + f)
+	put.call("Banners and Boons Playtest/campaign_2.dat", "from the playtest")
+	assert(Saves.bring_over(base.path_join(Saves.NAMED)) == 6)
+	assert(said.call("The Tenth Chair/saves/2026-12-29-01/auto.1.dat") == "old saves/2026-12-29-01/auto.1.dat" and said.call("The Tenth Chair/prefs.cfg") == "old prefs.cfg")
+	assert(not FileAccess.file_exists(base.path_join("The Tenth Chair/playtest_deeds.dat")) and said.call("Banners & Boons/campaign_2.dat") == "old campaign_2.dat")
+	DirAccess.remove_absolute(base.path_join("The Tenth Chair/campaign_2.dat")) # you threw it away. It does not come back
+	assert(Saves.bring_over(base.path_join(Saves.NAMED)) == 0 and not FileAccess.file_exists(base.path_join("The Tenth Chair/campaign_2.dat")))
+	assert(Saves.bring_over(base.path_join("The Tenth Chair Playtest")) == 1 and said.call("The Tenth Chair Playtest/campaign_2.dat") == "from the playtest")
+	assert(Saves.bring_over(base.path_join("Somebody Else's Game")) == 0)
+	var c := ConfigFile.new()
+	assert(c.load(base.path_join("The Tenth Chair/brought.cfg")) == OK and absf(c.get_value("when", "saves/2026-12-29-01/auto.dat") - Time.get_unix_time_from_system()) < 60.0)
+	_sweep(base)
+	print("renamed ok")
+func _sweep(at: String) -> void: # only what `renamed` made
+	assert("/renamed_" in at)
+	for d in DirAccess.get_directories_at(at): _sweep(at.path_join(d))
+	for f in DirAccess.get_files_at(at): DirAccess.remove_absolute(at.path_join(f))
+	DirAccess.remove_absolute(at)
+
+## Destinies that come and ask. Every scene of every one, what each answer does, what three refusals bring, and that something finds you in the first two days.
+func callers() -> void:
+	assert(Callers.words().keys().size() == Fate.ALL.size() and Callers.words().keys().all(func(k): return Fate.ALL.has(k)))
+	var ids: Array = Fate.ALL.keys()
+	for i in ids.size():
+		if i % shards != shard: continue
+		var id: String = ids[i]
+		for way in ["take", "later", "leave"]:
+			var w := World.create(77 if i % 2 == 0 else 4242, 0, 1)
+			w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": 30.0, "clues": [], "rival": 0, "ending": "", "acts": 0}]
+			var f: Dictionary = w.s.fates[0]
+			var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
+			for n in 3: h.retinue.append(Company.sign_on(w, {"type": "spearman", "name": ["Edda Pike", "Tam Oakes", "Bel Rook"][n]}))
+			h.gold = 500
+			w.s["fire"] = w.s.setts[0].pos
+			if Fate.ALL[id].kind == "aftermath":
+				Congress.settle(w, {"kind": "balance"}, [])
+				w.s["epilogue"] = true
+			for k in ["battle", "bury"]: Deeds.keep(w, h, k, w.s.fire)
+			assert(Callers.due(w, h).is_empty(), "Nobody comes before there is anything to come about")
+			var seen := []
+			var refused := 0
+			for d in 100:
+				w.advance(24.0)
+				if id == "oath": f["who"] = "Edda Pike"
+				if way == "take" and d % 3 == 2 and Callers.mine(f) and not Callers.lead(w, f).is_empty(): Fate.find(w, f, Callers.lead(w, f)) # you go and ask
+				for hour in 3:
+					var q := Callers.due(w, h)
+					if q.is_empty(): break
+					var b: String = q.beat
+					seen.append(b)
+					if b == "end":
+						Callers._asked(f, "end")
+						continue
+					var list := Callers.answers(w, f, b)
+					var x: Dictionary = Callers.of(f)[b]
+					var n := Callers.names(w, h, f)
+					for s in [x.who, x.say, x.take, x.took]: assert(not "{" in Callers.fill(s, n) and not "*" in Callers.fill(s, n), s)
+					assert(list.size() >= 2 or Callers.rival(w, f).is_empty() and b != "late")
+					var does: String = way if list.any(func(a): return a.do == way) else "take"
+					var knew := Fate.found(f).size()
+					var got := Callers.answer(w, h, f, b, does)
+					assert(got.said != "" and not "{" in got.said + got.cost and not "*" in got.said + got.cost)
+					if does == "take":
+						assert(Callers.mine(f) and (Fate.found(f).size() > knew or knew >= 11))
+						var on := Callers.goal(w, f)
+						assert(on.text != "" and not Callers.shown(w).is_empty())
+					elif does == "later":
+						refused += 1
+						assert(got.cost != "")
+				if f.stage == "resolved" and "end" in f.get("asked", []): break
+				if f.stage == "resolved" and way == "later" and f.get("asked", []).is_empty(): break
+				if "late" in seen or way == "leave" and d > 70: break
+			if way == "take": assert("first" in seen and "named" in seen and "rising" in seen, "%s: %s" % [id, seen])
+			if way == "later":
+				assert(refused == Callers.PATIENCE and f.has("rose") and Callers.mine(f) or f.stage == "resolved", "%s: %s" % [id, seen])
+			if way == "leave" and f.has("settled_by"): assert(f.stance == "theirs")
+			assert(h.gold >= 0 and h.influence >= 0.0 and h.retinue.size() >= 2)
+			print("  %s, %s: rose on day %d, %s. Came with %s" % [id, way, int(f.get("rose", 0.0) / 24.0), (f.ending if f.stage == "resolved" else f.stage) + (", by somebody else" if f.has("settled_by") else ""), " ".join(seen)])
+	for sd in 12: # something finds you before the third day, wherever you are
+		if sd % shards != shard: continue
+		var w := World.create(sd * 37 + 5, 0, 1, false, 3 if sd % 3 != 1 else 2, sd % 3)
+		var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
+		w.s["fire"] = w.s.setts[0].pos
+		w.advance(24.0 * 2.0)
+		assert(Callers.due(w, h).get("beat", "") == "first", str(w.s.fates.map(func(f): return [f.id, f.omens / 24.0, f.stage])))
+	print("callers ok")

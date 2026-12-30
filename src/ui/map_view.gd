@@ -135,6 +135,49 @@ func quest_at(p: Vector2) -> Dictionary:
 		if q.pin.distance_to(p) < 11.0: return q
 	return {}
 
+func _draw_dreams() -> void: # what you were told at the edge of the fire: a rough ring, and no name
+	if Shore.here(world): return
+	for q in Relics.all(world):
+		if q.lead.is_empty() or q.known: continue
+		var p := to_map(q.lead.pos)
+		var r: float = q.lead.r * _k()
+		for i in 14: draw_arc(p, r, i * TAU / 14.0, i * TAU / 14.0 + 0.28, 5, Color(Keepsakes.tint(q), 0.9), 2.4, true)
+		draw_circle(p, r, Color(Keepsakes.tint(q), 0.07))
+		if zoom > 1.3: draw_string(Ornament.serif(), p + Vector2(-110, 5), q.lead.text, HORIZONTAL_ALIGNMENT_CENTER, 220, 12, Color(0.95, 0.90, 0.76))
+	for a in world.s.armies: # a host that is known to be always early
+		if a.has("glass") and Relics.of_host(world, a).get("known", false) and (a.nation == G.nation() or a.known):
+			var p := to_map(a.pos if a.nation == G.nation() else News.spot(a).pos) + Vector2(12, 4)
+			draw_circle(p, 4.2, Color(0.08, 0.10, 0.06))
+			draw_circle(p, 3.2, Color("#8fcf9a"))
+
+const FATE := Color("#d9b8e0")
+func fate_pins() -> Array: # where the next thing is, for each destiny that you have taken up
+	var out := []
+	if Shore.here(world): return out
+	for q in Callers.marks(world):
+		if not q.has("pos") or not q.mine: continue
+		var at := to_map(q.pos)
+		var pin := at + Vector2(0, 22.0)
+		q = q.duplicate()
+		q["pin"] = pin.clamp(Vector2(16, 16), size - Vector2(16, 16))
+		q["at"] = at
+		q["off"] = q.pin != pin
+		out.append(q)
+	return out
+func _draw_fates(f: Font) -> void:
+	for q in fate_pins():
+		var p: Vector2 = q.pin
+		if not q.off: draw_line(q.at, p, FATE, 2.0, true)
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-15, 0), p + Vector2(0, -10), p + Vector2(15, 0), p + Vector2(0, 10)]), Color(0.10, 0.05, 0.12))
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-12.5, 0), p + Vector2(0, -8), p + Vector2(12.5, 0), p + Vector2(0, 8)]), FATE)
+		draw_circle(p, 4.0, Color(0.16, 0.08, 0.18))
+		draw_circle(p + Vector2(-1.2, -1.2), 1.2, Color.WHITE)
+		if zoom > 1.8 and not q.off:
+			for i in 2:
+				var line: String = [q.title, q.text][i]
+				draw_string_outline(f, p + Vector2(-170, 23 + i * 14), line, HORIZONTAL_ALIGNMENT_CENTER, 340, 12, 5, Color.BLACK)
+				draw_string(f, p + Vector2(-170, 23 + i * 14), line, HORIZONTAL_ALIGNMENT_CENTER, 340, 12, FATE if i == 0 else Color(0.94, 0.90, 0.92))
+
 func _draw_quests(f: Font) -> void:
 	for q in quest_pins():
 		var p: Vector2 = q.pin
@@ -364,6 +407,8 @@ func _draw() -> void:
 	draw_string(serif, o + Vector2(0, -6), "%d km" % many, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.95, 0.90, 0.76))
 	Ornament.frame(self, Rect2(Vector2.ZERO, size))
 	if mode == 4: _draw_supply_icons(f)
+	_draw_dreams()
+	_draw_fates(f)
 	_draw_quests(f)
 	if G.field:
 		var pl: Player = G.field.player

@@ -408,7 +408,7 @@ func _spawn(s: int, opening: bool) -> void:
 	u.max_hp *= 1.6 if staged() else 1.3
 	if not raid():
 		var readiness := G.world.logistics.battle_strength(b, s == 0) if s < 2 else 1.0
-		u.dmg *= readiness * (b.get("cover", 1.0) if s == 0 else 1.0)
+		u.dmg *= readiness * (b.get("cover", 1.0) if s == 0 else 1.0) * (Relics.force(G.world, b, s == 0) if s < 2 else 1.0)
 		u.max_hp *= lerpf(0.70, 1.02, readiness)
 	if raid() and _type() == 1: u.max_hp *= 1.08 # a town pays real soldiers, and in its streets every one of them reaches you
 	if s == 1 and b.sid >= 0: u.armor += (8.0 * G.world.s.setts[b.sid].type if not staged() else _front_armor())
@@ -644,10 +644,14 @@ func _finish(atk_won: bool) -> void:
 		else: Captains.send_home(G.world, c, 1.0)
 	if won and not captives.is_empty(): G.ui.call_deferred("open_captives")
 	captives = []
-	if won: # the field is yours, so your wounded can be found
+	var worn: Array = Relics.company(G.world, G.hero.h)
+	var table := Relics.table(G.world, G.hero.h) # all ten in one company: nobody in it is let go of
+	var hands := 0.5 if worn.any(func(q): return q.id == "dale" and q.nights >= Relics.WAKES) else 1.0
+	if Relics.on(G.world, "neck").get("id", 0) == 4: hands *= 0.67
+	if won or table: # the field is yours, so your wounded can be found
 		var up := 0
 		for m in fallen:
-			if randf() > minf((0.88 if Company.has(G.hero, "surgeon") else 0.6) + 0.02 * Crafts.rank(G.hero.h, "medicine") + 0.03 * maxi(Brotherhoods.rank(G.hero.h, "red"), 0), 0.95): continue
+			if not table and randf() < hands and randf() > minf((0.88 if Company.has(G.hero, "surgeon") else 0.6) + 0.02 * Crafts.rank(G.hero.h, "medicine") + 0.03 * maxi(Brotherhoods.rank(G.hero.h, "red"), 0), 0.95): continue
 			m.hp = 0.3
 			G.hero.h.retinue.append(m)
 			up += 1
@@ -655,11 +659,15 @@ func _finish(atk_won: bool) -> void:
 			G.say("%d of your fallen are found alive among the wounded." % up, Color.LIGHT_GREEN)
 			f.sync_retinue()
 	if raid(): b["hold"] = 24.0 + 12.0 * G.hero.h.retinue.size() # your people raise a militia from the townsfolk
-	if my_side in [0, 1]: _lessons(won, name_)
+	if my_side in [0, 1]:
+		_lessons(won, name_)
+		G.did_tell("battle" if won else "beaten", name_ if b.sid >= 0 else "")
 	var helped := not staged() or my_kills > 0 or _helped_hold >= 3.0
 	var friends := Comrades.beside(G.world, hosts(my_side), won) if helped and my_side >= 0 else []
 	if not friends.is_empty(): G.say("%s saw what you did, and %s." % [friends[0].name, Comrades.how(friends[0])], Color.KHAKI)
+	b["you"] = my_side
 	G.world.end_battle(b, atk_won)
+	for x in Relics.gather(G.world, G.hero.h, not won): G.say("%s was wearing %s. It is lying out there somewhere" % [x[1], Relics.name_of(x[0])] if not won else "You find %s. It had come off by itself" % Relics.name_of(x[0]), Color.SALMON if not won else Color.WHEAT)
 	f.streetfight.over(atk_won)
 	if helped:
 		G.hero.h.battles += 1

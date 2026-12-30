@@ -6,6 +6,7 @@ func _ready() -> void:
 	G.SAVE = "user://playtest_%s.dat" % mode
 	Saves.root = "user://playtest_saves_" + mode # and never the player's own
 	Saves.old = []
+	Caller.off = not mode in ["calls", "calls_late"] # they would walk into the middle of somebody else's test
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
@@ -489,6 +490,23 @@ func waterfall() -> void:
 	await preload("res://src/tests/waterfall_playtest.gd").run(self)
 
 func saves() -> void: await preload("res://src/tests/saves_playtest.gd").new(self).run()
+func title() -> void:
+	G.ui.show_title()
+	await wait(2.5)
+	await shot("title")
+func calls() -> void:
+	G.new_game(99, 1, 2, "knight", "Mira")
+	await wait(1.0)
+	await preload("res://src/tests/calls_playtest.gd").new(self).run()
+func calls_late() -> void: # the ones who come later, are sent away, or are not quite there
+	G.new_game(99, 1, 2, "knight", "Mira")
+	await wait(1.0)
+	await preload("res://src/tests/calls_playtest.gd").new(self).run(1)
+
+func night() -> void:
+	G.new_game(99, 1, 2, "knight", "Mira")
+	await wait(1.0)
+	await preload("res://src/tests/night_playtest.gd").new(self).run()
 
 func quiet() -> void: # F9 in a release: nothing is written until it is pressed, and then what came before is there too
 	var at := ProjectSettings.globalize_path("user://playtest_quiet/report")

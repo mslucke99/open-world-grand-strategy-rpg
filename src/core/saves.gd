@@ -9,6 +9,48 @@ static var root := "user://saves"
 static var old := ["user://campaign_2.dat", "user://market_to_highland_2.dat", "user://second_age.dat"] # from before there were folders. They stay where they are
 static var away := func(path: String) -> bool: return OS.move_to_trash(ProjectSettings.globalize_path(path)) == OK # it can be got back from there
 
+## The game had another name until the third draft, and Godot keeps saves in a folder with the name on it. The first time the game starts under this one it
+## copies what it finds under the old one, settings too. The old folder is only ever read, so an older build goes on as it was.
+const NAMED := "The Tenth Chair"
+const ONCE := ["Banners & Boons", "Banners and Boons"]
+const CARRIED := ["prefs.cfg", "look.cfg", "audio.cfg", "campaign_2", "market_to_highland_2", "second_age"] # files that begin so
+static var brought := {} # copy -> when it was really saved. A copy has the date of the copying
+static var _asked := false
+
+static func bring_over(home := OS.get_user_data_dir()) -> int: # how many files came
+	var list := home.path_join("brought.cfg")
+	if FileAccess.file_exists(list) or not NAMED in home.get_file(): return 0
+	var n := 0
+	var note := ConfigFile.new()
+	for was: String in ONCE:
+		var from := home.get_base_dir().path_join(home.get_file().replace(NAMED, was)) # "The Tenth Chair Playtest" had a neighbour too
+		if n > 0 or not DirAccess.dir_exists_absolute(from): continue
+		var files: Array = Array(DirAccess.get_files_at(from)).filter(func(f): return CARRIED.any(func(c): return f.begins_with(c)))
+		if DirAccess.dir_exists_absolute(from.path_join("saves")): for d in DirAccess.get_directories_at(from.path_join("saves")): files.append_array(Array(DirAccess.get_files_at(from.path_join("saves").path_join(d))).map(func(f): return "saves".path_join(d).path_join(f)))
+		for f: String in files:
+			var to := home.path_join(f)
+			if FileAccess.file_exists(to): continue # never over something that is here already
+			DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+			if DirAccess.copy_absolute(from.path_join(f), to) != OK: continue
+			n += 1
+			if f.get_extension() in ["dat", "bak"]: note.set_value("when", f, FileAccess.get_modified_time(from.path_join(f)))
+		if n > 0: note.set_value("from", "folder", was)
+	note.set_value("from", "at", Time.get_unix_time_from_system())
+	DirAccess.make_dir_recursive_absolute(home)
+	note.save(list)
+	_asked = false
+	return n
+
+static func _date(path: String) -> float: # when a save was made
+	if not _asked:
+		_asked = true
+		brought = {}
+		var c := ConfigFile.new()
+		if c.load("user://brought.cfg") == OK and c.has_section("when"):
+			for f in c.get_section_keys("when"): brought["user://" + f] = [c.get_value("when", f), c.get_value("from", "at", 0.0)]
+	var on_disk := float(FileAccess.get_modified_time(path))
+	return float(brought[path][0]) if brought.has(path) and on_disk <= brought[path][1] + 2.0 else on_disk # unless it has been written to since
+
 static func fresh() -> String: # room for a new playthrough. The folder is made when something is written to it
 	var at := root.path_join(Time.get_datetime_string_from_system().replace("T", "-").replace(":", "-"))
 	var free := at
@@ -45,7 +87,7 @@ static func about(path: String) -> Dictionary: # nothing, if there is no save th
 			if q is Dictionary and q.has("when"): return q
 		f.close()
 		var d: Dictionary = G._read(path)
-		if not d.is_empty(): return tell(d, FileAccess.get_modified_time(path))
+		if not d.is_empty(): return tell(d, _date(path))
 	return {} if path.ends_with(".bak") else about(path + ".bak")
 
 static func run(own: String) -> Dictionary: # one playthrough: {own, saves: {kind: about}, last: the kind saved last, or "" if there is nothing in it}

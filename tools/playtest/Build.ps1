@@ -13,7 +13,7 @@ foreach ($binary in @($editor, $console)) {
     if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) { throw "Godot runtime is missing: $binary" }
 }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $project 'builds' }
-if (-not $BuildId) { $BuildId = 'Banners-and-Boons-Playtest-' + (Get-Date -Format 'yyyyMMdd-HHmmss') }
+if (-not $BuildId) { $BuildId = 'The-Tenth-Chair-Playtest-' + (Get-Date -Format 'yyyyMMdd-HHmmss') }
 if ($BuildId -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]*$') { throw 'BuildId must be a simple filename.' }
 $bundle = Join-Path $OutputDirectory $BuildId
 $staging = Join-Path $project ".godot/playtest-staging/$BuildId"
@@ -22,12 +22,12 @@ foreach ($path in @($staging, $bundle, $archive)) {
     if (Test-Path -LiteralPath $path) { throw "Already exists. Choose a new BuildId: $path" }
 }
 New-Item -ItemType Directory -Path $staging, $bundle -Force | Out-Null
-foreach ($entry in @('src', 'assets', 'main.tscn', 'project.godot')) {
+foreach ($entry in @('src', 'assets', 'content', 'main.tscn', 'project.godot')) {
     Copy-Item -LiteralPath (Join-Path $project $entry) -Destination $staging -Recurse
 }
 $stagedConfig = Join-Path $staging 'project.godot'
 $config = [IO.File]::ReadAllText($stagedConfig)
-$customSaves = '[application]' + [Environment]::NewLine + 'config/use_custom_user_dir=true' + [Environment]::NewLine + 'config/custom_user_dir_name="Banners and Boons Playtest"'
+$customSaves = '[application]' + [Environment]::NewLine + 'config/use_custom_user_dir=true' + [Environment]::NewLine + 'config/custom_user_dir_name="The Tenth Chair Playtest"'
 [IO.File]::WriteAllText($stagedConfig, $config.Replace('[application]', $customSaves))
 # Written without a byte order mark: Windows PowerShell 5.1 adds one with -Encoding utf8, and Godot then finds no presets.
 [IO.File]::WriteAllText((Join-Path $staging 'export_presets.cfg'), @'
@@ -36,7 +36,7 @@ name="Windows Playtest"
 platform="Windows Desktop"
 runnable=true
 export_filter="all_resources"
-include_filter=""
+include_filter="*.json"
 exclude_filter=""
 
 [preset.0.options]
@@ -50,7 +50,7 @@ $buildLog = Join-Path $staging 'build.log'
 if ($LASTEXITCODE -ne 0) { throw "Godot import failed. See $buildLog" }
 & $console --headless --path $staging --script .godot-notices.gd -- (Join-Path $bundle 'GODOT-LICENSES.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Godot license export failed.' }
-$pack = Join-Path $bundle 'BannersAndBoons.pck'
+$pack = Join-Path $bundle 'TheTenthChair.pck'
 & $console --headless --path $staging --export-pack 'Windows Playtest' $pack
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $pack)) { throw 'Godot pack export failed.' }
 

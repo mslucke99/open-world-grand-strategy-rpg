@@ -20,7 +20,7 @@ if ($LASTEXITCODE -ne 0) { throw "No such commit: $Commit" }
 $config = (& git -C $project show "${hash}:project.godot") -join "`n"
 if ($config -notmatch '(?m)^config/version="([0-9][0-9A-Za-z.-]*)"') { throw 'project.godot has no config/version.' }
 $version = $Matches[1]
-$name = "Banners-and-Boons-$version"
+$name = "The-Tenth-Chair-$version"
 $bundle = Join-Path $OutputDirectory $name
 $archive = "$bundle.zip"
 foreach ($path in @($bundle, $archive)) {
@@ -40,12 +40,12 @@ function Invoke-Engine([string[]]$Arguments, [string]$Step) {
 
 # The commit, by itself in a folder
 $parcel = Join-Path $work 'source.zip'
-& git -C $project archive --format=zip -o $parcel $hash src assets main.tscn project.godot
+& git -C $project archive --format=zip -o $parcel $hash src assets content main.tscn project.godot
 if ($LASTEXITCODE -ne 0) { throw 'git could not pack the commit.' }
 Expand-Archive -LiteralPath $parcel -DestinationPath $source
 
 # Saves in a folder of their own, the version with its commit, and F9 for notes. Written without a byte order mark, which Godot cannot read.
-$settings = @('config/use_custom_user_dir=true', 'config/custom_user_dir_name="Banners and Boons"', 'config/release=true') -join "`n"
+$settings = @('config/use_custom_user_dir=true', 'config/custom_user_dir_name="The Tenth Chair"', 'config/release=true') -join "`n"
 $config = $config.Replace("config/version=`"$version`"", "config/version=`"$version ($hash)`"`n$settings")
 [IO.File]::WriteAllText((Join-Path $source 'project.godot'), $config)
 [IO.File]::WriteAllText((Join-Path $source 'export_presets.cfg'), @'
@@ -54,7 +54,7 @@ name="Windows"
 platform="Windows Desktop"
 runnable=true
 export_filter="all_resources"
-include_filter=""
+include_filter="*.json"
 exclude_filter=""
 
 [preset.0.options]
@@ -67,12 +67,12 @@ Invoke-Engine @('--import') 'Import'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'notices.gd') -Destination (Join-Path $source '.notices.gd')
 Invoke-Engine @('--script', '.notices.gd', '--', (Join-Path $bundle 'Licences\Godot engine.txt')) 'Licences'
 Remove-Item -LiteralPath (Join-Path $source '.notices.gd')
-$pack = Join-Path $bundle 'Banners and Boons.pck'
+$pack = Join-Path $bundle 'The Tenth Chair.pck'
 Invoke-Engine @('--export-pack', 'Windows', $pack) 'Export'
 if (-not (Test-Path -LiteralPath $pack)) { throw 'The export made no pack.' }
 
 # The engine looks for a pack with its own name beside it. It is shipped as it came, so its signature still holds.
-$game = Join-Path $bundle 'Banners and Boons.exe'
+$game = Join-Path $bundle 'The Tenth Chair.exe'
 Copy-Item -LiteralPath $engine -Destination $game
 Copy-Item -LiteralPath (Join-Path $source 'assets/audio/CREDITS.md') -Destination (Join-Path $bundle 'Licences\Recordings.txt')
 $readme = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'READ ME FIRST.txt')).Replace('{VERSION}', $version) -replace "`r?`n", "`r`n"
@@ -103,7 +103,7 @@ try {
         if ($words -notmatch $wanted -or $words -match 'SCRIPT ERROR|BAD ') { $problems += "The check '$test' failed. See $said" }
     }
 } finally { $env:APPDATA = $kept }
-if (-not (Test-Path -LiteralPath (Join-Path $home_ 'Banners and Boons'))) { $problems += 'The game did not keep its saves in a folder of its own.' }
+if (-not (Test-Path -LiteralPath (Join-Path $home_ 'The Tenth Chair'))) { $problems += 'The game did not keep its saves in a folder of its own.' }
 if ($problems) { throw "Do not send this one out:`n  " + ($problems -join "`n  ") }
 
 Compress-Archive -LiteralPath $bundle -DestinationPath $archive -CompressionLevel Optimal

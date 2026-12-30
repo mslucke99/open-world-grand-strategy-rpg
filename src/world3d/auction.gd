@@ -113,7 +113,7 @@ func _deeds() -> Array:
 	var l := MarketDay.up(m)
 	var out := []
 	var put := func(text: String, note: String, what: Callable, block := "") -> void: out.append({"text": text, "note": note, "block": block, "do": what})
-	if l.is_empty(): return out
+	if l.is_empty(): return Keepsakes.market(t)
 	if l.sold == "you":
 		for a in MarketDay.hosts(w, G.nation(), t.pos):
 			put.call("To the %s" % a.name, "%d men, %s. There in about %d hours. The crown pays you half of it back." % [a.men, Morale.word(a), MarketDay.hours(w, t, a)], _send.bind(a.id))
