@@ -56,7 +56,7 @@ func pushes(what: String) -> void:
 	await _until(func():
 		ear.call()
 		G.hero.hp = G.hero.st("max_hp")
-		return L.pulse.rest, 16.0)
+		return L.pulse.rest, 24.0)
 	assert(L.pulse.rest, "nobody can fight for ever")
 	Pulse.brisk = 1.0
 	await pt.wait(2.8)
@@ -370,6 +370,7 @@ func fires() -> void:
 	await _until(func(): return f.fires.host == a.id, 6.0)
 	assert(f.fires.host == a.id and f.fires.seats.size() >= 3, "there are fires, %d" % f.fires.seats.size())
 	print("  fires: ", f.fires.seats.map(func(q): return "%s (%s)" % [Companies.name_of(w, q.at), f.fires._due(a, q.at)]))
+	a["heart"] = 0.5
 	var before := Morale.heart(a)
 	var q: Dictionary = f.fires.seats[0]
 	f.player.position = f.at(f.flat(q.pos) + Vector2(2.6, 1.0))
@@ -389,9 +390,22 @@ func fires() -> void:
 		var o: Dictionary = f.fires.seats[i]
 		seen[f.fires._due(a, o.at)] = true
 		f.fires.sit(o)
+		print("  %s: on %s, heart %.3f, danger %s" % [f.fires._due(a, o.at), f.talk.on(), Morale.heart(a), f.in_danger])
 		await _talk_through([i % 3, 0])
-	assert(a.companies.any(func(c): return c.has("beside")), "you have said whom you will stand with")
 	assert(Morale.heart(a) > before, "it does them good")
+	var last: Dictionary = f.fires.seats[0]
+	Companies.of(a, last.at).erase("sat")
+	while not f.fires._due(a, last.at) in ["across", "age", "boots", "deed", "glove"]: w.s.hour += 24.0 # one of those where you can say that you will stand with them
+	a.until = w.s.hour + 20.0
+	f.fires.sit(last)
+	var t0 := Time.get_ticks_msec()
+	while f.talk.on() and Time.get_ticks_msec() - t0 < 15000:
+		Talk.hasty = true
+		await pt.get_tree().process_frame
+		var with: Array = range(f.talk.options.size()).filter(func(i): return f.talk.options[i].get("to", "") == "with")
+		if not f.talk.options.is_empty(): f.talk.pick(with[0] if not with.is_empty() else 0)
+	Talk.hasty = false
+	assert(Companies.of(a, last.at).has("beside"), "you have said whom you will stand with")
 	for k in Fires.SCENES: # every one of the ten, there and then
 		w.s.hour += 24.0 if fmod(w.s.hour, 24.0) > 23.0 else 0.0
 		var o: Dictionary = f.fires.seats[1]

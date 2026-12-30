@@ -952,7 +952,7 @@ func around(a: Vector3, b: Vector3, r: float) -> Array:
 			if here != null: out.append_array(here)
 	return out
 
-func hostile(a: Actor, b: Actor) -> bool: return a.side != b.side and not a.calm and not b.calm and foes(a.side, b.side)
+func hostile(a: Actor, b: Actor) -> bool: return a.side != b.side and not a.calm and (not b.calm or b.yours and a == player) and foes(a.side, b.side)
 
 ## Whether two sides fight on sight: realms at war, and beasts and bandits against everyone. Townsfolk are nobody's enemy.
 func foes(a: int, b: int) -> bool:
@@ -1223,9 +1223,12 @@ func _update_near() -> void:
 		_wild = randf_range(100, 170)
 		_wild_pack(p)
 
+func many_fires(p: Vector2, r: float) -> bool: # nothing wild comes near a host, or a crowd
+	return is_instance_valid(occasion.node) or world.s.armies.any(func(a): return a.pos.distance_to(p) < r and not world.marching(a))
 func _wild_pack(p: Vector2) -> void:
 	var t := world.nearest_sett(p)
 	if t.pos.distance_to(p) < World.radius(t) + 130.0 or player.mounted and randf() < 0.6 or actors.size() > 26: return
+	if talk.on() or many_fires(p, 190.0): return
 	var pos := p + Vector2.from_angle(randf() * TAU) * 65.0
 	if land.ground(pos.x, pos.y) < 1.0: return
 	var kind: String = ["wolf", "wolf", "bandit"][randi() % 3]
@@ -1345,7 +1348,7 @@ func _update_grave(g: Dictionary, dist: float) -> void:
 		outdoors.add_child(node)
 		node.position = o
 		graves[g.id] = {"node": node, "bare": bare, "wolves": false}
-	if bare and not graves[g.id].wolves and dist < 90.0 and live == null and not World.daylight(world.s.hour) and not is_instance_valid(morrow.node):
+	if bare and not graves[g.id].wolves and dist < 90.0 and live == null and not World.daylight(world.s.hour) and not is_instance_valid(morrow.node) and not many_fires(g.pos, 130.0):
 		graves[g.id].wolves = true
 		for i in 3 + int(g.left > 150.0) * 2:
 			var u := spawn("wolf", Actor.MONSTER, at(g.pos + Vector2.from_angle(i * 1.7) * 7.0), foe_power())

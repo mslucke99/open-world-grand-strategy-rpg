@@ -140,6 +140,7 @@ func _face() -> void: # a company from somewhere you have sat at a table
 	var u := _person(1 - L.my_side, spot, {"age": int(x.p.get("age", 31)), "cut": "short", "hat": "kettle"})
 	u.title = "%s, %s" % [x.name, place(x.x.at)]
 	u.mien = "afraid"
+	u.yours = true
 	u.max_hp *= 1.4
 	u.hp = u.max_hp
 	q["who"] = u

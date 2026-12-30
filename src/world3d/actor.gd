@@ -12,6 +12,7 @@ var armor := 0.0
 var dmg := 1.0
 var crit := 0.04
 var calm := false            # peaceful garrison and townsfolk: neither hits nor can be hit
+var yours := false           # calm to everybody else, but you could
 var boss := false
 var brain: Boss              # a fighter with a plan of their own
 var captain := {}            # a named commander, if this is one
