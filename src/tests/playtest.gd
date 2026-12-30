@@ -4114,6 +4114,50 @@ func plans() -> void: # plans-SEED[.ID.ID...]: without ids, two of each size
 		print("%s (%d, type %d): %d houses, fps %d, draws %d, tris %dk" % [t.name, t.id, t.type, town.houses.size(), Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
 	print("plans ok")
 
+## What each capital is walked towards: from the road, from its square and from above. capitals-SEED[.kind.kind...][.night]
+func capitals() -> void:
+	var bits := Array(case.split("."))
+	G.new_game(int(bits[0]) if bits[0].is_valid_int() else 4242, 0, 1, "ranger", "Rowan")
+	var w := G.world
+	for n in w.s.nations: n.think = INF
+	for a in w.s.armies: w._idle(a, 900.0)
+	G.ui.hud.hide()
+	var f := G.field
+	var eye := Camera3D.new()
+	f.add_child(eye)
+	eye.far = 1400
+	eye.fov = 62
+	var night := bits.has("night")
+	var want: Array = bits.slice(1).filter(func(x): return Crowning.DOORS.has(x))
+	for t in w.s.setts:
+		var kind := Crowns.built(w, t)
+		if kind == "" or not want.is_empty() and kind not in want: continue
+		w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + (21.6 if night else 11.0)
+		f.place_player(t.pos + Vector2(6, 2))
+		await wait(2.2)
+		f.player.hide()
+		var town: Town = f.towns[t.id]
+		var k := town.plan.keep
+		var d := k.normalized()
+		var tag := kind + ("-night" if night else "")
+		eye.make_current()
+		eye.position = f.at(t.pos + d * 5.0 + d.orthogonal() * 1.5) + Vector3.UP * 1.9
+		eye.look_at(f.at(t.pos + k) + Vector3.UP * 13.0)
+		await wait(0.35)
+		await shot("way-" + tag)
+		var road := Vector2.from_angle(t.id) # up from the nearest gate
+		eye.position = f.at(t.pos + k - d * 30.0 + d.orthogonal() * 13.0) + Vector3.UP * 5.0
+		eye.look_at(f.at(t.pos + k) + Vector3.UP * 13.0)
+		await wait(0.35)
+		await shot("near-" + tag)
+		var far: Vector2 = t.pos + road * (World.radius(t) + 150.0)
+		eye.position = f.at(far) + Vector3.UP * 5.0
+		eye.look_at(f.at(t.pos) + Vector3.UP * 14.0)
+		await wait(0.35)
+		await shot("road-" + tag)
+		print("%s, %s: %d houses, %d stretches of the first wall, %d arches, fps %d, draws %d, tris %dk" % [t.name, kind, town.houses.size(), town.plan.old_wall.size(), town.plan.arches.size(), Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	print("capitals ok")
+
 func surveys() -> void: # surveys-SEED: the ground plans alone, without a window
 	G.new_game(int(case) if case.is_valid_int() else 77, 0, 1, "ranger", "Rowan")
 	var w := G.world

@@ -72,6 +72,7 @@ static func create(world_seed: int, player_nation := 0, diff := 1, warmup := tru
 	Country.remember(w)
 	w.logistics = Logistics.new(w)
 	if Crowns.on(w): Crowns.opening(w)
+	Crowns.built(w, w.s.setts[0]) # while every court is still where it was first held
 	if warmup:
 		w.advance(24.0 * 8.0) # the war was already going when you arrived
 		w.s.log.clear()
@@ -89,6 +90,7 @@ static func restore(data: Dictionary) -> World:
 	w.land.make_waterways(w)
 	Country.begin(w)
 	Country.remember(w)
+	Crowns.built(w, w.s.setts[0])
 	w.logistics = Logistics.new(w)
 	w._acc = data.get("hour_fraction", 0.0)
 	w.rng.state = data.rng_state # whatever was filled in above, chance goes on from where it stood

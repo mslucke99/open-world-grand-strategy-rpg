@@ -1204,6 +1204,8 @@ func _update_near() -> void:
 				if way != "" and not way in G.hero.h.get_or_add("manners", []): # you have not seen a place built like this before
 					G.hero.h.manners.append(way)
 					G.say(Manner.says(way).replace("*", ""), Color.WHEAT)
+				var crown := Crowns.built(world, t)
+				if crown != "": talk.aside(Crowning.words(crown, "towards"))
 				G.hero.practice("trailcraft", 7)
 				G.ui.map_dirty = true
 			G.progress("courier", t.id)

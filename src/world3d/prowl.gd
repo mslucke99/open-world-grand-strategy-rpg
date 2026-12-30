@@ -52,7 +52,7 @@ func doors(town: Town) -> Array: # [{i, at: in front of it, from the middle of t
 			var p: Dictionary = town.plan.plots[i]
 			if Houses.kind_of(p) == "": continue
 			out.append({"i": i, "at": p.pos + Vector2(sin(p.rot), cos(p.rot)) * (p.d / 2.0 + 0.75)})
-		if town.plan.keep != Vector2.INF: out.append({"i": Houses.SEATS.keep, "at": town.plan.keep - town.plan.keep.normalized() * 8.6})
+		if town.plan.keep != Vector2.INF: out.append({"i": Houses.SEATS.keep, "at": town.plan.keep_door()})
 		_doors[sid] = out
 	return _doors[sid]
 

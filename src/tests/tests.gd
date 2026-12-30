@@ -1691,6 +1691,39 @@ func layout() -> void: # one world to a shard, the last of them wide
 	print("%d places: %s, living by %s" % [w.s.setts.size(), kinds, livings])
 	assert(kinds.size() >= 8)
 
+## Every realm has something in its capital that you can see from the square, walk up to, and find again after the city has changed hands.
+func crowning() -> void:
+	for seed_ in [4242, 77, 19]:
+		var w := World.create(seed_, 0, 1, false, 10)
+		var got := {}
+		for t in w.s.setts:
+			var kind := Crowns.built(w, t)
+			if kind == "": continue
+			got[kind] = t.id
+			var p := TownPlan.of(w, t)
+			var d := p.keep.normalized()
+			assert(p.crown == kind and Crowning.DOORS.has(kind) and p.arches.size() >= 4, "%s: %d arches" % [t.name, p.arches.size()])
+			for u in range(int(p.edge(d.angle())), int(p.keep.length() - 16.0)): assert(p.at(d * u) == TownPlan.WAY, "%s: something stands in the broad way at %d" % [t.name, u])
+			var bs := Transform2D(Vector2(-d.y, d.x), -d, p.keep) # x across, z towards the square
+			var solid := func(q: Vector2, room_: float) -> bool:
+				for o in Crowning.solid(kind):
+					var a := q - Vector2(o[0], o[1])
+					if o.size() == 4 and a.length() < o[2] + room_ or o.size() > 4 and absf(a.x) < o[2] + room_ and absf(a.y) < o[3] + room_: return true
+				return false
+			var door := Crowning.door(kind)
+			var stands: Array = [Vector2(0, 0.6), Vector2(0.9, 0.6), Vector2(-0.9, 0.6), Vector2(0, 1.1)].filter(func(q): return not solid.call(door + q, 0.42))
+			assert(not stands.is_empty(), "%s: nobody can get to the door of it" % kind)
+			assert((bs * door).distance_to(p.keep_door()) < 0.1, "%s: the door is at %s and people try it at %s" % [kind, bs * door, p.keep_door()])
+			for o in Crowning.solid(kind): assert(Vector2(o[0], o[1]).length() + o[2] < 17.5, "%s stands in the street" % kind)
+			for what in ["shape", "towards", "near", "below", "joke", "wall"]: assert(Crowning.words(kind, what) != "", "%s has nothing to say about %s" % [kind, what])
+		assert(got.size() == 10, str(got))
+		w.s.setts[got.sarn].owner = 1 # taken, and the court gone elsewhere
+		Crowns.by_kind(w, "sarn").capital = w.s.setts.filter(func(t): return t.owner == Crowns.by_kind(w, "sarn").id)[0].id
+		var again := World.restore(w.to_save())
+		assert(Crowns.built(again, again.s.setts[got.sarn]) == "sarn" and again.s.setts.filter(func(t): return t.has("crown")).size() == 10)
+		print("  %d: %s" % [seed_, got])
+	print("crowning ok")
+
 ## What quarters want: often enough to find something, never the same for everybody, and nothing kept for places nobody has helped.
 func quarters() -> void:
 	var w := World.create(700, 0, 1)

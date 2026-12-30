@@ -22,6 +22,14 @@ static func lost(w: World, kind: String) -> bool: return w.s.get("lost", {}).has
 static func by_kind(w: World, kind: String) -> Dictionary: # the realm of this kind while it stands, or {}
 	for n in w.s.nations: if n.get("kind", "") == kind and not n.has("fallen"): return n
 	return {}
+## Which realm built its capital here, "" if none did. What it put up stays, whoever sits in it afterwards and wherever the court has gone since.
+static func built(w: World, t: Dictionary) -> String:
+	if not w.s.has("crowned"):
+		w.s["crowned"] = true
+		for n in w.s.nations: if n.get("kind", "") != "" and n.has("capital"):
+			var c: Dictionary = w.s.setts[n.capital]
+			if c.type == 2 and not c.has("crown"): c["crown"] = n.kind
+	return t.get("crown", "")
 static func leader(w: World, nat: int) -> String: return about(w, nat).get("leader", w.nation(nat).marshal)
 
 ## Which realms this country has. Valmere and Drakhan are in every one.

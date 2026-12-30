@@ -27,6 +27,9 @@ var banner := Vector2.ZERO
 var stalls: Array = []         # {pos, rot}
 var well := Vector2.ZERO
 var keep := Vector2.INF
+var crown := ""                # which realm built its capital here
+var old_wall: Array = []       # what is left of the first wall, now well inside the second: {pos, rot, w, high}
+var arches: Array = []         # and where the streets go through it: {pos, rot, half}
 var grid := PackedByteArray()
 var n := 0
 var _r := RandomNumberGenerator.new()
@@ -41,13 +44,14 @@ static func of(w: World, t: Dictionary) -> TownPlan: return draw_up(w.land, brie
 static func brief(w: World, t: Dictionary) -> Dictionary:
 	var roads := []
 	for e in w.s.edges: if t.id in e: roads.append([w.s.setts[e[0]].pos, w.s.setts[e[1]].pos, e[0] == t.id])
-	return {"id": t.id, "type": t.type, "site": t.site, "pos": t.pos, "rad": World.radius(t), "seed": w.s.seed, "roads": roads}
+	return {"id": t.id, "type": t.type, "site": t.site, "pos": t.pos, "rad": World.radius(t), "seed": w.s.seed, "roads": roads, "crown": Crowns.built(w, t)}
 
 static func draw_up(land: Land, t: Dictionary) -> TownPlan:
 	var p := TownPlan.new()
 	p.size = t.type
 	p.rad = t.rad
 	p.turn = float(t.id)
+	p.crown = t.get("crown", "")
 	p._r.seed = hash([t.seed, t.id, "plan"])
 	p.n = ceili(p.rad + 4.0) * 2
 	p.grid.resize(p.n * p.n)
@@ -123,6 +127,10 @@ func room(c: Vector2, hx: float, hz: float, rot: float) -> bool:
 
 var table := Vector2.INF        # a county seat keeps a war table outside its hall
 var site := Vector2.INF         # and ground for a great work
+func keep_door() -> Vector2: # where you stand to try it
+	var d := Crowning.door(crown)
+	var to := -keep.normalized()
+	return keep + to * d.y + Vector2(to.y, -to.x) * d.x
 func hall_dir() -> Vector2: return Vector2(sin(seats.hall.rot), cos(seats.hall.rot))
 var moot := Vector2.INF         # where a province speaks to its Warden
 func set_aside(capital := false) -> void: # called on a fresh grid, before anybody plants anything
@@ -437,7 +445,14 @@ func _town(t: Dictionary) -> void:
 	for g in 4:
 		mark_disc(axis(g) * (rad - 5.5) + axis(g).orthogonal() * 7.5, 2.8, KEPT)
 		mark_disc(axis(g) * (rad - 8.0) - axis(g).orthogonal() * 6.5, 2.4, KEPT)
+	if crown != "": # the broad way: whoever stands in the square can see what the city is for
+		var d := keep.normalized()
+		var pts := PackedVector2Array()
+		var to := keep.length() - 14.0
+		for i in 9: pts.append(d * lerpf(edge(d.angle()) - 1.0, to, i / 8.0))
+		lay(pts, 4.6, true, 1)
 	_streets()
+	if crown != "": _first_wall()
 	if city: # the guild house stands in the quarter it belongs to
 		var want: Array = [["temple", "gardens", "poor"], ["crafts"], ["citadel"]][t.site]
 		for ward in wards: if ward.use in want and not seats.has("site"):
@@ -459,6 +474,29 @@ func _town(t: Dictionary) -> void:
 				_front(ring, 0.6, 1.0)
 		for way in ways.filter(func(x): return x.rank == rank): for s in [-1.0, 1.0]: _front(way.pts, way.half, s)
 	_greenery()
+
+## The city was smaller once. Its first wall goes round inside it, with gaps where people wanted the stone, and houses have been built against what is left.
+func _first_wall() -> void:
+	var at_ := rad * 0.40
+	var many := roundi(TAU * at_ / 4.2)
+	var wide := TAU * at_ / many
+	for way in ways:
+		if way.rank > 1 or way.half < 3.0: continue
+		for i in way.pts.size() - 1:
+			var a: float = way.pts[i].length()
+			var z: float = way.pts[i + 1].length()
+			if (a - at_) * (z - at_) > 0.0 or absf(a - z) < 0.5: continue
+			var c: Vector2 = way.pts[i].lerp(way.pts[i + 1], (at_ - a) / (z - a))
+			var d: Vector2 = way.pts[i].direction_to(way.pts[i + 1])
+			if arches.any(func(q): return q.pos.distance_to(c) < 12.0): continue
+			arches.append({"pos": c, "rot": atan2(d.x, d.y), "half": way.half, "open": way.half > 4.5}) # nothing goes over the broad way
+			for s in [-1, 1]: mark_rect(c + d.orthogonal() * s * (way.half + 1.2), 1.7, 1.7, atan2(d.x, d.y), HOUSE)
+	for i in many:
+		var d := Vector2.from_angle(turn + i * TAU / many)
+		var rot := atan2(d.x, d.y)
+		if sin(i * 0.55 + turn) + 0.6 * sin(i * 1.31) < -0.55 or not room(d * at_, wide * 0.5, 0.9, rot): continue
+		mark_rect(d * at_, wide * 0.5 + 0.1, 0.9, rot, HOUSE)
+		old_wall.append({"pos": d * at_, "rot": rot, "w": wide, "high": clampf(3.7 + 1.5 * sin(i * 0.8) + 0.9 * sin(i * 2.3), 1.6, 5.6)})
 
 ## Houses along one side of a street, shoulder to shoulder or well apart as the quarter has it.
 func _front(pts: PackedVector2Array, half: float, side: float) -> void:

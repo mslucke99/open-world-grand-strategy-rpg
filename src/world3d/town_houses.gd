@@ -49,6 +49,7 @@ static func warm_up() -> void: # materials are shared, so they are made before a
 	Dressing.pane()
 	Dressing.pool()
 	Dressing.cloth()
+	Crowning.warm_up()
 	Flora.material()
 
 func _mat(b: MB, s: int, repeat := 2.0) -> MB: return b.surface(RegionalArt.material(s), repeat)

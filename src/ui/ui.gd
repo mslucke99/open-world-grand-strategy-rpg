@@ -1111,6 +1111,10 @@ func _sett_info(v: Node, sid: int) -> void:
 	head("%s%s" % [t.name, "  (capital)" if w.s.nations.any(func(n): return n.capital == sid and not n.has("fallen")) else ""], v)
 	for q in G.quest_spots():
 		if q.get("sid", -1) == sid: text(col("Quest %d: %s" % [q.n, q.c.text], MapView.QUEST), v, 14)
+	var crown := Crowns.built(w, t)
+	if crown != "":
+		text(Crowning.words(crown, "shape"), v, 15)
+		if t.visited: for k in ["wall", "below", "joke"]: if k != "below" or t.has("stood"): text(("Below: " if k == "below" else "") + Crowning.words(crown, k), v, 13)
 	_seat_info(v, t, mine)
 	var known: bool = mine or t.visited
 	if _map_mode == 4 or t.battle >= 0 or not w.besiegers(sid).is_empty():

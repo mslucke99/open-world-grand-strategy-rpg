@@ -103,12 +103,22 @@ func build(field: Node3D, sett: Dictionary) -> void:
 		var kp := Vector3(plan.keep.x, 0, plan.keep.y)
 		var kr := atan2(-plan.keep.x, -plan.keep.y)
 		var kc: Color = Color("#bdb29a") if style != RegionalArt.Style.HIGHLAND else Color("#8e8f86")
-		_obs(kp, 7.6, 7.6, kr, 15.0)
-		for sx in [-1, 1]: for sz in [-1, 1]: _obs(kp + Basis(Vector3.UP, kr) * Vector3(sx * 7.6, 0, sz * 7.6), 2.2, 2.2, kr, 19.0)
+		if plan.crown != "": # a capital has something of its own there
+			var kb := Basis(Vector3.UP, kr)
+			for q in Crowning.solid(plan.crown):
+				var at_: Vector3 = kp + kb * Vector3(q[0], 0, q[1])
+				if q.size() == 4: f.add_obstacle([_org.x + at_.x, _org.z + at_.z, q[2], t.id])
+				else: _obs(at_, q[2], q[3], kr + q[5], q[4])
+			alive = Crowning.enliven(self, plan.crown, kp, kr)
+		else:
+			_obs(kp, 7.6, 7.6, kr, 15.0)
+			for sx in [-1, 1]: for sz in [-1, 1]: _obs(kp + Basis(Vector3.UP, kr) * Vector3(sx * 7.6, 0, sz * 7.6), 2.2, 2.2, kr, 19.0)
 		_send(func() -> Mesh:
 			var b := MB.new()
-			_keep(b, kp, kr, kc, col)
+			if plan.crown != "": Crowning.new().draw(plan.crown, b, kp, kr, col, Color(0.92, 0.86, 0.68), hash([G.world.s.seed, t.id, "crown"]))
+			else: _keep(b, kp, kr, kc, col)
 			return b.mesh())
+	_first_wall()
 	if size > 0: _walls(size, rad, col)
 	_outskirts(size, rad, r)
 	for i in 1 + size:
@@ -146,8 +156,21 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	add_child(name_l)
 	_b = null
 
+var alive := {}               # what moves about a landmark
+var _foot := 3.0
 func _process(dt: float) -> void: # the mill goes round with the wind
 	if not _jobs.is_empty(): _collect()
+	if plan and plan.crown != "" and not t.has("stood"): # at the foot of it, once
+		_foot -= dt
+		if _foot <= 0.0:
+			_foot = 0.7
+			if f.live == null and f.player.position.distance_to(_org + Vector3(plan.keep.x, 0, plan.keep.y)) < 24.0 and not f.talk.on():
+				t["stood"] = true
+				f.talk.aside(Crowning.words(plan.crown, "near"))
+	if alive.has("arm"): # a child at a window, who waves when somebody comes
+		var near: bool = f.player.position.distance_to(alive.arm.global_position) < 46.0
+		alive["t"] = alive.get("t", 0.0) + dt
+		alive.arm.rotation.z = lerpf(alive.arm.rotation.z, (-0.35 + 0.55 * sin(alive.t * 7.0)) if near else -2.7, minf(dt * 8.0, 1.0))
 	if sails: sails.rotate_object_local(Vector3.BACK, dt * [0.55, 0.8, 0.22, 1.5][G.world.logistics.weather()])
 
 func set_lantern_light(strength: float) -> void:
@@ -187,6 +210,55 @@ func _square_details(size: int) -> void:
 		_obs(p, 1.95, 1.05, turn, 1.1)
 		stalls.append([p - to * 0.75, to])
 	if size < 2: _seat_tree(Vector3(plan.well.x, 0, plan.well.y).rotated(Vector3.UP, 1.9) * 1.25, rr)
+
+## The first wall, from when the city was smaller, and the old gates over the streets, which somebody lives in.
+func _first_wall() -> void:
+	if plan.old_wall.is_empty() and plan.arches.is_empty(): return
+	var c := Color("#8d8674")
+	for q in plan.old_wall: _obs(Vector3(q.pos.x, 0, q.pos.y), q.w * 0.5, 0.65, q.rot, q.high)
+	for q in plan.arches:
+		var d := Vector2(sin(q.rot), cos(q.rot)).orthogonal()
+		for s in [-1, 1]: _obs(Vector3(q.pos.x, 0, q.pos.y) + Vector3(d.x, 0, d.y) * s * (q.half + 1.2), 1.35, 1.35, q.rot, 7.0)
+	_send(func() -> Mesh:
+		var b := MB.new()
+		var stone := b.surface(RegionalArt.material(RegionalArt.Surface.STONE), 2.3)
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([G.world.s.seed, t.id, "first wall"])
+		for q in plan.old_wall:
+			var p := Vector3(q.pos.x, 0, q.pos.y)
+			var bs := Basis(Vector3.UP, q.rot)
+			var turn := Vector3(0, q.rot, 0)
+			stone.box(p + Vector3.UP * (q.high * 0.5 - 0.2), Vector3(q.w + 0.1, q.high + 0.4, 1.2), c.darkened(r.randf() * 0.08), turn)
+			for k in 3: # the top has been coming down for years
+				var h := r.randf_range(0.2, 0.9)
+				stone.box(p + bs * Vector3((k - 1) * q.w * 0.33, q.high + h * 0.5 - 0.1, 0), Vector3(q.w * 0.31, h, 1.1), c.lightened(r.randf() * 0.10), turn)
+			if r.randf() < 0.34: Dressing.ivy(b, p + bs * Vector3(0, 0, 0.62), q.rot, q.w * 0.8, q.high * 0.9, r)
+			elif r.randf() < 0.16: stone.box(p + bs * Vector3(r.randf_range(-1, 1), 0.25, 1.1), Vector3(0.9, 0.5, 0.7), c, Vector3(0, r.randf() * 3.0, 0))
+		var i := 0
+		for q in plan.arches:
+			var p := Vector3(q.pos.x, 0, q.pos.y)
+			var bs := Basis(Vector3.UP, q.rot)
+			var turn := Vector3(0, q.rot, 0)
+			for s in [-1, 1]:
+				stone.box(p + bs * Vector3(s * (q.half + 1.2), 3.4, 0), Vector3(2.7, 7.0, 2.7), c, turn).box(p + bs * Vector3(s * (q.half + 1.2), 0.4, 0), Vector3(3.1, 1.4, 3.1), c.darkened(0.14), turn)
+				Building.lantern(b, p + bs * Vector3(s * (q.half - 0.15), 3.4, 1.5), q.rot)
+				if q.open:
+					for k in 3: stone.box(p + bs * Vector3(s * (q.half + 0.5 + k * 0.8), 7.1 + 0.5 * k, 0.2 * (k - 1)), Vector3(0.9, 0.7 + k, 2.2), c.lightened(0.05 * k), turn)
+					continue
+				for k in 4: # the arch, stone by stone
+					var w: float = q.half * [0.34, 0.22, 0.12, 0.05][k]
+					stone.box(p + bs * Vector3(s * (q.half - w * 0.5), 5.0 + k * 0.45, 0), Vector3(w + 0.1, 0.47, 2.4), c.lightened(0.06 * (k % 2)), turn)
+			if q.open: continue
+			stone.box(p + Vector3.UP * 7.1, Vector3(q.half * 2.0 + 5.0, 0.8, 2.7), c.lightened(0.05), turn)
+			var home := b.surface(RegionalArt.material(RegionalArt.Surface.PLASTER))
+			var tone: Color = paint.walls[i % paint.walls.size()]
+			home.box(p + Vector3.UP * 8.9, Vector3(q.half * 1.5 + 1.6, 2.9, 2.9), tone, turn)
+			for x in [-1, 0, 1]: for z in [-1, 1]:
+				b.box(p + bs * Vector3(x * q.half * 0.55, 9.0, z * 1.47), Vector3(0.85, 1.15, 0.06), Models.WOOD, turn)
+				b.surface(Dressing.pane()).box(p + bs * Vector3(x * q.half * 0.55, 9.0, z * 1.50), Vector3(0.62, 0.92, 0.06), Color("#5a5247"), turn)
+			_roof(b, p + Vector3.UP * 10.3, Vector3(3.9, 0, q.half * 1.5 + 2.4), q.rot + PI / 2, paint.roofs[i % paint.roofs.size()], tone)
+			i += 1
+		return b.mesh())
 
 ## Everything the plan has put along the streets. What is solid is known at once; how it looks is worked out on threads and shown when it is ready.
 func _houses() -> void:
@@ -834,7 +906,7 @@ func _wall_part(b: MB, part: int, n: int, seg: float, h: float, c: Color, col: C
 			facing.box(p + Vector3(0, h + 0.7, 0), Vector3(seg, 1.2, 1.4), c, Vector3(0, rot, 0))
 			_gatehouse(b, p, rot, seg, h, c, col, stony)
 			continue
-		if i % (n / 4) in corners: _wall_tower(b, rad, (i + 0.5) * TAU / n + plan.turn, h, c, col)
+		if i % (n / 4) in corners: _wall_tower(b, rad, (i + 0.5) * TAU / n + plan.turn, h, c if plan.crown != "valmere" else Color("#5a5a60") if (i + part) % 5 == 1 else Color("#d6d3c8"), col) # white for a siege they relieved, black for one they did not
 		if Ramparts.breakable(i, n): continue
 		piece.call(b, i)
 
