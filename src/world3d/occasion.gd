@@ -32,6 +32,10 @@ func tick(dt: float) -> void:
 		var gone: bool = here.distance_to(me) > (330.0 if not said else 150.0) or Story.at(w, day.id).get("state", "") == "missed" and not f.talk.on()
 		if f.live or gone and not f.talk.on(): return clear()
 		if not said and folk.values().any(func(a): return typeof(a) == TYPE_OBJECT and not is_instance_valid(a)): return clear() # the ground was swept. It goes up again
+		if day.has("btw") and said and not f.talk.on(): # it can be begun again, or it has moved on somewhere else
+			var moved: bool = Between.rec(w, day.btw).get("moved", false)
+			if moved and (here.distance_to(me) > 42.0 or here.distance_to(me) > 15.0 and (here - me).dot(_ahead()) < 0.0): return clear() # they have gone home behind your back
+			if not moved and here.distance_to(me) > 13.0: said = false
 		if not said and me.distance_to(here) < data.get("near", 6.5) and _still(): begin()
 		return
 	if f.live or f.in_danger or f.player.dead or f.talk.on(): return
@@ -45,6 +49,10 @@ func tick(dt: float) -> void:
 			continue
 		if rec.pos.distance_to(me) < 240.0: build(q, rec.pos)
 		if on(): return
+	if not Between.on(w): return
+	for q in Between.near(w, me): # and whatever the county has going on
+		Between.rec(w, q.btw)["moved"] = false
+		return build(q, q.pos)
 
 func _bring(q: Dictionary, me: Vector2) -> void: # it comes to you, as soon as you are anywhere that it could stand
 	var r: float = Content.file("scenes/" + q.scene).get("set", {}).get("r", 5.0)
@@ -70,12 +78,13 @@ func _tell(q: Dictionary) -> void:
 func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	clear()
 	day = q
-	data = Content.file("scenes/" + q.scene)
+	data = q.script if q.has("script") else Content.file("scenes/" + q.scene)
 	facts = more
 	var set_: Dictionary = data.get("set", {})
 	var r: float = set_.get("r", 5.0)
-	here = _room(at_, r, 90, INF, 0.0 if q.get("at", "") == "ride" else 1.6 if Story.at(f.world, q.id).get("sid", -1) >= 0 else 4.0) if q.get("at", "") != "you" else at_
+	here = _room(at_, r, 90, INF, 0.0 if q.get("at", "") == "ride" else 1.6 if q.has("btw") or Story.at(f.world, q.id).get("sid", -1) >= 0 else 4.0) if q.get("at", "") != "you" else at_
 	yaw = set_.yaw if set_.has("yaw") else atan2(at_.x - here.x, at_.y - here.y) if at_.distance_to(here) > 3.0 else posmod(hash([q.id, f.world.s.seed]), 628) / 100.0
+	if q.has("btw") and not set_.has("yaw"): yaw = _way_in(yaw, data.get("near", 6.5) + 6.0)
 	if q.id.begins_with("eight_") or q.id in ["hinge", "cellar"]: yaw = f.gatehouse.facing(q, here, yaw)
 	if q.get("at", "") == "you": yaw = atan2(f.flat(f.player.position).x - here.x, f.flat(f.player.position).y - here.y)
 	node = Node3D.new()
@@ -85,7 +94,7 @@ func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	for x in set_.get("chairs", []): chair(b, _p(x[0], x[1]), yaw + deg_to_rad(x[2]), x.size() > 3)
 	for x in set_.get("benches", []): _bench(b, _p(x[0], x[1]), yaw + deg_to_rad(x[3] if x.size() > 3 else 0.0), x[2])
 	for x in set_.get("stools", []): b.cyl(_p(x[0], x[1]), 0.17, 0.19, 0.42, Dressing.WOOD, 7)
-	for x in set_.get("fires", []): fire(b, _p(x[0], x[1]), x[2] if x.size() > 2 else 0.7)
+	for x in set_.get("fires", []): fire(b, _p(x[0], x[1]) + Vector3.UP * (1.7 if set_.get("props", []).any(func(q): return q[0] == "basket" and q[1] == x[0]) else 0.0), x[2] if x.size() > 2 else 0.7)
 	for i in set_.get("lamps", []).size(): lamp(b, set_.lamps[i], i)
 	for x in set_.get("candles", []): _candle(b, _p(x[0], x[1]) + Vector3.UP * x[2])
 	for x in set_.get("props", []): _prop(b, x)
@@ -119,6 +128,22 @@ func _room(o: Vector2, r: float, tries := 90, steep := INF, middle := 0.0) -> Ve
 		if score < top:
 			top = score
 			best = p
+	return best
+
+func _way_in(want: float, far: float) -> float: # turned so that whoever comes can see it. As near to "want" as that can be done
+	var best := want
+	var top := INF
+	for i in 16:
+		var y := want + ((i + 1) >> 1) * (1 if i % 2 == 1 else -1) * TAU / 16.0
+		var bad := absf(angle_difference(want, y)) * 0.6
+		for d in range(1, int(far)):
+			for s: float in [-1.5, 0.0, 1.5]:
+				var p: Vector3 = f.at(here + Vector2(s, d).rotated(-y))
+				if f.solid(p + Vector3.UP * 0.6): bad += 1.0
+				elif f.resolve(p, 0.4).distance_squared_to(p) > 0.01: bad += 0.7
+		if bad < top:
+			top = bad
+			best = y
 	return best
 
 static func table(b: MB, c: Vector3, y: float, long: float) -> void:
@@ -193,6 +218,31 @@ func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 		"stone":
 			b.cyl(p, 0.75, 0.55, 1.1, Color("#7d786e"), 7)
 		"tent": b.cyl(p, 1.7, 0.05, 2.3, Color("#b9ab8c"), 7)
+		"ship": _ship(b, p, y)
+		"goat", "foal": # one of them is standing up, and the other is not
+			var t := Basis(Vector3.UP, y)
+			var low: float = 0.0 if x[0] == "goat" else -0.10
+			if low < 0.0: b.cyl(p + Vector3.DOWN * 0.1, 1.5, 1.1, 0.38, Color("#a99a5a"), 11) # where it has turned round and round
+			var hide := Color("#d9d2c0") if x[0] == "goat" else Color("#8a5f3c")
+			b.box(p + t * Vector3(0, 0.62 + low, 0), Vector3(0.34, 0.36, 0.86), hide, Vector3(0, y, 0))
+			b.box(p + t * Vector3(0, 0.90 + low, 0.50), Vector3(0.18, 0.36, 0.22), hide, Vector3(0.5, y, 0))
+			b.box(p + t * Vector3(0, 1.02 + low, 0.70), Vector3(0.16, 0.18, 0.34), hide.lightened(0.05), Vector3(0.25, y, 0))
+			for s: float in [-0.11, 0.11]:
+				if x[0] == "goat":
+					b.cyl(p + t * Vector3(s * 0.6, 1.10, 0.60), 0.03, 0.01, 0.24, Color("#6a5a48"), 5, Vector3(-0.5, y, 0))
+					for z: float in [-0.32, 0.32]: b.box(p + t * Vector3(s, 0.22, z), Vector3(0.08, 0.46, 0.08), hide.darkened(0.2), Vector3(0, y, 0))
+				else:
+					b.box(p + t * Vector3(s * 0.7, 1.16 + low, 0.58), Vector3(0.05, 0.14, 0.04), hide, Vector3(0, y, 0))
+					for z: float in [-0.30, 0.34]: b.box(p + t * Vector3(s * 2.6, 0.32, z), Vector3(0.42, 0.07, 0.08), hide.darkened(0.25), Vector3(0, y + s * 3.0, 0))
+			b.box(p + t * Vector3(0, 0.76 + low, -0.48), Vector3(0.06, 0.20, 0.08), hide.darkened(0.3), Vector3(-0.4, y, 0))
+		"basket": # an iron one, on the stump of a tower
+			b.cyl(p, 1.9, 1.7, 1.3, Color("#8b877c"), 9)
+			for k in 5: b.box(p + Vector3(sin(k * 1.3) * 1.5, 1.4, cos(k * 1.3) * 1.5), Vector3(0.6, 0.4 + (k % 3) * 0.25, 0.5), Color("#97938a"), Vector3(0, k * 1.3, 0))
+			for k in 8: b.cyl(p + Vector3(sin(k * PI / 4) * 0.5, 1.3, cos(k * PI / 4) * 0.5), 0.03, 0.03, 0.9, Color("#5b5e63"), 4, Vector3(cos(k * PI / 4) * 0.25, 0, -sin(k * PI / 4) * 0.25))
+			for k in 6: b.box(p + Vector3(0, 1.45 + k * 0.10, 0), Vector3(0.75, 0.10, 0.12), Color("#7a5a38"), Vector3(0, k * 1.1, 0))
+		"pail":
+			b.cyl(p, 0.17, 0.21, 0.34, Color("#8a8d90"), 10)
+			b.cyl(p + Vector3.UP * 0.31, 0.19, 0.19, 0.03, Color("#f4f1e8"), 10)
 		"chess": # on a crate, in the middle of a game
 			Dressing.crate(b, p, y)
 			var t := Basis(Vector3.UP, y)
@@ -231,6 +281,39 @@ func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 			b.cyl(p + Basis(Vector3.UP, y) * Vector3(0.0, 0.33, 0), 0.13, 0.13, 0.015, Color("#cdbf9f"), 9)
 		_: f.gatehouse.prop(self, b, x, p, y)
 
+static func _ship(b: MB, p: Vector3, y: float) -> void: # eighty feet of her, on trestles, a long way from any water
+	var t := Basis(Vector3.UP, y)
+	var wood := Color("#7a5c3e")
+	var at_ := func(u: float, side: float, k: float) -> Vector3: # u: stern -1 to stem 1. k: keel 0, bilge 1, rail 2
+		var wide: float = 2.9 * (1.0 - pow(absf(u), 2.6)) * [0.06, 0.80, 1.0][int(k)]
+		var high: float = [0.0, 1.15, 2.7][int(k)] + pow(absf(u), 3.0) * [0.9, 1.1, 1.5][int(k)]
+		return p + t * Vector3(u * 11.6, 1.35 + high, wide * side)
+	for i in 14:
+		var u0 := -1.0 + i / 7.0
+		var u1 := u0 + 1.0 / 7.0
+		for side: float in [-1.0, 1.0]:
+			for k in 2:
+				var tone := wood.darkened(0.10 * (i % 2) + (0.18 if k == 0 else 0.0))
+				var q := [at_.call(u0, side, k), at_.call(u1, side, k), at_.call(u1, side, k + 1), at_.call(u0, side, k + 1)]
+				var in_ := p + t * Vector3(u0 * 11.0, 3.0, 0)
+				for v in [[0, 1, 2], [0, 2, 3]]:
+					b.tri(q[v[0]], q[v[1]], q[v[2]], in_, tone)
+					if k == 1: b.tri(q[v[0]], q[v[1]], q[v[2]], in_ + t * Vector3(0, 0, 40.0 * side), tone.lightened(0.08)) # the inside of the rail
+		var d0: Vector3 = at_.call(u0, -1.0, 2) - Vector3.UP * 0.7
+		var d1: Vector3 = at_.call(u1, -1.0, 2) - Vector3.UP * 0.7
+		var e0: Vector3 = at_.call(u0, 1.0, 2) - Vector3.UP * 0.7
+		var e1: Vector3 = at_.call(u1, 1.0, 2) - Vector3.UP * 0.7
+		b.tri(d0, d1, e1, p, Color("#a08458"))
+		b.tri(d0, e1, e0, p, Color("#a08458"))
+	for u: float in [-6.5, -2.2, 2.2, 6.5]: # trestles
+		b.box(p + t * Vector3(u, 1.24, 0), Vector3(0.3, 0.24, 4.2), Color("#5d4a35"), Vector3(0, y, 0))
+		for z: float in [-1.7, 1.7]: b.box(p + t * Vector3(u, 0.6, z), Vector3(0.22, 1.3, 0.22), Color("#5d4a35"), Vector3(0, y, 0))
+	b.cyl(p + t * Vector3(0.8, 2.9, 0), 0.24, 0.14, 11.5, Color("#8a7048"), 8)
+	b.box(p + t * Vector3(0.8, 11.6, 0), Vector3(0.18, 0.18, 7.6), Color("#8a7048"), Vector3(0, y, 0))
+	b.box(p + t * Vector3(0.8, 11.3, 0), Vector3(0.5, 0.46, 7.0), Color("#d9cfb4"), Vector3(0, y, 0)) # furled. There is no hurry
+	for side: float in [-1.0, 1.0]: # an eye. It was the first thing they made
+		b.ball(p + t * Vector3(8.6, 3.75, 1.42 * side), 0.36, Color("#efe8d6"), 0.7)
+		b.ball(p + t * Vector3(8.7, 3.75, 1.66 * side), 0.17, Color("#26303a"))
 func _coat(what: String, r: RandomNumberGenerator) -> Dictionary: # {coat, trim}
 	var w: World = f.world
 	var nat: int = w.s.player_nation
@@ -363,6 +446,7 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 	for k in Eight.lines(): all_facts["heard_" + k.k] = Eight.heard(G.hero.h, k.k)
 	all_facts.merge(facts, true)
 	var called := Story.names(w, here)
+	if day.has("btw"): called.merge(Between.names(w, day.btw), true)
 	if day.id == "last_night":
 		all_facts.merge(f.last.facts(), true)
 		called.merge(f.last.names(), true)
@@ -386,6 +470,7 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 	f.talk.begin(day.scene, scene, who, f.at(here), acts, _over.bind(day.duplicate()), {"names": called, "facts": all_facts})
 	if folk.is_empty(): f.talk.point = f.at(here) + Vector3.UP
 func does(x: Dictionary, pos: Vector2) -> void:
+	if day.has("btw"): _between(x)
 	var got := Story.apply(f.world, x, pos, G.hero.h)
 	if got.has("gold"):
 		G.hero.h.gold = maxi(G.hero.h.gold + int(got.gold), 0)
@@ -397,6 +482,20 @@ func does(x: Dictionary, pos: Vector2) -> void:
 	if got.has("hours"): Curtain.over(G.ui, String(got.get("title", "")).format(Story.names(f.world, pos)), func(): G.pass_time(got.hours))
 	if got.has("until"): Curtain.over(G.ui, String(got.get("title", "")).format(Story.names(f.world, pos)), func(): G.pass_time(fposmod(got.until - fmod(f.world.s.hour, 24.0), 24.0)))
 	if f.talk.on(): f.talk._more.merge(Story.facts(f.world), true) # it is so now, for the rest of this conversation
+func _between(x: Dictionary) -> void:
+	var w: World = f.world
+	if x.has("note"): Between.note(w, day.btw, x.note)
+	if x.has("next"): Between.on_to(w, day.btw, x.next)
+	if not x.has("end"): return
+	var got := Between.finish(w, day.btw, x.end)
+	if got.gold != 0:
+		G.hero.h.gold = maxi(G.hero.h.gold + int(got.gold), 0)
+		G.say("%+d gold" % int(got.gold), Color.GOLD)
+	for k in ["honour", "dread"]: if got[k] != 0.0: G.hero.h[k] = G.hero.h.get(k, 0.0) + got[k]
+	for s in got.say: G.say(s, Color.WHEAT)
+	G.did_tell("between_" + day.btw)
+	G.ui.map_dirty = true
+	G.save_soon()
 func _part(role := "") -> void: # everybody goes home
 	for a in rest: if is_instance_valid(a): a.post = a.position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 60.0
 func _ride_on() -> void: # four days in the middle of eleven thousand horses. You can get off anywhere
@@ -437,6 +536,7 @@ func _over(how: String, q: Dictionary) -> void:
 	if how == "cut" and not q.get("once", false): # something interrupted it. It can be begun again
 		said = false
 		return
+	if q.has("btw"): return
 	if Story.at(f.world, q.id).has("state"): Story.finish(f.world, q.id)
 	if ended.is_valid(): ended.call(how)
 	G.save_soon()

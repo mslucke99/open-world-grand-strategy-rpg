@@ -1,0 +1,28 @@
+{
+	"q": "Why is he letting people past at {place}?",
+	"where": {"kind": "dawnsee", "or": "low", "type": [1, 2], "loose": true},
+	"sign": "There is a queue at {place}, for the lamp. It has been the same length for an hour, because a man near the front keeps saying *after you*.",
+	"rumour": "If you're going up to the lamp at {place}, ask for Ambrose. He's in the queue. He's been in it for eleven years.",
+	"days": 50, "alone": "still",
+	"who": {"ambrose": ["Ambrose Teale", "m 59 beard #5a6a64 #cfc6b0 straw tuck"], "woman": ["A woman with a basket", "f 43 scarf #7a5048 #d8cdb4 hold"], "keeper": ["The one who keeps the lamp", "f 30 scarf white tuck"]},
+	"steps": [
+		{"at": "square", "hours": [16, 2], "on": ["ambrose", "woman"], "set": {"r": 6, "near": 5.0, "lamps": [[-2.6, 0.4, 1.7]], "crowd": [{"n": 7, "row": [-1.4, -2.2, -0.9, -0.25], "side": 1, "hands": ["", "tuck", "hold"]}]},
+			"does": {"told": {"next": true}},
+			"beats": {
+				"in": [["ambrose", "After you."], ["woman", "Are you sure? You're next but two."], ["ambrose", "I'm in no hurry. When you get in there it's three steps down. Mind the third. You'll have one breath, so have it ready."], {"wait": 0.8}, ["*", "She goes in. He moves back two places, and everybody lets him, and nobody looks surprised."], {"choose": [{"say": "How do you know about the third step?", "to": "step"}, {"say": "How long have you been waiting?", "to": "long"}], "secs": 24, "silent": "long"}],
+				"step": [["ambrose", "People tell me. On the way out."], {"to": "long"}],
+				"long": [["ambrose", "Eleven years at the thaw. I bring a stool in winter."], ["ambrose", "Somebody has to tell them what it's like. They come such a long way. There was a lad who walked from the *coast*, and he'd nobody to talk to."], {"choose": [{"say": "What is it like?", "to": "like"}], "secs": 24, "silent": "like"}],
+				"like": [["ambrose", "Oh, it's very small. That's what they all say. It's a very small lamp, and you feel..."], {"wait": 1.4}, ["ambrose", "Well. They all say it differently."], {"act": "told"}, ["*", "He has not been in. It is quite clear. He sees that you have seen it, and offers you his place."]]}},
+		{"at": "square", "hours": [18, 4], "after": 8, "on": ["ambrose", "keeper@3.2,0.4"], "note": "Eleven years. He tells everyone what it is like, and he has never been in.",
+			"set": {"r": 5, "lamps": [[2.2, 0.2, 1.7]], "stools": [[-0.8, -1.2]]},
+			"does": {"in": {"end": "in"}, "stay": {"end": "stay"}},
+			"beats": {
+				"in": [["ambrose", "You came back. They don't, as a rule."], ["ambrose", "I'll say it once, and quickly. I've told four thousand people that it's worth it. Every one of them said that I was right."], ["ambrose", "What if I go in, and it's only a lamp?"], {"choose": [{"say": "Then you'll have told four thousand people something kind.", "to": "kind"}, {"say": "I'll go in with you.", "to": "with"}, {"say": "Stay, then. They need you more than they need the lamp.", "to": "stay"}], "secs": 34, "silent": "stay"}],
+				"kind": [["ambrose", "Hm."], {"wait": 1.2}, {"choose": [{"say": "Come on. I'll go in with you.", "to": "with"}, {"say": "You could just sit here. It's a good stool.", "to": "stay"}], "secs": 24, "silent": "stay"}],
+				"with": [["*", "Three steps down. He misses the third. He laughs so much that you have to hold him up."], ["*", "It is a very small lamp."], {"wait": 2.2}, ["*", "He does not say anything. He has forgotten to breathe on it. The keeper waits. She has a good deal of practice."], ["keeper", "Take as long as you like. You've let enough of them past."], {"wait": 1.6}, ["ambrose", "It's exactly what I said."], ["*", "He goes out again by the front, and back to the end of the queue, and picks up his stool. \"I'd no idea,\" he says to the next one. \"Go *on*. I'll tell you about it.\""], {"act": "in"}],
+				"stay": [["ambrose", "Do you think so?"], ["*", "He sits down again, and puts his hat straight. Somebody at the back has begun to cry, and he is up again at once and on his way there."], {"act": "stay"}]}}],
+	"ends": {
+		"in": {"thought": "He was afraid that it was not true. It is a very small lamp.", "honour": 3, "mood_here": 0.14, "sleep_here": 0.12, "news": "Ambrose Teale of the queue has been in to see the lamp at {place}. There was a cheer that they heard at the gate. He is back in the queue.", "war": [{"turn": {"garrison": 70}}, {"for": "home", "turn": {"mood": 0.05}}], "later": [24, "When they asked for hands to mend the wall at {place}, it was Ambrose Teale who went down the queue and asked. There were four hundred of them by noon."]},
+		"stay": {"thought": "Somebody has to tell them what it is like.", "honour": 1, "mood_here": 0.08, "news": "It is now possible to get a printed card at {place} which says *Ask for Ambrose*.", "war": [{"turn": {"garrison": 40}}]},
+		"still": {"thought": "He is very polite.", "news": "The queue at {place} was longer than ever this month. It goes round the corner now.", "war": [{"turn": {"garrison": 20}}]}}
+}

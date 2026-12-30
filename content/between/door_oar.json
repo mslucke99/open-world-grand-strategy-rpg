@@ -1,0 +1,22 @@
+{
+	"q": "Where would you go, with a boat at night?",
+	"where": {"kind": "skerry", "capital": true}, "again": 24,
+	"sign": "Eleven people at {place} are sitting in a boat, on dry land, looking at an empty place on the bench. One of them pats it.",
+	"rumour": "At {place} they're always one short for a boat. If you've got two hands, you can go anywhere there's a beach. Only don't ask them where they're *from*. You'll be there till spring.",
+	"days": 22, "alone": "other",
+	"who": {"eyvind": ["Somebody with ten rings", "m 50 beard #3f5262 #cfc6b0 old hips"], "sigga": ["Old Sigga, of the light", "f 74 scarf #4a5058 #8a8476 tuck"]},
+	"steps": [{"at": "water", "hours": [15, 5], "on": ["eyvind", "sigga@3.2,-0.8"], "set": {"r": 6, "lamps": [[-1.8, 0.2, 1.6]], "props": [["barrel", -2.6, -1.0], ["crate", 2.0, -1.6]]},
+		"does": {"raid": {"end": "raid", "hours": 8, "title": "An oar"}, "scout": {"end": "scout", "hours": 8, "title": "An oar"}, "light": {"end": "light", "hours": 6, "title": "The light on the cliff"}},
+		"beats": {
+			"in": [["eyvind", "You. Hands. Show me. Dreadful. You'll do."], ["sigga", "They could come up with me. The wood's to be carried, and I've only the one hip."], {"choose": [{"say": "Where are you going?", "to": "where"}, {"say": "What's the light for?", "to": "light_for"}], "secs": 28, "silent": "where"}],
+			"light_for": [["sigga", "Whoever's out there."], ["eyvind", "Even if they're coming to burn us."], ["sigga", "They'd have to get here first, wouldn't they. It's a bad coast."], {"to": "where"}],
+			"where": [["eyvind", "Any beach. There's a store of theirs with its back to the sea, and one man on it. Or we could just sit out there and count what's on their wall. You row, you choose."], {"choose": [{"say": "The store.", "to": "raid"}, {"say": "Just count.", "to": "scout"}, {"say": "I'll carry the wood.", "to": "light"}], "secs": 34, "silent": "light"}],
+			"raid": [{"act": "raid"}, ["*", "Nobody speaks the whole way there. Nobody *stops* the whole way back. There is flour in your ears. Somebody has brought the one man as well. He is having a lovely time."]],
+			"scout": [{"act": "scout"}, ["*", "You sit off their harbour in the dark with the oars in. Someone is singing on the wall. He is always at the same place in the song when he passes the broken bit."]],
+			"light": [{"act": "light"}, ["*", "It is a hundred and thirty steps with a bundle, and then again, eleven times."], ["*", "About three in the morning there is a small light out there, where there ought not to be one, much too close in."], ["*", "It stops. It turns. You hear somebody, a long way down in the dark, say *thank you*, in the wrong accent."], ["sigga", "There you are, then."]]}}],
+	"ends": {
+		"raid": {"thought": "To the back of a store. There was one man on it.", "honour": -1, "news": "A store has been emptied in the night, from the sea side. They left the door shut.", "war": [{"for": "home", "turn": {"food": 120}}, {"for": "foe", "turn": {"men": -30}, "hush": true}]},
+		"scout": {"thought": "Just near enough to hear him sing.", "honour": 1, "news": "A boat was seen off a harbour, in the night, sitting quite still. It had counted something.", "war": [{"for": "home", "turn": {"men": 40}}, {"for": "home", "turn": {"fort": 1}}, {"for": "you", "turn": {"fort": 1}}]},
+		"light": {"thought": "Nowhere. I carried the wood.", "honour": 3, "sleep_here": 0.14, "news": "A Sarn grain ship did not go onto the rocks at {place}, on a night when it had every reason to. They have sent the light a barrel of oil.", "war": [{"turn": {"food": 60}}, {"turn": {"trade": 0.25}, "hush": true}]},
+		"other": {"thought": "I did not take the oar.", "news": "Eleven people from {place} and somebody they had only just met have robbed a customs house.", "war": [{"for": "home", "turn": {"food": 50}}]}}
+}

@@ -1,0 +1,30 @@
+{
+	"q": "Who is improving the sermons at {place}?",
+	"where": {"kind": "dawnsee", "or": "border", "type": [1, 2], "loose": true},
+	"sign": "People are coming out of the hall at {place} talking about the *sermon*. Two of them are quoting it. One of them is a soldier.",
+	"rumour": "You ought to hear the preaching at {place}. It used to be dreadful. The captain of the guard reads every word of it first, and it has got better and better.",
+	"days": 40, "alone": "caught",
+	"who": {"petra": ["Sister Petra", "f 47 scarf white write"], "aldo": ["Sergeant Aldo Reeve", "m 51 short #4a525c #30343a kettle write"]},
+	"steps": [
+		{"at": "square", "hours": [7, 21], "on": ["petra"], "set": {"r": 4, "props": [["desk", 0.9, -0.9, 20]]},
+			"does": {"gaps": {"next": true}},
+			"beats": {
+				"in": [["petra", "I can't stop. I have to get this to the guardhouse by six. They read it before I do."], {"choose": [{"say": "Doesn't that trouble you?", "to": "trouble"}, {"say": "I heard it was good.", "to": "good"}], "secs": 24, "silent": "good"}],
+				"trouble": [["petra", "It did. The first week he crossed out *tyrant*. The second week he crossed out *tyrant* and put *a man who has never had to queue*."], {"wait": 0.8}, ["petra", "Which is better."], {"to": "good"}],
+				"good": [["*", "She turns the page round. There are small neat notes all down the side of it. *Slower here. They will want to laugh. Let them.*"], ["petra", "I don't know who he is. I have started leaving gaps."], ["*", "There is one in the middle of the page. It is the size of about four lines. She has written *What would you say to them?* at the top of it, very small."], {"act": "gaps"}, ["petra", "It is only to save him time."]]}},
+		{"at": "edge", "hours": [17, 4], "on": ["aldo"], "note": "The guard crosses things out, and puts something better. She has begun to leave gaps for him.",
+			"set": {"r": 4, "lamps": [[1.4, -0.4, 1.7]], "props": [["desk", 0.0, 0.9], ["barrel", -1.8, -0.6]]},
+			"does": {"meet": {"end": "meet"}, "carry": {"end": "carry"}, "garrison": {"end": "garrison"}},
+			"beats": {
+				"in": [["aldo", "Halt. No. You're all right. What rhymes with *mercy*?"], {"choose": [{"say": "Nothing does. That's why it's hard to preach on.", "to": "hard"}, {"say": "You're the one who reads the sermons.", "to": "one"}], "secs": 24, "silent": "one"}],
+				"hard": [["*", "He writes that down."], {"to": "one"}],
+				"one": [["aldo", "I am to cross out anything that would upset people. It is a list. It has *freedom* on it, and *bread*."], ["aldo", "I was a schoolmaster. It was only that she had used *very* three times. I couldn't leave it."], ["*", "The page in front of him has a gap in the middle of it. He has been looking at it for some time. There are eleven pens on the desk."], ["aldo", "I have got as far as *Dear all*."], {"choose": [{"say": "She's at the well at first light. You could ask her about the rhyme.", "to": "meet"}, {"say": "Give me the page. I'll carry it. Nobody has to meet anybody.", "to": "carry"}, {"say": "Your captain ought to know who is writing these.", "to": "garrison"}], "secs": 32, "silent": "carry"}],
+				"meet": [["aldo", "In *this* hat?"], ["*", "At first light there is a man at the well without a hat. He has brought a bucket. He has forgotten to put a rope on it. She has brought two pens."], ["*", "On Havenday the hall is full, and forty of the guard are in it, and the sermon is about a man at a gate who was given a list of words. It has no list in it."], {"act": "meet"}],
+				"carry": [["*", "He fills the gap at last. It is four lines, and he folds the page twice, and then unfolds it to take out a *very*."], ["*", "You carry pages back and forth for three nights. She reads his four lines standing up, by the door, and does not go in for a while."], {"act": "carry"}],
+				"garrison": [["aldo", "Yes. I thought that somebody would think so."], ["*", "He puts the pens in order, by length. He is moved to the coast on the next cart. On Havenday the sermon is about patience. It uses *very* nine times."], {"act": "garrison"}]}}],
+	"ends": {
+		"meet": {"thought": "A schoolmaster, on the wrong side, who could not leave a *very* where it was.", "news": "Half of the guard of {place} was in the hall on Havenday. They have been asked to keep order. They said that it had been *extremely* orderly.", "honour": 3, "mood_here": 0.2, "sleep_here": 0.08, "war": [{"turn": {"garrison": 60}}, {"turn": {"door": 12}, "for": "home"}]},
+		"carry": {"thought": "Neither of them asked me who the other one was. I think that they know.", "news": "They are copying out the sermons at {place} and sending them to other towns. Nobody can say who writes them. She says, *Oh, various people*.", "mood_here": 0.14, "war": [{"turn": {"mood": 0.05}}, {"turn": {"garrison": 30}}]},
+		"garrison": {"thought": "A sergeant. He is on the coast now.", "gold": 60, "honour": -3, "news": "There is a new man reading the sermons at {place}. He crosses out everything that he does not understand. They were done by a quarter past.", "mood_here": -0.18, "war": [{"turn": {"garrison": -50}}]},
+		"caught": {"thought": "They got worse again, so I suppose that whoever it was has stopped.", "news": "A sergeant at {place} has been sent to the coast for *improving*. It is not known what.", "mood_here": -0.1, "war": [{"turn": {"garrison": -40}}]}}
+}

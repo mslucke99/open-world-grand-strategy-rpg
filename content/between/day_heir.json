@@ -1,0 +1,28 @@
+{
+	"q": "Whom will the Queen name?",
+	"where": {"kind": "valmere", "capital": true}, "from": [1, 22], "days": 6,
+	"sign": "Word has gone round that Queen Petra will name her heir, at {place}, in front of both of them. She has given them six days to buy a hat.",
+	"alone": "approximately",
+	"who": {"petra": ["Queen Petra", "f 61 long #2f3e6a #d6b25a tuck"], "alban": ["Alban", "m 29 short #6a3a3a #d6b25a hips"], "maud": ["Maud", "f 31 braid #3a4a4a #c9bfa4 write"], "rider": ["A rider", "m 24 short #5a4a3a #3e3428 rub"]},
+	"steps": [
+		{"at": "square", "hours": [15, 24], "on": ["petra", "alban@2.8,-1.2", "maud@-1.6,-1.2", "rider@-3.2,1.4"], "set": {"r": 8, "lamps": [[-3.0, -1.0, 1.9], [4.4, -1.0, 1.9]], "props": [["carpet", 0.6, -0.8]], "crowd": [{"n": 12, "ring": [5.4, 170, 370], "dress": "court", "hands": ["tuck", "hold"]}]},
+			"does": {"walk": {"next": true}, "word": {"end": "approximately"}},
+			"beats": {
+				"in": [["petra", "I have had forty years of people telling me what I ought to..."], {"wait": 0.6}, ["*", "She has stopped, because of the noise at the back. A rider has come in, without wiping his feet. He is grey to the eyebrows."], ["rider", "It's the date, ma'am. The one on the gate. They're not going to make it. They'll be two days late."], {"wait": 1.4}, ["*", "Nobody in that hall looks at anybody else. All of them can count. It would be the twelfth."],
+					["maud", "There are nine hundred people in this building who have legs."], ["alban", "And I have a horse. You could have that. I'd walk."], ["*", "At the long desk an old clerk has cleared his throat. He has a small sharp knife out, for scraping ink."],
+					["*", "\"It might be possible to insert a word, ma'am. In front of the date. *Approximately*. It has excellent precedents.\""], {"wait": 1.2}, ["petra", "You there, by the pillar. You have mud on you. You have been *out* in it. What do they do, on the wall, when they look at that date?"],
+					{"choose": [{"say": "They say it to each other when it gets dark.", "to": "walk"}, {"say": "They'd forgive two days, if you wrote and told them.", "to": "word"}, {"say": "They've started to say the eleven names.", "to": "walk"}], "secs": 36, "silent": "word"}],
+				"walk": [{"wait": 1.6}, ["petra", "Where are my boots?"], ["*", "It is a hundred and sixty steps down to the road. The Queen goes first, because no one has thought of how to stop her. Then the cooks. Then the band."], {"act": "walk"}, ["alban", "*Maud*. You can't do it in those shoes."], ["maud", "Watch me."]],
+				"word": [["petra", "Would they."], ["*", "He does it very well. You would never see that there had been a space there before."], {"act": "word"}, ["*", "She names Alban. There is a cheer. She is not listening to it. She is looking at the knife."]]}},
+		{"at": "road", "hours": [5, 21], "on": ["petra", "maud@2.6,-0.6", "alban@3.8,-1.4"], "after": 9, "note": "The whole court is on the road, on foot. They are going to be late, and they are going.",
+			"set": {"r": 7, "crowd": [{"n": 14, "row": [-4.6, -2.6, 0.8, -0.1], "side": 1, "dress": "court", "hands": ["", "hold", "tuck"]}], "props": [["cart", 5.4, -2.6, 80]]},
+			"does": {"kept": {"end": "kept"}},
+			"beats": {
+				"in": [["*", "It is raining. There are two thousand of them by now. Farmers have come out to look, and have gone in again for a coat, and come along."], ["petra", "I have not walked this far since I was a girl. One forgets that it goes *up*."], {"wait": 0.8}, ["petra", "They are both good children. He would get there first. She would know how many blankets. I've been lying awake over it for a year."],
+					{"choose": [{"say": "He offered her his horse. She said nine hundred people have legs.", "to": "both"}, {"say": "Which one is carrying the paint?", "to": "paint"}], "secs": 30, "silent": "paint"}],
+				"paint": [["*", "It is both of them. They have a handle each. They are arguing about whether you put the new date over the old one, or beside it."], {"to": "both"}],
+				"both": [{"wait": 1.2}, ["petra", "Oh, for goodness' sake. *There's two sides to a coin.*"], ["*", "She has said it quite loudly. A clerk writes it down, in the rain, on his cuff. So it is on paper, and it is true."], {"act": "kept"}, ["*", "They get there at dusk on the second day. Somebody on the wall is saying the eleven names. He stops at ten."]]}}],
+	"ends": {
+		"kept": {"thought": "Both of them. She said it in the rain.", "realm": "better", "honour": 4, "news": "The Queen of {home} walked for two days in the rain to keep a promise late. The gate had not been opened. She has named both of them. There were nineteen hundred people behind her when she knocked.", "war": [{"for": "home", "turn": {"will": 0.4}}, {"for": "home", "turn": {"men": 220}}, {"for": "home", "turn": {"mood": 0.1}, "hush": true}]},
+		"approximately": {"thought": "Alban. There was a word put in as well.", "realm": "worse", "news": "The promise of {home} has a new word in it. It is *approximately*. It is thought that few people will notice.", "war": [{"for": "home", "turn": {"mood": -0.1}}, {"for": "home", "turn": {"men": -120}}]}}
+}

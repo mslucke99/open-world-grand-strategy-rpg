@@ -1,0 +1,22 @@
+{
+	"q": "Do you eat the biscuit?",
+	"where": {"kind": "ysmerin", "capital": true}, "again": 24,
+	"sign": "A footman with a darn in his glove comes across the square at {place}, bows, and says that you are expected for tea. You have not told anybody that you were coming.",
+	"rumour": "They'll have you to tea, at {place}. Gold plates. There's one biscuit. *Everything* depends on what you do with the biscuit, and nobody will tell you what that is.",
+	"days": 22, "alone": "other",
+	"who": {"theodora": ["The Lady Theodora", "f 80 long #3a3350 #d6b25a seat"], "footman": ["A footman", "m 61 bald #2f3440 #c9bfa4 hold"]},
+	"steps": [{"at": "square", "hours": [13, 20], "on": ["theodora", "footman@3.0,-0.8"], "set": {"r": 5, "tables": [[0.7, 0.5, 1.6, 0]], "chairs": [[0.7, -0.5, 180], [-0.8, 1.6, 0]], "props": [["carpet", 0.6, 0.0]]},
+		"does": {"share": {"end": "share"}, "leave": {"end": "leave"}, "eat": {"end": "eat"}},
+		"beats": {
+			"in": [["footman", "Her Ladyship, for the ninety-first consecutive year, *at home*."], ["theodora", "They will find that the east wind is behind them. They will prefer to sit there. There is a hole in the roof, over the other chair."], {"wait": 0.8}, ["*", "It is outdoors. You understand after a moment that she is being polite about the lack of a roof."], ["*", "There is a gold plate. There is one biscuit on it. Everyone has noticed whether you have noticed."], {"choose": [{"say": "(Break it in half.)", "to": "share", "aloud": false}, {"say": "(Leave it there, and drink your tea.)", "to": "leave", "aloud": false}, {"say": "(Eat it.)", "to": "eat", "aloud": false}], "secs": 34, "silent": "leave"}],
+			"share": [["*", "It makes a noise like a small door. You put the bigger half on her side."], {"wait": 1.6}, ["theodora", "The last one who did that was my husband."], {"act": "share"}, ["*", "She sends the footman for *the drawer*. There are four hundred years of maps in it. She lets you turn them over yourself. There is butter on some of them by the end."]],
+			"leave": [["*", "You talk about the weather in 297. When you get up the biscuit is still there. The footman takes it away on both hands."], ["*", "It has been offered to eleven generals. They will offer it to somebody tomorrow."], ["theodora", "They have very nice *manners*."], {"act": "leave"}],
+			"eat": [["*", "It is like eating a roof tile. It goes on for some time. Nobody breathes."], ["theodora", "...Was it *good*?"], {"choose": [{"say": "No.", "to": "no"}, {"say": "Delicious.", "to": "yes"}], "secs": 18, "silent": "yes"}],
+			"no": [["*", "Behind her the footman makes a sound that he turns into a cough. The old lady has got her handkerchief to her eyes. Her shoulders are going up and down."], ["theodora", "It is from *before the war*. I have wondered for *years*."], {"act": "eat"}],
+			"yes": [["theodora", "It is from before the war."], ["*", "She does not say which."], {"act": "eat"}]}}],
+	"ends": {
+		"share": {"thought": "Half of it.", "honour": 2, "mood_here": 0.08, "news": "Two people have looked in the drawer at {place}. It has every wall in the country in it, and where each of them leaks.", "war": [{"for": "you", "turn": {"fort": 1}}, {"for": "home", "turn": {"garrison": 60}}]},
+		"leave": {"thought": "No. It is still there.", "honour": 1, "news": "{home} has given somebody tea. The biscuit was not harmed.", "war": [{"for": "home", "turn": {"garrison": 30}}]},
+		"eat": {"thought": "Yes. I would not do it again.", "news": "{home} has no biscuit. There has been a great deal of discussion. It is felt that somebody could *bake* one.", "mood_here": 0.12, "war": [{"for": "home", "turn": {"mood": 0.05}}]},
+		"other": {"thought": "I did not go to tea.", "news": "An ambassador was given tea at {place}. He put the biscuit in his pocket. They have broken off relations.", "war": [{"for": "home", "turn": {"vote": 8, "kind": "attack"}}, {"turn": {"mood": -0.01}, "hush": true}]}}
+}

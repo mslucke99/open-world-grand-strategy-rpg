@@ -167,6 +167,14 @@ In the last round you said that the war and the role-playing are still too far a
 
 In each of them, once a season, there is something at stake that the war will feel within the month. If you do not go, somebody else opens the door.
 
+**As it was built.** All 24 county stories, the ten doors above and the [ten realm days](04-ten-realms.md#ten-days-that-could-change-a-realm) are in, one file each in `content/between/`. You walk into a place, notice something, and a question goes into the journal under *Things I am wondering about*. Taverns repeat it if you have not been there. Nobody marks a map, unless you turn on *Remind me where I was going* in the settings. When you have found out, the question is crossed out and what you now think is written beside it. The journal does not correct you.
+
+- Every one of them ends without you if you stay away. Every ending moves something in the war, and a test plays all 122 of them to make sure.
+- They are set down by what a place is like and never by its name, so all 44 find somewhere in each ten-realm world that was tried. With three realms, the doors and days of the other seven are simply not there.
+- A capital has one scene in its square at a time, and a realm's day comes before a door.
+- A better day makes a realm hold its walls a little harder for the rest of the war. A worse one does the opposite. It is eight parts in a hundred, on purpose: you should hear about it more than you feel it.
+- Still to come from this chapter: the sixty stories in known places.
+
 ## How many
 
 | Size | How many in the end | For the first slice | Made by |

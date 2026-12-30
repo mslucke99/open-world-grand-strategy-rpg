@@ -1,0 +1,20 @@
+{
+	"q": "Who is allowed to put iron in the helmet?",
+	"where": {"kind": "drakhan", "capital": true}, "from": [1, 44], "days": 6,
+	"sign": "The {home_adj} host has lost something that it ought not to have lost. The helmet is down off its post at {place}, and there is a crowd at the cellar door with aprons on.",
+	"alone": "lamp",
+	"who": {"vera": ["Vera Kestrel", "f 47 short #4a2f2a #8f8576 plate lean"], "hanne": ["Hanne, who makes hilts", "f 52 scarf #59443a #c9b896 hold"], "count": ["A lord of the Standing", "m 63 old #2e3038 #8f8576 hips"]},
+	"steps": [{"at": "square", "hours": [16, 2], "on": ["hanne", "vera@3.0,-1.6", "count@-1.8,-1.4"], "set": {"r": 8, "lamps": [[1.2, -2.8, 1.8]], "crowd": [{"n": 9, "ring": [5.0, 120, 200], "hands": ["hold", "tuck", "hips"]}, {"n": 8, "ring": [5.2, 330, 410], "dress": "foe", "hands": ["hips", "tuck"]}]},
+		"does": {"held": {"end": "held"}, "lit": {"end": "lamp"}},
+		"beats": {
+			"in": [["count", "Those are *nails*."], ["hanne", "They're iron. It says iron. It doesn't say what shape."], ["*", "She has a bag of them. So has everybody behind her. There are bakers there, and women with babies, and a man with no legs on a small cart."], ["hanne", "We made every sword that's gone in that river. I'd like to know that somebody was going to ask, before I make another."],
+				{"wait": 1.0}, ["*", "The Dominar is leaning on the wall. She has got a burn all down one arm, from before she was anybody. She lost four thousand men on Burnday. She has not spoken yet."], ["count", "Light the lamp! Let us *see* who is putting what in. We have a right to know who our friends are."], ["*", "That goes down well with about half of them. It is a very reasonable voice."],
+				["vera", "Somebody here has nothing to gain. You. With the wet boots. I've lost, so I don't get to say. *You* say. Lamp, or nails?"],
+				{"choose": [{"say": "Seven hundred people blew that lamp out so that nobody could be punished for telling the truth. Leave it out. Let them in.", "to": "held"}, {"say": "Let them in, and light it. People should stand by what they say.", "to": "lit"}, {"say": "It isn't my country.", "to": "mine"}], "secs": 38, "silent": "mine"}],
+			"mine": [["vera", "No. It isn't mine either. I only *work* here."], ["*", "She looks at the bag of nails for a long time."], {"to": "lit"}],
+			"held": [["vera", "Put it on the floor. Where they can reach."], ["*", "It takes all night. It is so dark that nobody knows who is next to them."], ["*", "Somewhere in the middle of it a baby starts, and about thirty people say *shh*, and half of those are generals."], ["*", "In the morning they tip it out. It is nine parts nails."], ["hanne", "She can stay. We'd like it in writing about the river."], {"act": "held"}],
+			"lit": [["*", "It is a good lamp. You can see every face. A woman with a nail in her hand sees that her captain is looking at her, and she puts it back in her pocket."], ["*", "It is carried by the Standing. It is not at all close. Everybody has been very polite."], {"act": "lit"}, ["vera", "Two hundred years. I'd have liked to lose to *them*."]]}}],
+	"ends": {
+		"held": {"thought": "Anybody who has any.", "realm": "better", "honour": 4, "mood_here": 0.2, "news": "The smiths and the bakers of {home} have voted. It was dark, and nobody knows who said what. The Dominar has been kept on, and has been given a list.", "war": [{"for": "home", "turn": {"men": 200}}, {"for": "home", "turn": {"truce": 18}}, {"for": "home", "turn": {"mood": 0.08}, "hush": true}]},
+		"lamp": {"thought": "Anybody who does not mind who sees.", "realm": "worse", "mood_here": -0.15, "news": "The {home_adj} vote was held with the lamp lit. There was nothing in the helmet that anybody had not expected. The forges are quiet.", "war": [{"for": "home", "turn": {"men": -180}}, {"for": "home", "turn": {"vote": 14, "kind": "attack"}, "hush": true}]}}
+}

@@ -507,6 +507,7 @@ func fires() -> void: # the night before, in a host of ours
 	await preload("res://src/tests/battle_playtest.gd").new(self).fires()
 func day() -> void: await preload("res://src/tests/people_playtest.gd").new(self).day() # one of the big days, by its name in story.json, and what to answer: day-easy_1+sit+told
 func eight() -> void: await preload("res://src/tests/people_playtest.gd").new(self).eight() # the eight days in the first autumn: eight-door+taken
+func story() -> void: await preload("res://src/tests/people_playtest.gd").new(self).story() # what a county has going on: story-spoon+both
 func manner() -> void: await preload("res://src/tests/people_playtest.gd").new(self).manner() # how they build: manner-keel
 func quarrel() -> void: await preload("res://src/tests/people_playtest.gd").new(self).quarrel() # an order that cannot agree with itself: quarrel-red
 func power() -> void: await preload("res://src/tests/people_playtest.gd").new(self).power() # somebody who speaks for one of the powers: power-nan

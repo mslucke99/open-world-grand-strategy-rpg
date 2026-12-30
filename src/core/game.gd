@@ -2150,7 +2150,7 @@ func _camp_talk() -> void: # what you notice about somebody you eat with
 
 func rumors(sid: int) -> Array:
 	var t: Dictionary = world.s.setts[sid]
-	var out := leads(sid)
+	var out := leads(sid) + Between.rumours(world, sid)
 	var foes: Array = world.s.armies.filter(func(a): return a.nation != nation() and a.order == "attack" and a.state in ["muster", "march", "siege"])
 	foes.sort_custom(func(a, b): return a.pos.distance_to(t.pos) < b.pos.distance_to(t.pos))
 	for a in foes.slice(0, 2 + t.type):

@@ -16,7 +16,8 @@ static func book() -> Dictionary: return Content.file("realms")
 static func about(w: World, nat: int) -> Dictionary: return book().realms.get(w.nation(nat).get("kind", ""), {}) if nat >= 0 and nat < w.s.nations.size() else {}
 static func way(w: World, nat: int, k: String, plain := 1.0) -> float: # how this realm differs from an ordinary one
 	if not on(w): return plain
-	return about(w, nat).get("ways", {}).get(k, plain)
+	var day: int = w.nation(nat).get("day", 0) if k in ["garrison", "siege"] and nat >= 0 and nat < w.s.nations.size() else 0 # the day on which it became a better country, or a worse one
+	return about(w, nat).get("ways", {}).get(k, plain) * (1.0 + 0.08 * day * (1.0 if k == "garrison" else 0.5))
 static func lost(w: World, kind: String) -> bool: return w.s.get("lost", {}).has(kind)
 static func by_kind(w: World, kind: String) -> Dictionary: # the realm of this kind while it stands, or {}
 	for n in w.s.nations: if n.get("kind", "") == kind and not n.has("fallen"): return n

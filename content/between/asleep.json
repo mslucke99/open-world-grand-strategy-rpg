@@ -1,0 +1,28 @@
+{
+	"q": "Is it asleep?",
+	"where": {"kind": "ulvar", "or": "low", "type": [0, 1], "loose": true},
+	"sign": "Nobody at {place} is talking. They are pointing at things. A man has taken the bell off his cow, and is carrying it wrapped in a coat.",
+	"rumour": "There's a Quiet Furlong being ridden at {place}. Whoever wakes the foal loses the grass for twenty years. The Ulvar have put up a *grandmother*.",
+	"days": 24, "alone": "lost",
+	"who": {"farmer": ["Piers Holm", "m 47 straw #6a5a3c #8a7a50 wring"], "gran": ["Grandmother Altan", "f 76 braid #8a4a34 #d3b26a tuck"]},
+	"steps": [
+		{"at": "square", "hours": [7, 20], "on": ["farmer"], "set": {"r": 4, "props": [["hay", -1.8, -1.2]]},
+			"does": {"ride": {"next": true}},
+			"beats": {
+				"in": [["farmer", "*(very quietly)* Can you ride?"], {"choose": [{"say": "*(very quietly)* Yes.", "to": "yes"}, {"say": "WHAT?", "to": "what"}], "secs": 24, "silent": "yes"}],
+				"what": [["*", "Four hundred people turn round and look at you."], {"to": "yes"}],
+				"yes": [["farmer", "It's for the grass. Plough it, or graze it. We do it the old way."], ["farmer", "There's a foal asleep out there. You ride past it, slowly, one from each side. If it wakes for you, you've lost."], ["farmer", "Our lad's got *hiccups*."], {"wait": 0.8}, ["farmer", "She's never lost. She's seventy-six. They say that she once rode past a *cat*."], {"act": "ride"}, ["farmer", "It's just outside, past the last fence. Take your boots off, if you would."]]}},
+		{"at": "out", "hours": [7, 20], "on": ["gran"], "note": "The foal is past the last fence. Whoever wakes it loses the grass for twenty years.",
+			"set": {"r": 6, "near": 5.5, "props": [["foal", 0.0, 0.0, 60]], "crowd": [{"n": 6, "ring": [7.5, 200, 330], "hands": ["tuck", "tuck", "hold"]}]},
+			"does": {"win": {"end": "win"}, "lose": {"end": "lose"}, "down": {"end": "down"}},
+			"beats": {
+				"in": [["*", "It is lying in the long grass with its legs folded all wrong. One of its ears is going round by itself."], {"wait": 1.0}, ["gran", "*(very quietly)* You breathe like a bellows."], {"choose": [{"say": "(Hold your breath, and go past.)", "to": "win", "aloud": false}, {"say": "(Tread on a stick.)", "to": "lose", "aloud": false}, {"say": "(Get down, and sit by it.)", "to": "down", "aloud": false}], "secs": 34, "silent": "down"}],
+				"win": [["*", "Forty paces. You put your feet where there are no stalks. Your heart is making a noise like a carpenter. The ear stops. It thinks about it. It goes round again."], ["gran", "Hm."], ["*", "She rides after you. She makes no sound at all. Just as she comes level, she looks at the farmers, all standing there holding each other's sleeves."], ["*", "And she clicks her tongue."], {"act": "win"}],
+				"lose": [["*", "It goes off like a plank. The foal is up on three legs at once, and then on none, and then it is going away over the plain, shouting."], ["gran", "That was a *very* big stick."], ["*", "She has seen you look for it."], {"act": "lose"}],
+				"down": [["*", "You sit. After a while she gets off her horse, which takes some time, and lets herself down on the other side of it."], {"wait": 1.6}, ["gran", "I have ridden this nineteen times. I never once got down to look."], ["*", "The sun goes round. Somebody brings a blanket. The farmers sit, and then the riders do. Four hundred people are watching a foal sleep, and nobody has won."], ["*", "When it wakes up it looks at them all, and it is not in the least surprised."], {"act": "down"}]}}],
+	"ends": {
+		"win": {"thought": "It was. I think that she let us.", "honour": 1, "mood_here": 0.12, "news": "The farmers of {place} have won the grass for twenty years. An old woman woke the foal. She said that it was a cough. She has not had a cough since 340.", "war": [{"turn": {"food": 120}}]},
+		"lose": {"thought": "No.", "mood_here": -0.05, "news": "The Ride will go by {place} for the next twenty years. It is said there was a stick.", "war": [{"turn": {"linger": 6}}, {"turn": {"slow": 14, "k": 0.7}, "hush": true}]},
+		"down": {"thought": "Yes. We all sat there until it was not.", "honour": 3, "mood_here": 0.16, "sleep_here": 0.18, "news": "The Quiet Furlong at {place} was not won by anybody. They have ploughed one half, and left the other. There is a strip down the middle that belongs to a horse.", "war": [{"turn": {"food": 80}}, {"turn": {"truce": 14}}]},
+		"lost": {"thought": "I did not stay to find out.", "mood_here": -0.08, "news": "They lost the Quiet Furlong at {place}. Their rider had hiccups.", "war": [{"turn": {"food": -60}}]}}
+}

@@ -158,6 +158,7 @@ static func turn(w: World, x: Dictionary, nat: int, sid: int, you := false) -> S
 	var t: Dictionary = w.s.setts[sid]
 	var out := []
 	for k in x:
+		if x[k] is String: continue
 		var n: float = x[k]
 		match k:
 			"slow":
@@ -171,13 +172,22 @@ static func turn(w: World, x: Dictionary, nat: int, sid: int, you := false) -> S
 			"gold": if you: out.append("%d gold" % int(n))
 			"men":
 				var some: Array = w.s.armies.filter(func(a): return a.nation == nat and not a.get("patrol", false) and a.state != "fight")
-				if some.is_empty(): continue
+				if some.is_empty(): # a realm with no host in the field keeps them on its walls
+					t.garrison = clampf(t.garrison + n, 20.0, w.full(t) * 1.6)
+					continue
 				var a: Dictionary = some.reduce(func(a, b): return b if b.pos.distance_to(t.pos) < a.pos.distance_to(t.pos) else a)
 				a.men = maxf(a.men + n, 60.0)
 				out.append("%s of them have gone to join the %s." % [Companies.count(int(absf(n)), true), a.name])
 			"truce":
 				var foes: Array = w.s.nations.filter(func(q): return w.at_war(q.id, nat) and not q.has("fallen") and not EightDays.binds(w, q.id, nat)) if nat >= 0 else []
-				if foes.is_empty(): continue
+				if foes.is_empty(): # nobody left to make peace with, so the one that runs out first is made longer
+					var soon: Array = w.s.nations.filter(func(q): return nat >= 0 and q.id != nat and not q.has("fallen") and float(w.s.truces.get(Realms.pair(q.id, nat), -1.0)) > w.s.hour)
+					if soon.is_empty(): continue
+					var near: Dictionary = soon.reduce(func(a, b): return b if w.s.truces[Realms.pair(b.id, nat)] < w.s.truces[Realms.pair(a.id, nat)] else a)
+					w.s.truces[Realms.pair(near.id, nat)] += n * 24.0
+					w.s.version += 1
+					out.append("The truce between %s and %s has been made %s days longer." % [w.nation(nat).name, near.name, Story.spell(int(n))])
+					continue
 				var foe: Dictionary = foes.reduce(func(a, b): return b if w.share(b.id) > w.share(a.id) else a)
 				w.s.truces[Realms.pair(foe.id, nat)] = w.s.hour + n * 24.0
 				w.s.version += 1
@@ -219,6 +229,16 @@ static func turn(w: World, x: Dictionary, nat: int, sid: int, you := false) -> S
 			"feed":
 				for q in w.s.setts: if q.has("siege"): q.food += n
 			"trade": t.trade = maxf(t.trade + n, 0.0)
+			"garrison":
+				t.garrison = clampf(t.garrison + n, 20.0, w.full(t) * 1.6)
+				out.append("There are %s more people on the wall of %s." % [Story.spell(int(n)), t.name] if n > 0.0 else "There are %s fewer people on the wall of %s." % [Story.spell(int(-n)), t.name])
+			"vote": # anybody may ask a council for something. It will still make up its own mind
+				if nat < 0: continue
+				var foes: Array = w.s.setts.filter(func(q): return w.at_war(q.owner, nat))
+				if x.get("kind", "defend") == "attack" and foes.is_empty(): continue
+				var q: Dictionary = t if x.get("kind", "defend") != "attack" else foes.reduce(func(a, b): return b if b.pos.distance_to(t.pos) < a.pos.distance_to(t.pos) else a)
+				w.petition(nat, x.get("kind", "defend"), q.id, n)
+				out.append("The council of %s has been asked to look to %s." % [w.nation(nat).name, q.name] if x.get("kind", "defend") != "attack" else "In %s they are talking about %s." % [w.nation(nat).name, q.name])
 			"honour": out.append("People think a little better of you.")
 	return " ".join(out.filter(func(s): return s != ""))
 static func _list(names_: Array) -> String: return names_[0] if names_.size() == 1 else ", ".join(names_.slice(0, -1)) + " and " + names_[-1]

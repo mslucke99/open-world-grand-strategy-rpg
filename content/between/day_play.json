@@ -1,0 +1,29 @@
+{
+	"q": "What happens in the third act?",
+	"where": {"kind": "maravel", "capital": true}, "from": [1, 90], "days": 5,
+	"sign": "The eleven children at {place} are putting on a play. All of the great houses have been sent tickets. The tickets say, in a very careful hand: *Please sit near the front. Please do not turn round.*",
+	"alone": "one",
+	"who": {"lys": ["Lys, aged ten, who is the Dragon", "f 10 braid #4a6a4a #e6dcc4 x0.72 hips"], "crane": ["Miss Averil Crane", "f 50 long #3a3340 #c9bfa4 wring"], "oriel": ["The Dowager Oriel", "f 67 hood #5a6a7a #e6e1d3 tuck"]},
+	"steps": [
+		{"at": "square", "hours": [15, 21], "on": ["lys", "crane@3.0,-0.8"], "set": {"r": 7, "lamps": [[-2.4, -2.0, 1.8], [4.0, -2.0, 1.8]], "benches": [[-1.6, 2.4, 2.4, 0], [2.4, 2.4, 2.4, 0]], "props": [["carpet", 0.6, -2.6], ["crate", -2.6, -2.8]]},
+			"does": {"in": {"next": true}, "tell": {"end": "one"}},
+			"beats": {
+				"in": [["lys", "You're not a parent. Good. Can you *count*?"], ["*", "She has got a cardboard head under one arm. Round her neck, on a bit of string, there are eleven keys."], ["lys", "There's a bit in act three where the Dragon eats everybody. They go behind the curtain one at a time. There's a lot of screaming. It's *extremely* good screaming."], ["lys", "There's a cart on the other side of the curtain."], {"wait": 1.2},
+					["crane", "I have not heard any of this. I am not here. I am *in bed*, with a headache. I sewed the curtain."], ["lys", "We've got a treaty. All eleven. None of us goes, or all of us does. Only somebody has to stand at the gate and not see."], ["lys", "And it has to be a grown-up, because they're the ones who are good at it."],
+					{"choose": [{"say": "I'm very good at not seeing.", "to": "in_"}, {"say": "If you all go home, eleven wars might start.", "to": "wars"}, {"say": "I'll have to tell somebody.", "to": "tell"}], "secs": 38, "silent": "in_"}],
+				"wars": [["lys", "If we *don't*, they've got to carry on being good because they're scared. That's not the same as being good. We did it in class."], {"wait": 1.0}, ["crane", "We did."], {"choose": [{"say": "Which gate?", "to": "in_"}, {"say": "I can't be part of this. I'm sorry.", "to": "tell"}], "secs": 26, "silent": "in_"}],
+				"in_": [["lys", "It's the little one, by the fish steps. After dark. If you hear somebody say *Is that a real dragon?* it's gone wrong."], {"act": "in"}],
+				"tell": [["*", "She looks at you for a while. Then she puts the dragon's head on, so that you cannot see her face."], ["*", "They do the play. It is very well attended. In the third act nobody gets eaten. At the end they count the children, and somebody has counted wrong. There are ten."], {"act": "tell"}]}},
+		{"at": "edge", "hours": [19, 3], "on": ["lys", "oriel@3.4,-0.2"], "after": 1, "note": "The little gate, by the fish steps, after dark. The Dragon eats everybody in act three.",
+			"set": {"r": 7, "lamps": [[-1.8, 0.4, 1.7]], "props": [["cart", -3.6, -2.0, 30]], "crowd": [{"n": 9, "ring": [3.4, 170, 290], "dress": "children", "size": 0.7, "age": [18, 19], "hands": ["hide", "hold", "tuck"]}]},
+			"does": {"home": {"end": "home"}, "stay": {"end": "one"}},
+			"beats": {
+				"in": [["*", "Over the wall there is screaming. It is extremely good screaming. After each one there is applause, and a small person comes out of the fish gate with a bag."], ["lys", "Eight. Nine. That's Otto, he's *slow*. Ten."], {"wait": 1.2}, ["oriel", "Is that a real dragon?"], {"wait": 1.4}, ["*", "She is standing on the fish steps in a cloak. She has got one glove on."], ["*", "She knows every secret in the country, and has kept all of them, and she is looking at ten children and a cart."],
+					["lys", "...Yes."], ["oriel", "I had an idea that there was something that I was meant to *stop*. It has quite gone. Do you know what it was, dear?"], ["*", "She is asking you."],
+					{"choose": [{"say": "No, ma'am. I think it was only that somebody had to count them.", "to": "home"}, {"say": "They are eleven peace treaties, ma'am. They're leaving.", "to": "stay"}], "secs": 34, "silent": "home"}],
+				"home": [["oriel", "Oh, I can *count*. One, two... Eleven. They are all here. What good children."], ["*", "There were ten. She has counted herself. She gives the smallest one her other glove."], {"act": "home"}, ["lys", "You're not bad, for a parent."], ["*", "It is a very full cart. By sunrise it has gone eleven ways."]],
+				"stay": [["oriel", "Ah. Yes. *That* was it."], ["*", "She does not look pleased to have it back. A bell begins to ring. They run. Ten of them get to the cart. The Dragon had stayed to hold the gate."], {"act": "stay"}]}}],
+	"ends": {
+		"home": {"thought": "The Dragon eats everybody. Then they go home.", "realm": "better", "honour": 4, "mood_here": 0.1, "news": "Eleven children have knocked at eleven doors, on one morning, a long way apart. There are great men in this country who have not been seen since. They are said to be learning a card game.", "war": [{"for": "home", "turn": {"truce": 30}}, {"for": "home", "turn": {"linger": 12}}, {"for": "home", "turn": {"mood": 0.1}, "hush": true}]},
+		"one": {"thought": "Ten of them went home. The Dragon held the gate.", "realm": "worse", "honour": -2, "mood_here": -0.12, "news": "The play at {place} was not a success. One of the children has been moved to a room without a window. Ten letters have been sent, and all of them say the same thing.", "war": [{"for": "home", "turn": {"truce": 8}}, {"for": "foe", "turn": {"men": 120}}, {"for": "home", "turn": {"mood": -0.08}, "hush": true}]}}
+}

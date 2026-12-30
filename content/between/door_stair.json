@@ -1,0 +1,19 @@
+{
+	"q": "How do you get a petition to the Queen?",
+	"where": {"kind": "valmere", "capital": true}, "again": 24,
+	"sign": "There is a queue on the great stair at {place}. It has bedding in it. A child runs along the side of it, selling places.",
+	"rumour": "If you want something of the Queen, you wait on the stair at {place}. It's nine days. She does read them. That's the awful part, she reads *every one*.",
+	"days": 22, "alone": "other",
+	"who": {"abel": ["Abel Row", "m 57 bald #5a5248 #8a7a50 sit"], "usher": ["The usher", "f 45 old #2f3440 #c9bfa4 write"]},
+	"steps": [{"at": "square", "hours": [7, 20], "on": ["abel", "usher@3.0,-1.0"], "set": {"r": 6, "crowd": [{"n": 8, "row": [-1.2, -1.6, -0.8, -0.35], "side": 1, "hands": ["", "tuck", "hold", "sit"]}]},
+		"does": {"mine": {"end": "mine", "hours": 9, "title": "The Petition Stair"}, "his": {"end": "his", "hours": 9, "title": "The Petition Stair"}},
+		"beats": {
+			"in": [["abel", "You'll want the end. It's round the corner, past the horse."], ["*", "There is a gap next to him, about as wide as a man, with a folded blanket in it. Nobody has stepped into it."], {"choose": [{"say": "Whose place is that?", "to": "whose"}, {"say": "How long have you been here?", "to": "whose"}], "secs": 26, "silent": "whose"}],
+			"whose": [["abel", "Tam's. From next door. He wanted a well. He'd got this far up when he died."], ["abel", "On the third day, that was. I came down with the news, and there was his place, and I thought, well."], ["abel", "I'm no good at talking. If I get there I've to say it all without him."], {"wait": 0.8}, ["*", "The usher has looked at you, and at your sword, and at the gap. She has a pen behind each ear."], ["usher", "One petition to one place. What is it for?"], {"choose": [{"say": "A town that's in danger. It ought to have a date on its gate.", "to": "mine"}, {"say": "It's for a well.", "to": "his"}], "secs": 34, "silent": "his"}],
+			"mine": [["abel", "You take it. Tam would say so. You can't drink out of a well with the place on fire."], {"act": "mine"}, ["*", "She is smaller than on the coins. She reads it standing up, by the window, with her finger under the words."], ["*", "Then she asks what the *baker's* called there, and writes that down too."], ["*", "A rider goes out by the postern before you have got to the bottom of the stair. He has paint on his saddle."]],
+			"his": [["abel", "You don't have to do that."], {"act": "his"}, ["*", "She reads it standing up. She asks how deep. You do not know. Abel does. He talks for twenty minutes, and never once says that he is no good at it."], ["*", "On the way out she touches the empty place on the bench. \"Tell him that it was granted,\" she says."]]}}],
+	"ends": {
+		"mine": {"thought": "Nine days, or somebody else's place.", "honour": 1, "news": "A date has been painted on the inside of a gate. The rider had it from the Queen's own hand.", "war": [{"for": "home", "turn": {"vote": 18, "kind": "defend"}}, {"for": "home", "turn": {"will": 0.3}}]},
+		"his": {"thought": "Nine days. It was granted.", "honour": 3, "mood_here": 0.1, "news": "There is to be a well. It is going to be called Tam.", "war": [{"for": "home", "turn": {"mood": 0.06}}, {"for": "home", "turn": {"food": 80}}]},
+		"other": {"thought": "Nine days.", "news": "A merchant has bought a place on the stair at {place}, and the Queen has read what he had to say. There is a new tax on wells.", "war": [{"for": "home", "turn": {"mood": -0.02}}]}}
+}

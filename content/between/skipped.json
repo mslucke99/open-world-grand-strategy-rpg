@@ -1,0 +1,33 @@
+{
+	"q": "Why does she skip a line at {place}?",
+	"where": {"kind": "dawnsee", "or": "wood", "type": [0, 1], "loose": true},
+	"sign": "They say the eight lines at dusk in {place}, as they do everywhere. You are nearly past before you notice that there were seven.",
+	"rumour": "The priest at {place} leaves a bit out. Of the evening lines. Every night. I went twice, to be sure, and I am not even religious.",
+	"days": 45, "alone": "reported",
+	"who": {"aune": ["Mother Aune", "f 58 scarf white tuck"], "bolt": ["Brother Lucan", "m 36 short #3a3340 #e6e1d3 write"], "great": ["Great-aunt Sib", "f 91 scarf #6a6470 #c9bfa4 sit"]},
+	"steps": [
+		{"at": "square", "hours": [15, 23], "on": ["aune", "bolt@3.4,1.2"], "set": {"r": 5, "lamps": [[-1.6, -0.4, 1.7]]},
+			"does": {"ask": {"next": true}},
+			"beats": {
+				"in": [["bolt", "*Is it quiet?* And then straight to the end of it. I have it written down. There is a line gone."], ["aune", "Is there?"], ["bolt", "You know that there is. You have been doing it for thirty-four years."], {"choose": [{"say": "Which line is it?", "to": "which"}, {"say": "Does it do any harm?", "to": "harm"}], "secs": 24, "silent": "which"}],
+				"harm": [["bolt", "That is what I have been sent to find out. I have a form."], {"to": "which"}],
+				"which": [["aune", "The one before the last. My grandmother left it out. She said that it was not polite."], ["bolt", "Not *polite*?"], ["aune", "She said, you would not say it to somebody's face."], {"wait": 1.0}, {"choose": [{"say": "Whose face?", "to": "face"}], "secs": 20, "silent": "face"}],
+				"face": [["*", "She opens her mouth, and shuts it. It is plain that in thirty-four years it has not crossed her mind to ask."], {"act": "ask"}, ["aune", "Grandmother's sister is still with us. She is ninety-one. She is in the end house, by the hives. She does not get many visitors, because of how she is."]]}},
+		{"at": "lane", "hours": [8, 21], "on": ["great"], "note": "It is the line before the last. Her grandmother said that it was not polite. The grandmother's sister is ninety-one, and lives by the hives.",
+			"set": {"r": 4, "stools": [[0.7, -0.4]], "props": [["barrel", -1.4, -1.2]]},
+			"does": {"leave": {"end": "leave"}, "told": {"end": "told"}, "report": {"end": "report"}},
+			"beats": {
+				"in": [["great", "Well, you have taken your time."], {"choose": [{"say": "You were expecting me?", "to": "wait"}, {"say": "Why is it not polite?", "to": "why"}], "secs": 24, "silent": "wait"}],
+				"wait": [["great", "Not you. *Somebody*. I have been waiting seventy years for someone to ask me that. I had almost forgotten the answer, and then I thought, no, Sib, hang on to it."], {"to": "why"}],
+				"why": [["great", "You are talking to a person, in those lines. You are asking how the night is. And then you say, *I have the watch*. And off you go to bed!"], ["great", "All of you! Every night! You tell her that you have it, and not one of you *takes* it."], {"wait": 1.4}, ["great", "My mother said that if you are not going to do a thing you should not say that you will. So we left it out. That is manners."], {"choose": [{"say": "Tells who?", "to": "who"}, {"say": "I think you're right.", "to": "end"}], "secs": 28, "silent": "end"}],
+				"who": [["great", "Well, I don't know, do I. Whoever it is that never gets to go to bed."], {"to": "end"}],
+				"end": [["*", "She has taken hold of your sleeve. She has a grip like a gate."], {"choose": [{"say": "I'll tell Brother Lucan that it is an old local form, and quite correct.", "to": "leave"}, {"say": "Will you tell him that? In front of everybody?", "to": "told"}, {"say": "Lucan has a form. I had better let him fill it in.", "to": "report"}], "secs": 30, "silent": "leave"}],
+				"leave": [["great", "It *is* quite correct."], ["*", "He writes that down. Then he asks how it is spelled, and then he shuts the book, and sits for a while with his hand on the cover."], {"act": "leave"}],
+				"told": [["*", "They carry her down in her chair. She tells the whole of it, at the top of her voice, to four hundred people and a man with a form."], ["*", "At dusk they say the lines. They come to the one before the last, and stop. Then, one at a time, about thirty of them say it, and go and sit by the fire, and stay."], {"act": "told"}],
+				"report": [["great", "Hm. Well. I have been written down before."], ["*", "He is very courteous. He takes away Aune's keys, and gives her a receipt. That evening there are eight lines, and hardly anybody there to say them."], {"act": "report"}]}}],
+	"ends": {
+		"leave": {"thought": "Because if you say that you have the watch, you ought to take it.", "honour": 2, "mood_here": 0.08, "sleep_here": 0.1, "mark": ["btw_line"], "news": "The people of {place} have been told that they may say seven lines. It is an old local form. The clerk who wrote it down has asked to be moved there.", "war": [{"turn": {"mood": 0.04}}]},
+		"told": {"thought": "Because if you say that you have the watch, you ought to take it. There were thirty of them round the fire.", "say": "Nobody in the county has a bad dream that night.", "honour": 3, "mood_here": 0.16, "sleep_here": 0.3, "mark": ["btw_line"], "news": "They are sitting up at {place}. It began as a point of manners. Half of the hill villages have sent to ask how it is done.", "war": [{"turn": {"sleep": 0.2}}, {"turn": {"garrison": 30}}]},
+		"report": {"thought": "Because her grandmother told her to. She has been given a receipt.", "gold": 40, "honour": -3, "mood_here": -0.2, "sleep_here": -0.12, "news": "There is a new priest at {place}, who says all eight lines, very clearly. He has mentioned that it echoes.", "war": [{"turn": {"garrison": -40}}]},
+		"reported": {"thought": "I forgot to ask. It was not polite of me.", "mood_here": -0.12, "sleep_here": -0.08, "news": "The priest of {place} has had her keys taken away, over a line.", "war": [{"turn": {"garrison": -30}}]}}
+}

@@ -1,0 +1,31 @@
+{
+	"q": "What is the feud at {place} about?",
+	"where": {"kind": "skerry", "or": "coast", "ground": "coast", "type": [0, 1], "loose": true},
+	"sign": "There is a heap of burned nets on the shore at {place}, and a second heap, a little way off, which looks like the answer to the first.",
+	"rumour": "They have been burning each other's nets at {place} since 214. If you find out why, come back and tell us. We have a pot of money on it.",
+	"days": 45, "alone": "burned",
+	"who": {"inga": ["Inga Fell", "f 52 scarf #4f6470 #cfc6b0 mend"], "rolf": ["Rolf Tarn", "m 57 beard #6a4f3c #3a3a3a old hips"], "magnus": ["Magnus Oar", "m 80 bald #5a5f66 #b9a884 sit"]},
+	"steps": [
+		{"at": "water", "hours": [6, 21], "on": ["inga", "rolf@4.2,0.6"], "set": {"r": 5, "props": [["barrel", -2.4, -0.6], ["crate", 3.0, -1.2]]},
+			"does": {"heard": {"next": true}},
+			"beats": {
+				"in": [["*", "Two people are mending nets, with a line scratched in the ground between them."], ["inga", "Mind the line."], {"choose": [{"say": "What happened to the nets?", "to": "nets"}, {"say": "Whose line is it?", "to": "line"}], "secs": 24, "silent": "nets"}],
+				"line": [["rolf", "Ours."], ["inga", "It is *ours*."], ["*", "They both look at it with real affection."], {"to": "nets"}],
+				"nets": [["inga", "Tarns burned them."], ["rolf", "Fells burned ours first."], ["inga", "On *Holtday*. After you did it on Fellday."], {"choose": [{"say": "How did it start?", "to": "spoon"}], "secs": 24, "silent": "spoon"}],
+				"spoon": [["rolf", "With the spoon."], ["inga", "The spoon that they stole."], ["rolf", "That *they* stole. In 214. It was silver. It had a seal on it."], ["inga", "It had a *porpoise*."], ["*", "It is the first time that either of them has looked at the other. They look away."], {"act": "heard"}, ["inga", "Ask the harbour master. He is eighty. He was a judge in it, for a while. He gave it up. He said it was his stomach."]]}},
+		{"at": "square", "hours": [7, 22], "on": ["magnus"], "note": "It began with a spoon, in 214. The harbour master was a judge in it once.",
+			"set": {"r": 4, "fires": [[1.2, 0.2, 0.5]], "props": [["barrel", -1.8, -0.6]]},
+			"does": {"one": {"end": "one"}, "both": {"end": "both"}, "cliff": {"end": "cliff"}},
+			"beats": {
+				"in": [["magnus", "Soup? It is only fish."], {"wait": 0.6}, ["*", "He gives it a stir. The thing that he stirs it with is black with age. There is a small animal on the handle."], {"wait": 1.0}, ["*", "He sees you see it."], {"choose": [{"say": "Is that a seal?", "to": "seal"}, {"say": "It could be a porpoise.", "to": "seal"}, {"say": "(Say nothing, and hold out a bowl.)", "to": "bowl", "aloud": false}], "secs": 24, "silent": "bowl"}],
+				"bowl": [["*", "It is very good soup."], ["magnus", "You are not going to say anything, are you. That is worse."], {"to": "seal"}],
+				"seal": [["magnus", "My grandfather had it from his grandfather. It was in the pot. Nobody *stole* it. Somebody left it in the pot."], ["magnus", "I found out when I was nineteen. By then it was the twentieth feud. Two people had married on the strength of it."], ["magnus", "And I thought, I will say so tomorrow. That was sixty-one years ago."], {"choose": [{"say": "Give it to me. I'll say it was found in your wall. One of them can have it.", "to": "one"}, {"say": "Get your hat. We are going to tell them both.", "to": "both"}, {"say": "How high is the cliff here?", "to": "cliff"}], "secs": 30, "silent": "both"}],
+				"one": [["*", "You toss a coin for it on the way. The Fells get a spoon. The Tarns get the news that it was in a wall, and that nobody is a thief."], ["magnus", "They will be unbearable. But only the one lot."], {"act": "one"}],
+				"both": [["*", "It takes him the whole length of the shore to say it. He says it to the line on the ground."], {"wait": 1.0}, ["*", "Nobody shouts. Then somebody starts to laugh, and it is a Fell, and then it is a Tarn, and somebody has to sit down in the nets."], ["magnus", "Is that *all*? I could have done that at nineteen."], {"act": "both"}],
+				"cliff": [["*", "It is a hundred and ten feet. It turns over and over, and it is bright for the first time in two centuries."], ["magnus", "Oh, that is lovely."], ["*", "By evening it is known that the Tarns threw it off, and that the Fells did."], {"act": "cliff"}]}}],
+	"ends": {
+		"one": {"thought": "It was about a spoon. It was in the soup.", "news": "The nets at {place} have not been burned for a week. One of the families is said to be unbearable.", "mood_here": 0.08, "war": [{"for": "home", "turn": {"men": 60}}]},
+		"both": {"thought": "It was about a spoon. Sixty-one years is a long time to be going to say something tomorrow.", "say": "Two families are putting out in the same boat.", "news": "The Fells and the Tarns of {place} have put to sea together. Nobody living has seen it. The harbour was full of people holding their breath.", "honour": 3, "mood_here": 0.18, "war": [{"for": "home", "turn": {"men": 180}}, {"turn": {"food": 60}, "hush": true}], "later": [20, "There is to be a wedding at {place}. One of them is a Fell and the other is a Tarn, and the soup is by the harbour master."]},
+		"cliff": {"thought": "It was about a spoon. Now it is about who threw it off a cliff.", "say": "It is a new feud. They sound quite cheerful about it.", "news": "The thirty-second feud has begun at {place}. It is thought to be about a cliff.", "war": [{"for": "home", "turn": {"men": -60}}]},
+		"burned": {"thought": "I never did find out.", "news": "All the boats at {place} were burned on one night, by two families, each to teach the other a lesson.", "war": [{"for": "home", "turn": {"men": -90}}, {"turn": {"food": -40}, "hush": true}]}}
+}

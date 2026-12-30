@@ -1,0 +1,22 @@
+{
+	"q": "What would you ask, if you could ask one thing?",
+	"where": {"kind": "college", "capital": true}, "again": 24,
+	"sign": "The gate of the College at {place} is shut. There is a slot in it. Through the slot comes a slip of paper that says: *Yes?*",
+	"rumour": "They'll answer one question for you at {place}. One a season. It'll be *true*. There was a man who asked if his wife loved him, and they told him, with a graph.",
+	"days": 22, "alone": "other",
+	"who": {"ansgar": ["An examiner", "m 49 beard #3a3340 #8a6a4a tuck"]},
+	"steps": [{"at": "square", "hours": [8, 21], "on": ["ansgar"], "set": {"r": 4, "props": [["desk", 0.7, 0.6], ["crate", -1.4, -0.8]]},
+		"does": {"wall": {"end": "wall"}, "road": {"end": "road"}, "why": {"end": "why"}},
+		"beats": {
+			"in": [["ansgar", "One question. I should warn you that we shall answer *that one*, and not the one that you meant."], {"choose": [{"say": "Can I ask what other people have asked?", "to": "others"}, {"say": "Give me a moment.", "to": "ask"}], "secs": 28, "silent": "ask"}],
+			"others": [{"wait": 1.0}, ["ansgar", "Was that it?"], ["*", "He waits just long enough for you to feel it go right down to your boots. Then he smiles. It is quite a kind smile."], {"to": "ask"}],
+			"ask": [["*", "He has sharpened a pencil. Behind him, in a long room, forty people have stopped writing."], {"choose": [{"say": "Which of their walls is going to give way, and where?", "to": "wall"}, {"say": "Which roads will be under water before the month is out?", "to": "road"}, {"say": "What is everybody so tired from?", "to": "why"}], "secs": 34, "silent": "why"}],
+			"wall": [["ansgar", "Mortar. Yes. We have the builder's letters. He was putting *sand* in it, and he was so ashamed that he wrote to his sister."], {"act": "wall"}, ["*", "He draws it for you. He puts in the sister's address."]],
+			"road": [["ansgar", "Oh, *good*. Rainfall. Nobody ever asks about rainfall."], ["*", "It takes three of them. One of them has to be stopped. You are given a map with a great deal of blue on it."], {"act": "road"}],
+			"why": [["*", "Nobody moves. Somebody in the long room puts down a pen, and it rolls the whole length of the desk, and falls off."], {"wait": 1.8}, ["ansgar", "I can give you that one."], ["ansgar", "I can give you a *number*. It is locked up. It is the only answer that we have got in two hundred years, and it is on the top shelf, with a cloth over it."], ["ansgar", "The number is two hundred and seventy-five. It was. It has been going down."], {"act": "why"}, ["*", "He is not smiling. He writes your name in a very small book, and shuts it, and says that there is no charge."]]}}],
+	"ends": {
+		"wall": {"thought": "Which wall. They gave me the sister's address.", "news": "It is known that a certain wall has sand in it. The builder has written to his sister.", "war": [{"for": "you", "turn": {"fort": 1}}, {"for": "you", "turn": {"door": 8}, "hush": true}, {"for": "foe", "turn": {"garrison": -1}, "hush": true}]},
+		"road": {"thought": "Which road. There was a great deal of blue.", "honour": 1, "news": "The College at {place} has published something about rain. Two armies have changed their minds.", "war": [{"for": "you", "turn": {"slow": 14, "k": 0.6}}]},
+		"why": {"thought": "What everybody is so tired from. It is a number, and it is going down.", "honour": 1, "mark": ["btw_number", "asked_college"], "news": "There was a light on all night in the long room at {place}. In the morning they had moved a shelf.", "war": [{"for": "home", "turn": {"sleep": 0.05}}]},
+		"other": {"thought": "I could not think of one.", "news": "A general has asked the College at {place} one question, and been answered. He has been seen buying a boat.", "war": [{"for": "foe", "turn": {"fort": 1}}, {"for": "home", "turn": {"mood": 0.01}}]}}
+}

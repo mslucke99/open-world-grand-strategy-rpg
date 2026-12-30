@@ -1,0 +1,29 @@
+{
+	"q": "Why is there always one too many at {place}?",
+	"where": {"kind": "maravel", "or": "border", "type": [2, 1], "loose": true},
+	"sign": "They are counting the garrison of {place}, by bell. A shout, and a stroke on a slate. Then everybody groans, and they start again.",
+	"rumour": "They've arrested the cook twice, at {place}. There's somebody on the parade who isn't on the list, and they think that it's a spy. It's been going on for six months.",
+	"days": 40, "alone": "spy",
+	"who": {"pell": ["Pell, with the slate (no relation)", "m 29 short #4a4e58 #c9bfa4 write"], "marshal": ["The captain of the count", "f 52 kettle #5a3a38 #30343a hips"], "guard": ["The man in the third rank", "m 38 beard host"]},
+	"steps": [
+		{"at": "square", "hours": [7, 18], "on": ["pell", "marshal@3.0,-0.4"], "set": {"r": 7, "crowd": [{"n": 6, "row": [-3.4, -3.0, 1.2, 0.0], "side": 1, "dress": "ours"}, {"n": 6, "row": [-3.4, -4.4, 1.2, 0.0], "side": 1, "dress": "ours"}]},
+			"does": {"sum": {"next": true}},
+			"beats": {
+				"in": [["pell", "Two thousand, one hundred and fifteen."], ["marshal", "It is two thousand, one hundred and *fourteen*."], ["pell", "Yes, ma'am."], {"choose": [{"say": "Perhaps you missed somebody off the list.", "to": "list"}, {"say": "Perhaps somebody likes it here.", "to": "list"}], "secs": 24, "silent": "list"}],
+				"list": [["marshal", "We have had a *commission*. They go about in pairs, to watch each other. Nobody has slept. The cooks have confessed, but it was to something else."], ["*", "The clerk with the slate has a way of not looking at the third rank. He does it again now."], {"act": "sum"}, ["pell", "We do it again at dusk. If you wanted to stand in. You might see it from... from there."]]}},
+		{"at": "square", "hours": [18, 23], "on": ["guard", "pell@3.6,0.8"], "note": "It should be 2,114. It has been 2,115 for six months. Pell will not look at the third rank.",
+			"set": {"r": 7, "crowd": [{"n": 4, "row": [-3.6, -0.6, 1.2, 0.0], "side": 1, "dress": "ours"}, {"n": 6, "row": [-3.4, -2.2, 1.2, 0.0], "side": 1, "dress": "ours"}], "lamps": [[4.6, 1.6, 1.8]]},
+			"does": {"one": {"end": "one"}, "tell": {"end": "tell"}, "again": {"end": "again"}},
+			"beats": {
+				"in": [["*", "You fall in, in the third rank. The man next to you has on very old-fashioned mail. He is standing beautifully straight. He looks slightly guilty."], {"wait": 1.2}, ["guard", "I'm not on until ten."], {"wait": 0.8}, ["guard", "I just like to be counted."], {"choose": [{"say": "How long since anybody did?", "to": "long"}, {"say": "They think that you're a spy.", "to": "spy"}], "secs": 28, "silent": "long"}],
+				"spy": [["*", "He is so shocked that he nearly moves."], ["guard", "I'd never *eat* anything."], {"to": "long"}],
+				"long": [["guard", "It's a good long while. We used to do it every night. A bell, and a shout. You say your number, and the next man says his."], ["guard", "You wouldn't think that you'd miss it."], {"choose": [{"say": "Pell. Write down: two thousand, one hundred and fourteen. And one.", "to": "one"}, {"say": "I'll have to tell the captain.", "to": "tell"}, {"say": "Same time tomorrow?", "to": "again"}], "secs": 32, "silent": "again"}],
+				"one": [["pell", "And... yes. Yes! I can write that. That is a perfectly good number."], ["*", "The bell goes. The shout comes down the ranks. \"Two thousand, one hundred and fourteen!\" There is a pause. Then somebody at the front, you never learn who:"], ["*", "\"*And one!*\""], {"wait": 1.0}, ["*", "He looks straight in front of him. He is trying extremely hard not to smile on parade."], {"act": "one"}],
+				"tell": [["guard", "Aye. That's right. I would, in your place."], ["*", "You point. The captain looks, and there are two men there with a gap between them, of just the width of a man."], ["marshal", "Two thousand, one hundred and fourteen. *Thank* you. Was that so hard?"], {"act": "tell"}],
+				"again": [["guard", "I'd like that."], ["*", "You go back three nights running. He tells you about a bridge, and the weather in some other century. He never once asks you what you want."], {"act": "again"}]}}],
+	"ends": {
+		"one": {"thought": "He just likes to be counted.", "honour": 3, "mood_here": 0.14, "sleep_here": 0.15, "mark": ["btw_counted"], "news": "They have a new way of calling the count at {place}. *And one!* It is not known what it means. Everybody shouts it.", "war": [{"turn": {"garrison": 90}}, {"for": "home", "turn": {"mood": 0.03}}]},
+		"tell": {"thought": "I told them. It comes out right now.", "sleep_here": -0.12, "gold": 50, "news": "The garrison at {place} has been counted, and found correct. It is a quiet parade. People keep looking to their left.", "war": [{"turn": {"garrison": 30}}]},
+		"again": {"thought": "He just likes to be counted. It was not difficult.", "honour": 1, "sleep_here": 0.08, "mark": ["btw_counted"], "news": "There are two too many at {place} now, and then there is one, and then two again. The commission has asked for more paper.", "war": [{"turn": {"garrison": 50}}]},
+		"spy": {"thought": "They think that it was a spy.", "mood_here": -0.1, "news": "Eleven men of {place} have been locked up for being the extra one. Now the count is ten short.", "war": [{"turn": {"garrison": -60}}]}}
+}

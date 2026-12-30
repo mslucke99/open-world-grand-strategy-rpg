@@ -1,0 +1,30 @@
+{
+	"q": "Who is voting twice at {place}?",
+	"where": {"kind": "greenhold", "or": "wood", "type": [0, 1], "loose": true},
+	"sign": "They have been counting hands in the big barn at {place} since noon. It is always one too many. By now they have counted the chairs as well.",
+	"rumour": "We had a man in from {place}. He says they can't get a vote to come out. There's always a hand over. He'd had to come *here* to be counted properly.",
+	"days": 40, "alone": "recount",
+	"who": {"bram": ["Bram", "m 48 beard #6a5a3c #8a7a50 hips"], "hesper": ["Hesper", "f 44 braid #5a6a58 #cfc6b0 hold"], "old": ["Old Marren", "f 79 scarf #4a4650 #8a8476 sit"]},
+	"steps": [
+		{"at": "square", "hours": [9, 22], "on": ["bram", "hesper@3.0,-0.4"], "set": {"r": 6, "crowd": [{"n": 9, "ring": [4.2, 190, 350], "hands": ["up", "tuck", "hips", "up"]}], "props": [["hay", -3.6, -2.6]]},
+			"does": {"count": {"next": true}},
+			"beats": {
+				"in": [["bram", "Forty-three hands. Forty-two people. Again."], ["hesper", "Shall I do tea?"], ["bram", "It's a vote about the *war*, Hesper."], ["hesper", "Then they'll want it strong."], {"choose": [{"say": "Is somebody putting up both hands?", "to": "both"}, {"say": "Count them as they go out of the door.", "to": "door"}], "secs": 24, "silent": "both"}],
+				"both": [["bram", "We thought of that. We had everybody hold a cup in the other one."], {"to": "door"}],
+				"door": [["bram", "We tried that too. Forty-two go out. But everyone remembers saying goodnight to forty-three."], ["*", "People look at each other, and then quickly at something else. It is a small place. Nobody wants to be the one who starts to wonder."], {"act": "count"}, ["bram", "There's old Marren, up by the wood. She can tell a thing like that in a minute. Only then you'd *know*, wouldn't you."]]}},
+		{"at": "edge", "hours": [16, 2], "on": ["old", "hesper@2.6,-0.8"], "note": "Forty-three hands, and forty-two people. Old Marren could tell which in a minute. Nobody is sure that they want to know.",
+			"set": {"r": 4, "fires": [[-0.6, 0.6, 0.5]], "stools": [[0.2, -1.3]]},
+			"does": {"tell": {"end": "tell"}, "leave": {"end": "leave"}, "out": {"end": "out"}},
+			"beats": {
+				"in": [["*", "Somebody has got here before you. She has brought the old woman some soup, as she does every night."], ["hesper", "I'll not stop. I've four more to do."], {"wait": 1.0}, ["*", "She goes by, close to the fire. It ought to throw her shadow on the wall of the house. It throws the shadow of the pail."], ["old", "Ah. You've got eyes, then."], {"choose": [{"say": "Does she know?", "to": "know"}, {"say": "What is she?", "to": "what"}], "secs": 28, "silent": "know"}],
+				"what": [["old", "She's Hesper. She's sat up with every sick child here for nine years. There was a Hesper lived in that house in my mother's time."], {"to": "know"}],
+				"know": [["old", "No. Bless her. She says that she must be coming down with something. She's always a bit *cold*."], ["old", "I can say three words, and she'll be off home. Where she ought to be. Or I can say nothing, and eat my soup."], {"choose": [{"say": "She does the work. She has a vote.", "to": "leave"}, {"say": "She ought to be told. By a friend.", "to": "tell"}, {"say": "It isn't right. The living have to decide about the living.", "to": "out"}], "secs": 34, "silent": "leave"}],
+				"leave": [["old", "That's what I've always thought."], ["*", "At the next count it is forty-three. Bram looks at the number for a while. Then he writes it down, and says, \"Carried.\""], {"act": "leave"}],
+				"tell": [["*", "You walk with her to the last house. It takes you the whole of the lane to find a way to say it."], {"wait": 1.6}, ["hesper", "*Oh*, thank goodness. I thought that I was getting forgetful."], {"wait": 1.0}, ["hesper", "Well, I can't stop now. Who'd do the soup?"], ["*", "She votes with the rest at the next meeting. She puts her hand up a little higher than the others, and nobody says a word, and somebody has brought her a shawl."], {"act": "tell"}],
+				"out": [["old", "As you like."], ["*", "She says three words into the fire. Down the lane a door shuts, quite gently."], ["*", "Forty-two. They count it twice, to be sure. Then someone says, \"Who's doing the soup?\" and nobody can think who it was that used to."], {"act": "out"}]}}],
+	"ends": {
+		"leave": {"thought": "Somebody who does the soup.", "honour": 1, "mood_here": 0.08, "news": "The vote at {place} has come out. It was carried by one.", "war": [{"for": "home", "turn": {"truce": 20}}]},
+		"tell": {"thought": "Hesper. She was relieved, really.", "honour": 3, "mood_here": 0.15, "sleep_here": 0.15, "news": "They have changed the rule at {place}. It used to say *everybody who lives here*. It says *everybody who turns up*.", "war": [{"for": "home", "turn": {"truce": 24}}, {"turn": {"garrison": 43}}]},
+		"out": {"thought": "I would rather not say.", "honour": -1, "mood_here": -0.12, "sleep_here": -0.1, "news": "The vote at {place} has come out at last. It was lost by one. They are sending men.", "war": [{"for": "home", "turn": {"men": 140}}]},
+		"recount": {"thought": "Somebody at the back.", "news": "They have given up voting at {place} until they can count. They have not decided anything for a month. It has gone quite well.", "war": [{"for": "home", "turn": {"men": -40}}]}}
+}

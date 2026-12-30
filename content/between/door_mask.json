@@ -1,0 +1,22 @@
+{
+	"q": "What does everybody else already know?",
+	"where": {"kind": "maravel", "capital": true}, "again": 24,
+	"sign": "A child in {place} sells you a paper mask for a copper. She looks at you through it first, with one eye, and says, \"No, that's not a very good one of you.\"",
+	"rumour": "What's said in a mask can't be held against you. That's the law, at {place}. So everybody who's got something to say goes *there* to say it.",
+	"days": 22, "alone": "other",
+	"who": {"heron": ["Somebody dressed as a heron", "f 67 hood #5a6a7a #e6e1d3 tuck"], "fox": ["Somebody dressed as a fox", "m 35 hood #8a4a2c #e6dcc4 lean"]},
+	"steps": [{"at": "square", "hours": [18, 3], "on": ["heron", "fox@3.2,-0.4"], "set": {"r": 6, "lamps": [[-1.8, 0.4, 1.7], [4.2, 0.6, 1.7]], "crowd": [{"n": 8, "ring": [4.8, 180, 360], "dress": "court", "hands": ["tuck", "hold", "hips"]}]},
+		"does": {"buy": {"end": "buy"}, "give": {"end": "give"}, "quiet": {"end": "quiet"}},
+		"beats": {
+			"in": [["heron", "How very *well* you are looking. One would hardly know that you had been in that ditch."], ["*", "You had not told anybody about the ditch."], ["fox", "She does that. It is like a card trick. She used to know how it was done."], {"choose": [{"say": "What else do you know?", "to": "what"}, {"say": "Who are you?", "to": "who"}], "secs": 28, "silent": "what"}],
+			"who": [["heron", "A bird, dear."], {"to": "what"}],
+			"what": [["heron", "I know where nine armies are going to be, and why four of them won't. I know what the {foe_adj} council said on Mereday, and who cried."], ["heron", "It is very full in here. I find that I have begun to forget which of it I was not to say."], {"wait": 1.2}, ["*", "She has put her hand on your arm. It is not a trick. She is asking you which way the stairs are."], {"choose": [{"say": "What did they say on Mereday? I can pay for it.", "to": "buy"}, {"say": "I'll tell you something of mine. Then we're even.", "to": "give"}, {"say": "(Take her home. Say nothing about it to anybody.)", "to": "quiet", "aloud": false}], "secs": 36, "silent": "quiet"}],
+			"buy": [["fox", "Eighty. She would have told you for a sweet. I look after her pockets."], {"act": "buy"}, ["heron", "It was about a bridge, dear. He *cried*, poor lamb. Take the left bank."]],
+			"give": [["*", "You tell her a true thing. It is quite small. You had not known that you still had it."], {"wait": 1.4}, ["heron", "Oh, I shall look *after* that."], {"act": "give"}, ["*", "She presses something into your glove. It is a list, in a clear young hand, from years ago. It has all of the sallyports on it."]],
+			"quiet": [["*", "It is eleven streets. She tells you a secret in each. At the door she takes off the heron, and looks at you with her own face, which is frightened, and says:"], ["heron", "You won't *say*, will you."], {"act": "quiet"}, ["*", "The fox has been behind you all the way. He has taken off his own mask. \"Thank you,\" he says. \"She's my mother.\""]]}}],
+	"ends": {
+		"buy": {"thought": "That he cried. Take the left bank.", "gold": -80, "news": "Something that was said in a closed room on a Mereday is now known to people who were not in it.", "war": [{"for": "you", "turn": {"fort": 1}}, {"for": "you", "turn": {"linger": 6}}, {"for": "you", "turn": {"men": 30}, "hush": true}]},
+		"give": {"thought": "One thing about me, now.", "honour": 1, "news": "There is a list going about of small doors in large walls. It is in a very clear hand.", "war": [{"for": "you", "turn": {"door": 12}}, {"turn": {"mood": 0.02}, "hush": true}]},
+		"quiet": {"thought": "Not that. And not from me.", "honour": 4, "mood_here": 0.08, "news": "It is said in {place} that the heron has found somebody whom she trusts. Several governments are trying to find out who.", "war": [{"turn": {"truce": 16}}]},
+		"other": {"thought": "I bought the wrong mask.", "news": "An old lady at {place} has told a stranger something that she ought not to have, at a ball. An army has turned round.", "war": [{"for": "foe", "turn": {"men": 60}}, {"for": "holder", "turn": {"mood": -0.02}, "hush": true}]}}
+}

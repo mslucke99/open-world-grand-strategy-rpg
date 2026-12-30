@@ -1,0 +1,39 @@
+{
+	"q": "Who wrote this paper at {place}?",
+	"where": {"kind": "college", "or": "low", "type": [0, 1], "loose": true},
+	"sign": "Somebody has nailed a sheet of sums to a barn door at {place}. Under it, in red, a very great scholar has written: *Yes. Good Lord. Yes. Who ARE you?*",
+	"rumour": "There's a girl at {place} who answered the hard question. The one off the end of last year's paper. She did it on the back of a bill for geese.",
+	"days": 30, "alone": "absent",
+	"who": {"lise": ["Lise Barrow", "f 19 braid #7a6a48 #d8cdb4 feed"], "da": ["Her father", "m 55 beard #6a5a44 #3e3428 lean"], "proctor": ["The proctor", "m 62 old #3a3340 #c9bfa4 write"]},
+	"steps": [
+		{"at": "edge", "hours": [6, 20], "on": ["lise", "da@3.0,-0.8"], "set": {"r": 5, "props": [["hay", -2.4, -1.4], ["sacks", 1.8, -1.6]]},
+			"does": {"seat": {"next": 1}, "barley": {"next": 2}, "stay": {"end": "stay"}},
+			"beats": {
+				"in": [["lise", "Don't step on the geese. They're a proof."], {"wait": 0.8}, ["*", "There are nineteen geese. You see after a moment that they have been let out in an order."], {"choose": [{"say": "Did you write the paper on the barn?", "to": "yes"}, {"say": "What are they a proof of?", "to": "proof"}], "secs": 24, "silent": "yes"}],
+				"proof": [["lise", "That you can't. Not with nineteen."], {"to": "yes"}],
+				"yes": [["lise", "It was raining. I had a bill and a pencil."], ["da", "They want her for Sitting Day. If you come first you run the country for a year. I said, who's going to get the barley in?"], ["lise", "He's right, though. It won't get itself in."], ["lise", "If you aren't in your seat they put you down as *absent*, and then you can't ever. I only want the seat *kept*."], {"choose": [{"say": "I'll sit in it. What do I write?", "to": "seat"}, {"say": "You sit it. I'll do the barley.", "to": "barley"}, {"say": "Somebody has to feed people. It's a good answer too.", "to": "stay"}], "secs": 34, "silent": "stay"}],
+				"seat": [["lise", "I'll be outside with the geese. One goose is yes. Two is no. If I send in all of them, get out of the building."], {"act": "seat"}, ["da", "They've put a tent up in the square for it. For the ones who live too far off."]],
+				"barley": [["da", "*You?*"], ["lise", "Do you know which end of it is up?"], {"act": "barley"}, ["*", "She is already taking her apron off. She puts it on you, and ties it, and it is only then that you see that her hands are shaking."]],
+				"stay": [["lise", "It is, isn't it."], ["*", "She says it to the geese. One of them sits down."], {"act": "stay"}]}},
+		{"at": "square", "hours": [8, 19], "on": ["proctor"], "after": 10, "note": "I am to sit in her seat, so that it is not empty. One goose is yes. Two is no.",
+			"set": {"r": 5, "tables": [[0.0, 0.7, 2.4, 0]], "stools": [[-0.6, 1.7], [0.8, 1.7]], "props": [["tent", -4.2, -2.2]]},
+			"does": {"why": {"end": "you"}, "geese": {"end": "hers"}, "blank": {"end": "blank"}},
+			"beats": {
+				"in": [["proctor", "Barrow? Seat forty. You may begin. You may also stop, at any time, and many do."], ["*", "There are eight questions that you do not understand. You can at least tell that they are questions."], ["*", "The ninth reads, in full: *Why?*"], {"wait": 1.2}, ["*", "Outside, a goose goes by. It stops. It looks in at you. Another one joins it."], {"choose": [{"say": "(Write down what you think.)", "to": "why", "aloud": false}, {"say": "(Write down the geese, exactly as they come.)", "to": "geese", "aloud": false}, {"say": "(Leave it empty, and sit there till the bell.)", "to": "blank", "aloud": false}], "secs": 34, "silent": "blank"}],
+				"why": [["*", "You write: *Because somebody has to.* You look at it. It is the only thing on the page. You put your hand up."], ["proctor", "...I see."], ["*", "He takes it away between two fingers. At the door you see him stop, and read it again."], {"act": "why"}],
+				"geese": [["*", "One. Two. One, one. Then nineteen of them, in an order, and you write until your hand hurts and understand none of it."], ["proctor", "There is a *goose* in this hall."], ["*", "You say that you had not noticed. He writes that down as well."], {"act": "geese"}],
+				"blank": [["*", "Four hours is a long time. You get to know the seat extremely well."], ["proctor", "Present. And wrong about nothing. You would be surprised how high that comes."], {"act": "blank"}]}},
+		{"at": "edge", "hours": [6, 21], "on": ["da"], "after": 14, "note": "She is sitting the paper. I am sitting in the barley.",
+			"set": {"r": 5, "props": [["hay", -2.4, -1.4], ["sacks", 1.8, -1.6], ["cart", 3.4, 0.8, 30]]},
+			"does": {"done": {"end": "hers", "hours": 8, "title": "The barley"}},
+			"beats": {
+				"in": [["da", "You've got it on your *back*."], ["*", "You have been doing this since before it was light. There is a great deal of barley. It gets into everything. You had not known that there were so many places."], {"choose": [{"say": "Is she all right in there?", "to": "ask"}, {"say": "(Keep going.)", "to": "on", "aloud": false}], "secs": 26, "silent": "on"}],
+				"ask": [["da", "She used to count the *rain*. I told her to stop. I thought that it would make her sad."], {"to": "on"}],
+				"on": [["*", "Towards evening somebody comes running up the lane with her shoes in her hand, and geese behind her."], ["*", "She does not say how it went. She takes the other fork, and the three of you finish the row."], {"act": "done"}]}}],
+	"ends": {
+		"hers": {"thought": "Lise Barrow, on a bill for geese.", "say": "The bell is ringing at the College. They are asking for somebody called Barrow.", "honour": 3, "mood_here": 0.15, "news": "The highest mark on Sitting Day went to a farm girl from {place}. She has asked for a year's leave, for the barley, and has been told that she may do as she likes. She runs the country.", "war": [{"for": "home", "turn": {"food": 160}}, {"for": "home", "turn": {"truce": 16}}]},
+		"you": {"thought": "I did. It was only four words long.", "say": "You came ninth out of four hundred. The paper has been framed. Nobody will tell you why.", "honour": 2, "news": "The ninth place on Sitting Day went to a seat that belongs to somebody else. The paper is four words long. Two of the examiners are not speaking.", "war": [{"for": "home", "turn": {"men": 60}}]},
+		"blank": {"thought": "Lise Barrow. The seat is still hers. It is a hard seat.", "honour": 1, "mood_here": 0.05, "news": "Seat forty at {place} was filled, and handed in nothing, and came two hundred and eleventh.", "war": [{"turn": {"food": 60}}]},
+		"stay": {"thought": "Somebody who had barley to get in.", "news": "There were four hundred answers on Sitting Day, and a gap. It is the best harvest at {place} for years.", "war": [{"turn": {"food": 90}}]},
+		"absent": {"thought": "I never found out. It says *absent*.", "news": "Seat forty was empty on Sitting Day. An examiner went and stood by it for some time.", "war": [{"turn": {"food": 40}}]}}
+}

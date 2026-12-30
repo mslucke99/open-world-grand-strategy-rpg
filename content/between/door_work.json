@@ -1,0 +1,22 @@
+{
+	"q": "Will they come, if I ask?",
+	"where": {"kind": "greenhold", "capital": true}, "again": 24,
+	"sign": "Somebody at {place} hands you one end of a beam. They do not ask who you are. They say, \"Mind the step.\"",
+	"rumour": "If you want help from {place} you can't buy it. You can't order it either. You've got to have carried something. They *remember* what you carried.",
+	"days": 22, "alone": "other",
+	"who": {"rue": ["Rue", "f 29 short #5a6a46 #8a7a50 hold"], "tall": ["A tall man with nails in his mouth", "m 43 beard #6a5a3c #8a7a50 hammer"]},
+	"steps": [{"at": "square", "hours": [6, 15], "on": ["rue", "tall@3.0,-0.8"], "set": {"r": 6, "props": [["cart", -2.8, -2.0, 30], ["crate", 1.8, -1.6]], "crowd": [{"n": 6, "ring": [4.6, 190, 350], "hands": ["hammer", "hold", "pull", "test"]}]},
+		"does": {"ask": {"end": "ask", "hours": 9, "title": "A day's work"}, "work": {"end": "work", "hours": 9, "title": "A day's work"}, "talk": {"end": "talk"}},
+		"beats": {
+			"in": [["rue", "You've got the heavy end. Sorry. It's always the new one who gets the heavy end."], {"choose": [{"say": "What are we building?", "to": "what"}, {"say": "I've come to ask for some men.", "to": "men"}], "secs": 28, "silent": "what"}],
+			"men": [["tall", "*Mmf.*"], ["rue", "He says, so ask. But ask at the end. You wouldn't ask somebody for something in the *morning*."], {"to": "what"}],
+			"what": [["rue", "A roof. It was going to be a bench. There was a meeting."], {"choose": [{"say": "(Work until dark. Then ask.)", "to": "ask", "aloud": false}, {"say": "(Work until dark. Don't ask for anything.)", "to": "work", "aloud": false}, {"say": "I haven't got all day. How many can you send?", "to": "talk"}], "secs": 34, "silent": "work"}],
+			"ask": [{"act": "ask"}, ["*", "Your hands are bleeding in two places. Somebody has put a plate in front of you. You say it with your mouth full."], ["rue", "Who carried a beam with this one?"], ["*", "There is a silence, and then the benches go back. You had not thought that you had carried so many."]],
+			"work": [{"act": "work"}, ["*", "It has got a roof on it by dusk. You are lying under it with nineteen other people, all looking up at it. It is not quite straight."], ["rue", "You came to ask for something, didn't you?"], ["*", "You find that you have forgotten what it was. They have not. They have been talking about it behind your back since dinner."]],
+			"talk": [["rue", "Oh. No, nobody can *send* anybody."], ["*", "She takes the heavy end herself. Nobody is rude to you. They simply go on, and there is a hole in the shape of you, and in a minute there isn't."], {"act": "talk"}]}}],
+	"ends": {
+		"ask": {"thought": "Yes. As many as I had carried something with.", "honour": 2, "mood_here": 0.08, "news": "Some people have come down from {place} with their own tools. They said that somebody had asked *properly*.", "war": [{"for": "you", "turn": {"men": 90}}, {"turn": {"mood": 0.02}, "hush": true}]},
+		"work": {"thought": "I never asked. They came.", "honour": 3, "mood_here": 0.14, "news": "They have a new roof at {place}. There are a hundred and forty people on the road with bags, going to give somebody a hand.", "war": [{"for": "you", "turn": {"men": 140}}, {"turn": {"mood": 0.03}, "hush": true}]},
+		"talk": {"thought": "No.", "honour": -1, "news": "There was a visitor at {place}. Nobody can quite remember what they wanted.", "war": [{"turn": {"mood": -0.01}}]},
+		"other": {"thought": "I was not there for it.", "news": "Somebody carried a beam at {place}, and then asked for forty people, and got them. They say that he was from the {foe_adj} side. It was a very good beam.", "war": [{"for": "foe", "turn": {"men": 40}}, {"turn": {"mood": 0.01}, "hush": true}]}}
+}

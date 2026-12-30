@@ -1,0 +1,21 @@
+{
+	"q": "What can you see from up there?",
+	"where": {"kind": "sarn", "capital": true}, "again": 24,
+	"sign": "At the foot of the tallest tower in {place} a man is paying a boy to run up it. He pays him again when he comes down, and then he walks away very fast.",
+	"rumour": "You can see the ships from the towers at {place}. A day before they're in. There's people who have made a *fortune* out of having good knees.",
+	"days": 22, "alone": "other",
+	"who": {"tib": ["Tib", "m 13 short #7a5a44 #d8cdb4 x0.8 hips"], "porter": ["A porter with one share", "f 38 cap #5a5248 #3e3428 lean"]},
+	"steps": [{"at": "square", "hours": [6, 20], "on": ["tib", "porter@3.0,-0.6"], "set": {"r": 5, "props": [["crate", 1.8, -1.4], ["barrel", -1.6, -1.2], ["sacks", 4.4, -1.2]]},
+		"does": {"sell": {"end": "sell"}, "tell": {"end": "tell"}, "burn": {"end": "burn"}},
+		"beats": {
+			"in": [["tib", "It's four hundred and twelve steps. It's a silver up and a silver down. Or you can go yourself, only your sort generally stop at two hundred."], {"choose": [{"say": "(Climb it.)", "to": "up", "aloud": false}, {"say": "What did you see last time?", "to": "up"}], "secs": 26, "silent": "up"}],
+			"up": [["*", "You stop at two hundred. You stop again at three hundred. Then there is a great deal of sky, and a line across it, and on the line there are eleven sails."], ["tib", "That's *grain*. See how low they sit? Nobody knows but us. By tomorrow it'll be half the price."], {"wait": 0.6}, ["*", "Down in the square the size of a tablecloth, people are paying four times what it is worth. You can see the queue. It goes twice round the well."], {"choose": [{"say": "Then we sell today. Run.", "to": "sell"}, {"say": "Shout it. All of it. From here.", "to": "tell"}, {"say": "Who else could use a day's warning?", "to": "burn"}], "secs": 34, "silent": "tell"}],
+			"sell": [["tib", "*Now* you're talking."], {"act": "sell"}, ["porter", "I carried two of those sacks up my own stairs this morning. I paid you for them. I'd just like you to know what I look like."]],
+			"tell": [["*", "He has got a voice like a gate. \"ELEVEN SHIPS! IT'S *GRAIN*! YOU DON'T HAVE TO BUY IT!\""], {"act": "tell"}, ["*", "There is a silence. Then you hear, from a long way down, four hundred people putting their purses away."], ["porter", "Whoever you are, you don't pay for a drink in this street."]],
+			"burn": [["tib", "What, like who?"], ["*", "You point the other way, inland. There is dust there. He has never thought to look. He looks for some time."], ["tib", "That's never *sheep*."], {"act": "burn"}, ["*", "By evening there is a bench up there, and a bell, and a rota with his name at the top of it."]]}}],
+	"ends": {
+		"sell": {"thought": "Tomorrow's prices.", "gold": 160, "honour": -3, "mood_here": -0.08, "news": "Somebody did very well out of grain at {place}, a day before everybody else did badly.", "war": [{"turn": {"trade": -0.1}}]},
+		"tell": {"thought": "Tomorrow. And you can shout it.", "honour": 3, "mood_here": 0.18, "news": "The price of bread was shouted from a tower at {place}. Three great houses have complained about the noise.", "war": [{"for": "home", "turn": {"food": 140}}, {"turn": {"trade": 0.2}, "hush": true}]},
+		"burn": {"thought": "Dust, if you look the other way.", "honour": 1, "mood_here": 0.06, "news": "They have put a bell on the tallest tower at {place}, and a boy. An army was seen a day before it had meant to be.", "war": [{"turn": {"garrison": 90}}, {"for": "foe", "turn": {"slow": 8, "k": 0.7}, "hush": true}]},
+		"other": {"thought": "I did not go up.", "news": "Somebody at {place} knew about eleven ships before anybody else did. He has bought a tower.", "war": [{"turn": {"trade": -0.1}}, {"for": "home", "turn": {"food": 40}, "hush": true}]}}
+}

@@ -1,0 +1,22 @@
+{
+	"q": "What do you do with a man whom nobody can work beside?",
+	"where": {"kind": "greenhold", "capital": true}, "from": [1, 84], "days": 8,
+	"sign": "They have been in the barn at {place} for four days. They have a prisoner. By the law of the forest he has to work for a season beside the people that he hurt. There are none left.",
+	"alone": "bolt",
+	"who": {"rue": ["Rue", "f 29 short #5a6a46 #8a7a50 tuck"], "axe": ["A young man with an axe", "m 21 short #4a5a3a #3e3428 hips"], "man": ["The prisoner", "m 39 beard #5a5450 #3a3632 sit"], "marren": ["Somebody's grandmother", "f 72 scarf #4a4650 #8a8476 mend"]},
+	"steps": [{"at": "square", "hours": [8, 23], "on": ["rue", "axe@-1.8,-1.0", "man@0.8,-2.6", "marren@3.2,-0.4"], "set": {"r": 8, "props": [["hay", -4.0, -2.4], ["crate", 2.0, -2.6]], "crowd": [{"n": 14, "ring": [5.4, 170, 370], "hands": ["tuck", "hips", "hold", "tuck"]}]},
+		"does": {"winter": {"end": "winter"}, "bolt": {"end": "bolt"}},
+		"beats": {
+			"in": [["axe", "It's a *room*. That's all. It's a small room, and it's dry, and we bring him his dinner."], ["rue", "What's on the door?"], ["axe", "Well, a *bolt*."], ["rue", "Which side?"], {"wait": 1.4}, ["*", "Nobody answers. It is a very old barn. You can hear that nobody has ever had to ask that in it."],
+				["*", "The man is sitting on the floor. He burned a village. It was called Harrow Dell. There were nineteen people in it. He has not asked for anything. He has not looked up."], ["rue", "Bram, this is *not* about the goat. Does anybody... you. You're not from here. How do they do it, where you're from?"],
+				{"choose": [{"say": "With a bolt. It works. You stop thinking about them.", "to": "bolt"}, {"say": "Who used to do the work, in Harrow Dell?", "to": "work"}, {"say": "Ask him.", "to": "him"}], "secs": 38, "silent": "bolt"}],
+			"him": [["man", "I'd have the bolt."], {"wait": 1.0}, ["man", "It'd be easier."], ["marren", "Yes, love. I expect that it would."], {"to": "work"}],
+			"work": [["marren", "There was the mill. And the hives. And Dell's Jenny did all the lambing for four villages. I don't know who'll do that now."], {"wait": 1.2}, ["marren", "My sister was there. I'm not going to stand next to him. I don't have to like it. But I'll stand at the *other end of the field*."],
+				["*", "Nobody claps. After a while somebody at the back says that they could do a Fellday. Somebody else says, all right, then, *Reachday*."], {"choose": [{"say": "I'll take one. Put me down for tomorrow.", "to": "winter"}, {"say": "And if he runs?", "to": "runs"}], "secs": 30, "silent": "winter"}],
+			"runs": [["rue", "Then he runs. We'd have to think of something. We'd have a *meeting*."], ["*", "The young man with the axe puts it down, and laughs, and then stops because he is crying."], {"to": "winter"}],
+			"winter": [["*", "It takes all winter. There is a list, on the barn door, of who has got which day."], ["*", "He learns the mill. He is bad at the bees. He does the lambing, and sits up nineteen nights."], ["*", "In the spring there are three roofs in Harrow Dell. Marren has moved to the *middle* of the field. She has not spoken to him. She has brought two cups."], {"act": "winter"}],
+			"bolt": [["*", "It is a good little room. They make it very well. They argue for an hour about the window. A smith has to be sent for, because nobody there has ever made a bolt."], {"act": "bolt"}, ["rue", "It's only for the one."], ["*", "When you go by it the next morning someone has already asked if there is room for two."]]}}],
+	"ends": {
+		"winter": {"thought": "You find out who used to do the lambing.", "realm": "better", "honour": 4, "mood_here": 0.16, "news": "They have found some other way at {place}. It has taken all winter, and three hundred people, and there is a list on a barn door. There are lambs at Harrow Dell.", "war": [{"for": "home", "turn": {"food": 160}}, {"for": "home", "turn": {"men": 120}}, {"for": "home", "turn": {"mood": 0.08}, "hush": true}]},
+		"bolt": {"thought": "A small dry room. The bolt is on the outside.", "realm": "worse", "honour": -1, "mood_here": -0.12, "news": "There is a room with a bolt on it at {place}. It is the first in the Greenhold. The village that built it did not turn up on Holtday.", "war": [{"for": "home", "turn": {"men": -120}}, {"for": "home", "turn": {"mood": -0.08}, "hush": true}]}}
+}

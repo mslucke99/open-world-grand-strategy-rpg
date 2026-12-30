@@ -1,0 +1,21 @@
+{
+	"q": "What is in the box?",
+	"where": {"kind": "sarn", "capital": true}, "from": [1, 62], "days": 6,
+	"sign": "Everybody at {place} has gone to get their money on the same morning. The queue is quite calm. It is very long, and it has started to hum.",
+	"alone": "clause",
+	"who": {"jorunn": ["Jorunn Ironside", "f 55 braid #5a3a4a #d6b25a tuck"], "bargee": ["A woman with one share", "f 41 cap #5a5248 #3e3428 hips"], "house": ["A gentleman from one of the great houses", "m 49 short #2f3440 #d6b25a hold"]},
+	"steps": [{"at": "square", "hours": [7, 21], "on": ["jorunn", "house@-1.8,-1.2", "bargee@3.0,-0.2"], "set": {"r": 8, "tables": [[0.7, 0.3, 2.0, 0]], "crowd": [{"n": 12, "ring": [5.0, 20, 170], "hands": ["hips", "hold", "tuck"]}, {"n": 5, "ring": [5.0, 220, 320], "dress": "court", "hands": ["tuck"]}]},
+		"does": {"open": {"end": "open"}, "clause": {"end": "clause"}},
+		"beats": {
+			"in": [["*", "There is a table in the middle of the square. There is a box on it, about as long as your forearm. It has got three locks."], ["bargee", "Is that *it*?"], ["*", "The First Share of the League has a face like a closed door. You are near enough to see that she is holding on to the edge of the table."],
+				["house", "There is a way, you know. We have been over the contract. *You may sell nothing that can answer back.*"], ["house", "It has always been read as people. But a debtor who has agreed not to answer..."], ["house", "We could have the money by tonight. They would be extremely well looked after."], {"wait": 1.4},
+				["jorunn", "I am the only person alive who knows what is in this. If I open it, then I am not. If I don't, he has his way round it by supper."], ["jorunn", "You have no money in this. It makes you the only honest face for a day's ride. *Well?*"],
+				{"choose": [{"say": "Open it.", "to": "open"}, {"say": "How much is in there?", "to": "how"}, {"say": "Hear what he has to say. It's only a few debtors.", "to": "clause"}], "secs": 36, "silent": "how"}],
+			"how": [["*", "She tells you. She says it so quietly that you think you must have heard it wrong."], {"wait": 1.0}, ["jorunn", "It has *always* been that. For two hundred years. They only have to believe that it isn't."], {"choose": [{"say": "Then ask them to. Open it.", "to": "open"}, {"say": "Then he's right. You need his money.", "to": "clause"}], "secs": 28, "silent": "open"}],
+			"open": [["*", "One. Two. The third one sticks, and somebody laughs, from nerves."], ["*", "There are nine gold pieces in it, and a piece of string, and a pressed flower."], {"wait": 2.2}, ["bargee", "...That's *never* the League."], ["jorunn", "No. That is the box. The League is whoever is standing in this square. It always was. You can all have your money, and it comes to about a button each."], ["jorunn", "Or you can go home, and come in tomorrow."],
+				{"wait": 1.6}, ["*", "Nobody moves. Then the woman with one share takes her hand out of her pocket, and leans over, and puts a copper in the box."], ["bargee", "Well, it looked *cold*."], {"act": "open"}],
+			"clause": [["house", "I am *so* glad."], ["*", "It holds. The money is there by evening. There is a new kind of paper."], ["*", "It is very short, and people sign it with their thumbs. In the first line there is a word that was not there before."], {"act": "clause"}, ["*", "The box is still on the table when it gets dark. Nobody has asked to see in it."]]}}],
+	"ends": {
+		"open": {"thought": "Nine gold pieces, some string and a flower. And a copper.", "realm": "better", "honour": 4, "mood_here": 0.2, "news": "The League opened its box, and there was nothing in it. Everyone has gone home. They came back in the morning. It took two carts to fetch away the coppers.", "war": [{"for": "home", "turn": {"food": 200}}, {"for": "home", "turn": {"men": 160}}, {"for": "home", "turn": {"mood": 0.08}, "hush": true}]},
+		"clause": {"thought": "I did not see. The first line of the contract has got longer.", "realm": "worse", "mood_here": -0.18, "news": "The run on the vaults at {place} is over. There is a new kind of paper. The League has found out that a man can be made to promise not to answer back.", "war": [{"for": "home", "turn": {"men": 200}}, {"for": "home", "turn": {"mood": -0.14}, "hush": true}, {"for": "home", "turn": {"garrison": -60}, "hush": true}]}}
+}

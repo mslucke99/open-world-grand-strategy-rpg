@@ -677,6 +677,7 @@ func _dawn() -> void:
 	Relics.dawn(self)
 	Almanac.dawn(self)
 	Powers.dawn(self)
+	Between.dawn(self)
 	Tale.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or Letter.bound(a) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue

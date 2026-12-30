@@ -1,0 +1,20 @@
+{
+	"q": "What is in the locked room?",
+	"where": {"kind": "dawnsee", "capital": true}, "from": [2, 12], "days": 6,
+	"sign": "The bells at {place} are ringing for a synod. They will be asked to vote on whether to unlock a room. Until this morning they had not been told that there was one.",
+	"alone": "retreat",
+	"who": {"emmeran": ["High Keeper Emmeran", "m 74 bald white tuck"], "ottoline": ["Sister Ottoline", "f 34 short white hold"], "nurse": ["A nurse from the long ward", "f 50 scarf white wring"]},
+	"steps": [{"at": "square", "hours": [8, 22], "on": ["emmeran", "ottoline@3.0,-0.8", "nurse@-1.8,-1.0"], "set": {"r": 8, "crowd": [{"n": 14, "ring": [5.2, 170, 370], "dress": "white", "hands": ["tuck", "hold", "tuck"]}], "props": [["desk", 0.7, 0.8]]},
+		"does": {"doors": {"end": "doors"}, "retreat": {"end": "retreat"}},
+		"beats": {
+			"in": [["ottoline", "It is a shelf mark. It goes to a door. The door has a lock on *our* side, and a bolt on the *other*."], ["emmeran", "My dear. Some questions do harm."], ["ottoline", "So does *not sleeping*. Ask the wards."], {"wait": 0.8}, ["*", "Four hundred people in white are looking at their hands. Nearly all of them have been up since four."],
+				["emmeran", "I have had the key for thirty-one years. I was told what is in there, on the night that they gave it to me. I have never once been warm since."], ["emmeran", "I kept it from you all because I love you. I would like you to believe that. It has been very *heavy*."], {"wait": 1.4}, ["*", "He looks at the nurse, for some reason, and she looks at you."],
+				["nurse", "There's a rule. No gate shut to anyone who's on their feet at night. It's on the wall over my sink. I'd like to know if that's *all* gates. Or only ours."],
+				{"choose": [{"say": "It says no gate.", "to": "doors"}, {"say": "He's carried it alone for thirty-one years. Take an end each.", "to": "doors"}, {"say": "He may be right. Some things can't be put back.", "to": "retreat"}], "secs": 38, "silent": "retreat"}],
+			"doors": [{"wait": 1.2}, ["emmeran", "Ottoline. Hold out your hand."], ["*", "It is quite a small key. He has worn it so long that there is the shape of it on his chest. She does not know what to do with her face."], ["*", "They go down all together. You hear the lock. And then, a good while after, very stiffly, you hear a bolt go back. It goes back from the *inside*."], {"wait": 1.8},
+				["*", "Nobody comes out. It is only a room, with one chair in it, and the dust has been moved. They stand there. They say the eight lines. This time they listen for the answer."], {"act": "doors"}],
+			"retreat": [["emmeran", "Thank you."], ["*", "It is carried by eleven. Everybody is very gentle about it. Sister Ottoline is to have a rest, somewhere with a view. She may take one book."], {"act": "retreat"}, ["ottoline", "It's all right. I know what the shelf mark *is* now."], ["*", "He sits there when they have all gone. He has got his hand on his chest, as if something in there was cold."]]}}],
+	"ends": {
+		"doors": {"thought": "A chair. Somebody had moved the dust.", "realm": "better", "honour": 3, "mood_here": 0.15, "sleep_here": 0.25, "mark": ["btw_room"], "news": "The {home_adj} synod has unlocked a room. There was nothing in it but a chair. All of the {home_adj} hospitals have been told to leave one light on, and one door open.", "war": [{"for": "home", "turn": {"sleep": 0.12}}, {"for": "home", "turn": {"garrison": 120}}, {"for": "home", "turn": {"mood": 0.08}, "hush": true}]},
+		"retreat": {"thought": "They have voted not to ask.", "realm": "worse", "mood_here": -0.1, "sleep_here": -0.15, "news": "Sister Ottoline of {home} is resting, somewhere with a view. The synod has thanked everyone for coming.", "war": [{"for": "home", "turn": {"sleep": -0.06}}, {"for": "home", "turn": {"garrison": -80}}]}}
+}

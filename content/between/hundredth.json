@@ -1,0 +1,32 @@
+{
+	"q": "Why did this sword break?",
+	"where": {"kind": "drakhan", "type": [1, 2]},
+	"sign": "Outside a forge at {place} there is a boy selling a sword in two halves. He wants the same price for each.",
+	"rumour": "Three swords out of {place} have snapped this month. Good steel, too. My cousin was holding one of them. He's all right. The other man was so surprised that he apologised.",
+	"days": 45, "alone": "hushed",
+	"who": {"hild": ["Hild Anders", "f 46 scarf #59443a #c9b896 mend"], "dora": ["Dora Kest", "f 60 long #4c4a55 #8f8576 sit"], "ulf": ["Ulf Anders", "m 49 bald #6b3a2c #2e2a28 hammer"], "boy": ["A boy", "m 12 short #7a6a50 #54483a x0.78 hold"]},
+	"steps": [
+		{"at": "square", "hours": [7, 21], "on": ["boy", "ulf@2.6,-1.4"], "set": {"r": 5, "props": [["crate", -1.4, -0.6], ["barrel", 3.6, -0.4]]},
+			"does": {"mark": {"next": true}},
+			"beats": {
+				"in": [["boy", "It's a hero's. He was holding this end."], {"choose": [{"say": "Where did it break?", "to": "look"}, {"say": "Is the hero all right?", "to": "hero"}], "secs": 22, "silent": "look"}],
+				"hero": [["boy", "He's got a different job now."], {"to": "look"}],
+				"look": [["*", "The break is as clean as a biscuit. In the middle of the steel there is a grey thread, no thicker than a hair."], ["ulf", "That is cinder. Folded in. It is no accident, cinder."], ["ulf", "I have beaten eleven hundred of these since the spring. I went back through the slate. It is one in each hundred, to the blade."], {"choose": [{"say": "Who touches the steel before you do?", "to": "who"}, {"say": "Somebody can count.", "to": "who"}], "secs": 24, "silent": "who"}],
+				"who": [["ulf", "Nobody. The wives sort the charcoal."], {"wait": 1.2}, ["*", "He hears himself say it. He goes on hammering, but he is not hitting anything."], {"act": "mark"}, ["ulf", "They sit behind the wash-house of an evening. I would not know what about."]]}},
+		{"at": "lane", "hours": [15, 1], "on": ["hild", "dora"], "note": "One blade in every hundred has cinder folded into it. The smiths' wives sort the charcoal, and sit behind the wash-house of an evening.",
+			"set": {"r": 4, "fires": [[0.0, 1.2, 0.5]], "stools": [[-0.9, -1.2], [0.9, -1.2]]},
+			"does": {"told": {"end": "told"}, "sat": {"end": "sat"}, "stop": {"end": "stop"}},
+			"beats": {
+				"in": [["dora", "You will be here about the sword."], ["hild", "Dora."], ["dora", "Well, they are. Look at them. They have got *one in a hundred* written all over their face."], {"choose": [{"say": "Why?", "to": "why"}, {"say": "Men are dying of it.", "to": "men"}], "secs": 24, "silent": "why"}],
+				"men": [["hild", "Men are dying of the other ninety-nine."], {"to": "why"}],
+				"why": [["dora", "There is a vote, here. When they choose who leads. A token each for everyone who carries a sword. None for anybody who makes one."], ["dora", "So we thought, one in a hundred. That is not many. You could call it a *show of hands*."], ["*", "Hild has a parcel on her knee, done up with string. It is the length of an arm. She has not opened it."], ["hild", "It is Joss's. My boy's. It came back this morning. It came back in two."], {"wait": 1.6}, ["dora", "We do not know that it was one of ours, love."], ["hild", "I sorted that week."], {"choose": [{"say": "(Sit down with them.)", "to": "sat", "aloud": false}, {"say": "This has to be told to the ones who lead.", "to": "told"}, {"say": "No more cinder. Please. Let me tell the smiths, and nobody else.", "to": "stop"}], "secs": 34, "silent": "sat"}],
+				"sat": [["*", "You sit there until the fire is low. Somebody gives you a basket, and you sort charcoal, and nobody tells you what to look for."], ["dora", "It is not that we want them to lose. We want to be *asked*."], ["hild", "They could ask. It would cost them a token."], ["*", "Before you go she opens the parcel. She turns it over. There is no thread in the steel. It is an old break, and an honest one."], ["hild", "He just hit something hard, then."], ["*", "She says it four times, in four different ways."], {"act": "sat"}],
+				"told": [["dora", "I suppose that you must."], ["hild", "Tell them that it was me. I can count."], ["*", "They take six of them. They put them to work in the forge, under guard, and find that there is nobody else who can sort charcoal."], {"act": "told"}],
+				"stop": [["hild", "And then it goes on."], {"choose": [{"say": "Then find a louder way to say it.", "to": "louder"}], "secs": 18, "silent": "louder"}],
+				"louder": [["dora", "Hm. How loud?"], ["*", "The next morning there are eleven hundred swords in a neat row down the middle of the street. You have to step over them to get to the hall."], {"act": "stop"}]}}],
+	"ends": {
+		"sat": {"thought": "Somebody wanted to be asked. Joss just hit something hard.", "say": "There is no more cinder in the steel. They are knitting something instead. It has a great many names on it.", "news": "The wives of {place} have sent the {home_adj} hall a blanket, with the name of everybody who has ever carried one of their swords. There is a space at the end. It says *And who made them?*", "honour": 4, "mood_here": 0.12, "war": [{"for": "home", "turn": {"men": 120}}]},
+		"told": {"thought": "Because six women could count.", "news": "Six women of {place} are under guard, for charcoal. The forge is turning out one sword in the time that it used to take for five.", "gold": 90, "mood_here": -0.2, "war": [{"for": "home", "turn": {"men": -120}}]},
+		"stop": {"thought": "One in a hundred. It was a show of hands.", "news": "There were eleven hundred swords in the street at {place}. The {home_adj} captains had to step over them. One of them stopped, and read the maker's marks, and took off his hat.", "honour": 2, "war": [{"for": "home", "turn": {"men": 60}}]},
+		"hushed": {"thought": "Bad luck, I expect.", "news": "Another sword out of {place} has broken, in front of everybody, on parade. The man who was holding it has stopped volunteering for things.", "war": [{"for": "home", "turn": {"men": -80}}]}}
+}

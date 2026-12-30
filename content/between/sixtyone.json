@@ -1,0 +1,29 @@
+{
+	"q": "Which tower at {place} is going to fall?",
+	"where": {"kind": "sarn", "or": "low", "type": [2, 1], "loose": true},
+	"sign": "People at {place} are walking about with their heads back, looking at the towers. You can get eleven to two on the one with the ivy.",
+	"rumour": "Somebody at {place} has worked out which of the towers is coming down next. To the *day*. She's not told a soul. Only her bookmaker.",
+	"days": 34, "alone": "fell",
+	"who": {"ines": ["Ines Vaude", "f 39 long #5a4a6a #d6b25a write"], "book": ["The bookmaker", "m 54 bald #6a3a3a #d6b25a cap hips"]},
+	"steps": [
+		{"at": "square", "hours": [9, 22], "on": ["book"], "set": {"r": 4, "props": [["barrel", -0.6, 0.4], ["crate", 1.9, -0.9]]},
+			"does": {"odds": {"next": true}},
+			"beats": {
+				"in": [["book", "Towers! Any tower! I'll not take money on the one with the *flag*, we've got people in it."], {"choose": [{"say": "Who's the favourite?", "to": "odds"}, {"say": "How can you make a book on that?", "to": "odds"}], "secs": 24, "silent": "odds"}],
+				"odds": [["book", "It was the ivy. Then on Reachday a lady put four hundred on the *Costa* tower. Down by the fourteenth. To the *day*."], ["book", "She's an engineer. She built the drains. I've not slept. It's an ordinary tower! It's got *curtains*!"], {"act": "odds"}, ["*", "He tells you where she lives. He tells you twice, and then he asks if you would mind talking her out of it."]]}},
+		{"at": "lane", "hours": [10, 23], "on": ["ines"], "note": "An engineer has put four hundred on the Costa tower, down by the fourteenth. It has curtains.",
+			"set": {"r": 4, "props": [["desk", 0.7, 0.5]], "lamps": [[-1.6, 0.2, 1.7]]},
+			"does": {"warn": {"end": "warn"}, "prop": {"end": "prop"}, "bet": {"end": "bet"}},
+			"beats": {
+				"in": [["ines", "If you have come about the wager, it is a perfectly legal wager."], {"choose": [{"say": "There are people in it.", "to": "people"}, {"say": "How do you know?", "to": "how"}], "secs": 24, "silent": "how"}],
+				"people": [{"wait": 1.0}, ["ines", "There are sixty-three. I counted the washing."], {"to": "how"}],
+				"how": [["*", "She has a glass of water on the desk. She looks at it, and so do you. There is a very small ring in the middle of it, and then another."], ["ines", "I told the Costas in the spring. They said, what would it cost? I told them that. They said, who else knows?"], ["ines", "A tower here is a vote. If it is *known* to be weak then they lose the seat. So I was offered money to be wrong."], ["ines", "I am never wrong. I was so angry that I put a bet on it."], {"choose": [{"say": "Put it on a sheet, with the sums. I'll nail it to their door, in daylight.", "to": "warn"}, {"say": "What would it take to hold it up?", "to": "prop"}, {"say": "What odds did he give you?", "to": "bet"}], "secs": 34, "silent": "warn"}],
+				"warn": [["*", "By noon there is a crowd. By four, sixty-three people are standing in the street with their bedding. The Costas are at a window, being very calm."], ["*", "On the fourteenth, just before supper, it sits down. It does it quite slowly, like somebody old. No one is in it but a cat, and the cat steps off."], {"act": "warn"}],
+				"prop": [["ines", "Forty ship's timbers. Nine days. And somebody to say that it is for the *festival*."], ["*", "It is a very fine festival. Nobody can say what it is for. There are garlands on the props. The fourteenth comes, and there is a noise like a door, and nothing happens."], ["ines", "I have lost four hundred. I have never been so pleased to be wrong."], {"act": "prop"}],
+				"bet": [["ines", "Eleven to one. Why?"], ["*", "She sees why. She looks at you as she looked at the glass."], ["*", "On the fourteenth, just before supper, it sits down. They get most of them out. You collect your money from a man who will not count it into your hand."], {"act": "bet"}]}}],
+	"ends": {
+		"warn": {"thought": "The Costa tower. The cat was the last one out.", "honour": 3, "mood_here": 0.08, "news": "A tower has come down at {place}, with nobody in it. The house of Costa has lost its vote. It is being used by the people in the street, who take turns.", "war": [{"for": "home", "turn": {"truce": 16}}, {"turn": {"garrison": 30}}]},
+		"prop": {"thought": "The Costa tower. Not on the fourteenth, though.", "honour": 2, "mood_here": 0.12, "news": "There was a festival at {place}. It had a great deal of timber in it.", "war": [{"for": "home", "turn": {"men": 90}}, {"turn": {"trade": 0.2}, "hush": true}]},
+		"bet": {"thought": "The Costa tower. Eleven to one.", "gold": 330, "honour": -6, "dread": 2, "mood_here": -0.25, "news": "A tower has come down at {place}. Nine people were still inside it. It turns out that there were people who knew.", "war": [{"for": "home", "turn": {"men": -80}}]},
+		"fell": {"thought": "That one.", "mood_here": -0.2, "news": "A tower has come down at {place} just before supper. It had curtains. A great house has lost its vote, and four of its children.", "war": [{"for": "home", "turn": {"men": -90}}]}}
+}

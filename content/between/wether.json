@@ -1,0 +1,30 @@
+{
+	"q": "Which Wether End?",
+	"where": {"type": [0], "ground": "border", "loose": true, "other": "foreign_village"},
+	"sign": "Half of {place} is in black. The other half is at the gate, waiting for somebody to come home, and has been told that he will not be.",
+	"rumour": "They call {place} Wether End, round here. They call {other} Wether End, over there. You would not credit what that does to the post.",
+	"days": 34, "alone": "stood",
+	"who": {"nell": ["Nell Farrow", "f 49 scarf #3a3838 #6a6460 wring"], "clerk": ["The clerk of the muster", "m 38 short #4a4438 #c9bfa4 write"], "ingrid": ["Ingrid Sund", "f 53 braid #5a4a4a #cfc6b0 hold"]},
+	"steps": [
+		{"at": "square", "hours": [7, 21], "on": ["nell", "clerk@2.8,-0.6"], "set": {"r": 5, "props": [["desk", 2.8, 0.5]], "crowd": [{"n": 5, "ring": [4.2, 200, 330], "hands": ["tuck", "wring"]}]},
+			"does": {"list": {"next": true}},
+			"beats": {
+				"in": [["clerk", "Twenty-two men, from Wether End. I sent for twenty-two men, and I got twenty-two men. I do not see the difficulty."], ["nell", "The *difficulty*."], {"choose": [{"say": "What has happened?", "to": "what"}, {"say": "Is this Wether End?", "to": "which"}], "secs": 24, "silent": "what"}],
+				"which": [["clerk", "It is *a* Wether End."], {"to": "what"}],
+				"what": [["nell", "They came for our twenty-two. Only half of them were ever soldiers. And the next day came a paper, to say that Tom Farrow was dead."], ["nell", "He had been gone *one day*."], {"wait": 1.2}, ["*", "She holds it out to you. *Wether End*, it says, and *Tom*, and a surname that has got wet. It might be Farrow. It is dated three weeks ago."], ["clerk", "Oh."], ["*", "He turns over two pages of his list, and then a third, and puts his hand flat on it, as if it might get up."], {"act": "list"}, ["clerk", "There is another one. Over the border. {other}. They call it that as well."]]}},
+		{"in": "other", "at": "lane", "hours": [7, 22], "on": ["ingrid"], "note": "The list was for the other Wether End, which is what they call {other}. So was the paper that says that Tom is dead.",
+			"set": {"r": 4, "stools": [[-0.9, -0.4]], "lamps": [[1.6, -0.6, 1.7]]},
+			"does": {"swap": {"end": "swap"}, "wait": {"end": "wait"}, "quiet": {"end": "quiet"}},
+			"beats": {
+				"in": [["*", "There is a place laid at the table behind her, with a clean cup. She has seen the paper in your hand."], ["ingrid", "You are the post."], {"wait": 1.0}, ["ingrid", "We were told that he had been called up again. My Tom. For the summer. It came on a list. I was so angry about it."], {"choose": [{"say": "This was meant for you. I'm sorry. It went to the wrong village.", "to": "give"}, {"say": "It's nothing. A muddle with a list.", "to": "quiet"}, {"say": "Would you want to know, if it had gone wrong?", "to": "ask"}], "secs": 34, "silent": "ask"}],
+				"ask": [{"wait": 1.6}, ["ingrid", "Is it a thing that will still be true next week?"], {"choose": [{"say": "Yes.", "to": "week"}], "secs": 14, "silent": "week"}],
+				"week": [["ingrid", "Then you could bring it next week."], ["ingrid", "I have a cake in. He likes to have a thing sent. I would like to finish being angry with him. I am nearly done."], {"choose": [{"say": "I'll come on Havenday.", "to": "wait"}, {"say": "There's a woman on the other side in black for him. She can't wait.", "to": "give"}], "secs": 28, "silent": "wait"}],
+				"give": [["*", "She reads it standing up. She reads it as far as the date."], {"wait": 1.8}, ["ingrid", "Three weeks. I told the neighbours that he was *lazy*. About writing."], ["ingrid", "The other one. The one who had this. Had she got children?"], ["*", "She cuts the cake in half, and wraps up one of the halves, and writes *Wether End* on it. Then she writes the other name under that, very clearly."], {"act": "swap"}],
+				"wait": [["*", "You come on Havenday. She has on her good dress. She has told the neighbours already, and there are eleven people in the kitchen, and tea."], ["ingrid", "Thank you. I had a whole week."], ["*", "You go back over the border with half a cake, and tell a woman in black that her son is only on the wrong wall, in the wrong coat."], {"act": "wait"}],
+				"quiet": [["ingrid", "There is always a muddle."], ["*", "She laughs. She goes in and turns the cup over, to keep the dust out of it. You keep the paper. It is not at all heavy."], {"act": "quiet"}]}}],
+	"ends": {
+		"swap": {"thought": "Both of them.", "honour": 2, "news": "Twenty-two men have walked home to {place}, in the wrong coats. They had been defending somebody else's wall. They say that the food was better.", "mood_here": 0.14, "war": [{"turn": {"garrison": 22}}, {"in": "other", "turn": {"garrison": 22}, "hush": true}], "later": [16, "A cake goes over the border between {place} and {other} every Havenday. The guards have been told that it is post."]},
+		"wait": {"thought": "Both of them. She had a whole week.", "honour": 4, "news": "Twenty-two men have walked home to {place}, in the wrong coats, a week later than they need have done. Nobody there will hear a word against whoever kept them.", "mood_here": 0.1, "war": [{"turn": {"garrison": 22}}, {"turn": {"slow": 8, "k": 0.7}, "in": "other", "hush": true}]},
+		"quiet": {"thought": "I still have the paper.", "honour": -2, "news": "A woman at {other} has written to her son's captain, to say that he is lazy about writing, and to ask if he is eating.", "mood_here": 0.05, "war": [{"turn": {"garrison": 11}}]},
+		"stood": {"thought": "The wrong one, I should think.", "news": "Twenty-two men from {place} have held a wall for a country that is not theirs. They were told to by a list. Four of them were killed.", "mood_here": -0.2, "war": [{"turn": {"garrison": -22}}]}}
+}

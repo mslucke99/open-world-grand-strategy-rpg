@@ -1,0 +1,29 @@
+{
+	"q": "Who is getting married at {place}?",
+	"where": {"type": [0, 1], "ground": "border", "loose": true},
+	"sign": "There are flowers on every door at {place}, and a cake in a window with a guard on it. When you ask whose it is, everybody looks at their feet.",
+	"rumour": "They've got two companies quartered at {place} who can't stand each other. Somebody has announced a wedding. Nobody will say *whose*. The cake has got a guard on it.",
+	"days": 26, "alone": "brawl",
+	"who": {"ferris": ["Sergeant Ferris Oake", "m 44 beard #6a4030 #3a3028 kettle hips"], "maude": ["Sergeant Maude Lisle", "f 42 braid #3a4a6a #30343a kettle tuck"], "aunt": ["Everybody's aunt", "f 70 scarf #6a5a6a #d8cdb4 hold"]},
+	"steps": [
+		{"at": "square", "hours": [8, 22], "on": ["aunt", "ferris@-2.4,-1.8", "maude@4.2,-1.8"], "set": {"r": 7, "tables": [[0.8, -3.2, 5.0, 0]], "crowd": [{"n": 4, "ring": [4.6, 150, 190], "dress": "foe", "hands": ["tuck", "hips"]}, {"n": 4, "ring": [5.0, 350, 390], "dress": "ours", "hands": ["tuck", "hips"]}]},
+			"does": {"look": {"next": true}},
+			"beats": {
+				"in": [["ferris", "If it is one of mine I shall have his *boots*."], ["maude", "If it is one of mine she can do better."], ["aunt", "Now, now. There's ham."], {"choose": [{"say": "What have they got against each other?", "to": "why"}, {"say": "Who is it?", "to": "who"}], "secs": 24, "silent": "why"}],
+				"why": [["aunt", "There was a hill. This lot held it, and that lot were supposed to come. Each says that the other was late."], {"to": "who"}],
+				"who": [["aunt", "I *can't* say. I promised. They'd lynch the pair of them. All I'll tell you is, they were both late for the hill, and they were both late for the same reason."], {"act": "look"}, ["*", "She looks at the one sergeant, and then at the other. She does it only for a moment, and then she becomes extremely busy with the ham."]]}},
+		{"at": "square", "hours": [17, 24], "on": ["ferris", "maude"], "note": "Each company says that the other was late for a hill. Everybody's aunt says that two people were late for it, for the same reason.",
+			"set": {"r": 6, "lamps": [[-2.4, 0.4, 1.7], [4.0, 0.4, 1.7]], "tables": [[0.8, -3.4, 5.0, 0]]},
+			"does": {"table": {"end": "table"}, "ride": {"end": "ride"}, "shout": {"end": "shout"}},
+			"beats": {
+				"in": [["*", "They are standing at the two ends of the long table, with their backs to each other. Each of them has got a flower, and is trying to hide it from you."], {"wait": 1.2}, ["ferris", "It's worse than you think."], ["maude", "It's *exactly* what they think, Ferris. Look at them."], {"choose": [{"say": "How long?", "to": "long"}], "secs": 24, "silent": "long"}],
+				"long": [["maude", "Since the hill. I was bringing my lot up, and he was bringing his lot down, and we stopped to have a row about whose road it was."], ["ferris", "It was a very good row."], ["maude", "In the spring one of these companies gets hired, and I shouldn't think that it will be by the same side."], {"choose": [{"say": "Then hold a very long table, and put them all at it. One of yours, one of hers.", "to": "table"}, {"say": "There's a cart by the gate. Nobody is on the gate.", "to": "ride"}, {"say": "They ought to know who was late for the hill.", "to": "shout"}], "secs": 34, "silent": "table"}],
+				"table": [["*", "It is two hundred feet long. It goes out of the square and round the corner. For an hour nobody speaks, and eighty people look at the ham."], ["*", "Then a very young man says to the girl next to him, \"Were you at the hill?\" and she says, \"Yes, were *you*?\" and somebody passes the mustard."], ["*", "About midnight there is a fight. It is over which of the two companies loves its sergeant more."], {"act": "table"}],
+				"ride": [["*", "They are gone by moonrise. In the morning there are two companies in the square with nobody to shout at them. They stand about. In the end they start on the cake."], {"act": "ride"}],
+				"shout": [["*", "It takes a quarter of a minute. Then somebody throws a chair, and somebody else throws somebody."], ["maude", "Well, thank you *very* much."], {"act": "shout"}]}}],
+	"ends": {
+		"table": {"thought": "Both of the sergeants. To each other.", "honour": 3, "mood_here": 0.18, "news": "Two companies that hated each other have been to a wedding at {place}. In the spring they were offered good money by different sides. They have asked if there is anything *together*.", "war": [{"turn": {"garrison": 80}}, {"turn": {"truce": 10}, "hush": true}]},
+		"ride": {"thought": "Both of the sergeants. They had a cart.", "honour": 1, "mood_here": 0.06, "news": "Two sergeants have been lost from {place}. Each company has offered a reward for its own, and the reward is a cake.", "war": [{"turn": {"garrison": 30}}, {"for": "foe", "turn": {"men": -30}, "hush": true}]},
+		"shout": {"thought": "Both of the sergeants. I ought to have kept my mouth shut.", "honour": -3, "mood_here": -0.15, "news": "There has been a battle at {place}. It was between two companies on the same side. A cake was among the dead.", "war": [{"turn": {"garrison": -50}}]},
+		"brawl": {"thought": "Nobody, in the end.", "mood_here": -0.12, "news": "A wedding at {place} was put off, because of a fight about whose it was.", "war": [{"turn": {"garrison": -30}}]}}
+}

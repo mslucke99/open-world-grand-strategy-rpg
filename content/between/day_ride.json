@@ -1,0 +1,20 @@
+{
+	"q": "Who was it that they found in the grass?",
+	"where": {"kind": "ulvar", "capital": true}, "from": [1, 18], "days": 5,
+	"sign": "A body has been found in the Ride. It is a {foe_adj} man, and he has an Ulvar knife in him. There has not been blood on that road for ninety years. They have stopped, all eleven thousand of them, outside {place}.",
+	"alone": "spears",
+	"who": {"tove": ["Tove Long-Ride", "f 36 braid #8a4a34 #d3b26a tuck"], "far": ["A spear of the Far Grass", "m 26 short #5a3a2a #d3b26a fur hips"], "envoy": ["The dead man's captain", "f 44 kettle #4a525c #30343a wring"]},
+	"steps": [{"at": "out", "hours": [6, 22], "on": ["tove", "far@-1.8,-1.0", "envoy@3.2,-0.4"], "set": {"r": 9, "fires": [[0.7, 1.4, 0.7]], "crowd": [{"n": 14, "ring": [5.8, 170, 370], "dress": "riders", "hands": ["tuck", "hips", ""]}, {"n": 4, "ring": [5.6, 20, 60], "dress": "foe", "hands": ["hips"]}]},
+		"does": {"trial": {"end": "trial"}, "spears": {"end": "spears"}},
+		"beats": {
+			"in": [["envoy", "He was going *home*. He'd leave. He only came along because it was on his way."], ["far", "He had a map in his coat. He was counting us."], ["envoy", "He was a *cook*."], {"wait": 1.0}, ["*", "It is a map of where the good mushrooms are."],
+				["tove", "We have never had a prison. We have never had a judge either. If somebody does a thing, we get up in the morning, and go without him."], ["tove", "But then *they* would only have our word for it. And there are eleven thousand horses here, and four hundred spears that would like to be somewhere else."],
+				["far", "Say that it was one of *hers*. Who is going to know? We go on. Nobody has to stand up in front of an enemy and be *ashamed*."], {"wait": 1.2}, ["tove", "I have held this place for five years by offering it to somebody else. Here. You have it. For as long as it takes to say one thing."],
+				{"choose": [{"say": "Try him. Here, in front of her. Let her ask the questions.", "to": "trial"}, {"say": "Ask who did it, first.", "to": "ask"}, {"say": "Go on. Keep the Ride moving, whatever it costs.", "to": "spears"}], "secs": 38, "silent": "spears"}],
+			"ask": [["*", "Nobody says anything. Then you see that everyone from the Far Grass has moved about a foot away from one boy. He is looking at his empty belt."], {"choose": [{"say": "Let her ask him. In front of everybody.", "to": "trial"}, {"say": "He's a child. Get him out of here. Ride.", "to": "spears"}], "secs": 26, "silent": "trial"}],
+			"trial": [["*", "It takes until the stars are out. She asks him what they had been talking about. He says, mushrooms. He says that he had thought that it was a *code*."], {"wait": 1.4}, ["envoy", "He'd a stammer. He always sounded like he was hiding something."], ["*", "In the end it is she who says what it will be. He is to go back with her, and tell the man's mother. To her face. And then he is to do the cooking."], ["tove", "For how long?"], ["envoy", "Until it's *good*."], {"act": "trial"}],
+			"spears": [["far", "*Hah!* Mount up!"], ["*", "They go by, all of them, for two days. Nobody sings. At the edge of the grass there is a woman in a steel hat, standing beside something with a blanket over it."], {"act": "spears"}, ["*", "The next time that somebody meets the Ride on the road he does not get off to talk to it. He goes and hides in a wood."]]}}],
+	"ends": {
+		"trial": {"thought": "A cook. He knew where there were mushrooms.", "realm": "better", "honour": 4, "news": "The Ulvar have tried one of their own, in front of an enemy, and let her say what should be done with him. The peace of the Ride holds. He has burned the porridge.", "war": [{"for": "home", "turn": {"truce": 26}}, {"for": "home", "turn": {"men": 100}}, {"for": "home", "turn": {"mood": 0.08}, "hush": true}]},
+		"spears": {"thought": "They say that it was one of his own people.", "realm": "worse", "honour": -2, "news": "The peace of the Ride is over. It was ninety years old. There are four hundred spears going where they like.", "war": [{"for": "home", "turn": {"vote": 20, "kind": "attack"}}, {"for": "home", "turn": {"men": 140}}, {"for": "home", "turn": {"mood": -0.08}, "hush": true}]}}
+}

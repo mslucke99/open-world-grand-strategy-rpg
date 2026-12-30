@@ -1,0 +1,31 @@
+{
+	"q": "What are they building up there, above {place}?",
+	"where": {"type": [0, 1], "ground": "high"},
+	"sign": "Somebody at {place} is selling sailcloth. It is a day's climb from here to anything flat. Everybody seems to think that it is quite normal.",
+	"rumour": "The garrison up above {place} have been up there nine years. They were only sent for one. They've started buying *rope*.",
+	"days": 60, "alone": "broken",
+	"who": {"ashild": ["Captain Ashild Brand", "f 45 braid #4a5a6a #c9b896 kettle hips"], "cook": ["The cook", "m 40 bald #8a7a62 #d8cdb4 lean"]},
+	"steps": [
+		{"at": "far", "hours": [6, 20], "on": ["cook"], "set": {"r": 5, "props": [["sacks", -1.4, -0.8], ["crate", 1.8, -1.0], ["tent", -3.6, -2.4]]},
+			"does": {"up": {"next": true}},
+			"beats": {
+				"in": [["cook", "I'm all right if I look at the horizon."], ["*", "He is holding on to a crate. He is sitting on a mountain."], {"choose": [{"say": "Are you ill?", "to": "ill"}, {"say": "What's in the crates?", "to": "crates"}], "secs": 24, "silent": "ill"}],
+				"ill": [["cook", "It's the *swell*."], {"to": "crates"}],
+				"crates": [["cook", "Tar. And eleven sheets of canvas. I only do the meals. She wants it on board by the evening watch."], {"choose": [{"say": "On board what?", "to": "what"}], "secs": 20, "silent": "what"}],
+				"what": [["*", "He looks at you with great pity, and points up the hill. There is a mast on it."], {"act": "up"}, ["cook", "You'd better ask for permission to come aboard. She likes that done properly."]]}},
+		{"at": "far", "spot": 0, "hours": [6, 21], "on": ["ashild", "cook@3.2,-1.0"], "after": 1, "note": "There is a mast on the hill. The cook gets seasick.",
+			"set": {"r": 8, "props": [["ship", 0.6, -8.0, 8], ["barrel", 2.6, -1.8], ["crate", -2.6, -1.4]]},
+			"does": {"crew": {"end": "crew"}, "rig": {"end": "rig"}, "report": {"end": "report"}},
+			"beats": {
+				"in": [["*", "She is eighty feet long. She stands on trestles, on top of a hill. Somebody has painted her an eye. She is called *Any Day Now*."], {"wait": 1.0}, ["ashild", "I know."], {"choose": [{"say": "Permission to come aboard?", "to": "aboard"}, {"say": "Why?", "to": "why"}], "secs": 24, "silent": "why"}],
+				"aboard": [["*", "Something happens to her face. She looks away, and it takes her a moment."], ["ashild", "Granted."], {"to": "why"}],
+				"why": [["ashild", "We are from the coast. We were sent up here for a year. We were going to be relieved. The first winter somebody found a plank, and drew an eye on it."], ["ashild", "The second winter three of them walked off into the snow. So I said, that plank wants a keel."], ["ashild", "Nobody has walked off since. We keep watches. We have a *cook who gets seasick*. I have written nine reports, and I have not mentioned it in one of them."], ["ashild", "There is an inspector on his way up here. What would you do?"], {"choose": [{"say": "Give him a berth. Tell him that he's on the first watch.", "to": "crew"}, {"say": "Where do you want this rope?", "to": "rig"}, {"say": "It's a fort. He'll have to know that you've been building a ship in it.", "to": "report"}], "secs": 34, "silent": "rig"}],
+				"crew": [["ashild", "He is sixty. He has a bad chest. He has never been on a ship in his life."], {"wait": 0.8}, ["ashild", "He will *love* it."], {"act": "crew"}],
+				"rig": [["*", "You are up there until dark. It is very cold, and somebody sings, and you learn four knots and forget two."], ["ashild", "She is only waiting for water now. We are a week from water, in any direction."], ["*", "She says it as you might say that somebody was running late."], {"act": "rig"}],
+				"report": [["ashild", "Yes. That is what the book says."], ["*", "She has it broken up for firewood herself, before he comes. It burns for nine days. It was very well made."], {"act": "report"}]}}],
+	"ends": {
+		"crew": {"thought": "A ship.", "honour": 3, "news": "The inspector who was sent up to the fort above {place} has not come down again. He has written to say that he is needed, and that he has been given a hat.", "mood_here": 0.1, "war": [{"turn": {"garrison": 80}}], "later": [70, "It rained on the snow for four days above {place}, and the lake let go. The fort went in a quarter of an hour. Down in the valley people looked up, and round the shoulder of the mountain, on the front of eleven feet of brown water, under full sail, with a brass band, came a ship."]},
+		"rig": {"thought": "A ship. I know two of the knots.", "honour": 2, "news": "They hold the pass above {place} this winter as they have for nine years. An enemy scout came back and said that there was a ship up there, and has been given a week in bed.", "mood_here": 0.08, "war": [{"turn": {"garrison": 60}}, {"turn": {"slow": 12, "k": 0.7}, "hush": true}], "later": [70, "It rained on the snow for four days above {place}, and the lake let go. The fort went in a quarter of an hour. Down in the valley people looked up, and round the shoulder of the mountain, on the front of eleven feet of brown water, under full sail, with a brass band, came a ship."]},
+		"report": {"thought": "It was a ship. It burned for nine days.", "honour": -1, "gold": 70, "news": "The fort above {place} has passed its inspection. There are eleven fewer people in it than there were.", "mood_here": -0.12, "war": [{"turn": {"garrison": -60}}]},
+		"broken": {"thought": "Something with a mast.", "news": "An inspector has ordered something to be broken up at the fort above {place}. The report does not say what. It has a page torn out of it.", "war": [{"turn": {"garrison": -40}}]}}
+}

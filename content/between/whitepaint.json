@@ -1,0 +1,28 @@
+{
+	"q": "Why have they brought white paint?",
+	"where": {"kind": "valmere", "type": [2, 1]},
+	"sign": "On the steps of the hall at {place} there is a family with a ladder and a large pot of white paint. They have been there for a week. Nobody has liked to ask.",
+	"rumour": "There are eleven black towers at the Queen's own city, one for each town that she was too late for. A family keeps each of them. And now one of the families has bought *white paint*.",
+	"days": 30, "alone": "twelfth",
+	"who": {"martha": ["Martha Dunn", "f 63 scarf #2e2c2c #6a6460 sit"], "joel": ["Joel Dunn", "m 28 short #3a3838 #6a6460 lean"], "steward": ["A steward of the hall", "m 50 old #2f3440 #c9bfa4 wring"]},
+	"steps": [
+		{"at": "square", "hours": [7, 22], "on": ["martha", "joel@3.0,-0.8", "steward@-2.4,-1.8"], "set": {"r": 5, "props": [["pail", 1.6, 0.2], ["bundle", 3.4, 0.2]]},
+			"does": {"asked": {"next": true}},
+			"beats": {
+				"in": [["steward", "They won't say. I've brought them *soup*."], ["martha", "It was very nice soup."], {"choose": [{"say": "What is the paint for?", "to": "what"}, {"say": "(Sit down on the step.)", "to": "sit", "aloud": false}], "secs": 28, "silent": "sit"}],
+				"sit": [["*", "You sit there for a while. The sun comes round the corner. She moves the pot into the shade."], {"to": "what"}],
+				"what": [["martha", "We are from Varton. That's the third of them. We do the black. Every spring, two coats. My husband's people were inside when they opened the gate."], ["joel", "There was a date on it. It was a *good* date. It was five days out."], {"wait": 1.0}, ["martha", "I've told that story to every king and queen that they had. It's what we're for. We are not to let them forget."], {"act": "asked"}, ["martha", "I'm sixty-three. Come back this evening, when he has gone in. I'd like to say it to somebody first, and hear how it sounds."]]}},
+		{"at": "square", "hours": [18, 1], "on": ["martha", "joel@3.0,-0.8"], "note": "They keep the third of the black towers, for a town that the army was five days late for. She would like to say it to somebody first.",
+			"set": {"r": 5, "lamps": [[-1.8, 0.4, 1.7]], "props": [["pail", 1.6, 0.2]]},
+			"does": {"carry": {"end": "carry"}, "word": {"end": "word"}, "home": {"end": "home"}},
+			"beats": {
+				"in": [["martha", "Here it is, then. *We forgive you.*"], {"wait": 1.8}, ["joel", "She's never said it out loud before."], ["martha", "It's a hundred and four years. I don't know that anybody asked us to be angry for as long as that. I think that we only never said when it would stop."], {"choose": [{"say": "I'll carry the pot. We'll go up now.", "to": "carry"}, {"say": "There's a town with a date on its gate tonight. Tell them that first.", "to": "word"}, {"say": "If you forgive them, they'll forget.", "to": "home"}], "secs": 36, "silent": "carry"}],
+				"carry": [["*", "It is a hundred and sixty steps. She does the first stroke, and Joel does the high part. Down in the square people stop, one after another, and look up."], ["*", "Somebody has come out on the palace balcony in a dressing gown. She is sixty-one, and she has not got her crown on. She stays there until it is finished."], {"act": "carry"}],
+				"word": [["martha", "A date."], {"wait": 1.0}, ["*", "She gets up. She goes up those steps as if there were no guard at all, and you hear her, all the way from the end of the great hall."], ["*", "\"There is about to be a *twelfth*,\" says Martha Dunn, \"and I have only got the *one pot*.\""], {"act": "word"}],
+				"home": [{"wait": 1.4}, ["martha", "Yes. That's what I was afraid of."], ["*", "She leaves the pot with you. It is heavier than it looks. In the spring they do the tower again, two coats, black."], {"act": "home"}]}}],
+	"ends": {
+		"carry": {"thought": "To say that it was all right now.", "honour": 3, "mood_here": 0.2, "news": "One of the eleven black towers is white. The Queen has been heard to say that it is much harder to look at.", "war": [{"for": "home", "turn": {"mood": 0.06}}, {"for": "home", "turn": {"vote": 16, "kind": "defend"}}]},
+		"word": {"thought": "To say that it was all right now. But there was something that she had to say first.", "honour": 4, "mood_here": 0.12, "news": "An old woman with a pot of paint has spoken to the Queen. The army left before breakfast.", "war": [{"for": "home", "turn": {"men": 160}}, {"for": "home", "turn": {"will": 0.25}}, {"for": "home", "turn": {"vote": 12, "kind": "defend"}, "hush": true}]},
+		"home": {"thought": "It is under my bed.", "honour": -1, "mood_here": -0.04, "news": "The third of the black towers has been painted. It is black.", "war": [{"for": "home", "turn": {"vote": 6, "kind": "defend"}}]},
+		"twelfth": {"thought": "Somebody was going to do a door, I think.", "mood_here": -0.1, "news": "A family has gone home from {place} with a pot of paint that nobody had asked them about.", "war": [{"for": "home", "turn": {"mood": -0.03}}]}}
+}

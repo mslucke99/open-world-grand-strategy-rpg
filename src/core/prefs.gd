@@ -9,6 +9,7 @@ static var full := false
 static var quiet := true     # nothing on the screen unless it has just changed
 static var words := 1.0      # how large what people say is written: 0.8 to 1.8
 static var unhurried := false # the three years go by, or wait
+static var remind := true    # the journal says where you were going, under each question. Never an arrow
 static var notes := false    # F9 is listening (main.gd says so)
 static var _keep := true
 
@@ -29,6 +30,7 @@ static func take(path: String) -> void:
 	full = bool(c.get_value("screen", "full", full))
 	quiet = bool(c.get_value("screen", "quiet", quiet))
 	words = clampf(float(c.get_value("screen", "words", words)), 0.8, 1.8)
+	remind = bool(c.get_value("screen", "remind", remind))
 	unhurried = bool(c.get_value("story", "unhurried", unhurried))
 
 static func save(path := FILE) -> void:
@@ -39,6 +41,7 @@ static func save(path := FILE) -> void:
 	c.set_value("screen", "full", full)
 	c.set_value("screen", "quiet", quiet)
 	c.set_value("screen", "words", words)
+	c.set_value("screen", "remind", remind)
 	c.set_value("story", "unhurried", unhurried)
 	c.save(path)
 

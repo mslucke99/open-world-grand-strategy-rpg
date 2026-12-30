@@ -1193,6 +1193,10 @@ func _update_near() -> void:
 				towns.erase(t.id)
 			else: n.update_people(dist)
 		if dist < World.radius(t) + 8.0 and t.battle < 0:
+			if not t.has("walked") or world.s.hour > t.walked + 3.0: # coming in, and not only standing about
+				var odd := Between.arrive(world, t.id)
+				if odd != "": G.say(odd + "  [J]", Color.THISTLE)
+			t["walked"] = world.s.hour
 			if not t.visited:
 				t.visited = true
 				t["seen_h"] = world.s.hour

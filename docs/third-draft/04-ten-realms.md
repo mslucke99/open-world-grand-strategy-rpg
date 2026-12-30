@@ -249,6 +249,8 @@ Each realm has one day in the three years when it could become a better or a wor
 
 Every one of these can be reached by a player pledged to somebody else, or to no one.
 
+**As it was built.** Each day has its date in the first three years, lasts between five and eight days, and is played on the spot. Stay away and it goes the worse way. The scenes are in `content/between/day_*.json`, and [chapter 14](14-stories-between.md#in-the-capitals) says how they work.
+
 ## In the drawers
 
 > **Spoilers from here on.** What the realms know, and will not say.

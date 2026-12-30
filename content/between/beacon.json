@@ -1,0 +1,29 @@
+{
+	"q": "Who keeps oiling it?",
+	"where": {"kind": "valmere", "or": "high", "type": [0], "loose": true},
+	"sign": "On the hill above {place} there is a ruined watch tower with a line of washing on it. The iron basket at the top has been polished.",
+	"rumour": "The Crown wants its old tower back, above {place}. There's a family living in it. There has been for five generations. The hinges don't even *squeak*.",
+	"days": 40, "alone": "moved",
+	"who": {"gaffer": ["Gaffer Penn", "m 77 bald #5a5248 #8a7a50 test"], "ellis": ["Ellis Penn", "f 34 braid #6a5a4a #d8cdb4 hips"], "officer": ["A young officer", "m 24 short #3a4a6a #c9bfa4 write"]},
+	"steps": [
+		{"at": "far", "hours": [7, 21], "on": ["ellis", "officer@3.2,0.2", "gaffer@-2.6,-1.6"], "set": {"r": 6, "props": [["basket", -3.8, -3.2], ["barrel", 2.2, -2.0], ["sacks", 3.6, -2.4]]},
+			"does": {"job": {"end": "job"}, "move": {"end": "move"}, "light": {"next": true}},
+			"beats": {
+				"in": [["officer", "It is Crown property. It says so on the lintel."], ["ellis", "I know. I *clean* the lintel."], {"choose": [{"say": "Who looks after the beacon?", "to": "who"}, {"say": "Why do you want it back?", "to": "want"}], "secs": 24, "silent": "who"}],
+				"want": [["officer", "It is part of a chain. Eleven of them, right across the south. They are all in ruins. It was on a list."], {"to": "who"}],
+				"who": [["*", "The old man is up at the iron basket with a rag. There is wood in it, dry, split small, and laid by somebody who knows how."], ["gaffer", "Every Burnday. My dad did it, and his."], {"choose": [{"say": "What for?", "to": "for"}], "secs": 22, "silent": "for"}],
+				"for": [["gaffer", "Well, you never know."], {"wait": 1.0}, ["officer", "Nobody has *asked* you to. There has been nobody at the next one for a hundred and ten years."], ["gaffer", "No. I've noticed that."], {"choose": [{"say": "They've been doing the job for five generations. Pay them.", "to": "job"}, {"say": "The law's the law. They'll have to go.", "to": "move"}, {"say": "Light it.", "to": "light"}], "secs": 34, "silent": "job"}],
+				"job": [["officer", "I... could. There is a *form*."], ["*", "He looks at the hinges, and the wood, and the old man's hands. He goes red to the ears, and he gets his pen out."], ["gaffer", "Is there a hat?"], {"act": "job"}],
+				"move": [["*", "They go down the hill in the rain with two carts. The old man goes back up, once. He has forgotten to put the lid on the oil."], {"act": "move"}],
+				"light": [["officer", "You can't just *light* it. There is nobody to..."], ["gaffer", "Tonight? I'll want my good coat."], {"act": "light"}]}},
+		{"at": "far", "spot": 0, "hours": [20, 3], "on": ["gaffer", "ellis@3.0,-0.6"], "note": "I told him to light it. He has gone to find his good coat.",
+			"set": {"r": 6, "props": [["basket", -3.8, -3.2]], "fires": [[-3.8, -3.2, 0.9]]},
+			"does": {"seen": {"end": "seen"}},
+			"beats": {
+				"in": [["*", "It catches at once. It goes up as if it had been waiting. All down the valley the dogs begin, and then the shutters."], {"wait": 1.6}, ["gaffer", "There. That's how you do it."], ["*", "You all look west. It is quite dark there. It has been quite dark there for a hundred and ten years."], {"wait": 2.2}, ["ellis", "Grandad. It's cold. Come in."], ["gaffer", "In a minute."], {"wait": 2.0}, ["*", "On the next hill there is a spark. It goes out. It comes back. Somebody over there is having trouble with damp wood, and is not going to give up."], {"wait": 1.2}, ["gaffer", "Well, *I'll* be."], {"act": "seen"}]}}],
+	"ends": {
+		"job": {"thought": "The Penns. Every Burnday.", "honour": 2, "mood_here": 0.12, "news": "The Crown has a watchman again above {place}. He has been there for seventy-seven years. He has been given a hat.", "war": [{"turn": {"garrison": 30}}, {"for": "home", "turn": {"mood": 0.03}, "hush": true}], "later": [18, "The beacon above {place} was lit two nights ago, when a host came over the hill. Everybody had the gates shut an hour before it got there."]},
+		"seen": {"thought": "The Penns. And somebody on the next hill.", "honour": 4, "mood_here": 0.18, "sleep_here": 0.14, "mark": ["btw_beacons"], "news": "Somebody lit a beacon above {place}, for no reason. Nine more were lit after it, right across the south, by people who had been keeping them ready and had never told anybody.", "war": [{"for": "home", "turn": {"garrison": 60}}, {"for": "home", "turn": {"men": 80}}, {"turn": {"slow": 12, "k": 0.7}, "hush": true}]},
+		"move": {"thought": "Nobody, now.", "honour": -4, "mood_here": -0.15, "news": "The Crown has its tower back above {place}. It has put a lock on it.", "war": [{"turn": {"garrison": -20}}]},
+		"moved": {"thought": "Some family. They have gone.", "mood_here": -0.1, "news": "A family has been moved out of the old tower above {place}. A host went by on the next night, and there was no light.", "war": [{"turn": {"garrison": -40}}]}}
+}

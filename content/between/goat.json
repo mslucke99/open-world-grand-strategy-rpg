@@ -1,0 +1,30 @@
+{
+	"q": "What about Bram's cousin's goat?",
+	"where": {"kind": "greenhold", "or": "border", "type": [0, 1], "loose": true, "other": "foreign"},
+	"sign": "A goat at {place} is chewing something, and thinking about it. It is a small square peg with a number on it.",
+	"rumour": "There's a man who can't get through any meeting without bringing up his cousin's goat. We all laugh. But I'd go and look at it, if I were you. It's at {place}.",
+	"days": 30, "alone": "road",
+	"who": {"jem": ["Bram's cousin", "m 41 straw #7a6a44 #8a7a50 lean"], "surveyor": ["The surveyor", "m 33 short #5a4a6a #d6b25a cap write"]},
+	"steps": [
+		{"at": "edge", "hours": [6, 21], "on": ["jem"], "set": {"r": 5, "props": [["goat", 2.4, 0.2, 40], ["hay", -2.4, -1.4]]},
+			"does": {"pegs": {"next": true}},
+			"beats": {
+				"in": [["jem", "They've sent somebody. At *last*. I've been telling them since the thaw."], {"choose": [{"say": "What's the matter with it?", "to": "matter"}, {"say": "It looks very well.", "to": "matter"}], "secs": 24, "silent": "matter"}],
+				"matter": [["jem", "She's off her grass. She's eating *these*."], ["*", "He has a sack. There are sixty pegs in it, or what used to be pegs. All of them have numbers. Some have a small neat arrow."], ["jem", "They come up in the orchard. In a row. I thought that it was mushrooms, at first."], {"choose": [{"say": "Show me which way the row goes.", "to": "row"}], "secs": 22, "silent": "row"}],
+				"row": [["*", "It goes through the orchard, and over the stream, and it is as straight as a string. It is exactly wide enough for four horses."], {"act": "pegs"}, ["jem", "That's the way to {other}, that is. If you were a crow."], ["jem", "There's a lad comes by in the evening, with a stick with a brass thing on it. He's ever so sad. He keeps saying that he had *sixty* here."]]}},
+		{"at": "out", "hours": [15, 22], "on": ["surveyor"], "note": "They are surveyor's pegs. The row is as straight as a string, it is four horses wide, and it comes from {other}.",
+			"set": {"r": 5, "props": [["crate", -1.4, -0.6], ["goat", 3.6, -1.6, 200]]},
+			"does": {"wrong": {"end": "wrong"}, "word": {"end": "word"}, "caught": {"end": "caught"}},
+			"beats": {
+				"in": [["surveyor", "Sixty-one. I put in sixty-one. That's *it*, isn't it. That's the thing that is doing it."], ["*", "The goat looks back at him with something like respect."], {"choose": [{"say": "Who is the road for?", "to": "who"}, {"say": "Do you like your work?", "to": "like"}], "secs": 24, "silent": "who"}],
+				"like": [["surveyor", "I wanted to do *gardens*."], {"to": "who"}],
+				"who": [["surveyor", "Four thousand feet. That's not a distance. That is two thousand men. They want to be through here before the snow, and nobody is supposed to know."], ["surveyor", "It goes through the orchard. I said, could it not go round? They said, *It is a line.*"], {"choose": [{"say": "Give me the pegs. You mark out the line, and I'll put them in.", "to": "wrong"}, {"say": "They could use somebody here who can lay out a garden.", "to": "word"}, {"say": "Come along with me. You're a spy.", "to": "caught"}], "secs": 32, "silent": "word"}],
+				"wrong": [["*", "It takes you both until dark. It is a beautiful line. It goes round the orchard, twice round the hill, and into the lake."], ["surveyor", "I'll say that it was the ground. They never come and look at the ground."], {"act": "wrong"}],
+				"word": [["surveyor", "What, *here*?"], ["*", "He looks at it for a while, with his head on one side. You can see him move the stream."], ["*", "He puts the stick with the brass thing over his shoulder. The goat goes with him. It has worked out where the pegs come from."], {"act": "word"}],
+				"caught": [["surveyor", "Yes. I suppose that I am. Nobody has put it like that."], ["*", "They hold a meeting about him. It lasts three days. At the end of it he has been sentenced to plant sixty-one trees."], {"act": "caught"}]}}],
+	"ends": {
+		"wrong": {"thought": "She was eating a road.", "say": "There is an army somewhere that is going to walk into a lake.", "honour": 1, "mood_here": 0.1, "news": "A {other_adj} column has been found standing in a lake near {place}, in good order. It was following the pegs.", "war": [{"turn": {"slow": 24, "k": 0.45}}, {"turn": {"linger": 8}, "hush": true}]},
+		"word": {"thought": "She was eating a road. He is doing the orchard now.", "honour": 3, "mood_here": 0.14, "news": "There is to be a garden at {place}. It will have a stream in it, which has been asked to move.", "war": [{"turn": {"slow": 16, "k": 0.6}}, {"turn": {"food": 50}, "hush": true}]},
+		"caught": {"thought": "She was eating a road. Everybody listened to Bram for a whole minute.", "honour": 1, "news": "A surveyor from {other} has been caught at {place}, by a goat.", "war": [{"turn": {"slow": 12, "k": 0.6}}, {"turn": {"garrison": 40}, "hush": true}]},
+		"road": {"thought": "I never did go and look at the goat.", "news": "Two thousand men came straight through the orchard at {place} on one night. Somebody had been *telling* people. There is a goat missing.", "mood_here": -0.2, "war": [{"turn": {"food": -70}}, {"turn": {"garrison": -50}}]}}
+}

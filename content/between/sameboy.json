@@ -1,0 +1,29 @@
+{
+	"q": "Is that the same boy?",
+	"where": {"kind": "maravel", "type": [1, 2, 0]},
+	"sign": "A boy in very good shoes is sitting on a wall at {place}, writing a letter home. He asks you how you spell *father*.",
+	"rumour": "One of the great men's children at {place} ran off two years ago, and nobody said a word. And yet he writes home every week. He has got ever so much nicer.",
+	"days": 45, "alone": "slipped",
+	"who": {"pip": ["Pip", "m 12 short #5a5f7a #e6dcc4 x0.78 write"], "tutor": ["Miss Averil Crane", "f 50 long #3a3340 #c9bfa4 tuck"]},
+	"steps": [
+		{"at": "square", "hours": [8, 19], "on": ["pip"], "set": {"r": 4, "stools": [[0.7, -0.4]]},
+			"does": {"found": {"next": true}},
+			"beats": {
+				"in": [["pip", "Is it *F, A, R*?"], {"choose": [{"say": "F, A, T, H.", "to": "spell"}, {"say": "What are you telling him?", "to": "telling"}], "secs": 24, "silent": "spell"}],
+				"spell": [["*", "He writes it, with his tongue out. He has flour on his cuff. It is odd, because nobody at that school goes near the kitchens."], {"to": "telling"}],
+				"telling": [["pip", "I told him about the fox. He liked the fox. He used to only write *noted*. Now he does four pages."], ["pip", "He said last week he'd been going to have a man hanged, and then he'd thought about the fox."], {"choose": [{"say": "How long have you been at the school?", "to": "long"}, {"say": "Is your name really what it says on the envelope?", "to": "long"}], "secs": 26, "silent": "long"}],
+				"long": [{"wait": 1.0}, ["pip", "I do the rolls. I mean I *did*. Somebody went out of a window, and Miss Crane said could I sit in his chair for the afternoon."], ["pip", "It's been a long afternoon."], {"act": "found"}, ["*", "He licks the envelope. A woman in grey is coming across the square, quite slowly, with the face of somebody who has decided not to run."]]}},
+		{"at": "lane", "hours": [9, 22], "on": ["tutor", "pip@2.4,-1.0"], "note": "He used to do the rolls. The other one went out of a window two years ago. The father has begun to write four pages.",
+			"set": {"r": 4, "lamps": [[-1.8, -0.2, 1.7]]},
+			"does": {"tell": {"end": "tell"}, "help": {"end": "help"}, "find": {"end": "find"}},
+			"beats": {
+				"in": [["tutor", "You will want to know what I was thinking of. I have asked myself. I had *eleven* chairs, and ten children, and a visitor on the stairs."], ["tutor", "The father has eleven thousand soldiers on a border. He has not moved them for two years. He says that his boy would not like it."], {"wait": 1.0}, ["tutor", "The real one is in a boatyard. I know where. He is extremely happy. He has *never once* written home."], {"choose": [{"say": "How is the spelling coming along?", "to": "help"}, {"say": "That man has a right to know who he's writing to.", "to": "tell"}, {"say": "Then the real one can write one letter. I'll go and ask him.", "to": "find"}], "secs": 36, "silent": "help"}],
+				"help": [["pip", "I can do *necessary*."], ["tutor", "He can. It took us all the winter."], ["*", "You sit on the wall for an hour, and do *sincerely*, and *enough*, and *neighbour*. He says that whoever made up *enough* ought to be made to stay behind."], {"act": "help"}],
+				"tell": [["tutor", "Yes. He has."], ["*", "He comes himself, with forty riders, in the rain. He looks at the boy for a very long time."], {"wait": 1.6}, ["*", "\"Are you the one with the fox?\" he says."], {"wait": 1.0}, ["*", "Later you see them on the wall. The great man has a pencil. He is being shown how you do a *Q*."], {"act": "tell"}],
+				"find": [["*", "It is a day there and a day back. He has a hammer, and a beard coming. He listens to all of it, and then he laughs until he has to put the hammer down."], ["*", "He writes: *I am well. I build boats. The one you have been writing to is called Pip and I think that you should keep him. Your son.*"], ["tutor", "Oh, well *spelled*."], {"act": "find"}]}}],
+	"ends": {
+		"help": {"thought": "No. He is much better at it.", "honour": 2, "mood_here": 0.08, "news": "It is remarked that a certain great man has once more not marched. He is said to be waiting for a letter about an otter.", "war": [{"turn": {"truce": 24}}]},
+		"tell": {"thought": "No. But he is the one with the fox.", "honour": 3, "mood_here": 0.12, "news": "A great man rode to {place} in the rain to fetch his son, and went home with a baker's boy. He is thought to have done well out of it.", "war": [{"turn": {"truce": 18}}, {"turn": {"mood": 0.04}}]},
+		"find": {"thought": "No. That one builds boats.", "honour": 3, "mood_here": 0.1, "news": "Somebody important has two sons this week, where last week he had one. He is telling everybody, including people who have not asked.", "war": [{"turn": {"truce": 30}}]},
+		"slipped": {"thought": "I should think so.", "news": "It has come out that one of the children at {place} was a baker's boy. There are eleven thousand soldiers on the move tonight. They were sent in a temper.", "mood_here": -0.2, "war": [{"for": "foe", "turn": {"men": 220}}, {"for": "foe", "turn": {"vote": 12, "kind": "attack"}, "hush": true}]}}
+}

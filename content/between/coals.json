@@ -1,0 +1,28 @@
+{
+	"q": "Why are the coals always short at {other}?",
+	"where": {"type": [1], "ground": "border", "loose": true, "other": "town"},
+	"sign": "A cart is leaving {place} with the evening coals for the lanterns at {other}. The mayor is out in the road, counting them. He takes two off.",
+	"rumour": "The lanterns at {other} go out at four in the morning. Every morning. They send for the coal to {place}, and it's always two short. It has been two short since 391.",
+	"days": 40, "alone": "dark",
+	"who": {"mayor": ["Mayor Tobit Hale", "m 61 beard #5a3a3a #d6b25a old hips"], "carter": ["The carter", "f 35 cap #5a5248 #3e3428 hold"]},
+	"steps": [
+		{"at": "road", "hours": [14, 22], "on": ["mayor", "carter@3.0,-0.6"], "set": {"r": 5, "props": [["cart", 3.8, -2.0, 60], ["sacks", -1.4, -0.8]]},
+			"does": {"short": {"next": true}},
+			"beats": {
+				"in": [["mayor", "Ninety-six, ninety-seven, ninety-eight. There. That is quite enough for them."], ["carter", "It's a hundred, on the docket."], ["mayor", "I can read a docket."], {"choose": [{"say": "What are the other two for?", "to": "two"}, {"say": "What have they done to you?", "to": "done"}], "secs": 24, "silent": "two"}],
+				"two": [["mayor", "They are for *my pocket*."], ["*", "It is true. You can see the shape of them. There is black all down the lining. He has clearly been doing this for years, and has never once burned them."], {"to": "done"}],
+				"done": [["mayor", "They know what they did."], {"wait": 0.8}, ["carter", "They don't, you know. I've asked."], {"act": "short"}, ["carter", "The feast of the two towns. In 391. He'd a new hat. They'd put him in behind the butchers."]]}},
+		{"at": "square", "hours": [9, 22], "on": ["mayor"], "after": 4, "note": "He keeps back two coals every evening. In 391 there was a procession, and they put him behind the butchers.",
+			"set": {"r": 4, "stools": [[0.7, -0.4]], "props": [["barrel", -1.4, -1.0]]},
+			"does": {"shame": {"end": "shame"}, "seat": {"end": "seat"}, "carry": {"end": "carry", "gold": -10}},
+			"beats": {
+				"in": [["mayor", "It was a *white* hat. There was a pig in front of me. Not a whole one."], {"choose": [{"say": "Two hours of dark every night, for seven years. There's a woman up there who slipped on the stair.", "to": "shame"}, {"say": "They're having it again this year. I know who draws up the order.", "to": "seat"}, {"say": "I'll carry the two up myself. Every day that I'm here.", "to": "carry"}], "secs": 34, "silent": "carry"}],
+				"shame": [{"wait": 1.4}, ["mayor", "Which stair?"], ["*", "You tell him. He takes the two coals out of his pocket, and looks at them, and does not seem to know where you put a coal."], ["*", "In the evening there are a hundred. He has walked up with them. He has not worn a hat."], {"act": "shame"}],
+				"seat": [["mayor", "Do you."], ["*", "It takes you a morning, and it is the worst negotiation you have ever been in. In the end he is second, behind a very small girl with a bell."], ["mayor", "Second is a *good* place. You can be seen, in second."], ["*", "There are a hundred and four that night. He says that there must have been some over."], {"act": "seat"}],
+				"carry": [["*", "They are not heavy. You take them up each evening that you are there, and put them down by the last lantern, and say nothing."], ["*", "On the fourth evening there are two there already. There is a hat on the wall next to them. It used to be white."], ["mayor", "Well, you were making me look *small*."], {"act": "carry"}]}}],
+	"ends": {
+		"shame": {"thought": "It was about a procession. Somebody slipped on the stair.", "honour": 1, "mood_here": -0.04, "news": "The lanterns at {other} burned until sunrise last night. Nobody had seen the end of the wall before.", "war": [{"in": "other", "turn": {"garrison": 50}}, {"in": "other", "turn": {"mood": 0.05}, "hush": true}]},
+		"seat": {"thought": "It was about a procession. Second is a good place.", "honour": 2, "mood_here": 0.1, "news": "The feast of the two towns went off very well. The mayor of {place} was second. He waved.", "war": [{"in": "other", "turn": {"garrison": 60}}, {"turn": {"trade": 0.15}, "hush": true}]},
+		"carry": {"thought": "It was about a procession. There are two hats on the wall now, his and mine.", "honour": 3, "mood_here": 0.1, "news": "The mayor of {place} has been seen walking to {other} with a coal in each hand. He says that it is for his health.", "war": [{"in": "other", "turn": {"garrison": 60}}, {"in": "other", "turn": {"sleep": 0.15}, "hush": true}]},
+		"dark": {"thought": "Bad arithmetic.", "news": "Somebody got over the wall at {other} between four o'clock and sunrise, where it is dark. They took the flour.", "war": [{"in": "other", "turn": {"garrison": -60}}, {"in": "other", "turn": {"food": -60}}]}}
+}

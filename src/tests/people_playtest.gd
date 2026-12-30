@@ -650,6 +650,7 @@ func _see(q: Dictionary, rec: Dictionary, want: Array) -> void:
 	assert(want.is_empty(), "Nobody asked: %s" % [want])
 	await pt.wait(1.0)
 	await pt.shot("day-%s-after" % q.id)
+	if q.has("script"): return
 	assert(Story.at(w, q.id).state == "done")
 	print("done: %s, nights %d, rank %s, told %s" % [Tale.rec(w).done.keys(), Book.count(w), Tale.rec(w).get("rank", 0), Tale.rec(w).get("told", "")])
 	print("day ok, %s" % pt.case)
@@ -1054,3 +1055,39 @@ func manner() -> void: # how they build: manner-keel. From above the roofs, and 
 		await pt.wait(0.5)
 		await pt.shot("manner-%s-street%d" % [way, i])
 	print("manner ok")
+
+func story() -> void: # something that a county has going on: story-spoon+both. Every scene of it, one after another, and what the journal makes of it
+	var bits: PackedStringArray = pt.case.split("+")
+	var id: String = bits[0]
+	var want := Array(bits.slice(1))
+	Talk.hasty = true
+	G.new_game(4242, 1, 1, "ranger", "Rowan")
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	assert(Between.settle(w).has(id), "It is nowhere in this country: %s" % [w.s.get("between_none", {}).keys()])
+	print("%s, at %s: %s" % [id, w.s.setts[Between.rec(w, id).sid].name, Between.ask(w, id)])
+	for n in 5:
+		var r := Between.rec(w, id)
+		if r.state != "asked": break
+		var x := Between.step(w, id)
+		w.advance(maxf(r.next - w.s.hour, 0.0) + 0.1)
+		if x.has("hours"): w.advance(fposmod(x.hours[0] + 0.7 - w.s.hour, 24.0))
+		for t in w.s.setts: if t.id in [r.sid, r.get("other", r.sid)]:
+			t.erase("siege")
+			t.battle = -1
+		f.after_time_skip()
+		if f.occasion.on(): # you walk off, and come back
+			f.occasion.clear()
+			f.occasion._t = 3.0
+		var at_: int = r.step
+		var ids := []
+		for b in x.beats: for s in x.beats[b]: if s is Dictionary: for o in s.get("choose", []): ids.append(o.get("id", o.get("to", o.say)))
+		await _see({"id": "btw_%s%d" % [id, at_], "script": Between.script(id, at_)}, {"pos": Between.spot(w, id)}, want.filter(func(k): return k in ids))
+		assert(r.step != at_ or r.state == "done", "It went nowhere")
+	assert(Between.rec(w, id).state == "done")
+	print("it ended like this: %s. %s" % [Between.rec(w, id).end, Between.thought(w, id)])
+	G.ui.open_journal()
+	await pt.wait(0.5)
+	await pt.shot("btw_%s-journal" % id)
+	print("story ok")

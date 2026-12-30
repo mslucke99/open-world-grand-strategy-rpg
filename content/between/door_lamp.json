@@ -1,0 +1,21 @@
+{
+	"q": "Who was that behind me in the queue?",
+	"where": {"kind": "dawnsee", "capital": true}, "again": 24,
+	"sign": "It is raining on the queue for the lamp at {place}. Nobody has got out of it. They move up one flagstone at a time.",
+	"rumour": "There's nobody grand in the queue for the lamp at {place}. I mean, there *is*. But you don't get to say so. My brother stood six hours next to a Marshal, and they talked about knees.",
+	"days": 22, "alone": "other",
+	"who": {"stranger": ["Somebody in a wet cloak", "f 58 hood #4a4c50 #6a6460 tuck"], "novice": ["A novice", "m 18 short white hold"]},
+	"steps": [{"at": "square", "hours": [18, 4], "on": ["stranger", "novice@3.4,0.4"], "set": {"r": 6, "lamps": [[2.4, 0.4, 1.7]], "crowd": [{"n": 7, "row": [-0.8, -1.8, -0.85, -0.3], "side": 1, "hands": ["", "tuck"]}]},
+		"does": {"peace": {"end": "peace", "hours": 6, "title": "The queue for the lamp"}, "name": {"end": "name"}, "place": {"end": "place", "hours": 6, "title": "The queue for the lamp"}},
+		"beats": {
+			"in": [["novice", "Six hours, I'm afraid. There's soup at the fourth."], ["stranger", "I have waited longer for worse."], {"wait": 0.8}, ["*", "Her boots are very good. The mud on them is red. There is no red mud for four days' ride in any direction, except where the {foe_adj} army is."], {"choose": [{"say": "What have you come for?", "to": "for"}, {"say": "You've come a long way.", "to": "for"}], "secs": 28, "silent": "for"}],
+			"for": [["stranger", "I give orders. I am quite good at it. Last month I gave one, and there was a boy who carried it, and he *thanked* me."], ["stranger", "One is allowed to ask it one thing. I had thought that I would ask it whether he got there."], {"wait": 1.4}, ["*", "She has not asked you who you are. It is considered polite not to. But she has been looking at your own boots for some time."], {"choose": [{"say": "There are six hours. Tell me about him.", "to": "peace"}, {"say": "Take my place. You need it sooner than I do.", "to": "place"}, {"say": "(Quietly, to the novice.) Do you know who that is?", "to": "name"}], "secs": 34, "silent": "peace"}],
+			"peace": [["*", "One flagstone at a time. She tells you about the boy, and then about her knees, and then about the boy. You tell her some things too. You are surprised to hear them."], {"act": "peace"}, ["stranger", "I expect that we shall be on opposite sides of something next week."], ["stranger", "I find that I can put it off."]],
+			"place": [["stranger", "That is a kind of order that I am not used to."], {"act": "place"}, ["*", "She goes in. She is in there for the length of one breath."], ["*", "When she comes out she walks straight past you, and stops, and comes back, and does up the top button of your coat."]],
+			"name": [["novice", "It's someone who's *wet*. We don't... there's a rule."], ["*", "He has said it louder than he meant to. All down the line heads turn. She looks at you, not angrily. She puts up her hood, and she walks away into the rain."], {"act": "name"}]}}],
+	"ends": {
+		"peace": {"thought": "Somebody who gives orders. We talked about knees.", "honour": 2, "sleep_here": 0.08, "news": "There is a truce, and nobody can say who arranged it. Both sides think that it was the other.", "war": [{"for": "home", "turn": {"truce": 14}}, {"for": "home", "turn": {"linger": 5}, "hush": true}]},
+		"place": {"thought": "I did not ask. She did my button up.", "honour": 3, "news": "An enemy commander has sent a cart of soup to the queue at {place}. There was no message with it.", "war": [{"for": "home", "turn": {"linger": 9}}, {"turn": {"mood": 0.05}, "hush": true}]},
+		"name": {"thought": "A Marshal. She did not get to ask it anything.", "honour": -4, "mood_here": -0.12, "news": "Somebody was *named*, in the queue for the lamp at {place}. It has not happened for two hundred years. The queue is shorter tonight.", "war": [{"for": "foe", "turn": {"men": -60}}]},
+		"other": {"thought": "I did not wait.", "news": "Two people who command armies stood next to each other for six hours in the rain at {place}, and never knew it.", "war": [{"turn": {"mood": 0.02}}]}}
+}

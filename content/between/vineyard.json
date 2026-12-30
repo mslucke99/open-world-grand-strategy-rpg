@@ -1,0 +1,28 @@
+{
+	"q": "Whose half is it?",
+	"where": {"kind": "sarn", "or": "low", "type": [0], "loose": true},
+	"sign": "Two old men at {place} are pruning the same vine from opposite ends, very fast, and not looking at each other.",
+	"rumour": "There's a pair of old boys with a vineyard at {place}. They fought at the same bridge, one at each end of it. Each has got the other one's arrowhead over his fire.",
+	"days": 34, "alone": "took",
+	"who": {"gil": ["Gil Tanner", "m 68 beard #6a5a44 #8a7a50 straw mend"], "otto": ["Otto Reis", "m 71 bald #4a5a4a #8a7a50 mend"], "sergeant": ["A sergeant", "f 30 kettle #5a3a4a #30343a write"]},
+	"steps": [
+		{"at": "edge", "hours": [6, 20], "on": ["gil", "otto@3.4,-0.8"], "set": {"r": 5, "props": [["barrel", -1.6, -1.2], ["crate", 4.6, -0.6]]},
+			"does": {"called": {"next": true}},
+			"beats": {
+				"in": [["gil", "Tell him that he's taking too much off."], ["otto", "Tell him that I can *hear* him."], {"choose": [{"say": "How long have you two had this place?", "to": "long"}, {"say": "What's the hurry?", "to": "hurry"}], "secs": 24, "silent": "long"}],
+				"long": [["gil", "Thirty years. After the bridge, neither of us could walk. They put us down in the same ditch. We got to talking about grapes."], ["otto", "*He* talked."], {"to": "hurry"}],
+				"hurry": [["gil", "They've called him up. The reserve. He's *seventy-one*. He's got till Crestday, and he wants it all pruned before he goes, because he thinks that I can't."], ["otto", "He can't."], {"wait": 1.2}, ["*", "Neither of them has stopped. You see that Gil has done the same branch three times."], {"act": "called"}]}},
+		{"at": "edge", "hours": [7, 21], "after": 12, "on": ["sergeant", "gil@3.2,-0.4", "otto@4.4,-1.2"], "note": "They fought at the same bridge, from opposite ends. One of them has been called up. He is seventy-one.",
+			"set": {"r": 5, "props": [["cart", -2.8, -1.8, 20], ["barrel", 2.0, -1.8]]},
+			"does": {"hide": {"end": "hide"}, "go": {"end": "go"}, "both": {"end": "both"}},
+			"beats": {
+				"in": [["sergeant", "Reis, O. Is he here? I've got one name, and it's hot, and I've another nine farms."], ["*", "Behind her back Gil points at a barrel. There is a boot coming out of the top of it."], {"choose": [{"say": "Reis? He died. In the spring. We were all very cut up.", "to": "hide"}, {"say": "I'll go in his place.", "to": "go"}, {"say": "(Say nothing. Look at Gil.)", "to": "both", "aloud": false}], "secs": 32, "silent": "both"}],
+				"hide": [["sergeant", "I'm sorry to hear it."], ["*", "She takes her helmet off for a moment, in front of the barrel. The barrel sneezes."], {"wait": 1.0}, ["sergeant", "It's a dreadful time of year for barrels."], ["*", "She writes: *deceased*. She has got a very neat hand."], {"act": "hide"}],
+				"go": [["sergeant", "You're worth about four of him."], ["otto", "I'm standing right *here*."], ["*", "You do nine nights on a wall for a man of seventy-one. When you come back there is a glass with your name on it. They have spelled it two different ways."], {"act": "go"}],
+				"both": [["gil", "Put me down as well, then."], ["otto", "You? You were on the *other side*."], ["gil", "I know. That's how I know that you can't be let out on your own. He drops his left. He's always dropped his left. I'd have *had* him."], {"wait": 0.8}, ["*", "The sergeant looks from one to the other. Then she goes to the cart, and moves the flour, to make a place for two."], ["*", "By the third farm there are eleven of them. None of them is under sixty. They have brought their own chairs."], {"act": "both"}]}}],
+	"ends": {
+		"hide": {"thought": "It depends which of them you ask. Otto is dead, so it is Gil's.", "honour": 1, "mood_here": 0.1, "news": "There is an extremely good wine this year from {place}. One of the two who make it is dead. He is said to be very particular about the corks.", "war": [{"turn": {"food": 60}}, {"turn": {"mood": 0.04}, "hush": true}]},
+		"go": {"thought": "One third of it is mine. They have marked it with string.", "honour": 3, "mood_here": 0.1, "news": "Somebody stood nine nights on a wall for an old man of {place}. It has been noticed.", "war": [{"for": "home", "turn": {"garrison": 30}}, {"for": "home", "turn": {"men": 40}}]},
+		"both": {"thought": "Each of them says that it is the other one's.", "honour": 2, "news": "A company has been raised at {place} in which nobody is under sixty. They will not run, because of their knees. They have been put on a hill, and nobody can think how to get them off it.", "war": [{"for": "home", "turn": {"men": 140}}], "later": [22, "An enemy host has gone the long way round, sooner than come past the hill where the old men from {place} are sitting. It is not that they are strong. It is what they shout."]},
+		"took": {"thought": "Gil's, now.", "mood_here": -0.12, "news": "An old man of {place} was called up, and went. His neighbour has pruned both halves. He has done it all wrong, on purpose, so that somebody will come back and complain.", "war": [{"for": "home", "turn": {"men": 10}}, {"turn": {"mood": -0.04}}]}}
+}

@@ -540,6 +540,9 @@ func _settings_panel() -> void: # from the title and from the pause menu
 			Prefs.unhurried = i == 1
 			if G.world and Tale.on(G.world): Tale.rec(G.world)["unhurried"] = Prefs.unhurried
 			Prefs.save()],
+			["Remind me where I was going", ["No", "Yes"], int(Prefs.remind), func(i):
+			Prefs.remind = i == 1
+			Prefs.save()],
 			["Screen", ["Window", "Full screen"], int(Prefs.full), func(i): Prefs.fill(i == 1)]]:
 		var r := row()
 		text(q[0], r)
@@ -1650,6 +1653,7 @@ func _journal_panel() -> void:
 	var v := scroll()
 	if not Chamber.seal(G.world).is_empty(): button("The council: you hold the seal of the %s" % Chamber.seal(G.world).office, open_chamber, v, false, false)
 	_dates(v)
+	_wonder(v)
 	_known(v)
 	_post(v)
 	_threads(v)
@@ -1733,6 +1737,25 @@ func _known(v: Node) -> void: # what somebody asked you to do, and the way to th
 		button("Mark", func(): marker = w.s.setts[w.s.splits[id].sid].pos, r)
 	var n := Powers.known(w, G.hero.h).size()
 	if n > 0: button("People who know me", func(): open(_known_panel, Vector2(860, 760)), v, false, false)
+func _wonder(v: Node) -> void: # questions, in your own hand. It never says what to do next
+	var w: World = G.world
+	if not Between.on(w): return
+	var some := Between.open(w)
+	var old := Between.closed(w)
+	if some.is_empty() and old.is_empty(): return
+	head("Things I am wondering about", v)
+	for id in some:
+		var r := Between.rec(w, id)
+		text(col(Between.entry(id).q.format(Between.names(w, id)), Color("#f1e3bd")), v, 16)
+		for q in r.notes.slice(-4): text("%s  %s" % [col("Day %d." % (int(q[0] / 24.0) + 1), Color.GRAY), q[1]], v, 13)
+		if not Prefs.remind: continue
+		var line := row(v)
+		var at_: Vector2 = Between.spot(w, id)
+		text(col("%s%s" % [w.nearest_sett(at_).name, "" if Between.left(w, id) > 5.0 else ". It will not wait for ever"], Color.GRAY), line, 13)
+		button("Mark", func():
+			marker = at_
+			G.say("It is on your compass", Color.WHEAT), line)
+	for id in old.slice(-8): text("[s]%s[/s]\n%s" % [col(Between.entry(id).q.format(Between.names(w, id)), Color.GRAY), col(Between.thought(w, id), Color("#b9ab8c"))], v, 13)
 func _post(v: Node) -> void: # what you have sent, and nobody has answered
 	var all := Post.sent(G.world).filter(func(q): return not q.has("host")) # letters to a host are further down, with what is in them
 	if all.is_empty(): return

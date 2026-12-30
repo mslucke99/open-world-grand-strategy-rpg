@@ -1,0 +1,28 @@
+{
+	"q": "Where was the baker of {place} all winter?",
+	"where": {"kind": "drakhan", "or": "high", "type": [1, 2], "loose": true},
+	"sign": "People are standing round a baker's tray at {place}. The loaves on it are warm. Nobody is taking one.",
+	"rumour": "The baker's back at {place}. He went out with a tray before the first snow. He came home on Mereday, and he thinks it's still the same morning.",
+	"days": 30, "alone": "forgot",
+	"who": {"emric": ["Emric Boll", "m 44 cap #cfc2a4 #8a7a62 hold"], "wife": ["Marthe Boll", "f 41 scarf #6b4a48 #d8cdb4 wring"]},
+	"steps": [
+		{"at": "square", "hours": [6, 21], "on": ["emric", "wife"], "set": {"r": 4, "props": [["crate", 1.9, 0.2]]},
+			"does": {"heard": {"next": true}},
+			"beats": {
+				"in": [["emric", "It is only bread."], ["wife", "It is *still warm*, Emric."], ["emric", "I have only just got it out."], {"wait": 1.0}, ["wife", "It is spring."], {"choose": [{"say": "Which way did you go?", "to": "way"}, {"say": "(Take a loaf.)", "to": "loaf", "aloud": false}], "secs": 24, "silent": "way"}],
+				"loaf": [["*", "It is a very good loaf. He watches you eat it as if you were the first sensible person he had met."], {"to": "way"}],
+				"way": [["emric", "Same as always. Left at the fish market. There is a street there. Low doors. A lamp in every window."], ["wife", "There is a *wall* there."], ["emric", "Well, I know that. I walk past it every day. I was thinking about yeast."], {"choose": [{"say": "Was there anybody in it?", "to": "voices"}], "secs": 22, "silent": "voices"}],
+				"voices": [["emric", "Behind the shutters. They were counting something out loud. Somebody would say a name and something would go in a dish. Clink."], ["wife", "He keeps doing the *clink*."], ["emric", "I heard who won."], {"wait": 1.2}, ["wife", "Do not say it out here."], {"act": "heard"}, ["*", "She has gone the colour of the flour. Behind you the crowd has moved up by exactly one step."]]}},
+		{"at": "lane", "hours": [17, 2], "on": ["emric", "wife"], "note": "He turned left at the fish market, into a street that has not been there for a hundred years, and heard them voting. He says that he heard who won.",
+			"set": {"r": 4, "lamps": [[-2.0, 0.6, 1.7]], "stools": [[-0.8, -1.2]]},
+			"does": {"say": {"end": "say"}, "forget": {"end": "forget"}},
+			"beats": {
+				"in": [["wife", "Three men have been to the door already. They had very clean boots."], ["emric", "One of them asked me if I was *sure*. I said, sure of what? He seemed to like that."], {"choose": [{"say": "Tell me the name. I'll see that it's read out where everybody can hear.", "to": "say"}, {"say": "You were thinking about yeast. You didn't hear a thing.", "to": "forget"}, {"say": "Was it this vote, or an old one?", "to": "which"}], "secs": 28, "silent": "which"}],
+				"which": [["emric", "They said a thing about the bridge. *Now that the bridge is down.* We have not got a bridge down."], ["wife", "No."], {"wait": 1.4}, ["emric", "Not yet, she means."], {"choose": [{"say": "Then say it, and let them look after the bridge.", "to": "say"}, {"say": "Then it hasn't happened. Bake something.", "to": "forget"}], "secs": 26, "silent": "forget"}],
+				"say": [["*", "He says it in the square the next noon, holding his tray, in the voice that he uses for the price of rolls."], ["emric", "And there was a clink, and then a great many clinks. That is all I know. The seeded ones are two for one."], ["*", "Nobody moves. Then one man at the back, in very clean boots, goes away quite fast."], {"act": "say"}],
+				"forget": [["emric", "I was thinking about yeast."], ["wife", "Yes, you were."], ["emric", "It is a difficult thing, yeast."], ["*", "She walks to work with him now. At the fish market she takes his left hand, and holds on to it until they are past."], {"act": "forget"}]}}],
+	"ends": {
+		"say": {"thought": "He turned left. I would not have said so, but I have eaten the bread.", "news": "A baker at {place} has told the whole square who will win the next vote. It has made everybody's plans very difficult. There are now eleven guards on the bridge.", "war": [{"for": "home", "turn": {"men": 70}}, {"for": "home", "turn": {"vote": 9, "kind": "defend"}}]},
+		"forget": {"thought": "He was thinking about yeast.", "honour": 2, "mood_here": 0.1, "news": "The baker of {place} is back at his oven. He says that he was thinking about yeast.", "war": [{"turn": {"food": 40}}]},
+		"forgot": {"thought": "Somewhere warm.", "news": "The baker of {place} has gone out with his tray again, and has not come back. His wife has put a lamp in the window. It is the only one in the street, so far as anybody can see.", "war": [{"turn": {"food": -30}}]}}
+}

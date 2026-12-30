@@ -1,0 +1,29 @@
+{
+	"q": "Which bank was she born on?",
+	"where": {"type": [1, 2], "ground": "river"},
+	"sign": "Two tax collectors are standing in the middle of the bridge at {place}, one on each side of a cradle.",
+	"rumour": "There's a baby been born on the bridge at {place}. Right in the middle. Both banks have sent her a bill.",
+	"days": 36, "alone": "halves",
+	"who": {"mother": ["Joan Under", "f 26 scarf #6a5a6a #d8cdb4 rub"], "north": ["The northern collector", "m 50 old #3a4450 #c9bfa4 write"], "south": ["The southern collector", "f 47 cap #5a3f3a #c9bfa4 write"], "clerk": ["The register clerk", "m 70 bald #4a4438 #c9bfa4 count"]},
+	"steps": [
+		{"at": "water", "hours": [7, 21], "on": ["mother", "north@-2.0,0.2", "south@3.4,0.4"], "set": {"r": 5, "props": [["crate", 0.6, 0.6]]},
+			"does": {"ask": {"next": true}},
+			"beats": {
+				"in": [["north", "The feet were towards our bank."], ["south", "One does not come *into the world* with one's feet."], ["mother", "She's *asleep*."], {"choose": [{"say": "What does she owe?", "to": "owe"}, {"say": "Which arch were you on?", "to": "arch"}], "secs": 24, "silent": "arch"}],
+				"owe": [["north", "Fourpence for being born."], ["south", "Threepence. And a hearth tax. When she has a hearth."], {"to": "arch"}],
+				"arch": [["mother", "The fifth. The middle one. I'd only gone out for some air. She was in a hurry."], ["north", "If she belongs to both of us she will have to fight for both of us."], {"wait": 0.8}, ["mother", "She's *nine days old*."], {"act": "ask"}, ["south", "It has never come up. People do not generally stop there. The town clerk may have something. He has everything."]]}},
+		{"at": "square", "hours": [8, 20], "on": ["clerk"], "note": "The fifth arch. It is the middle one. If she belongs to both of them then she will have to fight for both of them.",
+			"set": {"r": 4, "props": [["desk", 0.7, 0.6], ["crate", -1.2, -0.9], ["crate", 2.4, -0.9]]},
+			"does": {"place": {"end": "place"}, "both": {"end": "both"}, "neither": {"end": "neither"}},
+			"beats": {
+				"in": [["clerk", "Births, bridge, on the. No. Deaths, bridge, off the. There are a good many of *those*."], {"choose": [{"say": "Who built it?", "to": "built"}, {"say": "Is there anything older?", "to": "built"}], "secs": 24, "silent": "built"}],
+				"built": [["*", "It is the size of a door. The first page has been wet, and dried by somebody who took trouble over it."], ["clerk", "Here we are. *The two towns being unable to agree who should have the bridge, it is agreed that nobody shall. It is its own.*"], {"wait": 1.2}, ["clerk", "Well I never. It has a *seal*."], ["clerk", "It has been a place all this time. It has had nobody in it. I suppose that you would need somebody to be *from* there, before anyone noticed."], {"choose": [{"say": "Then she's from the Bridge. And nobody may march an army over somebody's home without asking.", "to": "place"}, {"say": "Put her down for both banks. She'll have two places to go home to.", "to": "both"}, {"say": "Lose the page. Let her decide when she can talk.", "to": "neither"}], "secs": 34, "silent": "neither"}],
+				"place": [["clerk", "Population, one. Occupation... what shall I put?"], ["*", "You both think about it. He writes: *asleep*."], ["*", "By the evening there is a rope across each end of the bridge. There is a very small sign. It says *Please Ask*."], {"act": "place"}],
+				"both": [["clerk", "Then she will have two birthdays. They keep different calendars."], {"act": "both"}],
+				"neither": [["clerk", "*Lose* it. In forty-one years I have not lost a page."], ["*", "He looks at it for some time. Then he puts it in his hat, and puts on the hat."], {"act": "neither"}]}}],
+	"ends": {
+		"place": {"thought": "Neither. She was born on the Bridge, which is a place.", "honour": 2, "mood_here": 0.12, "news": "It has been found that the bridge at {place} is a country. It has one inhabitant. She may be asked for leave to cross when she wakes up.", "war": [{"turn": {"slow": 30, "k": 0.5}}]},
+		"both": {"thought": "Both. She has two birthdays.", "honour": 1, "mood_here": 0.15, "news": "A child at {place} has been claimed by both banks, and has had two christenings and a great deal of cake.", "war": [{"turn": {"trade": 0.2}}, {"turn": {"garrison": 30}}]},
+		"neither": {"thought": "It is in a hat.", "honour": 2, "mood_here": 0.06, "news": "The town clerk of {place} regrets that a page is missing. He has regretted it in a very steady voice.", "war": [{"turn": {"mood": 0.06}}]},
+		"halves": {"thought": "Both, according to the bills.", "mood_here": -0.08, "news": "A family has moved away from {place}, owing sevenpence.", "war": [{"turn": {"trade": -0.1}}]}}
+}

@@ -4285,3 +4285,40 @@ func manners() -> void: # each way of building turns up in some world, one to a 
 	assert(seen.size() == Manner.ALL.size(), "not built anywhere: %s" % [Manner.ALL.keys().filter(func(k): return not seen.has(k))])
 	for k in Manner.ALL: assert(Manner.says(k).length() > 40)
 	print("manners ok")
+
+func between() -> void: # what the counties have going on: every story hangs together, finds a place, can be ended every way it says, and moves something on the map
+	var bad := Between.faults()
+	for b in bad: print("  ", b)
+	assert(bad.is_empty(), "%d things wrong with the stories between" % bad.size())
+	var moved := {}
+	for s in [4242, 77, 19]:
+		var w := World.create(s, 0, 1, false, 10)
+		w.land.bake(w)
+		Tale.begin(w)
+		var some := Between.settle(w)
+		print("  %d: %d of %d have a place" % [s, some.size(), Between.all().size()])
+		assert(some.size() >= Between.all().size() * 0.8, "too many are nowhere: %s" % [w.s.get("between_none", {}).keys()])
+		for id in some:
+			var q := Between.entry(id)
+			assert(Between.ask(w, id).find("{") < 0 and Between.thought_ok(w, id), id)
+			for i in q.steps.size():
+				w.s.between[id].step = i
+				var p := Between.spot(w, id)
+				assert(p.distance_to(w.s.setts[w.s.between[id].get("other", some[id].sid) if q.steps[i].get("in", "") == "other" else some[id].sid].pos) < 900.0 or q.steps[i].get("at", "") == "water", "%s is a long way off" % id)
+		var saved: Dictionary = bytes_to_var(var_to_bytes(w.to_save()))
+		for k in 3: # every way that each of them can go
+			w = World.restore(saved.duplicate(true))
+			w.land.bake(w)
+			for id in w.s.between:
+				var q := Between.entry(id)
+				var end: String = q.ends.keys()[mini(k, q.ends.size() - 1)]
+				var was := [w.s.armies.reduce(func(a, x): return a + x.men, 0.0), w.s.setts.reduce(func(a, x): return a + x.garrison + x.food * 0.01 + x.get("mood", 0.5) + x.trade, 0.0), w.s.petitions.size(), w.s.truces.size(), w.s.get("slow", []).size(), w.s.version, w.s.get("miss", -1.0), w.s.armies.map(func(a): return a.until), Sleep.of(w, 0)]
+				var got := Between.finish(w, id, end)
+				var is_ := [w.s.armies.reduce(func(a, x): return a + x.men, 0.0), w.s.setts.reduce(func(a, x): return a + x.garrison + x.food * 0.01 + x.get("mood", 0.5) + x.trade, 0.0), w.s.petitions.size(), w.s.truces.size(), w.s.get("slow", []).size(), w.s.version, w.s.get("miss", -1.0), w.s.armies.map(func(a): return a.until), Sleep.of(w, 0)]
+				if was != is_: moved["%s/%s" % [id, end]] = true
+				assert(got.say.all(func(x): return not "{" in x), id)
+	var ways := []
+	for q in Between.all(): for e in q.ends.keys().slice(0, 3): ways.append("%s/%s" % [q.id, e])
+	var still := ways.filter(func(k): return not moved.has(k))
+	assert(still.is_empty(), "the war did not notice %s" % [still])
+	print("between ok: %d stories, %d ways to end" % [Between.all().size(), ways.size()])

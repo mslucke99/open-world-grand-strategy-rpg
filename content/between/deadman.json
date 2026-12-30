@@ -1,0 +1,30 @@
+{
+	"q": "Can a dead man marry?",
+	"where": {"kind": "valmere", "type": [0, 1, 2]},
+	"sign": "A notice of marriage has gone up at {place}. Somebody has written under it, in an official hand: *The groom has been dead since 366.* Under that, in another: *I know, but have you MET him?*",
+	"rumour": "There's a man at {place} who was declared dead by a slip of the pen. It was thirty-two years ago. He's never paid a tax or fought a duel. And now the fool's fallen in love.",
+	"days": 40, "alone": "buried",
+	"who": {"hob": ["Hob Aldous, deceased", "m 58 beard #6a4a3a #d6b25a hips"], "win": ["Winifred Stokes", "f 55 braid #4a5a6a #e6dcc4 tuck"], "registrar": ["The registrar", "f 64 old #3a3838 #c9bfa4 write"]},
+	"steps": [
+		{"at": "square", "hours": [8, 21], "on": ["hob", "win"], "set": {"r": 4, "stools": [[2.4, 0.4]]},
+			"does": {"asked": {"next": true}},
+			"beats": {
+				"in": [["hob", "It's been *wonderful*, being dead. I'd recommend it to anybody. I've not had a letter since I was twenty-six."], ["win", "He can't sign the book. They won't give him the pen."], {"choose": [{"say": "What happened?", "to": "what"}, {"say": "Couldn't you just stay dead, and live together?", "to": "stay"}], "secs": 24, "silent": "what"}],
+				"stay": [["win", "I want it *written down*. I've been left before. I should like to have it in ink."], {"to": "what"}],
+				"what": [["hob", "A clerk sneezed. There was a Hob Aldgate. Now, if I'm alive, I owe thirty-two years of tax. And there's Ned Corrin."], {"choose": [{"say": "Who is Ned Corrin?", "to": "ned"}], "secs": 22, "silent": "ned"}],
+				"ned": [["hob", "I said something about his horse. We were to meet at sunrise. Then I died. He's been very decent about it. He came to the funeral."], {"act": "asked"}, ["win", "The registrar's in the lane, by the hall. She's a stickler. She has got a *ruler*."]]}},
+		{"at": "lane", "hours": [9, 20], "on": ["registrar"], "note": "If he is alive, he owes thirty-two years of taxes and one duel. She wants it in ink.",
+			"set": {"r": 4, "props": [["desk", 0.7, 0.6], ["crate", -1.3, -0.9]]},
+			"does": {"alive": {"end": "alive"}, "blot": {"end": "blot"}, "pay": {"end": "pay"}},
+			"beats": {
+				"in": [["registrar", "If it is on paper, it is true. That is the whole of the law here. If I start to put down things only because they are *so*, where would it end?"], {"choose": [{"say": "How many others are there?", "to": "others"}, {"say": "Is there nothing on paper that says that he's alive?", "to": "others"}], "secs": 26, "silent": "others"}],
+				"others": [["*", "She does not answer at once. She gets down a box. Then she gets down another one."], ["registrar", "Slips of the pen. Four thousand and eleven. They live in barns, for the most part. They can't be called up. They can't see a doctor."], ["registrar", "They are not supposed to vote. They come and *stand* there."], {"wait": 0.8}, ["registrar", "It has been on my mind."], {"choose": [{"say": "Then don't bring back one. Bring back all of them. On one sheet, and forgive the tax.", "to": "alive"}, {"say": "Is that ink dry? Would you sneeze, if I asked you to?", "to": "blot"}, {"say": "I'll pay his tax. Strike him out.", "to": "pay"}], "secs": 34, "silent": "blot"}],
+				"alive": [["registrar", "I should need a *very* long sheet."], ["*", "She uses the back of a map. It takes three days. On the fourth they begin to come in, out of the barns, blinking, with hay on them."], ["*", "Hob signs his name as if it belonged to somebody that he used to know."], ["*", "Ned Corrin is there. They stand seventy paces apart, at sunrise. Both of them have brought sandwiches."], {"act": "alive"}],
+				"blot": [{"wait": 1.4}, ["registrar", "I have had a tickle in my nose since 366."], ["*", "It is an excellent sneeze. When she has done with the blotting paper, it is no longer possible to say what happened to Hob Aldous, or when."], ["registrar", "He may sign. He should do it *quickly*."], {"act": "blot"}],
+				"pay": [["*", "It comes to a hundred and twenty. She adds it up twice, and gives you a receipt, and takes the ruler, and draws a line through a death."], ["registrar", "One. There is only one of them, in the end, who had a friend with a purse."], {"act": "pay"}]}}],
+	"ends": {
+		"alive": {"thought": "He can if you bring back everybody.", "honour": 4, "mood_here": 0.18, "news": "Four thousand and eleven dead people have been found to be alive. They are coming home from barns all over {home}. Nobody knows where to put them. Everyone is crying.", "war": [{"for": "home", "turn": {"men": 260}}, {"for": "home", "turn": {"mood": 0.06}}]},
+		"blot": {"thought": "He can if somebody sneezes.", "honour": 1, "mood_here": 0.1, "news": "There has been a wedding at {place}. The groom's side of the register is illegible.", "war": [{"turn": {"mood": 0.05}}, {"turn": {"food": 30}}]},
+		"pay": {"thought": "He can for a hundred and twenty gold.", "gold": -120, "honour": 2, "mood_here": 0.08, "news": "Hob Aldous of {place} is alive, and has been married. There are four thousand and ten to go.", "war": [{"turn": {"garrison": 12}}]},
+		"buried": {"thought": "No.", "mood_here": -0.08, "news": "A dead man and a live woman have left {place} together, on foot. They said that they would go somewhere with no paper.", "war": [{"turn": {"mood": -0.04}}]}}
+}

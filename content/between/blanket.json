@@ -1,0 +1,28 @@
+{
+	"q": "What is behind the blanket at {place}?",
+	"where": {"kind": "ulvar", "or": "high", "type": [0, 1], "loose": true},
+	"sign": "Somebody at {place} has hung a very large blanket between two posts, and is standing in front of it with their arms folded.",
+	"rumour": "They have put up a blanket at {place}, and they won't let anybody look behind it. They say it's washing. It has been washing since the spring.",
+	"days": 40, "alone": "rode",
+	"who": {"sarnai": ["Sarnai", "f 38 braid #8a4a34 #d3b26a hips"], "oyu": ["Old Oyu", "f 71 scarf #6a5240 #c9a25a sit"], "baat": ["Baat", "m 11 short #7a5a44 #d8cdb4 x0.74 hide"]},
+	"steps": [
+		{"at": "edge", "hours": [6, 20], "on": ["sarnai", "baat@2.2,-0.6"], "set": {"r": 5, "props": [["cart", -3.0, -1.8, 40]]},
+			"does": {"seen": {"next": true}},
+			"beats": {
+				"in": [["sarnai", "It is washing."], {"choose": [{"say": "It's a lot of washing.", "to": "lot"}, {"say": "I didn't say anything.", "to": "lot"}], "secs": 22, "silent": "lot"}],
+				"lot": [["sarnai", "We are a clean people."], ["baat", "It's *turnips*."], {"wait": 1.0}, ["sarnai", "Baat."], ["baat", "You said not to tell a *rider*. They haven't got a horse on."], {"choose": [{"say": "What is wrong with turnips?", "to": "wrong"}, {"say": "I like turnips.", "to": "wrong"}], "secs": 24, "silent": "wrong"}],
+				"wrong": [["sarnai", "We ride. We are here for the winter. We have been here for the winter for four years."], ["sarnai", "If the Moot hears that somebody *planted* something, then we have settled. If we have settled, we are not Ulvar. We are just some people."], ["*", "She moves the edge of the blanket. There are eleven rows. They are very straight, and somebody has made a small fence."], {"act": "seen"}, ["baat", "That one's mine."], ["sarnai", "Oyu speaks for us at the Moot. She does not know. Nobody has dared."]]}},
+		{"at": "square", "hours": [7, 22], "on": ["oyu", "sarnai@2.0,-1.0"], "note": "Turnips. Eleven families would like to stay, and nobody has dared to tell old Oyu, who speaks for them at the Moot.",
+			"set": {"r": 4, "fires": [[0.6, 0.8, 0.6]], "stools": [[-0.8, -1.2]]},
+			"does": {"stay": {"end": "stay"}, "flowers": {"end": "flowers"}},
+			"beats": {
+				"in": [["oyu", "You have been looking at my granddaughter's washing."], {"wait": 0.6}, ["*", "She has a bowl in her lap. There is a turnip in it. It has been peeled by somebody who has done it before."], {"choose": [{"say": "They want to stay. They're afraid to say it to you.", "to": "say"}, {"say": "Lovely flowers.", "to": "flowers"}, {"say": "How long have you known?", "to": "known"}], "secs": 28, "silent": "known"}],
+				"known": [["oyu", "I am seventy-one. I have a nose."], ["oyu", "I had a garden once. When I was married to the wrong man. It had beans in it. I have never told a soul."], {"choose": [{"say": "Then say so at the Moot. If you say it, they can all stay.", "to": "say"}, {"say": "I saw some lovely flowers. That's all I saw.", "to": "flowers"}], "secs": 26, "silent": "flowers"}],
+				"say": [["oyu", "The Moot will say that a rider who plants is a tree."], {"choose": [{"say": "Somebody has to be here when the riders come home.", "to": "home"}, {"say": "A wall with nobody on it isn't much of a wall.", "to": "home"}], "secs": 24, "silent": "home"}],
+				"home": [{"wait": 1.0}, ["oyu", "Hm."], ["*", "She eats a piece of the turnip, and looks at the wall, all of it, from one end to the other. There is nobody on it at all."], ["oyu", "Girl. Take that blanket down. It is a perfectly good blanket."], {"act": "stay"}],
+				"flowers": [["oyu", "Aren't they."], ["*", "In the evening somebody brings you a bowl of flower soup. It has pepper in it."], {"act": "flowers"}]}}],
+	"ends": {
+		"stay": {"thought": "Turnips. And eleven families who would like to stay.", "news": "The Ulvar Moot sat for two days about a turnip. {place} will have people in it this winter, and the year after.", "honour": 3, "mood_here": 0.15, "war": [{"turn": {"garrison": 90}}, {"turn": {"food": 70}, "hush": true}], "later": [30, "The first market in living memory was held at {place}. There was one thing on sale, and there was a great deal of it."]},
+		"flowers": {"thought": "Lovely flowers.", "news": "The riders have left {place} for the winter grass. It is said that eleven families are taking a long time to pack.", "mood_here": 0.06, "war": [{"turn": {"garrison": -40}}, {"turn": {"food": 40}, "hush": true}]},
+		"rode": {"thought": "Washing, probably.", "news": "{place} is empty. Everybody rode out on one morning. There is a blanket still up on two posts, and a field behind it which somebody has dug over in a hurry.", "war": [{"turn": {"garrison": -90}}]}}
+}

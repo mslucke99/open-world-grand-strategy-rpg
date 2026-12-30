@@ -1,0 +1,21 @@
+{
+	"q": "What would you do with a vote?",
+	"where": {"kind": "drakhan", "capital": true}, "again": 24,
+	"sign": "Outside a cellar door at {place} there is a helmet on a post. As people go by they knock on it, twice, with a knuckle.",
+	"rumour": "They vote for their generals at {place}. In the dark, with bits of iron. You need a *token*. I know a woman who has got one, and hasn't got anybody left to use it for.",
+	"days": 22, "alone": "other",
+	"who": {"gerda": ["Gerda Voll", "f 59 long #4c4a55 #8f8576 tuck"], "warden": ["The keeper of the lamp", "m 66 beard #3a3634 #6a6460 kettle hips"]},
+	"steps": [{"at": "square", "hours": [16, 2], "on": ["gerda", "warden@3.0,-1.0"], "set": {"r": 5, "lamps": [[2.2, 0.0, 1.7]], "props": [["barrel", -1.6, -1.0]]},
+		"does": {"hold": {"end": "hold"}, "march": {"end": "march"}, "back": {"end": "back"}},
+		"beats": {
+			"in": [["gerda", "It was my son's. He took a standard for it. They send you the token back, in a little bag. You are supposed to hang it up."], {"wait": 0.8}, ["gerda", "I don't want it on the *wall*. I want it to make a noise."], {"choose": [{"say": "Can somebody else drop it in?", "to": "can"}, {"say": "What are they voting on?", "to": "can"}], "secs": 26, "silent": "can"}],
+			"can": [["warden", "The dark doesn't ask. Whoever has iron has a vote. They want to know if we go on, or dig in for the season. It is close. You could put it in a teaspoon."], ["gerda", "He used to say that they never asked him where he would like to stand. You ask yourself. Then drop it in."], {"choose": [{"say": "Dig in. Hold what there is.", "to": "hold"}, {"say": "Go on, and get it over with.", "to": "march"}, {"say": "It's yours. You go down there.", "to": "back"}], "secs": 34, "silent": "back"}],
+			"hold": [["*", "Fourteen steps down. Somebody blows out the lamp. It is so dark that you can hear people being ashamed, and people being brave. Clink."], {"act": "hold"}, ["*", "It is carried by one. Nobody ever says so. But when you come up she is standing just where she was, and she is nodding."]],
+			"march": [["*", "Fourteen steps down. Somebody blows out the lamp. You hold it over the helmet for longer than you had meant to. Clink."], {"act": "march"}, ["gerda", "Well. It made a noise."]],
+			"back": [["gerda", "There has never been a *mother* down there."], ["warden", "There is nothing in the rules about it."], ["gerda", "Have you looked?"], {"wait": 1.0}, ["warden", "Every night since my own boy."], {"act": "back"}, ["*", "He holds the door. In the dark nobody can see who it is. But they hear the skirt on the stair, and the whole cellar gets up."]]}}],
+	"ends": {
+		"hold": {"thought": "Hold what there is.", "news": "The {home_adj} helmet has been counted. They are digging in.", "war": [{"for": "home", "turn": {"vote": 18, "kind": "defend"}}, {"for": "home", "turn": {"garrison": 60}}]},
+		"march": {"thought": "Get it over with. I heard it drop.", "dread": 1, "news": "The {home_adj} helmet has been counted. They are going on.", "war": [{"for": "home", "turn": {"vote": 18, "kind": "attack"}}, {"for": "home", "turn": {"men": 90}}]},
+		"back": {"thought": "Give it back.", "honour": 4, "mood_here": 0.12, "news": "A woman has voted at {place}. When the helmet was tipped out there were eleven little bags in it, with names on them.", "war": [{"for": "home", "turn": {"truce": 12}}, {"for": "home", "turn": {"mood": 0.04}}]},
+		"other": {"thought": "I never found out.", "news": "The {home_adj} helmet has been counted. Nobody will say how close it was.", "war": [{"for": "home", "turn": {"vote": 10, "kind": "attack"}}]}}
+}

@@ -1,0 +1,22 @@
+{
+	"q": "Where will the horses be in autumn?",
+	"where": {"kind": "ulvar", "capital": true}, "again": 24,
+	"sign": "Everyone who comes into {place} is given a bowl of tea, and everyone who goes out gives back the bowl. The bowls are very small, and it takes an hour.",
+	"rumour": "Eleven thousand horses they've got, at {place}. Nobody knows where they'll go next. *They* don't know. It depends on who is still drinking their tea.",
+	"days": 22, "alone": "other",
+	"who": {"tove": ["A woman with a kettle", "f 36 braid #8a4a34 #d3b26a hold"], "rider": ["A Long Rider", "m 60 beard #7a4a2c #d3b26a fur hips"]},
+	"steps": [{"at": "square", "hours": [7, 23], "on": ["tove", "rider@3.0,-0.6"], "set": {"r": 5, "fires": [[-0.6, 0.6, 0.5]], "stools": [[-1.6, 0.2], [2.0, 0.8]]},
+		"does": {"west": {"end": "west", "hours": 2, "title": "Tea"}, "stay": {"end": "stay", "hours": 2, "title": "Tea"}, "gate": {"end": "gate", "hours": 2, "title": "Tea"}},
+		"beats": {
+			"in": [["tove", "Sit. Drink that. Do not say anything clever until it is finished."], {"wait": 1.2}, ["*", "It is salt. It has butter in it. You finish it. She fills it up again."], {"choose": [{"say": "Who decides where you go?", "to": "who"}, {"say": "(Drink.)", "to": "who", "aloud": false}], "secs": 28, "silent": "who"}],
+			"who": [["rider", "Nobody. We talk until the grass runs out. Then whoever is still talking goes in front."], ["tove", "There is some grass by the river, west, and there is a road that wants shutting."], ["tove", "And there are some people who would like us just to *stop* somewhere. What do you hear, on the way?"], {"choose": [{"say": "The grass is good in the west. There's nobody on it.", "to": "west"}, {"say": "Eleven families have turnips. You could stay and eat them.", "to": "stay"}, {"say": "There's a town that could do with four hundred wagons in front of its gate.", "to": "gate"}], "secs": 34, "silent": "west"}],
+			"west": [["rider", "*Ha.*"], {"act": "west"}, ["*", "By morning they are going. It takes two days for all of them to go by. A child on the last horse gives you back your boots, which you had not missed."]],
+			"stay": [["*", "Nobody speaks. The kettle does. It is the first time that the word has been said out loud."], ["tove", "...Boiled?"], ["rider", "With *butter*."], {"act": "stay"}],
+			"gate": [["tove", "Is it our town?"], {"choose": [{"say": "It has got people in it.", "to": "people"}], "secs": 16, "silent": "people"}],
+			"people": [["*", "She looks into the bowl for a time. Then she turns it over, on the ground, and everybody round the fire gets up, and goes to see to their horses."], {"act": "gate"}]}}],
+	"ends": {
+		"west": {"thought": "In the west. There is good grass.", "honour": 1, "news": "Eleven thousand horses have gone west. Whoever was on that road will have to wait until they have finished.", "war": [{"for": "home", "turn": {"slow": 12, "k": 0.5}}, {"for": "home", "turn": {"linger": 6}, "hush": true}]},
+		"stay": {"thought": "Here. There are turnips.", "honour": 2, "mood_here": 0.12, "news": "The Moot at {place} has sat for nine days in one place, on purpose.", "war": [{"turn": {"garrison": 120}}, {"for": "home", "turn": {"truce": 10}, "hush": true}]},
+		"gate": {"thought": "In front of somebody's gate, in a ring.", "honour": 2, "news": "Four hundred wagons have been seen in a ring, round a town that is not even theirs.", "war": [{"for": "home", "turn": {"will": 0.2}}, {"for": "home", "turn": {"men": 120}}]},
+		"other": {"thought": "I did not finish my tea.", "news": "The Moot at {place} has listened to a man who had a map. Eleven thousand horses are going somewhere in a hurry.", "war": [{"for": "home", "turn": {"vote": 14, "kind": "attack"}}]}}
+}

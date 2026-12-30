@@ -1,0 +1,31 @@
+{
+	"q": "Who is sleeping in the ninth bed at {place}?",
+	"where": {"kind": "ysmerin", "or": "border", "type": [1, 2], "loose": true},
+	"sign": "All the sheets of {place} are out on lines, hundreds of them. An old man in very good gloves is walking along them, and he is weeping, and he looks extremely happy.",
+	"rumour": "There's a great house at {place} that makes up ten thousand beds every eighth day, for an army that went out four hundred years ago. And now they say that somebody has slept in one.",
+	"days": 40, "alone": "found",
+	"who": {"osmund": ["Osmund, who does the beds", "m 74 bald #2f3440 #e6dcc4 tuck"], "wim": ["Wim", "m 23 short #6a6a58 #4a463c hide"], "corporal": ["The corporal", "f 34 braid #5f6450 #4a463c lean"]},
+	"steps": [
+		{"at": "square", "hours": [7, 20], "on": ["osmund"], "set": {"r": 4, "props": [["bed", 1.8, -0.2, 90], ["bed", 3.2, -0.2, 90]]},
+			"does": {"dent": {"next": true}},
+			"beats": {
+				"in": [["osmund", "Do you see that? That is a *dent*."], ["*", "It is a pillow. It has a dent in it. He has had it put on a chair, by itself."], ["osmund", "North bastion. Row four. The ninth bed. Four hundred years we have made it up, and last month somebody got *in*."], {"choose": [{"say": "Did you see who?", "to": "who"}, {"say": "Aren't you angry?", "to": "angry"}], "secs": 24, "silent": "who"}],
+				"angry": [["osmund", "*Angry?*"], ["*", "He has to stop and hold on to the washing."], {"to": "who"}],
+				"who": [["osmund", "I would not dream of it. One does not *look*. I have left out a second blanket and some cheese."], ["osmund", "They told us that they would be back. My grandfather's grandfather was given a list. I only wish that he could have ironed for it."], {"act": "dent"}, ["osmund", "If you should be passing. After dark. You might ask if the mattress is too soft. I would not want to press."]]}},
+		{"at": "edge", "hours": [20, 5], "on": ["wim", "corporal"], "note": "Row four, the ninth bed. Osmund has left out cheese, and will not look. He would like to know if the mattress is too soft.",
+			"set": {"r": 5, "lamps": [[0, 1.0, 0]], "props": [["bed", -2.6, -1.2, 90], ["bed", 2.8, -1.4, 90], ["sacks", 1.4, 1.4]]},
+			"does": {"house": {"end": "house"}, "home": {"end": "home"}, "fetch": {"end": "fetch"}},
+			"beats": {
+				"in": [["wim", "I haven't touched the silver."], ["corporal", "He hasn't. I counted it. It's *mad* in there, nobody locks anything."], {"choose": [{"say": "How many of you are there?", "to": "many"}, {"say": "He wants to know if the mattress is too soft.", "to": "soft"}], "secs": 24, "silent": "many"}],
+				"soft": [["*", "They look at each other. The young one puts his hand over his mouth."], ["wim", "He *folded my socks*."], {"to": "many"}],
+				"many": [["corporal", "Hundred and six. We walked off after the river. We weren't running. We just didn't stop."], ["corporal", "And there was a door, and a fire lit, and it was all turned down. Row upon row. I thought that I'd died, to be honest."], ["wim", "There was a *biscuit* on mine."], {"choose": [{"say": "They've been waiting for an army for four hundred years. You could be it.", "to": "house"}, {"say": "Go home. I'll tell him that somebody slept well.", "to": "home"}, {"say": "There's a reward for deserters.", "to": "fetch"}], "secs": 34, "silent": "house"}],
+				"house": [["corporal", "We're not anybody's army. We're the ones who left."], {"choose": [{"say": "They only ever asked for somebody to come back.", "to": "back"}], "secs": 20, "silent": "back"}],
+				"back": [{"wait": 1.2}, ["corporal", "Wim. Do your collar up."], ["*", "In the morning a hundred and six people come down the main stair, in step, more or less. All the household is standing in the hall with their hands folded."], ["*", "Nobody speaks. Then the old man looks them over, from one end to the other, and says in a voice that is not quite steady:"], ["*", "\"Breakfast was at *seven*.\""], {"act": "house"}],
+				"home": [["*", "They go by twos and threes, before it is light. The last of them makes the bed. It is not well done. You think that he will like that best."], {"act": "home"}],
+				"fetch": [["corporal", "Aye. There is."], ["*", "It takes the watch until noon to get them all out. The old man stands in the doorway, counting them as they go by, and his lips are moving."], {"act": "fetch"}]}}],
+	"ends": {
+		"house": {"thought": "Wim. The mattress was exactly right.", "news": "A garrison has reported for duty at {place}, four hundred years late. It has been told to wipe its feet.", "honour": 4, "mood_here": 0.2, "war": [{"turn": {"garrison": 106}}]},
+		"home": {"thought": "Somebody who needed it.", "news": "A hundred men who were given up for dead have walked in at a hundred doors. They will not say where they have been. They all fold their socks.", "honour": 2, "mood_here": 0.05, "sleep_here": 0.1, "war": [{"for": "foe", "turn": {"men": -40}, "hush": true}, {"turn": {"mood": 0.03}}]},
+		"fetch": {"thought": "A hundred and six deserters. I got sixty gold for it.", "gold": 60, "honour": -5, "dread": 2, "news": "A hundred and six deserters were taken out of their beds at {place}. The beds have been made again. There are ten thousand of them, and not one has a dent in it.", "mood_here": -0.15, "war": [{"for": "home", "turn": {"men": 60}}]},
+		"found": {"thought": "A guest.", "news": "The watch has found a hundred and six deserters in a great house at {place}, asleep, with their boots cleaned.", "mood_here": -0.1, "war": [{"for": "home", "turn": {"men": 50}}]}}
+}
