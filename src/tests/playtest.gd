@@ -507,6 +507,8 @@ func fires() -> void: # the night before, in a host of ours
 	await preload("res://src/tests/battle_playtest.gd").new(self).fires()
 func day() -> void: await preload("res://src/tests/people_playtest.gd").new(self).day() # one of the big days, by its name in story.json, and what to answer: day-easy_1+sit+told
 func eight() -> void: await preload("res://src/tests/people_playtest.gd").new(self).eight() # the eight days in the first autumn: eight-door+taken
+func quarrel() -> void: await preload("res://src/tests/people_playtest.gd").new(self).quarrel() # an order that cannot agree with itself: quarrel-red
+func power() -> void: await preload("res://src/tests/people_playtest.gd").new(self).power() # somebody who speaks for one of the powers: power-nan
 func old_face() -> void: await preload("res://src/tests/people_playtest.gd").new(self).old_face() # whoever sat down in the last game is at the ford in this one
 func third() -> void: await preload("res://src/tests/people_playtest.gd").new(self).third() # asking for a night, and the page it is written on
 func last() -> void: await preload("res://src/tests/people_playtest.gd").new(self).last() # and the last night, by how it ends
@@ -4021,7 +4023,7 @@ func dispatch() -> void: # dispatch-SEED.THING: the hill, the box, the fight, th
 	q = Dispatch.rec(w)
 	assert(q.stage == "ride" and G.hero.h.name == "Wren" and G.hero.h.level == 1 and q.hunters == 2 and thing in q.have, "%s" % [q])
 	assert(G.field.player.mounted and not G.field.player.dead)
-	print("on the road, %.0f m to go, hp %.0f" % [Satchel.length(q.line) - q.from, G.hero.hp])
+	print("on the road, %.0f m to go, hp %.0f" % [Post.length(q.line) - q.from, G.hero.hp])
 	await shot("beacon-road")
 	await wait(4.0)
 	assert(q.has("chased"))

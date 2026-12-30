@@ -1,0 +1,23 @@
+{"about": "What you wrote beside each of them, on the page called People who know me. The last line that is true is the one that counts.",
+"people": {
+	"berta": {"": "On the gate at night. Talks when it is quiet.", "for": "Sat with me through nine minutes. Would let me in without asking who it is.", "against": "She has stopped offering me soup.", "door_you": "It was my hand on that door. She has never said anything about it.", "told_berta": "She knows all of it. She moved the plate."},
+	"perrin": {"": "Up a ladder. Said *mm*.", "for": "Let me hold the ladder.", "perrin_told": "I told somebody about his hinge. He is easier to talk to. That is to say, he talks."},
+	"joan": {"": "Married to the ladder. Has made up her mind about me already.", "for": "Thinks that I am too thin.", "joan_berta": "Does Berta's collars. She knows a good deal more than she has said."},
+	"tam": {"": "Asked me about a door.", "for": "Thinks that I know about wood.", "tam_home": "He went home. He made a table for it.", "tam_dead": "He thought that somebody ought to have planed that door."},
+	"osric": {"": "Writes things down as they happened.", "for": "He has made a list of the things that he admires in me. There are three.", "tam_dead": "He said that I might sit down. People don't.", "against": "He is very polite to me."},
+	"corwin": {"": "Asked me if I play chess.", "for": "Lets me look at the board.", "board_seen": "We sat on both sides of it until it was dark."},
+	"garrick": {"": "Marshal of the other side. Eats a great deal, and means well.", "for": "Remembered my name at the second try."},
+	"crispin": {"": "Sells a picture book that nobody buys.", "for": "I bought it. He looked frightened."},
+	"edra": {"": "Runs the town with a pencil.", "for": "Says that I may use the good chair."},
+	"hob": {"": "Looked at my boots.", "for": "Has put me on a list. He will not tell me which.", "against": "Has taken me off a list."},
+	"ineni": {"": "Told me that everything looks worse close to.", "for": "Told me what they had found. It was in the first month.", "ineni_wat": "Home by six. Every day, for eleven years."},
+	"joss": {"": "A carter. The horse chose the road.", "for": "Gave me a lift, and did not ask where to."},
+	"linnet": {"": "Had a cold, and said that something did not go.", "stood_up": "I stood up when she asked. She held the paper so that I could see it.", "helped_linnet": "I said that I would help her look. She said that she only has the one face.", "book": "She has ruled a book, and put the two of us on the first line."},
+	"nessa": {"": "A smith. She can listen and hit.", "for": "Put an edge on it for nothing.", "berta_dead": "She leaves the shutter open on the side towards the water."},
+	"rowena": {"": "Asked me how I had slept.", "for": "I am a pin on her map."},
+	"stell": {"": "The Registrar. Would like it to be somebody else's winter.", "for": "I waited with him while he looked at a piece of wood.", "against": "I asked him a thing that he had been not asking for thirty years."}
+},
+"guild_for": "They would put down their tools, if I asked.", "guild_against": "They find that they have no nails, whenever it is for me.",
+"lanes_for": "Somebody holds my horse, and will not take a penny.", "lanes_against": "I do not walk down there after dark.",
+"orders": ["I am a guest there. I have been shown the good room.", "They have given me a hook to put my coat on.", "They ask me what I think, and then they wait for the answer.", "I have a key."]
+}

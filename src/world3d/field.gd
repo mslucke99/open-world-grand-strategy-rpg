@@ -1955,6 +1955,7 @@ func shoot(att: Actor, from: Vector3, v: Vector3, amount: float, o: Dictionary, 
 	if kind != "arrow": sparks.trail(n, col, 0.4 if kind == "big" else 0.2)
 	if v.length_squared() > 1.0 and absf(v.normalized().y) < 0.98: n.look_at(from + v)
 	o["shot"] = true
+	if kind == "arrow" and att != player and Powers.missing(world) and randf() < 0.6: v += Vector3.UP * v.length() * 0.13 # over their heads. It is a very odd thing
 	_shots.append({"node": n, "v": v, "att": att, "side": att.side, "amount": amount, "o": o, "t": 2.2, "hit": [], "g": 5.0 if kind == "arrow" else 0.0, "trail": 0.0, "col": col})
 
 func _tick_shots(dt: float) -> void:

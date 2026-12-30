@@ -16,7 +16,7 @@ static func commit(w: World, sid: int, kind: String, worth: float, cloak: int, f
 
 static func wanted(w: World, sid: int) -> Array: # open cases this town has heard of, under the same crown
 	var t: Dictionary = w.s.setts[sid]
-	return w.s.get("cases", []).filter(func(c): return c.state == "open" and c.nation == t.owner and w.s.hour >= News.due(w, w.s.setts[c.sid].pos, t.pos, c.h) + 2.0)
+	return w.s.get("cases", []).filter(func(c): return c.state == "open" and c.nation == t.owner and w.s.hour >= Post.due(w, w.s.setts[c.sid].pos, t.pos, c.h) + 2.0)
 
 static func match_(c: Dictionary, cloak: int) -> float: # how well you fit what the witness described
 	return (0.8 if c.face else 0.15) + (0.25 if c.look == cloak else -0.3)

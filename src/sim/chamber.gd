@@ -112,7 +112,7 @@ static func rise(w: World, why: String, to := "") -> void:
 	q["why"] = why
 	var from := hall(w, q.nation)
 	for o in w.s.get("writs", []): if o.state == "riding" and o.by == "seal":
-		var stop: float = News.due(w, from.pos, _desk(w, o)) if not from.is_empty() else w.s.hour
+		var stop: float = Post.due(w, from.pos, _desk(w, o)) if not from.is_empty() else w.s.hour
 		if o.due > stop: o["stop"] = stop
 	for m in Court.of(w, q.nation).get("docket", []).duplicate(): if m.kind in ["confirm", "recall"]: Court.of(w, q.nation).docket.erase(m)
 	if not w.nation(q.nation).has("fallen"): fill(w, q.nation, q.office, to if to != "" else q.deputy)
@@ -291,7 +291,7 @@ static func present(w: World, nat: int) -> bool: # in the town where they sit
 static func cast(w: World, m: Dictionary, vote: int, speech := 0.0) -> void: # -1, 0 or 1. By letter unless you are there; being there lets you argue it
 	var nat: int = seal(w).nation
 	var here := present(w, nat)
-	m["mine"] = {"vote": vote, "here": here, "due": w.s.hour if here else News.due(w, w.s.get("fire", hall(w, nat).pos), hall(w, nat).pos)}
+	m["mine"] = {"vote": vote, "here": here, "due": w.s.hour if here else Post.due(w, w.s.get("fire", hall(w, nat).pos), hall(w, nat).pos)}
 	m["argued"] = vote * clampf(0.06 + speech * 0.012, 0.0, 0.25) if here else 0.0
 static func press(m: Dictionary, seat: String, sense: int, much: float) -> bool: # ask one of them to think again. Once each: the second time is an insult
 	if m.lean.has(seat): return false
@@ -325,7 +325,7 @@ static func _desk(w: World, o: Dictionary) -> Vector2: # who has to read it: the
 static func _writ(w: World, nat: int, kind: String, dest: int, by: String, from: Vector2, data := {}) -> Dictionary:
 	var o := {"id": w._id(), "nation": nat, "kind": kind, "dest": dest, "source": -1, "host": -1, "h": w.s.hour, "due": 0.0, "state": "riding", "by": by, "note": "", "convoy": -1}
 	o.merge(data, true)
-	o.due = News.due(w, from, _desk(w, o))
+	o.due = Post.due(w, from, _desk(w, o))
 	var all: Array = w.s.get_or_add("writs", [])
 	all.push_front(o)
 	if all.size() > 24: all.pop_back()

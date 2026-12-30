@@ -127,6 +127,7 @@ func _dawn() -> void: # the sun has reached them
 	f.talk.aside("It gets light. There are two boots there, side by side, very neat." if p.how == "bed" else "It gets light. There is a boot.")
 	if p.how == "bed":
 		G.hero.h["stood"] = G.hero.h.get("stood", 0) + 1
+		for id in Powers.heard(f.world, "stood"): G.power_done(id)
 		f.world.s.get_or_add("nights", []).append({"h": f.world.s.hour, "pos": p.pos, "who": "you", "what": "a night in the open, in %s's place" % Roster.person(p).name})
 func _boots(p: Vector3, n: int) -> void:
 	var b := MB.new()

@@ -40,6 +40,7 @@ func tick(dt: float) -> void:
 	var w: World = f.world
 	if f.dungeon or f.live or Shore.here(w): return
 	var here: Vector2 = f.flat(f.player.position)
+	for id in Powers.near(w, here): G.power_done(id)
 	for id in there.keys():
 		if body(id): continue
 		there.erase(id)
@@ -240,12 +241,30 @@ func speak(id: String) -> void:
 		list.append({"say": t.ask, "to": "t_" + t.id, "id": t.id, "aloud": t.get("aloud", true)})
 		for s in t.then: if s is Array and not s[0] in ["*", "you", id] and People.made(s[0]): who[s[0]] = s[0]
 	for k in file.get("beats", {}): data.beats[k] = file.beats[k]
+	acts.merge(_power(id))
 	data.beats.ask = [{"choose": list, "secs": 15.0, "silent": "bye"}] if not list.is_empty() else []
 	if list.is_empty(): data.beats.erase("bye")
 	var people := {}
 	for k in who: if body(k): people[k] = body(k)
 	there[id].hands = there[id].hands if file.get("works_on", false) else ""
 	f.talk.begin(id, data, people, there[id].position, acts, func(_how: String) -> void: G.save_soon())
+
+func _power(id: String) -> Dictionary: # what may come of talking to somebody who speaks for others
+	var p := Powers.of_face(id)
+	if p.is_empty(): return {}
+	var w: World = f.world
+	return {
+		"power_take": func():
+			var cost := Powers.take(w, p.id)
+			for k in cost: G.hero.h[k] = maxi(int(G.hero.h.get(k, 0)) - cost[k], 0)
+			if Powers.rec(w, p.id).stage == "asked": G.say(Powers.what(w, p.id) + ". It is in your journal.", Color.WHEAT)
+			else: G.gain_influence(4.0),
+		"power_thanks": func(): Powers.thanked(w, p.id),
+		"power_gift": func():
+			var got := Powers.gift(w, p.id)
+			G.hero.h.gold = maxi(G.hero.h.gold + int(got.get("gold", 0)), 0)
+			G.hero.h["honour"] = G.hero.h.get("honour", 0.0) + got.get("honour", 0)
+			G.say(got.say, Color.GOLD)}
 
 func _whet() -> void: # an edge that a good smith puts on for nothing
 	G.hero.h["keen"] = f.world.s.hour + 72.0

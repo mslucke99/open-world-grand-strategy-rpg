@@ -912,3 +912,112 @@ func realms() -> void: # the page where you choose, the map with ten colours on 
 	await pt.wait(1.0)
 	await pt.shot("realms_after")
 	print("realms ok")
+
+func power() -> void: # somebody who speaks for one of the powers, met twice: power-nan. The first time you say yes, and then it is done
+	G.new_game(4242, 0, 1, "ranger", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	var who: String = pt.case
+	var q := Powers.of_face(who)
+	assert(not q.is_empty(), who)
+	var t: Dictionary = w.s.setts[Powers.seat(w, q.id)]
+	G.hero.h.gold = 900
+	G.hero.h.grain = 60
+	w.s.player_nation = t.owner
+	var d: Array = q.day[0]
+	G.pass_time(fposmod((d[0] + 1.0) - fmod(w.s.hour, 24.0), 24.0))
+	print("  %s at %s, at %s, %s" % [who, t.name, d[2], People.where(w, who)])
+	f.place_player(t.pos + Vector2(0, 7))
+	await _until(func(): return f.cast.body(who) != null, 20.0)
+	if f.cast.body(who) == null: # it is further off than you can see
+		var s: Dictionary = f.cast.spot(who, d[2])
+		assert(not s.is_empty(), "%s has nowhere to stand" % who)
+		f.place_player(f.flat(s.pos) + Vector2(3, 3))
+		await _until(func(): return f.cast.body(who) != null, 14.0)
+	assert(f.cast.body(who) != null, "%s is at work" % who)
+	for turn in 2:
+		var s: Dictionary = f.cast.spot(who, d[2])
+		f.place_player(f.flat(s.pos + s.face * 2.3 + s.face.cross(Vector3.UP) * 0.7))
+		await _until(func(): return f.cast.body(who) != null, 14.0)
+		await pt.wait(1.6)
+		var b: Actor = f.cast.body(who)
+		var to: Vector3 = b.position - f.player.position
+		f.player.yaw = atan2(-to.x, -to.z)
+		f.player.pitch = -0.05
+		await pt.wait(0.5)
+		await pt.shot("power-%s-%d-set" % [who, turn])
+		Talk.hasty = false
+		f.cast.speak(who)
+		await pt.wait(1.5)
+		await pt.shot("power-%s-%d-first" % [who, turn])
+		Talk.hasty = true
+		await _through(who, ["task", "yes", "who"] if turn == 0 else ["gift", "know"], turn)
+		if turn > 0: break
+		var r := Powers.rec(w, q.id)
+		print("  after the first: %s" % r)
+		if r.stage == "asked":
+			G.ui.open_journal()
+			await pt.wait(0.5)
+			await pt.shot("power-%s-journal" % who)
+			G.ui.close()
+			if r.task.has("pos"): for id in Powers.near(w, r.task.pos): G.power_done(id)
+			else: for i in q.task.n: G.did_tell(q.task.deeds[0])
+			assert(r.stage == "paid", str(r))
+		w.advance(26.0)
+		G.pass_time(fposmod((d[0] + 1.0) - fmod(w.s.hour, 24.0), 24.0))
+	G.ui.open(G.ui._known_panel, Vector2(860, 760))
+	await pt.wait(0.5)
+	await pt.shot("power-%s-known" % who)
+	print("power ok, %s: %s" % [who, Powers.known(w, G.hero.h).map(func(x): return x.name + ": " + x.text)])
+
+func _through(who: String, want: Array, turn: int) -> void:
+	var f: Node3D = G.field
+	var said := []
+	var t0 := Time.get_ticks_msec()
+	var shots := 0
+	while f.talk.on() and Time.get_ticks_msec() - t0 < 24000:
+		await pt.get_tree().process_frame
+		if not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text): said.append(f.talk.line.text)
+		if f.talk.options.is_empty(): continue
+		if shots < 1:
+			shots += 1
+			await pt.wait(0.3)
+			await pt.shot("power-%s-%d-choose" % [who, turn])
+			if f.talk.options.is_empty(): continue
+		var ids: Array = f.talk.options.map(func(x): return x.get("id", x.get("to", x.say)))
+		var hit: Array = want.filter(func(x): return x in ids)
+		if hit.is_empty(): # nothing left that you came for
+			f.place_player(f.flat(f.player.position) + Vector2(16, 16))
+			break
+		said.append("  > " + String(f.talk.options[ids.find(hit[0])].say))
+		want.erase(hit[0])
+		f.talk.pick(ids.find(hit[0]))
+	print("\n".join(said))
+	await _until(func(): return not f.talk.on(), 9.0)
+	print("  not said: ", want)
+
+func quarrel() -> void: # an order that cannot agree with itself, and one of them is you: quarrel-red
+	G.new_game(4242, 0, 1, "ranger", "Rowan")
+	var w: World = G.world
+	var id: String = pt.case if Powers.split(pt.case).size() > 0 else "red"
+	G.hero.h["orders"] = {id: 20.0}
+	w.s["splits"] = {id: {"h": w.s.hour, "sid": Brotherhoods.houses(w, id)[0]}}
+	var t: Dictionary = w.s.setts[w.s.splits[id].sid]
+	G.field.place_player(t.pos + Vector2(0, 7))
+	Letter.send(w, w.s.armies.filter(func(x): return x.nation == G.nation())[0], {"task": "hold", "sid": 3, "stop": "third", "back": 3}, t.pos)
+	await pt.wait(1.5)
+	G.ui.open_journal()
+	await pt.wait(0.4)
+	await pt.shot("quarrel-journal")
+	G.ui.open(func():
+		G.ui.head("In %s" % t.name)
+		G.ui._houses(G.ui.scroll(), t), Vector2(860, 640))
+	await pt.wait(0.4)
+	await pt.shot("quarrel-house")
+	G.order_side(id, "a")
+	assert(not Powers.arguing(w, id) and w.s.splits[id].you)
+	await pt.wait(1.0)
+	G.ui.close()
+	await pt.wait(0.6)
+	await pt.shot("quarrel-after")
+	print("quarrel ok")

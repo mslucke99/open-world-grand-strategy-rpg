@@ -70,9 +70,9 @@ func _leave(dt: float) -> void: # the horse, going away
 	var q := _q()
 	if not is_instance_valid(runner) or q.sent == "": return
 	_ride += dt * 9.5
-	var foot := Satchel.along(q.line, q.from)
+	var foot := Post.along(q.line, q.from)
 	var hill: float = q.at.distance_to(foot)
-	var p: Vector2 = q.at.lerp(foot, _ride / hill) if _ride < hill else Satchel.along(q.line, q.from + _ride - hill)
+	var p: Vector2 = q.at.lerp(foot, _ride / hill) if _ride < hill else Post.along(q.line, q.from + _ride - hill)
 	var to: Vector3 = f.at(p) - runner.position
 	runner.position = f.at(f.flat(runner.position + to * minf(dt * 5.0, 1.0)))
 	runner.pace = 9.5
@@ -116,7 +116,7 @@ func _chase(dt: float) -> void:
 	q["chased"] = true
 	if q.hunters == 0: return G.say("Nobody is behind you. You know what that cost", Color.WHEAT)
 	for i in q.hunters:
-		var u: Actor = f.spawn("c_rider", q.foe, f.at(Satchel.along(q.line, maxf(q.from - 12.0 - i * 5.0, 0.0)) + Vector2(i * 1.5, 0)), 0.7)
+		var u: Actor = f.spawn("c_rider", q.foe, f.at(Post.along(q.line, maxf(q.from - 12.0 - i * 5.0, 0.0)) + Vector2(i * 1.5, 0)), 0.7)
 		u.target = f.player
 	G.say("%s behind you, on the road. They are not faster than you are, if you do not stop" % ["", "One rider", "Two riders", "Three riders"][q.hunters], Color.SALMON)
 

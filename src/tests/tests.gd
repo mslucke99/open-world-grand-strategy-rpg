@@ -50,7 +50,7 @@ func watch_reports() -> void:
 	post.owner = -1
 	var saved := World.restore(w.to_save().duplicate(true))
 	var dispatched: Dictionary = saved.s.watch_reports[0]
-	saved.s.hour = News.due(saved, dispatched.from, observer, dispatched.h) + 0.1
+	saved.s.hour = Post.due(saved, dispatched.from, observer, dispatched.h) + 0.1
 	WatchReport.deliver(saved, observer)
 	host = saved.army(host.id)
 	assert(host.known and host.spot.pos == visible and host.pos == hidden)
@@ -2691,8 +2691,8 @@ func dispatch() -> void:
 				start = bytes_to_var(var_to_bytes(w.to_save()))
 			else: w = World.restore(bytes_to_var(var_to_bytes(start)))
 			var q := Dispatch.rec(w)
-			var long := Satchel.length(q.line)
-			assert(q.at.distance_to(Satchel.along(q.line, q.from)) < 330.0 and long - q.from > 250.0, "the road is not there: %.0f of %.0f" % [q.from, long])
+			var long := Post.length(q.line)
+			assert(q.at.distance_to(Post.along(q.line, q.from)) < 330.0 and long - q.from > 250.0, "the road is not there: %.0f of %.0f" % [q.from, long])
 			assert(w.army(q.host).target == q.sid)
 			if what == "flour" and q.hamlet < 0: continue
 			if what != "alone":
@@ -3525,7 +3525,7 @@ func cast_files() -> void:
 	for id in People.ids():
 		var x := People.file(id)
 		for k in ["name", "age", "work", "look", "home", "needs", "waits", "hello", "day"]: if not x.has(k): bad.append("%s has no %s" % [id, k])
-		if not (x.home.get("is", "") in ["fair", "wall", "village"] or People.made(x.home.get("with", "-"))): bad.append("%s lives nowhere anybody has heard of" % id)
+		if not (x.home.get("is", "") in ["fair", "wall", "village"] or People.made(x.home.get("with", "-")) or not Powers.entry(x.home.get("power", "-")).is_empty()): bad.append("%s lives nowhere anybody has heard of" % id)
 		for s in x.get("scenes", []): if not FileAccess.file_exists("res://content/scenes/%s.json" % s.id): bad.append("%s: there is no scene %s" % [id, s.id])
 		var beats := {"start": [["*", "x"], {"choose": []}]}
 		for t in x.get("talk", []):
@@ -4064,6 +4064,140 @@ func _tell_it(w: World, q: Dictionary, rec: Dictionary, h: Dictionary) -> int: #
 			if s.has("act") and d.get("does", {}).has(s.act): Story.apply(w, d.does[s.act], pos, h)
 	assert(false, "%s goes on for ever" % q.id)
 	return n
+
+func post() -> void: # one post: a sender, a road and a time, for everything that anybody carries
+	var w := World.create(4242, 0, 1, false)
+	w.land.bake(w)
+	w.advance(30.0)
+	assert(Post.sent(w).is_empty())
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == 0)[0]
+	var from: Vector2 = a.pos + Vector2(2600, 0)
+	Letter.send(w, a, {"task": "hold", "sid": a.loc, "stop": "third", "back": a.loc}, from)
+	a.letter.caught = true
+	assert(Post.sent(w).size() == 1 and absf(Post.sent(w)[0].due - w.s.hour - Post.ride(w, from, a.pos)) < 0.01 and not Post.sent(w)[0].late)
+	w.s.hour += 14.0
+	assert(Post.sent(w)[0].late, "He is late, and that is all that you know")
+	a.erase("letter")
+	assert(Post.risk(w, from, a.pos, 0) >= 0.03 and Post.risk(w, from, a.pos, 0) <= 0.7)
+	var near: float = Post.due(w, a.pos, a.pos + Vector2(500, 0))
+	assert(Post.due(w, a.pos, from) > near and near > w.s.hour)
+	var line := Post.road(w, w.nation(1).capital, w.s.setts.filter(func(t): return t.owner == 1 and t.id != w.nation(1).capital)[3].id, 1)
+	var long := Post.length(line)
+	assert(long > 100.0 and Post.along(line, 0.0).distance_to(line[0]) < 0.1 and Post.along(line, long * 2.0) == line[-1])
+	w.s.diff = 0 # on Story word is everywhere at once
+	assert(Post.due(w, a.pos, from) == w.s.hour)
+	print("post ok")
+
+func old_saves() -> void: # a game from before any of this: it opens, and the people and the powers move in
+	for size in [3, 10]:
+		var w := World.create(77 + size, 0, 1, false, size)
+		w.land.bake(w)
+		w.advance(60.0)
+		var d: Dictionary = bytes_to_var(var_to_bytes(w.to_save()))
+		var gone := []
+		for k in ["cast", "powers", "splits", "moves", "moves_seen", "slow", "miss", "tale", "story", "stage", "fair", "sleep", "roster", "meres", "relics", "nights", "almanac", "born", "hamlets", "homes", "peace", "eight", "lines"]:
+			if d.has(k):
+				d.erase(k)
+				gone.append(k)
+		w = World.restore(d)
+		w.land.bake(w)
+		w.advance(24.0 * 12.0)
+		print("  %d realms, without %s: day %d, %d people, %d powers, news %d" % [size, ", ".join(gone), w.s.hour / 24.0, People.settle(w).size(), Powers.settle(w).size(), w.s.news.size()])
+		assert(People.settle(w).size() == People.ids().size() and Powers.settle(w).size() >= 14)
+		var x := World.restore(bytes_to_var(var_to_bytes(w.to_save())))
+		assert(absf(x.s.hour - w.s.hour) < 0.01)
+	print("old_saves ok")
+
+func powers() -> void: # whoever can change what happens to a realm and does not own one: where they are, what they ask, what they do for you and by themselves
+	var seen := {}
+	for seed_ in [4242, 77, 1009]:
+		var w := World.create(seed_, 0, 1, false, 10 if seed_ == 1009 else 3)
+		w.land.bake(w)
+		G.world = w
+		var some := Powers.settle(w)
+		print("  %d: %s" % [seed_, ", ".join(some.keys().map(func(id): return "%s at %s" % [id, w.s.setts[some[id].seat].name]))])
+		assert(some.size() >= 14, "Most of them can live in any country")
+		var h := {"name": "Rowan", "gold": 1000, "grain": 100, "honour": 0.0, "influence": 0.0, "level": 3, "orders": {}}
+		for id in some:
+			var q := Powers.entry(id)
+			var who: String = q.face.id
+			assert(People.here(w, who) and People.rec(w, who).sid == some[id].seat)
+			var called := People.names(w, who, h)
+			called.merge(Story.names(w, w.s.setts[some[id].seat].pos))
+			for list in [q.first, q.who.then, q.task.then, q.task.thanks, q.gift.then, q.know.then, [q.task.what, q.task.late, q.bye, q.off]] + q.page.values().map(func(x): return [x]): for s in list: assert(not "{" in String(s).format(called), "%s: %s" % [id, s])
+			assert(Powers.facts(w, who).power == "quiet")
+			var cost := Powers.take(w, id)
+			if q.task.kind in ["gold", "grain", "word"]: assert(some[id].stage == "done" and (q.task.kind == "word" or cost[q.task.kind] == q.task.n))
+			else:
+				assert(some[id].stage == "asked" and id in Powers.open(w), id)
+				if q.task.kind == "deed": for i in q.task.n: Powers.heard(w, q.task.deeds[0])
+				else:
+					assert(Powers.near(w, some[id].task.pos + Vector2(900, 0)).is_empty())
+					assert(id in Powers.near(w, some[id].task.pos), "%s: you went there" % id)
+				assert(some[id].stage == "paid", id)
+				Powers.thanked(w, id)
+			assert(Powers.facts(w, who).power == "done" and People.stand(w, who) == "for")
+			People.rec(w, who)["met"] = 2
+		assert(Powers.known(w, h).size() == some.size())
+		w.advance(24.0 * 8.0) # hosts on the road, and somebody at war with us
+		for id in some:
+			var got := Powers.gift(w, id)
+			if some[id].has("given"):
+				seen[id] = true
+				assert(got.say != "" and Powers.facts(w, Powers.entry(id).face.id).power_rests)
+			else: print("    %s: %s" % [id, got.say])
+		w = World.restore(w.to_save())
+		assert(Powers.settle(w).size() == some.size() and w.s.slow.size() >= 2)
+		var n0: int = w.s.news.size()
+		var told := {}
+		for d in 48:
+			w.advance(24.0)
+			for x in w.s.news: if x.kind == "power": told[x.text] = x.data.power
+		var by := {}
+		for x in told.values(): by[x] = by.get(x, 0) + 1
+		print("    in 48 days they were heard of %d times: %s" % [told.size(), by])
+		for x in told: assert(not "{" in x, x)
+		assert(told.size() >= 12 and n0 >= 0, "They are always doing something")
+	print("  gifts that found a use: %d of %d" % [seen.size(), Powers.all().size()])
+	assert(seen.size() >= Powers.all().size() - 1)
+	# orders that cannot agree with themselves
+	var o := World.create(1009, 0, 1, false)
+	o.land.bake(o)
+	var sides := []
+	for q in Content.file("powers").splits:
+		o.s.hour = 24.0 * (q.after + 30)
+		var hungry: Dictionary = o.s.setts.filter(func(t): return t.type == 1)[0]
+		if q.need == "siege":
+			Powers._split(o, q)
+			assert(not Powers.arguing(o, q.id), "Nobody is starving")
+			hungry["siege"] = {"will": 0.8}
+			hungry.food = 5.0
+		Powers._split(o, q)
+		assert(Powers.arguing(o, q.id), q.id)
+		assert(not "{" in Powers.called(o, q.id, q.ask))
+		if sides.size() % 2 == 0: assert(Powers.side(o, q.id, "a", true) != "")
+		else:
+			o.s.hour += 24.0 * (Powers.TALK + 1)
+			Powers._split(o, q)
+		assert(not Powers.arguing(o, q.id) and o.s.splits[q.id].has("side"))
+		sides.append(o.s.splits[q.id].side)
+		hungry.erase("siege")
+	print("  the eight orders: %s" % [sides])
+	# and moods that become something
+	var w := World.create(77, 0, 1, false)
+	w.land.bake(w)
+	for t in w.s.setts: t.food = 20.0
+	var steps := []
+	for d in 24:
+		w.s.hour += 24.0
+		for t in w.s.setts: t.food = minf(t.food, 20.0)
+		for m in Content.file("powers").movements: if m.id == "small_shares":
+			var was: int = w.s.get("moves", {}).get(m.id, {}).get("stage", 0)
+			Powers._move(w, m)
+			if w.s.moves.get(m.id, {}).get("stage", 0) != was: steps.append(w.s.moves[m.id].stage)
+	print("  the porters: %s" % [steps])
+	assert(steps == [1, 2, 0] and w.s.moves.small_shares.has("last"), "They counted, and wrote to everybody, and had an election")
+	print("powers ok")
 
 func ten_realms() -> void: # three years with nobody playing. Most of the small realms ought to be there at the end, and never the same one missing
 	var fell := {}

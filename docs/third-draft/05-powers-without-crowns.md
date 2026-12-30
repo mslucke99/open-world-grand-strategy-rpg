@@ -170,3 +170,21 @@ power = {id, kind, name, seat, folk, leader, wants, holds, asks, owes,
 - **Thirty shops.** A power asks for things far more often than it sells them.
 - **A secret society that runs everything.** Nobody runs everything. That is rather the problem.
 - **All friendly.** The Bolts are frightening. The Volunteers are worse.
+
+## As it was built
+
+Sixteen of them have somebody who speaks for them, in a place that suits: Nan Ferrier, Agnes Under, Dagny Halfpay, Lucan Frayne, Hamo Tarrant and Wat, somebody with a glove, Brother Odo, Tansy Quill, Widow Aske, Ebba Lock, Isolde Reed, Sef, Garth Plain, Wenna Barley, Bartle Proof and Cosmo Pratt. They are one file, `content/powers.json`, and one set of rules, `src/sim/powers.gd`.
+
+- **Each asks for one thing**, and it is always a thing that can be done in the game: a message, a field to bury, a gang, a round of drinks, a hole to look into, a night to sit through. After that each can do one thing for you, and then has to rest for some weeks.
+- **None of them gives a number.** They pull up their boats, hang out their washing, miss with their arrows, send a sum to a town. A host that has to get past is slow for eight days, and theirs is as slow as anybody's.
+- **They act without you.** Each does something of its own every week or two. In 48 days of three worlds they were heard of between 28 and 32 times.
+- **Seven moods** may turn into something: people begin to count, and then forty of them do. If the reason goes away, so do they.
+- **The eight orders split**, one at a time, some time after the second month. If you belong to one, it asks what you think, in its own house. If you do not go, it settles without you in twelve days.
+- **People who know me** is a page in the journal. It has no numbers.
+
+What is different from the plan above:
+
+- **It is one record for all the new ones, and one page for everybody.** Guilds, lanes and orders have kept their own files and their own rules. The page reads them, and so does nothing else. Turning them into the same record would have changed a great deal that works, and nobody would have seen it.
+- **The Undersigned** only sends notes. It is not a realm yet, and nobody can offer it a chair.
+- **Three hands on one thing** is still to come, with the stories between.
+- The Ninety-Six are Hob, for now. The Bolts and the Volunteers have yet to frighten anybody in person.

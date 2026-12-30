@@ -50,7 +50,7 @@ static func deliver(w: World, player: Vector2) -> void:
 	for report in pending.duplicate():
 		if report.h + 96.0 < w.s.hour:
 			pending.erase(report)
-		elif player != Vector2.INF and report.nation == w.s.player_nation and w.s.hour >= News.due(w, report.from, player, report.h):
+		elif player != Vector2.INF and report.nation == w.s.player_nation and w.s.hour >= Post.due(w, report.from, player, report.h):
 			pending.erase(report)
 			var army := w.army(report.army)
 			if army.is_empty() or army.get("spot", {}).get("h", -1.0) >= report.h: continue

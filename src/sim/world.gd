@@ -461,7 +461,7 @@ static func march_hours(dist: float, rate: float, hour: float) -> float:
 
 func _going(a: Dictionary) -> float: # weather and mud, and what a host has that makes less of them
 	var v := logistics.road_factor(a.state == "march")
-	return (maxf(v, 1.0) if Relics.dry(self, a) else v) * Relics.pace(self, a)
+	return (maxf(v, 1.0) if Relics.dry(self, a) else v) * Relics.pace(self, a) * Powers.slowed(self, a)
 
 func _move_armies(dt: float) -> void:
 	for a in s.armies:
@@ -676,6 +676,7 @@ func _dawn() -> void:
 	Sleep.dawn(self)
 	Relics.dawn(self)
 	Almanac.dawn(self)
+	Powers.dawn(self)
 	Tale.dawn(self)
 	for a in s.armies:
 		if a.get("patrol", false) or Letter.bound(a) or not a.order in ["attack", "defend"] or not a.state in ["muster", "march", "siege"]: continue

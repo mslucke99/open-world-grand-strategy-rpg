@@ -801,7 +801,7 @@ func play(seed_: int, only: String) -> void:
 			assert(not Satchel.now(w).is_empty(), "nobody rides")
 			w.advance(2.0)
 			var q := Satchel.now(w)
-			var ahead := Satchel.along(q.line, (w.s.hour - q.left) * Satchel.pace(w) + 110.0)
+			var ahead := Post.along(q.line, (w.s.hour - q.left) * Satchel.pace(w) + 110.0)
 			f.place_player(ahead)
 			await p.wait(0.6)
 			print("calls: %s" % [Summons.calls(w, ahead).map(func(c): return c.text)])
@@ -820,7 +820,7 @@ func play(seed_: int, only: String) -> void:
 			print("he rides at %.1f m/s, %d with me" % [fast, f.courier._pals()])
 			for i in 160: # stand in the road, wherever that is now
 				if q.get("stopped", false): break
-				f.player.position = f.at(Satchel.along(q.line, (w.s.hour - q.left) * Satchel.pace(w) + 7.0))
+				f.player.position = f.at(Post.along(q.line, (w.s.hour - q.left) * Satchel.pace(w) + 7.0))
 				if i > 60 and is_instance_valid(f.courier.a): f.courier.a.hp = f.courier.a.max_hp * 0.3 # too few of us: bring him down
 				await p.wait(0.1)
 			assert(q.get("stopped", false), "he never stopped")

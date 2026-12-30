@@ -405,6 +405,7 @@ static func told(d: Dictionary, herb: bool) -> void:
 	G.hero.h["watched"] = w.s.hour
 	G.hero.h["watches"] = G.hero.h.get("watches", 0) + 1
 	w.s.get_or_add("nights", []).append({"h": w.s.hour, "pos": at, "who": "you", "what": Deeds.text(d)})
+	for id in Powers.heard(w, "watch"): G.power_done(id)
 	Sleep.stir(w, Sleep.county_at(w, at), 0.02 if small else 0.05)
 	G.say("You told it about %s." % Deeds.text(d), Color.KHAKI)
 	for q in Relics.heard(w):

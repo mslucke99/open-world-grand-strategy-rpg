@@ -33,12 +33,12 @@ static func _places(w: World) -> Array: # [{t, home, foe, view, line, score}]
 		var best := {}
 		for x in w.s.setts:
 			if x.owner != me or x.type == 0 or x.id == t.id or x.battle >= 0 or x.has("siege") or x.pos.distance_to(t.pos) > w.far(1500.0): continue
-			var line := Satchel.road(w, t.id, x.id, me)
-			var long := Satchel.length(line)
+			var line := Post.road(w, t.id, x.id, me)
+			var long := Post.length(line)
 			if long < 580.0 or not best.is_empty() and long > best.long: continue
 			best = {"id": x.id, "line": line, "long": long}
 		if best.is_empty(): continue
-		var view := Breach.height(w, t, Satchel.along(best.line, World.radius(t) + 90.0))
+		var view := Breach.height(w, t, Post.along(best.line, World.radius(t) + 90.0))
 		if view.is_empty(): continue
 		out.append({"t": t, "home": best.id, "over": over[0], "view": view, "line": best.line, "score": view.score - best.long / w.far(120.0) - 8.0 * t.type})
 	out.sort_custom(func(a, b): return a.score > b.score)
@@ -71,8 +71,8 @@ static func begin(w: World, bg := "ranger", name_ := "Wayfarer") -> Dictionary: 
 	if not near.is_empty(): near[0].merge({"trouble": "hunger", "stores": minf(near[0].stores, 12.0)}, true)
 	var line: PackedVector2Array = it.line
 	var skip := 0.0 # the rider is on the road from the foot of the hill
-	var long := Satchel.length(line)
-	for i in 40: if Satchel.along(line, long * i / 60.0).distance_to(from) < Satchel.along(line, skip).distance_to(from): skip = long * i / 60.0
+	var long := Post.length(line)
+	for i in 40: if Post.along(line, long * i / 60.0).distance_to(from) < Post.along(line, skip).distance_to(from): skip = long * i / 60.0
 	w.s["dispatch"] = {"sid": t.id, "town": it.home, "foe": a.nation, "host": a.id, "nation": me, "marshal": Chamber.office(w, me, "Marshal").name, "deputy": "", "at": from, "rise": it.view.rise, "sees": it.view.sees, "line": line, "from": skip,
 		"start": w.s.hour, "stage": "post", "sent": "", "have": [], "left": THINGS.keys() if not near.is_empty() else ["letter", "seal"], "stood": 0.0, "hunters": 3, "hamlet": near[0].id if not near.is_empty() else -1, "you": {"bg": bg, "name": name_},
 		"fell": INF, "raid": INF, "taken": [], "office": "", "holder": "", "end": "", "warned": false, "acts": []}

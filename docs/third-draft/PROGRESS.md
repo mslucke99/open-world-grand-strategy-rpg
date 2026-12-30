@@ -42,6 +42,10 @@ The third draft, piece by piece, on the branch `third-draft`. A line is only mar
 | The war can take the people you know, somebody comes and tells you, and somebody else stands where they stood | [07](07-people.md#roles-and-understudies) | done for Berta, Osric and Perrin, who stand on walls. Nobody is lost in the first three quarters of a year, or under sixteen. Plays `day-bed`, `day-board`, `day-ladder` |
 | An autumn with no siege in it: a peace, or a town that has already fallen | [08](08-until-relieved.md#what-if) | done. Plays `day-hinge`, `day-cellar` |
 | Three years with something broken on purpose, in small worlds and in ten realms | [20](20-how-to-build-it.md#tests-worth-having) | done. Test `story_soak`: eight ways to break it, and the last night has come in all of them |
+| Powers without crowns: sixteen people who speak for somebody, what they ask, what they do for you and without you, seven moods that may grow, and the day on which each order splits | [05](05-powers-without-crowns.md#as-it-was-built) | done. Test `powers`, plays `power-NAME` and `quarrel-ORDER`. Guilds, lanes and orders keep their own files, and share the page |
+| *People who know me*, in the journal | [05](05-powers-without-crowns.md#on-screen) | done. No bars and no numbers |
+| One post: how a rider rides, how far it is and what may stop him are in one file, and the journal says what you have sent and when it ought to be there | [01](01-what-we-have.md#what-to-do-with-each-part) | done. Test `post` |
+| Saves from before all this | [20](20-how-to-build-it.md) | they open, and everybody new moves in. The save format did not have to change. Test `old_saves` |
 | A setting for no clock at all | [08](08-until-relieved.md#what-if) | done. A day that you miss comes round again in a year |
 | Who is waiting for you to come home, and what they write | [07](07-people.md#who-is-waiting-for-you) | done: the question, a home in a real village, and 14 letters. They do not turn up in person yet |
 

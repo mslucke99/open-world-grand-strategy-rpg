@@ -6,9 +6,13 @@ const KEEPS := 5             # how many things about you a person remembers
 const FAR := 1500.0          # as far as the two towns may lie from each other, in a world of the usual size
 
 # ---------------------------------------------------------------- files
-static func ids() -> Array: return Content.all("people").map(func(x): return x.get_file())
-static func file(id: String) -> Dictionary: return Content.file("people/" + id)
-static func made(id: String) -> bool: return FileAccess.file_exists("res://content/people/%s.json" % id)
+static var _ids := []
+static func ids() -> Array: # and whoever speaks for one of the powers
+	if _ids.is_empty(): _ids = Content.all("people").map(func(x): return x.get_file()) + Powers.faces()
+	return _ids
+static func file(id: String) -> Dictionary: return Content.file("people/" + id) if own(id) else Powers.face_file(id)
+static func own(id: String) -> bool: return FileAccess.file_exists("res://content/people/%s.json" % id)
+static func made(id: String) -> bool: return id in ids()
 
 # ---------------------------------------------------------------- two towns and a river
 ## A market town by a crossing, and a walled town of another realm within a morning's ride whose gate looks at water: {fair, wall, gate, bridge, ford} or {none: why}.
@@ -64,15 +68,16 @@ static func _village(w: World, s: Dictionary) -> int: # the village of the wall'
 static func _home(w: World, id: String, seen := []) -> int:
 	var h: Dictionary = file(id).home
 	if h.has("is"): return stage(w).get(h.is, -1)
+	if h.has("power"): return Powers.seat(w, h.power)
 	if h.has("with") and not h.with in seen: return _home(w, h.with, seen + [id])
 	return -1
 
 # ---------------------------------------------------------------- who is in this world
 static func settle(w: World) -> Dictionary:
-	if w.s.has("cast"): return w.s.cast
-	var all := {}
-	w.s["cast"] = all
-	for id in ids():
+	if w.s.get("cast", {}).size() >= ids().size(): return w.s.cast
+	var all: Dictionary = w.s.get_or_add("cast", {})
+	for id in ids(): # an older world has not heard of everybody
+		if all.has(id): continue
 		var sid := _home(w, id)
 		if sid < 0: all[id] = {"none": stage(w).get("none", "there is nowhere for them to live")}
 		else: all[id] = {"sid": sid, "state": "here", "met": 0, "mem": [], "did": {}}
@@ -116,6 +121,7 @@ static func facts(w: World, id: String, h := {}) -> Dictionary:
 		"morning": hour >= 5.0 and hour < 10.0, "wet": w.logistics.weather() in [1, 3], "fog": w.logistics.weather() == 2, "day": int(w.s.hour / 24.0), "season": ["spring", "summer", "autumn", "winter"][Country.season(w)],
 		"peace": Fair.on(w) or w.s.has("peace")}
 	if not t.is_empty(): out.merge({"siege": t.has("siege"), "fallen": t.owner != t.home, "ours": t.owner == w.s.player_nation, "foe": w.at_war(t.owner, w.s.player_nation), "hungry": t.food < Logistics.STORAGE[t.type] * 0.25})
+	out.merge(Powers.facts(w, id))
 	for m in q.get("mem", []): out[m.what] = true
 	for k in q.get("did", {}): out[k] = true
 	for k in story(w): out[k] = true
@@ -125,6 +131,7 @@ static func facts(w: World, id: String, h := {}) -> Dictionary:
 static func names(w: World, id := "", h := {}) -> Dictionary:
 	var s := stage(w)
 	var out := {"you": h.get("name", "Wayfarer")}
+	out.merge(_power(w, id))
 	if s.has("none"): return out
 	var a: Dictionary = w.s.setts[s.fair]
 	var b: Dictionary = w.s.setts[s.wall]
@@ -132,6 +139,9 @@ static func names(w: World, id := "", h := {}) -> Dictionary:
 	if w.s.has("ford"): out["ford_home"] = w.s.setts[w.s.ford.home].name
 	if id != "" and rec(w, id).has("sid"): out.merge({"home": w.s.setts[rec(w, id).sid].name, "name": file(id).name})
 	return out
+static func _power(w: World, id: String) -> Dictionary: # somebody who speaks for one of the powers may name the places it deals with
+	var q := Powers.of_face(id)
+	return Powers.names(w, q.id) if not q.is_empty() else {}
 
 # ---------------------------------------------------------------- what has happened in the story, by name: {what: hour}
 static func story(w: World) -> Dictionary: return w.s.get_or_add("story", {})

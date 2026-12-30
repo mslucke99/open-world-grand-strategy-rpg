@@ -25,37 +25,17 @@ static func tick(w: World) -> void:
 		if a.state != "muster" or a.order != "attack" or a.nation == me or a.get("patrol", false) or a.has("letter") or a.until - w.s.hour < 30.0 or w.s.setts[a.target].owner != me: continue
 		if Chamber.roll(w, ["rider", a.id, int(a.until)]).randf() > 0.55: continue
 		var line := route(w, a)
-		var long := length(line)
+		var long := Post.length(line)
 		if long < w.far(500.0) or long / pace(w) > a.until - w.s.hour - 2.0: continue
 		w.s["rider"] = {"nation": a.nation, "host": a.id, "sid": a.target, "line": line, "long": long, "left": w.s.hour}
 		return
 
 static func route(w: World, a: Dictionary) -> PackedVector2Array:
 	var from: int = w.nation(a.nation).capital
-	return road(w, from, a.loc, a.nation) if w.s.setts[from].owner == a.nation else PackedVector2Array()
-static func road(w: World, from: int, to: int, nat: int) -> PackedVector2Array: # bends and all
-	var out := PackedVector2Array()
-	for id in w.path_to(from, to, nat):
-		var x: Dictionary = w.s.setts[mini(from, id)]
-		var y: Dictionary = w.s.setts[maxi(from, id)]
-		for k in 13:
-			var p := Land.road_point(x.pos, y.pos, (k if from < id else 12 - k) / 12.0)
-			if out.is_empty() or out[-1].distance_to(p) > 1.0: out.append(p)
-		from = id
-	return out
-static func length(line: PackedVector2Array) -> float:
-	var n := 0.0
-	for i in range(1, line.size()): n += line[i].distance_to(line[i - 1])
-	return n
-static func along(line: PackedVector2Array, far_: float) -> Vector2:
-	for i in range(1, line.size()):
-		var d := line[i].distance_to(line[i - 1])
-		if far_ <= d: return line[i - 1].lerp(line[i], far_ / maxf(d, 0.01))
-		far_ -= d
-	return line[-1]
+	return Post.road(w, from, a.loc, a.nation) if w.s.setts[from].owner == a.nation else PackedVector2Array()
 static func at(w: World) -> Vector2:
 	var q := now(w)
-	return q.at if q.get("stopped", false) else along(q.line, clampf((w.s.hour - q.left) * pace(w), 0.0, q.long))
+	return q.at if q.get("stopped", false) else Post.along(q.line, clampf((w.s.hour - q.left) * pace(w), 0.0, q.long))
 
 ## Where to wait: the nearest bit of the road that you could reach first. {} if there is none. {pos, hours}
 static func meet(w: World, here: Vector2) -> Dictionary:
@@ -65,7 +45,7 @@ static func meet(w: World, here: Vector2) -> Dictionary:
 	var gone: float = (w.s.hour - q.left) * pace(w)
 	for i in 24:
 		var d: float = gone + (q.long - gone) * (i + 1) / 24.0
-		var p := along(q.line, d)
+		var p := Post.along(q.line, d)
 		var hours := (d - gone) / pace(w)
 		if p.distance_to(here) / (pace(w) * 1.05) > hours - 0.2: continue
 		if best.is_empty() or p.distance_to(here) < best.pos.distance_to(here): best = {"pos": p, "hours": hours}

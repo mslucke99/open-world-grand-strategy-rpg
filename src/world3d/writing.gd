@@ -30,8 +30,8 @@ func words() -> String:
 	if not q.has("back"): return "And where are they to go then?"
 	var out := "[color=#e6dcc0]\"%s\"[/color]\n\n" % Letter.text(w, q)
 	if from != Vector2.INF:
-		var r := Letter.risk(w, from, host)
-		return out + "It is about %d hours for a rider. %s Nobody here can tell you what %s will think of it." % [ceili(Letter.ride(w, from, host)), "The road is quiet." if r < 0.1 else "There are soldiers of theirs near that road, and the boy knows it." if r < 0.4 else "\"Through that?\" says the boy.", who]
+		var r := Post.risk(w, from, host.pos, host.nation)
+		return out + "It is about %d hours for a rider. %s Nobody here can tell you what %s will think of it." % [ceili(Post.ride(w, from, host.pos)), "The road is quiet." if r < 0.1 else "There are soldiers of theirs near that road, and the boy knows it." if r < 0.4 else "\"Through that?\" says the boy.", who]
 	var bad := Letter.flaw(w, host, q)
 	return out + ("%s reads it twice. \"%s\"" % [who, bad] if bad != "" else "%s reads it, folds it, and puts it inside their coat. \"Clear enough.\"" % who)
 
@@ -61,7 +61,7 @@ func deeds() -> Array:
 		if from != Vector2.INF and q.task == "take":
 			var half := ceili(c * 0.5)
 			put.call("Send it by the road they watch  ·  %d influence" % half, _feint, "It is meant to be caught. If they believe it, the nearest host of theirs goes to guard %s for eight days. The %s stays where it is." % [w.s.setts[q.sid].name, host.name],
-				"You need %d influence" % half if G.hero.h.influence < half else "Nobody of theirs is near that road to catch it" if Letter.risk(w, from, host) < 0.1 else "")
+				"You need %d influence" % half if G.hero.h.influence < half else "Nobody of theirs is near that road to catch it" if Post.risk(w, from, host.pos, host.nation) < 0.1 else "")
 	if not q.is_empty(): put.call("Begin again", start.bind(host if from == Vector2.INF else {}, from))
 	return out
 

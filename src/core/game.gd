@@ -172,7 +172,7 @@ func _begin() -> void:
 	root.add_child(field)
 	ui.start_play()
 
-func say(text: String, color := Color.WHITE) -> void: toast.emit(text, color)
+func say(text: String, color := Color.WHITE) -> void: toast.emit(text.replace("*", ""), color) # nobody leans on a word in the corner of the screen
 
 var digest := Digest.new()
 func worth(kind: String, data: Dictionary) -> bool: # saying aloud, or only writing down
@@ -205,7 +205,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 		return
 	if kind == "capture" and world.s.diff > 0 and field and data.has("sid"): # word of it has to ride to you
 		var at: Vector2 = world.s.setts[data.sid].pos
-		if News.due(world, at, world.s.get("fire", at)) > world.s.hour + 0.5:
+		if Post.due(world, at, world.s.get("fire", at)) > world.s.hour + 0.5:
 			News.add(world, "capture", text, at, data)
 			return
 	echo.call_deferred(kind, data)
@@ -327,7 +327,7 @@ func _riders() -> void: # news that has caught up with you
 	_rode = world.s.hour + 0.5
 	settle_orders()
 	for q in world.s.get("news", []):
-		if q.told or world.s.hour < News.due(world, q.pos, world.s.get("fire", q.pos), q.h): continue
+		if q.told or world.s.hour < Post.due(world, q.pos, world.s.get("fire", q.pos), q.h): continue
 		q.told = true
 		if q.kind == "capture":
 			if worth(q.kind, q.data): say(q.text + ("" if world.s.hour - q.h < 24.0 else "  (%s)" % News.age(world, q.h)), Color.LIGHT_GREEN if q.data.get("to", -1) == nation() else Color.SALMON)
@@ -978,6 +978,18 @@ func bury(g: Dictionary) -> void:
 ## You did something that people notice and that teaches you something. `context` is where or on what, so repetition is worth less.
 func did_tell(kind: String, place := "") -> void: # one more thing that you could tell somebody
 	Deeds.keep(world, hero.h, kind, world.s.get("fire", Vector2.ZERO), place)
+	for id in Powers.heard(world, kind): power_done(id)
+func power_done(id: String) -> void: # what somebody asked you for is done
+	say("%s: that is done. %s will hear of it." % [Powers.what(world, id), Powers.entry(id).face.short], Color.GOLD)
+	gain_influence(4.0)
+	save_soon()
+func order_side(id: String, which: String) -> void: # you said what you think, and they listened
+	if not Powers.arguing(world, id): return
+	say(Powers.side(world, id, which, true), Color.GOLD)
+	hero.h.orders[id] = clampf(hero.h.orders[id] + 6.0, 0.0, 150.0)
+	hero.refresh(world)
+	ui.refresh()
+	save_soon()
 func did(kind: String, context := "") -> void:
 	did_tell(kind)
 	var q: Dictionary = Brotherhoods.DEEDS[kind]
@@ -2501,8 +2513,8 @@ func dispatch_swap(then := Callable()) -> void: # from here on you are the one o
 		_relay()
 		_swapping = false
 		if q.stage != "ride": return field.place_player(world.s.setts[q.town].pos + Vector2(0, 7))
-		var p := Satchel.along(q.line, q.from + 70.0)
-		var toward := p.direction_to(Satchel.along(q.line, q.from + 110.0))
+		var p := Post.along(q.line, q.from + 70.0)
+		var toward := p.direction_to(Post.along(q.line, q.from + 110.0))
 		field.place_player(p)
 		field.player.yaw = atan2(-toward.x, -toward.y)
 		field.player.rotation.y = field.player.yaw

@@ -1476,10 +1476,18 @@ func _houses(v: Node, t: Dictionary) -> void: # orders that keep a house here
 			var why := Brotherhoods.block(G.world, G.hero.h, id)
 			button("Knock, and ask to join" if why == "" else why, G.join_order.bind(id), v, why != "")
 		else:
+			_split(v, id)
 			var can := G.order_favour(id, t)
 			var soon: bool = G.world.s.hour < G.hero.h.get("favours", {}).get(id, -999.0) + 144.0
 			if id == "quiet": button("See the one in the back room", open_fence.bind(t.id), v, false, false)
 			if can != "": button(can if not soon else "They have done enough for you this week", G.ask_favour.bind(id, t), v, soon)
+
+func _split(v: Node, id: String) -> void: # the day on which they cannot agree, and you are one of them
+	if not Powers.arguing(G.world, id): return
+	var q := Powers.split(id)
+	text(col(leaned(Powers.called(G.world, id, q.ask)), Color("#d5c7a5")), v, 15)
+	for k in ["a", "b"]: button("\"%s\"" % q[k].say, G.order_side.bind(id, k), v)
+	text(col("They will settle it without you, in %s." % _days(G.world.s.splits[id].h + Powers.TALK * 24.0 - G.world.s.hour), Color.GRAY), v, 13)
 
 func _char_panel() -> void:
 	var h: Hero = G.hero
@@ -1631,6 +1639,8 @@ func _journal_panel() -> void:
 	var v := scroll()
 	if not Chamber.seal(G.world).is_empty(): button("The council: you hold the seal of the %s" % Chamber.seal(G.world).office, open_chamber, v, false, false)
 	_dates(v)
+	_known(v)
+	_post(v)
 	_threads(v)
 	head("Contracts", v)
 	if G.hero.h.contracts.is_empty(): text("None. Tavern keepers know who is paying.", v)
@@ -1693,11 +1703,38 @@ func _journal_panel() -> void:
 	for c in G.world.s.get("clauses", []): if c.state != "void": text("Written at %s: %s. %s" % [G.world.s.setts[c.sid].name, Custody.TERMS[c.kind].text, col("Broken. Go back and make them keep it.", Color.SALMON) if c.state == "broken" else "Kept so far."], v, 13)
 	head("News that has reached you", v)
 	var here: Vector2 = G.world.s.get("fire", Vector2.ZERO)
-	for q in News.known(G.world, here).slice(0, 10): text("%s  %s" % [col(News.age(G.world, q.h), Color.GRAY), q.text], v, 13)
+	for q in News.known(G.world, here).slice(0, 10): text("%s  %s" % [col(News.age(G.world, q.h), Color.GRAY), leaned(q.text)], v, 13)
 	head("Chronicle", v)
 	for l in G.world.s.log.slice(0, 40): text("Day %d, %02d:00   %s" % [int(l.h / 24) + 1, int(l.h) % 24, l.text], v, 13)
 	_shelf(v)
 	button("Close", close, null, false, false)
+
+func _known(v: Node) -> void: # what somebody asked you to do, and the way to the page about them
+	var w: World = G.world
+	for id in Powers.open(w):
+		var q := Powers.rec(w, id)
+		var r := row(v)
+		text("%s, for %s.  %s" % [Powers.what(w, id), Powers.entry(id).face.name, col("%s left" % _days(q.task.until - w.s.hour), Color.GRAY)], r, 14)
+		if q.task.has("pos"): button("Mark", func(): marker = q.task.pos, r)
+	for id in Brotherhoods.LIST: if Brotherhoods.rank(G.hero.h, id) >= 0 and Powers.arguing(w, id):
+		var r := row(v)
+		text("%s cannot agree about something, in %s. You are one of them.  %s" % [Brotherhoods.LIST[id].name, w.s.setts[w.s.splits[id].sid].name, col("%s left" % _days(w.s.splits[id].h + Powers.TALK * 24.0 - w.s.hour), Color.GRAY)], r, 14)
+		button("Mark", func(): marker = w.s.setts[w.s.splits[id].sid].pos, r)
+	var n := Powers.known(w, G.hero.h).size()
+	if n > 0: button("People who know me", func(): open(_known_panel, Vector2(860, 760)), v, false, false)
+func _post(v: Node) -> void: # what you have sent, and nobody has answered
+	var all := Post.sent(G.world).filter(func(q): return not q.has("host")) # letters to a host are further down, with what is in them
+	if all.is_empty(): return
+	head("On the road", v)
+	for q in all: text("To %s: %s.  %s" % [q.to, q.what, col("A rider should have been there by now" if q.late else "about %d hours yet" % ceili(q.due - G.world.s.hour), Color.SALMON if q.late else Color.GRAY)], v, 13)
+func _known_panel() -> void: # a name, where you met, and what they would remember. No bars, and no numbers
+	head("People who know me")
+	var v := scroll()
+	for q in Powers.known(G.world, G.hero.h):
+		var r := row(v)
+		text("%s%s\n%s" % [col(q.name, Color("#f1e3bd")), col(", " + q.place, Color.GRAY) if q.place != "" else "", col(leaned(q.text), Color("#d5c7a5"))], r, 15)
+		if q.sid >= 0: button("Mark", func(): marker = G.world.s.setts[q.sid].pos, r)
+	button("Close", open_journal, null, false, false)
 
 func _dates(v: Node) -> void: # the almanac, and what is on
 	var w: World = G.world
@@ -1862,12 +1899,13 @@ func _charters(v: Node) -> void: # who will not sign, and why
 				button("Mark %s" % (t if x.heard else o).name, func(): marker = (t if x.heard else o).pos, v)
 		if Charter.ready(w, p.id): text("All three will sign. Tell the Warden in %s." % Warden.capital(w, p.id).name, v, 13)
 
+func _rides(q: Dictionary) -> String: return "A rider should have been there by now." if G.world.s.hour > q.due + 1.0 else "The rider has about %d hours to go." % ceili(maxf(q.due - G.world.s.hour, 1.0))
 func _letters(v: Node) -> void: # what you have in writing, and with whom
 	var w: World = G.world
 	var list := Letter.out(w)
 	if list.is_empty(): return
 	head("Your letters", v)
-	for a in list: text("%s, of the %s: \"%s\" %s" % [col(a.commander, Color.WHEAT), a.name, Letter.text(w, a.letter), "On their way home, %d men." % a.men if a.letter.has("home") else "They have it, and %d men." % a.men if a.letter.has("got") else "The rider should be there by now." if a.letter.due <= w.s.hour else "The rider is still on the road."], v, 14)
+	for a in list: text("%s, of the %s: \"%s\" %s" % [col(a.commander, Color.WHEAT), a.name, Letter.text(w, a.letter), "On their way home, %d men." % a.men if a.letter.has("home") else "They have it, and %d men." % a.men if a.letter.has("got") else "The rider should be there by now." if a.letter.due <= w.s.hour else _rides(a.letter)], v, 14)
 
 func _campaign(v: Node) -> void: # the one you laid, what is done for it and what is not
 	var w: World = G.world

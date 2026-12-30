@@ -28,11 +28,6 @@ static func homes(w: World, a: Dictionary, sid: int) -> Array: # where they coul
 	list.sort_custom(func(x, y): return x.pos.distance_squared_to(w.s.setts[sid].pos) < y.pos.distance_squared_to(w.s.setts[sid].pos))
 	return list.slice(0, 3)
 
-## What a rider has to pass: 0 to 0.7.
-static func risk(w: World, from: Vector2, a: Dictionary) -> float:
-	var n: int = w.s.armies.filter(func(o): return w.at_war(o.nation, a.nation) and Geometry2D.get_closest_point_to_segment(o.pos, from, a.pos).distance_to(o.pos) < w.far(240.0)).size()
-	return minf(0.03 + 0.17 * n, 0.7)
-static func ride(w: World, from: Vector2, a: Dictionary) -> float: return 1.0 + from.distance_to(a.pos) / (World.SPEED * 3.0 * w.pace()) # hours
 
 ## What the captain says is wrong with it, if you are there to hear it. "" if nothing is.
 static func flaw(w: World, a: Dictionary, q: Dictionary) -> String:
@@ -61,7 +56,7 @@ static func near(w: World, at: Vector2, me: int) -> float: # hostile soldiers in
 
 static func send(w: World, a: Dictionary, q: Dictionary, from := Vector2.INF, feint := false) -> void: # with no `from` you put it in their hand
 	var far_ := from != Vector2.INF
-	a["letter"] = {"task": q.task, "sid": q.sid, "stop": q.stop, "back": q.back, "due": w.s.hour + (ride(w, from, a) if far_ else 0.0), "caught": far_ and Chamber.roll(w, ["letter", a.id, int(w.s.hour)]).randf() < risk(w, from, a)}
+	a["letter"] = {"task": q.task, "sid": q.sid, "stop": q.stop, "back": q.back, "due": w.s.hour + (Post.ride(w, from, a.pos) if far_ else 0.0), "caught": far_ and Chamber.roll(w, ["letter", a.id, int(w.s.hour)]).randf() < Post.risk(w, from, a.pos, a.nation)}
 	if feint: a.letter.merge({"feint": true, "caught": true}, true)
 	if not far_: _read(w, a)
 
