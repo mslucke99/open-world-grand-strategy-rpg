@@ -256,6 +256,11 @@ func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 			for k in 5: b.box(p + Vector3(sin(k * 1.3) * 1.5, 1.4, cos(k * 1.3) * 1.5), Vector3(0.6, 0.4 + (k % 3) * 0.25, 0.5), Color("#97938a"), Vector3(0, k * 1.3, 0))
 			for k in 8: b.cyl(p + Vector3(sin(k * PI / 4) * 0.5, 1.3, cos(k * PI / 4) * 0.5), 0.03, 0.03, 0.9, Color("#5b5e63"), 4, Vector3(cos(k * PI / 4) * 0.25, 0, -sin(k * PI / 4) * 0.25))
 			for k in 6: b.box(p + Vector3(0, 1.45 + k * 0.10, 0), Vector3(0.75, 0.10, 0.12), Color("#7a5a38"), Vector3(0, k * 1.1, 0))
+		"box": # with eleven seals on it
+			var t := Basis(Vector3.UP, y)
+			b.box(p + Vector3.UP * 0.20, Vector3(0.78, 0.38, 0.46), Color("#5a2a2c"), Vector3(0, y, 0))
+			b.box(p + Vector3.UP * 0.41, Vector3(0.82, 0.05, 0.50), Color("#3c1c1e"), Vector3(0, y, 0))
+			for k in 11: b.cyl(p + t * Vector3(-0.35 + 0.07 * k, 0.17 + 0.09 * (k % 3), 0.23), 0.028, 0.028, 0.02, Color("#c9a54a"), 7, Vector3(PI / 2, y, 0))
 		"anvil":
 			b.cyl(p, 0.30, 0.34, 0.55, Color("#5a4230"), 9)
 			b.box(p + Vector3.UP * 0.68, Vector3(0.62, 0.20, 0.24), Color("#4b4e52"), Vector3(0, y, 0))

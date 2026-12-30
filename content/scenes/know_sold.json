@@ -1,0 +1,20 @@
+{
+	"who": {"duke": {"name": "A comic duke", "ink": "#e0a878"}, "gloves": {"name": "A man in beautiful gloves", "ink": "#b9c9b0"}},
+	"start": "in", "stays": true, "reach": 13, "leave": "off", "near": 7,
+	"set": {"r": 5, "lamps": [[-2.4, -1.4, 1.6], [2.4, -1.4, 1.6]], "benches": [[-1.8, 2.2, 2.2, 0], [1.8, 2.2, 2.2, 0]], "props": [["cart", 0, -3.4, 90], ["barrel", -3.0, -2.0], ["crate", 3.0, -2.2, 20]],
+		"cast": {"duke": {"at": [0, -1.4], "face": [0, 4], "hands": "wave", "look": {"age": 44, "wide": 1.25, "skin": 1, "cut": "beard", "coat": "#a8402f", "trim": "#e0c060", "hat": "straw"}}, "gloves": {"at": [3.2, 1.4], "face": [0, -1], "hands": "tuck", "look": {"age": 52, "skin": 1, "cut": "short", "grey": 0.5, "coat": "#2f3a34", "trim": "#d8d0b0"}}},
+		"crowd": [{"n": 7, "ring": [4.4, 40, 140], "hands": ["tuck", "hips", "hold"], "face": [0, -1.4]}]},
+	"does": {
+		"right": {"mark": ["play_mended"], "sign": [{"n": 5, "who": "Somebody who saw the play", "note": "She came for the duke. She stayed for the last bit."}], "sleep": 0.03, "news": "There is a new ending to the play at {place}. Nobody laughs at it. People have been going twice."},
+		"bow": {"mark": ["play_bowed"], "gold": 300, "mood": -0.02, "dread": 1},
+		"watch": {"mark": ["play_seen"], "mood": 0.02}},
+	"beats": {
+		"in": [["*", "They have got as far as the prophecy. There was no prophecy. There is a baby in it as well, and a talking goose."], ["duke", "*Alas! The hearth! It has gone out! And I in my nightshirt!*"], ["*", "Everybody roars. You can hear, underneath it, that they are really quite frightened."], {"wait": 0.5},
+			["gloves", "I do hope you don't mind the goose. It tests very well."], ["gloves", "There's a second payment. If anybody *asks*, we should like you to say that it's all in the play."], {"to": "ask"}],
+		"ask": [{"choose": [{"say": "Stand up, and tell them how it really ends.", "to": "right", "aloud": false, "id": "right"}, {"say": "Take the purse. Take a bow, too.", "to": "bow", "aloud": false, "id": "bow"}, {"say": "Watch the end of it.", "to": "watch", "aloud": false, "id": "watch"}], "secs": 40, "silent": "watch"}],
+		"right": [["*", "It takes about as long as boiling an egg. You say that nobody was chosen, and there is no baby."], ["*", "You say that it only wants somebody to stay up, and that it could be anybody, and that it is generally not."], {"wait": 1.4}, ["duke", "Is that... Do we just *say* that? It's not even got a rhyme in it."], {"act": "right"}, ["gloves", "Well. That was several thousand gold."]],
+		"bow": [["*", "It is a very good purse. They clap for you, because the man in the gloves is clapping."], {"act": "bow"}, ["duke", "Is that them? I'd thought that they'd be taller."]],
+		"watch": [["*", "The goose saves everybody. You find that you have been holding your breath for some time."], {"act": "watch"}, ["*", "On the way out a child says, very clearly: *But who sat up?* Somebody tells her to put her hood on."]],
+		"off": [["gloves", "Do tell your friends."]]
+	}
+}

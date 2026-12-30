@@ -37,7 +37,7 @@ static func ready(w: World, q: Dictionary) -> bool:
 		if q.hours[0] < q.hours[1] and (h < q.hours[0] or h > q.hours[1]) or q.hours[0] > q.hours[1] and h < q.hours[0] and h > q.hours[1]: return false
 	return true
 static func known(w: World, k: String) -> bool: # "a|b" is either of them
-	if k == "told_nobody": return Tale.rec(w).get("told", "") == "nobody"
+	if k in ["told_nobody", "told_everyone", "told_crowns", "told_mine", "told_sold"]: return Tale.rec(w).get("told", "") == k.trim_prefix("told_")
 	if k.begins_with("signed_"): return Book.count(w) >= int(k)
 	if k.ends_with("_here"): return People.here(w, k.trim_suffix("_here"))
 	if k.ends_with("_known"): return People.rec(w, k.trim_suffix("_known")).get("met", 0) > 0

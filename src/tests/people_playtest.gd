@@ -513,7 +513,7 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	var f: Node3D = G.field
 	var w: World = G.world
 	for k in q.get("needs", []):
-		if k == "told_nobody": Tale.rec(w)["told"] = "nobody"
+		if k in ["told_nobody", "told_everyone", "told_crowns", "told_mine", "told_sold"]: Tale.rec(w)["told"] = k.trim_prefix("told_")
 		elif k.ends_with("_known"): People.rec(w, k.trim_suffix("_known"))["met"] = 1
 		elif not k.ends_with("_here"): Tale.mark(w, k.get_slice("|", 0))
 	for k in want.filter(func(x): return x.begins_with("went_")): # and what came before it

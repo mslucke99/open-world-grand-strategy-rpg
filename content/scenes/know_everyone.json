@@ -1,0 +1,18 @@
+{
+	"who": {"post": {"name": "A post rider", "ink": "#c9b48a"}, "clerk": {"name": "{clerk}", "ink": "#c3b4e0"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 3, "lamps": [[0.0, 0.4, 0]], "props": [["sacks", -1.6, -1.0], ["sacks", 1.7, -1.2], ["sacks", 0.2, -2.0]], "cast": {"post": {"at": [0.8, -0.6], "face": [0, 3], "hands": "hips", "look": {"age": 33, "skin": 2, "cut": "cap", "coat": "#5f5140", "trim": "#c9b48a"}}, "clerk": {"person": "linnet", "at": [-1.0, -0.6], "face": [0, 3], "hands": "write"}}},
+	"does": {
+		"dusk": {"mark": ["answered_letters"], "sign": [{"n": 6, "who": "A village that wrote to ask", "note": "They have brought cushions, and a man who can play something."}], "mood": 0.03, "news": "There are forty villages who have been told what time it starts. It is on the doors, in chalk, with a small drawing of a cushion."},
+		"barley": {"mark": ["answered_letters"], "food": 1.14, "sign": [{"n": 2, "who": "A village that wrote to ask", "note": "After the barley."}], "news": "They have gone back out into the fields at {place}. Somebody told them that it would keep until the barley was in."},
+		"truth": {"mark": ["answered_letters"], "sign": [{"n": 3, "who": "A village that wrote to ask", "note": "We did not know either."}], "honour": 2, "sleep": 0.04}},
+	"beats": {
+		"in": [["*", "There are three sacks on the grass, and a man standing by them who has had enough."], ["post", "Are these *you*? They've only got *The One Who Told Us* on the front. There's been a riot about you in two counties, and this came the same week."], {"wait": 0.5},
+			["clerk", "They're letters. They're from places I've never heard of, and I've got a *list* of places."], ["clerk", "They all say the same thing. They've spelt it forty ways. *What time does it start?*"], {"to": "ask"}],
+		"ask": [{"choose": [{"say": "Tell them: when it gets dark. Bring a cushion.", "to": "dusk", "id": "dusk"}, {"say": "Tell them to get the barley in first.", "to": "barley", "id": "barley"}, {"say": "I don't know. Tell them that I don't know.", "to": "truth", "id": "truth"}], "secs": 40, "silent": "truth"}],
+		"dusk": [["clerk", "Is that it? Is that all that they have to do?"], {"wait": 0.8}, ["clerk", "Oh. I suppose that it is."], {"act": "dusk"}, ["post", "I'm not taking *forty* answers."], ["clerk", "It's the same one. You can shout it."]],
+		"barley": [["clerk", "That's sensible. That's awfully sensible. I'd have forgotten that anyone was going to want to eat."], {"act": "barley"}, ["post", "Half of them have left it standing, you know. They thought that it was the end of the world."], ["clerk", "Well, you can tell them. It's nine days of work, and *then* it's the end of the world."]],
+		"truth": [["*", "She looks at you, and then she writes it down, and reads it over. It is quite a short letter."], ["clerk", "*We don't know. We were hoping that you would come and help us find out.*"], {"act": "truth"}, {"wait": 0.6}, ["post", "My mum's written one of those. She'll like that."]],
+		"off": [["post", "I'll just leave them here, then, shall I?"]]
+	}
+}

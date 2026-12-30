@@ -1,0 +1,22 @@
+{
+	"who": {"under": {"name": "An under-secretary", "ink": "#b8b0c8"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 3, "lamps": [[0.0, 0.4, 0]], "props": [["box", 0.8, -0.2, 12]], "cast": {"under": {"at": [0, -0.7], "face": [0, 3], "hands": "hold", "look": {"age": 38, "skin": 0, "cut": "short", "coat": "#3c3a4a", "trim": "#a89a6a"}}}},
+	"does": {
+		"wall": {"mark": ["plans_out"], "honour": 3, "mood": -0.05, "sign": [{"n": 4, "who": "Somebody who saw the plans", "note": "She says that she would sooner do it herself."}], "news": "Eleven sealed plans have been nailed to a door at {place}. Nine of them are the same plan. People have been reading out the best bits."},
+		"swap": {"mark": ["plans_out"], "quiet": 6.0, "sleep": 0.06, "news": "Every court in the country has been sent every other court's secret, in the same post. There has been a week of very loud silence."},
+		"burn": {"mark": ["plans_burned"], "inf": 45, "dread": 1}},
+	"beats": {
+		"in": [["*", "Somebody in good shoes has walked a long way in them. There is a box under one arm, with eleven seals on it."], ["under", "You asked them not to tell anybody. They didn't. I want to be fair to them. They have been *extremely* discreet."],
+			["under", "Each of them went home and drew up a plan for what to do about it. In secret. I carry the boxes, you see. There are eleven plans."], {"wait": 0.7}, ["under", "Nine of them are the same plan."], {"wait": 0.5}, {"to": "what"}],
+		"what": [{"choose": [{"say": "What is it?", "to": "plan", "id": "plan"}, {"say": "And the other two?", "to": "two", "id": "two"}, {"say": "What do you want me to do?", "to": "ask", "id": "ask"}], "secs": 24, "silent": "ask"}],
+		"plan": [["under", "*Let one of the others do it. Then take the hearth.*"], {"to": "what"}],
+		"two": [["under", "One is a drawing of a very large wall. The other says *ask Mother*."], {"to": "what"}],
+		"ask": [["under", "I put it down for a moment to tie my shoe. That's all. I can be quite a long time over a shoe."], {"choose": [{"say": "Nail them to a door.", "to": "wall", "aloud": false, "id": "wall"}, {"say": "Post each of them the other ten.", "to": "swap", "aloud": false, "id": "swap"}, {"say": "Burn them, and let it be known that you did.", "to": "burn", "aloud": false, "id": "burn"}, {"say": "Your shoe's done up.", "to": "none", "id": "none"}], "secs": 45, "silent": "none"}],
+		"wall": [{"act": "wall"}, ["under", "Oh dear. How careless of me."], ["*", "It is the first time in eleven years that they have smiled at work. It does not quite know where to go."]],
+		"swap": [["under", "All of them? To *all* of them?"], {"wait": 0.9}, ["under", "Each will see that everybody else was going to wait. So nobody can."], {"act": "swap"}, ["under", "I shall need a hundred and ten envelopes. I believe that I have them on me."]],
+		"burn": [["*", "They burn very well. It is good paper."], {"act": "burn"}, ["under", "And now they all owe you something, and are afraid of you. I expect that you knew that."]],
+		"none": [["under", "So it is."], ["*", "The box goes back under the arm. The shoes go away down the road, in step with nobody."]],
+		"off": [["under", "I was never here. I'm rather good at it."]]
+	}
+}

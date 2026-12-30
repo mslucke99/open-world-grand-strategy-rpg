@@ -1,0 +1,22 @@
+{
+	"who": {"isaude": {"name": "Isaude Carrow", "ink": "#e2c08a"}},
+	"start": "in", "stays": true, "reach": 10, "leave": "off", "busy": true,
+	"set": {"r": 2, "lamps": [[1.4, 0.2, 0]], "cast": {"isaude": {"at": [0, -0.4], "face": [0, 3], "hands": "tuck", "look": {"as": "f", "age": 41, "skin": 1, "cut": "braid", "coat": "#40566a", "trim": "#c9b68a"}}}},
+	"does": {
+		"open": {"mark": ["mine_told"], "inf": -40, "honour": 4, "sleep": 0.08, "sign": [{"n": 5, "who": "A village on the other side", "note": "They had been told that it was only them."}], "news": "Somebody has told the other side why their hearths are going cold. It is a strange thing to do in the middle of a war."},
+		"half": {"mark": ["mine_shared"], "inf": -10, "sleep": 0.03, "mood": 0.02},
+		"keep": {"mark": ["mine_kept"], "inf": 30, "mood_mine": 0.05, "sleep": -0.05}},
+	"beats": {
+		"in": [["*", "She has walked through your pickets with her hood up. All of them say afterwards that she had looked as if she knew where she was going."], ["isaude", "I'm not angry. I thought that I'd better say so first. People tend to brace."], {"wait": 0.6},
+			["isaude", "Your side's doing very well. Have you been behind the line lately? A good way behind?"], {"wait": 0.5}, ["isaude", "There's a village called Cold Hatch. There's no heat in the stones at all. They've put the baby in with the pig."],
+			{"choose": [{"say": "I know why.", "to": "know", "id": "know"}, {"say": "Is that us?", "to": "us", "id": "us"}, {"say": "It's a war.", "to": "war", "id": "war"}], "secs": 24, "silent": "us"}],
+		"know": [["isaude", "Yes. I thought you did. I only wanted to see your face when you said it."], {"to": "ask"}],
+		"us": [["isaude", "It's everybody. But you've got more of it than anybody, just now. It has to come from somewhere."], {"to": "ask"}],
+		"war": [["isaude", "Yes. I've heard that said over a great many babies."], {"to": "ask"}],
+		"ask": [{"choose": [{"say": "I'll tell the other side.", "to": "open", "id": "open"}, {"say": "Show me the worst of them. I'll send something.", "to": "half", "id": "half"}, {"say": "When we've won, everybody will be warm.", "to": "keep", "id": "keep"}], "secs": 40, "silent": "half"}],
+		"open": [{"act": "open"}, ["isaude", "They'll call you a traitor."], {"wait": 0.7}, ["isaude", "It isn't so bad. They bring you a better class of soup."]],
+		"half": [["*", "She has a list. Of course she has a list. She tears it down the middle and gives you the longer piece."], {"act": "half"}, ["isaude", "Start at the top. I've done the others."]],
+		"keep": [["isaude", "That's what I say. Word for word."], {"wait": 1.0}, ["isaude", "I'd hoped that it would sound better from somebody else."], {"act": "keep"}],
+		"off": [["isaude", "No, don't get up. I can see my own way out. I saw my own way in."]]
+	}
+}
