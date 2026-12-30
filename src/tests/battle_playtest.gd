@@ -130,3 +130,189 @@ func pushes(what: String) -> void:
 	Hinge.sure = ""
 	Pulse.brisk = 1.0
 	print("pushes ok: ", what)
+
+func _talk_through(picks: Array, most := 16.0) -> Array: # plays a scene to its end, taking these answers in turn and then the first there is
+	var f: Node3D = G.field
+	var heard := []
+	Talk.hasty = true
+	var t := 0.0
+	while f.talk.on() and t < most:
+		if not f.talk.line.is_empty() and (heard.is_empty() or heard.back() != f.talk.line.text): heard.append(f.talk.line.text)
+		if not f.talk.options.is_empty() and f.talk.line.is_empty():
+			var want: int = picks.pop_front() if not picks.is_empty() else 0
+			f.talk.pick(mini(want, f.talk.options.size() - 1))
+			if not f.talk.line.is_empty(): heard.append("> " + f.talk.line.text)
+		await pt.get_tree().process_frame
+		t += pt.get_process_delta_time()
+	Talk.hasty = false
+	return heard
+
+func fires() -> void:
+	G.new_game(4242, 0, 1, "knight", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.s["sky"] = {"is": 0, "until": w.s.hour + 40.0}
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 21.0
+	var a: Dictionary = w.s.armies.filter(func(x): return x.nation == 0 and not x.has("patrol") and x.state == "idle")[0]
+	a.men = 600.0
+	a.state = "muster"
+	a.order = "attack"
+	a.until = w.s.hour + 30.0
+	a.target = w.s.setts.filter(func(t): return w.at_war(t.owner, 0) and t.type > 0)[0].id
+	Deeds.keep(w, G.hero.h, "road", a.pos)
+	f.place_player(a.pos + Vector2(8, 5))
+	for x in w.s.armies: if x != a and x.pos.distance_to(a.pos) < 300.0: x.pos = Vector2(9000, 9000)
+	await _until(func(): return f.fires.host == a.id, 6.0)
+	assert(f.fires.host == a.id and f.fires.seats.size() >= 3, "there are fires, %d" % f.fires.seats.size())
+	print("  fires: ", f.fires.seats.map(func(q): return "%s (%s)" % [Companies.name_of(w, q.at), f.fires._due(a, q.at)]))
+	var before := Morale.heart(a)
+	var q: Dictionary = f.fires.seats[0]
+	f.player.position = f.at(f.flat(q.pos) + Vector2(2.6, 1.0))
+	var to: Vector3 = q.pos - f.player.position
+	f.player.yaw = atan2(-to.x, -to.z)
+	await pt.wait(0.8)
+	var sp: Array = f.fires.spots()
+	assert(sp.size() >= 1, "you can sit down")
+	print("  ", sp[0].label)
+	sp[0].do.call()
+	await pt.wait(2.4)
+	await pt.shot("fire")
+	for x in await _talk_through([]): print("  | ", x)
+	assert(Companies.of(a, q.at).has("sat"))
+	var seen := {}
+	for i in range(1, f.fires.seats.size()):
+		var o: Dictionary = f.fires.seats[i]
+		seen[f.fires._due(a, o.at)] = true
+		f.fires.sit(o)
+		await _talk_through([i % 3, 0])
+	assert(a.companies.any(func(c): return c.has("beside")), "you have said whom you will stand with")
+	assert(Morale.heart(a) > before, "it does them good")
+	for k in Fires.SCENES: # every one of the ten, there and then
+		w.s.hour += 24.0 if fmod(w.s.hour, 24.0) > 23.0 else 0.0
+		var o: Dictionary = f.fires.seats[1]
+		var who := {"one": o.folk[0], "two": o.folk[1]}
+		f.talk.begin("fire_" + k, Content.file("scenes/fire_" + k), who, o.pos, {}, Callable(), {"names": {"one": "Wat", "two": "Hal", "a": "Eldham", "deed": "I once walked a very long way.", "target": "Nordale", "flaw": "There's a drain."}, "facts": {"tomorrow": true, "deed": true, "been": true}})
+		var h := await _talk_through([])
+		assert(h.size() > 3 and not f.talk.on() and not h.any(func(x): return "{" in x), k + str(h))
+	print("fires ok, heart %.2f to %.2f" % [before, Morale.heart(a)])
+
+func morrow() -> void:
+	G.new_game(4242, 0, 1, "knight", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.s["sky"] = {"is": 0, "until": w.s.hour + 40.0}
+	var foe := 1
+	for n in w.s.nations: if w.at_war(0, n.id): foe = n.id
+	var ours: Dictionary = w.s.armies.filter(func(x): return x.nation == 0 and not x.has("patrol") and x.state != "fight")[0]
+	var theirs: Dictionary = w.s.armies.filter(func(x): return x.nation == foe and not x.has("patrol") and x.state != "fight")[0]
+	var spot: Vector2 = w.s.setts[ours.loc].pos + Vector2(World.radius(w.s.setts[ours.loc]) + 190.0, 60.0)
+	var b := w.field_battle(spot, foe, [theirs], ours)
+	b.atk_men *= 0.4
+	b.def_men *= 0.62
+	w.end_battle(b, false)
+	Morrow.after(w, b, [ours.id], [theirs.id], true, 0, foe)
+	assert(w.s.has("morrow"), "there is a morning after")
+	print("  ", w.s.morrow)
+	for x in w.s.armies: if x != ours and x.pos.distance_to(spot) < 500.0: x.pos = Vector2(9000, 9000)
+	w.s.hour = w.s.morrow.from + 0.6
+	f.place_player(spot + Vector2(9, 14))
+	await _until(func(): return is_instance_valid(f.morrow.node), 5.0)
+	assert(is_instance_valid(f.morrow.node), "people are out on it")
+	var look := func(k: String, d: float) -> void:
+		var p: Vector2 = f.morrow.at_(w.s.morrow, k)
+		var from: Vector2 = p + (p - w.s.morrow.pos).normalized().rotated(0.5) * d if k != "rows" else p + Vector2(d, d * 0.4)
+		f.player.position = f.at(from)
+		var to: Vector2 = p - from
+		f.player.yaw = atan2(-to.x, -to.y)
+		f.player.pitch = -0.16
+	look.call("rows", 9.0)
+	for x in f.actors.duplicate(): if x.side == Actor.MONSTER: f.remove(x)
+	await pt.wait(1.4)
+	print("  in danger: ", f.in_danger, f.actors.filter(func(x): return x.target != null and f.hostile(x, f.player)).map(func(x): return [x.type, x.side, x.title]))
+	await pt.shot("rows")
+	look.call("prisoners", 6.0)
+	await pt.wait(0.8)
+	await pt.shot("prisoners")
+	look.call("surgeon", 7.0)
+	await pt.wait(0.6)
+	await pt.shot("surgeon")
+	for k in ["rows", "letters", "dog"]:
+		f.player.position = f.at(f.morrow.at_(w.s.morrow, k) + Vector2(1.6, 1.2)) if k != "dog" else f.morrow._dog.global_position + Vector3(1.8, 0, 1)
+		await pt.wait(0.3)
+		var sp: Array = f.morrow.spots().filter(func(s): return s.label == Morrow.DO[k].label)
+		assert(sp.size() == 1, k)
+		sp[0].do.call()
+		if k == "letters":
+			await pt.wait(1.5)
+			await pt.shot("letters")
+		for x in await _talk_through([0, 1 if k == "letters" else 0]): print("  | ", x)
+	assert(w.s.morrow.did.size() == 3 and G.hero.h.names == 3, str(w.s.morrow.did))
+	print("  the dog: ", G.hero.h.get("dog", "none"))
+	await pt.wait(3.5)
+	await pt.shot("dog")
+	assert(not is_instance_valid(f.morrow.node) or f.morrow.node.is_queued_for_deletion(), "and then the drum goes")
+	assert(w.s.hour < w.s.morrow.until + 0.5, "it is about noon: %.1f" % fmod(w.s.hour, 24.0))
+	for k in Morrow.DO: # and all of the others can be said to the end
+		w.s.morrow.did = []
+		w.s.hour = w.s.morrow.from + 0.5
+		f.morrow._build(w.s.morrow)
+		if k == "dog": continue
+		for first in 3:
+			w.s.hour = w.s.morrow.from + 0.5
+			w.s.morrow.did = []
+			f.player.position = f.at(f.morrow.at_(w.s.morrow, k) + Vector2(1.6, 1.2))
+			f.morrow.begin(k)
+			var h := await _talk_through([first])
+			assert(h.size() > 2 and not h.any(func(x): return "{" in x), k + str(h))
+	print("morrow ok")
+
+func towers() -> void: # who keeps the wall
+	G.new_game(4242, 0, 1, "knight", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.s["sky"] = {"is": 0, "until": w.s.hour + 40.0}
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 10.0
+	G.hero.h.grain = 40
+	G.hero.h.influence = 20
+	G.hero.h.gold = 200
+	var shot := 0
+	for type in [1, 2]:
+		var t: Dictionary = w.s.setts.filter(func(x): return x.type == type and x.owner == 0)[0]
+		f.place_player(t.pos + Vector2.from_angle(t.id + PI / 4.0) * (World.radius(t) - 14.0))
+		await _until(func(): return f.towers.town != null and f.towers.town.t.id == t.id and not f.towers.folk.is_empty(), 20.0)
+		assert(f.towers.town != null and f.towers.town.t.id == t.id, "the wall has people on it")
+		print("  %s: %s" % [t.name, Posts.lines(w, t, 0)])
+		for id in [1, 2]:
+			var into: Vector3 = f.towers._inward(Posts.one(w, t, id))
+			f.player.position = f.at(f.flat(f.towers.places[id] + into * 6.0 + into.cross(Vector3.UP) * 2.0))
+			f.player.yaw = atan2(into.x, into.z)
+			f.player.pitch = -0.12
+			await _until(func(): return f.towers.folk.has(id), 6.0)
+			await pt.wait(1.0)
+			await pt.shot("post%d" % shot)
+			shot += 1
+		var id := 2
+		var p := Posts.one(w, t, id)
+		f.player.position = f.at(f.flat(f.towers.folk[id][0].position + f.towers._inward(p) * 1.8))
+		await pt.wait(0.3)
+		var sp: Array = f.towers.spots()
+		assert(sp.size() >= 1, "you can talk to them")
+		print("  ", sp[0].label)
+		var was := Posts.mood(w, t, p)
+		sp[0].do.call()
+		await pt.wait(1.6)
+		await pt.shot("talk%d" % type)
+		var said := []
+		Talk.hasty = true
+		var n := 0.0
+		while f.talk.on() and n < 14.0:
+			if not f.talk.line.is_empty() and (said.is_empty() or said.back() != f.talk.line.text): said.append(f.talk.line.text)
+			if not f.talk.options.is_empty() and f.talk.line.is_empty(): f.talk.pick(0) # everything there is to say, in order
+			await pt.get_tree().process_frame
+			n += pt.get_process_delta_time()
+		Talk.hasty = false
+		for x in said: print("  | ", x)
+		assert(not said.any(func(x): return "{" in x), str(said))
+		assert(Posts.mood(w, t, p) > was, "they thought better of it: %.2f, %.2f" % [was, Posts.mood(w, t, p)])
+		await pt.wait(0.5)
+	print("towers ok")

@@ -4,7 +4,7 @@ class_name Lanes extends RefCounted
 ## sett.lanes = {grip: quarters they hold, 0 to 3, like: what their boss thinks of you, drift, door: hour until which a gate is not quite locked, bread: hour of the last sacks, mine, owed}
 ## w.s.ears: until when you hear of every rider of the enemy's, wherever you are.
 const MOST := 3
-const NAMES := ["the Candle Street people", "the Eel Boys", "the Honest Weights", "the Long Aprons", "the Second Shift", "the Tuesday Club", "the Wet Rope", "the Uncles", "the Lamplighters' Friends", "the Ninth Guild"]
+const NAMES := ["the Candle Street people", "the Eel Boys", "the Honest Weights", "the Long Aprons", "the Second Shift", "the Evening Club", "the Wet Rope", "the Uncles", "the Lamplighters' Friends", "the Ninth Guild"]
 const PRICE := {"bread": 90, "door": 200, "ears": 80}
 const DOOR := 14.0       # days
 const EARS := 10.0

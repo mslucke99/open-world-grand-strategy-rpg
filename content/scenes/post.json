@@ -1,0 +1,28 @@
+{
+	"who": {"keeper": {"name": "{keeper}"}}, "start": "hello", "reach": 9,
+	"beats": {
+		"hello": [
+			["keeper", "{greet}"],
+			["*", "{habit}"],
+			{"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "Why is it called that?", "to": "name", "if": {"named": true}},
+			{"say": "How is it, up here?", "to": "how"},
+			{"say": "What happened to the wall?", "to": "scar", "if": {"scar": true}},
+			{"say": "What do you need?", "to": "need", "if": {"want": true}},
+			{"say": "You don't sound very happy about it.", "to": "sour", "if": {"foe": true, "sour": true}},
+			{"say": "I'll leave you to it.", "to": "bye"}], "secs": 22, "silent": "bye"}],
+		"name": [["keeper", "{named}"], {"to": "ask"}],
+		"how": [["*", "{why}"], {"act": "learn"}, {"to": "ask"}],
+		"scar": [["*", "{scar}"], {"to": "ask"}],
+		"need": [
+			["keeper", "{ask}"],
+			{"choose": [
+				{"say": "{do}", "to": "do", "if": {"can": true}},
+				{"say": "I can't, today.", "to": "cant"}], "secs": 18, "silent": "cant"}],
+		"cant": [["keeper", "No. Well. You asked, though."], {"to": "ask"}],
+		"do": [{"act": "help"}, ["*", "{after}"], ["keeper", "Right. Well. If you're ever stood under here and there's something coming down on you, shout."]],
+		"sour": [["*", "There is a long look. There is another long look, at the stairs."], ["keeper", "I haven't said anything. You haven't been here. The hinge on that side's the bad one."], {"act": "sour"}],
+		"bye": [["keeper", "Mind the third step."]]
+	}
+}

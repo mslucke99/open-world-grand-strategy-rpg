@@ -1,0 +1,18 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["two", "I'm only saying. Nobody asked, so I'm only saying it here."],
+			["*", "He has laid it out on the ground in turnip ends. That is the wall. That is us. The big one is the captain."],
+			{"choose": [
+				{"say": "Say it to me.", "to": "say"},
+				{"say": "Which one am I?", "to": "me"}], "secs": 15, "silent": "sat"}],
+		"me": [["two", "You're not on it. You could be that beetle."], {"choose": [{"say": "What's wrong with the plan?", "to": "say"}], "secs": 10, "silent": "sat"}],
+		"say": [["two", "I laid drains for nine years. At {target}, some of the time. {flaw}"], ["one", "Nine years, and he's never once said."], ["two", "Nobody asked!"], {"act": "flaw"}, {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Get some sleep.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["*", "He picks up the beetle, and puts it down very carefully next to the smallest turnip."], {"act": "stand"}],
+		"night": [["two", "I'm only saying."]]
+	}
+}

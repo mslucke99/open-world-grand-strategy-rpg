@@ -72,6 +72,10 @@ var caller := Caller.new(self) # somebody whom a destiny has sent to find you
 var talk := Talk.new(self) # what is being said to you, out here
 var cast := Cast.new(self) # the people made by hand, wherever they live
 var ford := Ford.new(self) # where it begins, and the cold in the morning
+var fires := Fires.new(self)
+var morrow := Morrow.new(self)
+var dog := Dog.new(self)
+var towers := Towers.new(self) # those who keep the wall
 var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
 var runner := Runner.new(self) # somebody with a letter for you
@@ -188,7 +192,7 @@ func _update_sky() -> void:
 		_river_mat.set_shader_parameter("chop", [0.35, 0.6, 0.25, 1.0][weather])
 		RegionalArt.set_wetness([0.0, 0.55, 0.10, 0.82][weather])
 		_sky_step = -1
-	var mist := ford.mist()
+	var mist := maxf(ford.mist(), morrow.mist())
 	env.fog_density = lerpf(env.fog_density, [0.0009, 0.0025, 0.0130, 0.0050][weather] + mist, 0.045 if mist <= 0.0 or env.fog_density > 0.01 else 1.0)
 	env.fog_sky_affect = 0.2 + minf(mist * 22.0, 0.55)
 	_weather_rain.emitting = weather in [1, 3]
@@ -1111,6 +1115,10 @@ func _process(dt: float) -> void:
 	caller.tick(dt)
 	cast.tick(dt)
 	ford.tick(dt)
+	fires.tick(dt)
+	morrow.tick(dt)
+	dog.tick(dt)
+	towers.tick(dt)
 	talk.tick(dt)
 	if Breach.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_breach_end()
 	if Dispatch.rec(world).get("stage", "") == "telling" and live == null and dungeon == null and not player.dead and not in_danger and not G.ui.panel.visible: G.ui.open_dispatch_end()
@@ -1317,7 +1325,7 @@ func _update_grave(g: Dictionary, dist: float) -> void:
 		outdoors.add_child(node)
 		node.position = o
 		graves[g.id] = {"node": node, "bare": bare, "wolves": false}
-	if bare and not graves[g.id].wolves and dist < 90.0 and live == null and not World.daylight(world.s.hour):
+	if bare and not graves[g.id].wolves and dist < 90.0 and live == null and not World.daylight(world.s.hour) and not is_instance_valid(morrow.node):
 		graves[g.id].wolves = true
 		for i in 3 + int(g.left > 150.0) * 2:
 			var u := spawn("wolf", Actor.MONSTER, at(g.pos + Vector2.from_angle(i * 1.7) * 7.0), foe_power())
@@ -1572,7 +1580,7 @@ func interact_spot() -> Dictionary:
 					list.append({"pos": patch.pos, "label": "Gather " + HERB_NAMES[patch.biome], "do": _gather.bind(patch)})
 		list.append_array(destinies.spots())
 		if not in_danger: list.append_array(wayside.spots() + fairground.spots() + terrace.spots() + beacon.spots() + alley.spots() + guildwork.spots() + auction.spots() + breadline.spots() + citywork.spots() + prowl.spots() + strangers.spots() + wartable.spots() + molehunt.spots() + moot.spots() + surveyor.spots() + ringwork.spots() + chartering.spots() + bench.spots() + runner.spots() + picket.spots() + council.spots() + envoy.spots() + courier.spots())
-		if not in_danger: list.append_array(cast.spots())
+		if not in_danger: list.append_array(cast.spots() + fires.spots() + morrow.spots() + dog.spots() + towers.spots())
 		if not in_danger: for a in actors: if a.pid >= 0 and not a.dead and a.calm and a.position.distance_squared_to(player.position) < 7.0:
 			var who := Folk.person(world, a.pid)
 			list.append({"pos": a.position, "r": 2.6, "label": "Talk to " + Folk.title(who), "do": G.ui.open_person.bind(who)})

@@ -1,0 +1,73 @@
+{
+	"towers": ["the Widow", "the Butchers' Thumb", "Paid For", "Nobody's Fault", "Old Mother Draughty", "the Second-Best", "Colm's Corner", "the Long Wait", "the Pepperpot", "Her Upstairs", "the Lean", "Three Sisters", "the Cold Supper", "Fat Alys", "the Good Idea", "the Undertaker's Hat", "Mind Your Head", "the Quiet Child", "Seven Winters", "the Bad Tooth", "the Honest Miller", "Knock Twice", "the Leftover", "the Grey Goose", "Half a Loaf", "the Deaf Uncle", "Tom's Mistake", "the Washing Line", "the Last Word", "the Turnip", "Look At That", "the Other One", "the Kettle", "the Blind Side", "Granny's Elbow", "the Candle End", "the Crooked Finger", "the New Tower", "the Snorer", "the Damp"],
+	"gates": ["the Goose Gate", "the Wet Gate", "Pudding Gate", "the Late Gate", "the Needle", "the Gate That Sticks", "Widdershins", "the Pie Gate", "the Hill Gate", "Cold Harbour", "Sorry Gate", "the Bride's Gate", "the Penny Gate", "the Squeak", "Somebody's Gate", "the Cattle Gate", "the Poor Gate", "the Proud Gate", "Up and Over", "the Fish Gate", "the Gate Nobody Uses", "the Broad Gate", "the Thorn Gate", "the Long Goodbye"],
+	"keepers": {
+		"watch": {"who": "the town watch", "habit": ["They have a rota. It has been wrong since the spring before last.", "They play cards for buttons, and one of them has no coat left that will shut.", "They always wave at the besiegers. The besiegers have begun to wave back."], "good": "There are enough of them, and they have been paid.", "bad": "They are doing two watches each, and have started to dream standing up."},
+		"smiths": {"who": "the smiths", "habit": ["They have carried an anvil up there. Nobody will say how, or why.", "They sing, all on one note."], "good": "They made the door, and would like to see somebody try it.", "bad": "They have been promised a new street for nine years."},
+		"weavers": {"who": "the weavers", "habit": ["There are forty blankets up there, and not one of them matches.", "They knit. The scarf goes most of the way to the next tower."], "good": "It is the warmest tower on the wall, and they are proud of it.", "bad": "Nobody has paid for the last forty blankets."},
+		"bakers": {"who": "the bakers", "habit": ["You can find it in the dark, by the smell.", "They come up at two in the morning, because they were awake."], "good": "They bring the bread up while it is hot.", "bad": "They would rather be watching the bakery than the ditch."},
+		"masons": {"who": "the masons", "habit": ["They cannot leave it alone. There is a new step every month.", "Every stone has somebody's mark on it, and they will show you all of them."], "good": "They built it. They talk to it.", "bad": "They know exactly what is wrong with it, and have told everybody."},
+		"wagoners": {"who": "the wagoners", "habit": ["They keep an ox at the bottom, for company.", "They have a wheel up there. It is a very good wheel."], "good": "Nothing gets up that road without their knowing whose horse it is.", "bad": "They have been waiting to be paid for hay since the harvest."},
+		"surgeons": {"who": "the surgeons", "habit": ["It is the only tower with clean windows.", "They make everybody wash before the stairs."], "good": "People on the next tower are braver because these are here.", "bad": "They have been counting bandages, and stopped halfway."},
+		"butchers": {"who": "the butchers", "habit": ["They are large, and move very quietly.", "They have named all of the pigeons."], "good": "They have not missed a watch in sixty years.", "bad": "The weavers were given the front place in the last procession."},
+		"fishers": {"who": "the fishers", "habit": ["They have nets out over the ditch, in case.", "They can tell you tomorrow's weather, and do."], "good": "They are used to sitting still in the cold until something happens.", "bad": "There is nobody to mend the boats while they are up here, and they keep looking at the river."},
+		"tanners": {"who": "the tanners", "habit": ["The rest of the wall gives them plenty of room.", "They put flowers out, every morning. It does not help."], "good": "Somebody asked them, for once.", "bad": "People hold their noses on the stairs, and they have noticed."},
+		"house": {"who": "House {name}", "habit": ["There is a portrait on the stairs of somebody who also stood here, and did not like it either.", "They have it dusted."], "good": "They have held it for two hundred years, and there is a dinner about it.", "bad": "They have had a letter from outside, and have been very polite to everybody since."},
+		"temple": {"who": "the temple", "habit": ["They ring a small bell for nobody in particular.", "They bless the oil. They also check that it is hot."], "good": "They are not afraid, and it is catching.", "bad": "They have buried eleven people this month, and can see the place from here."},
+		"away": {"who": "the people from {place}", "habit": ["It faces the way they came. They say that is chance.", "They cook things up there that make the whole wall hungry."], "good": "They have lost one town already.", "bad": "Those are their cousins, out there."},
+		"widows": {"who": "the widows", "habit": ["Their husbands were on it, last time. They took the keys home, and in the morning they came back.", "They play draughts for money, and are not to be played with."], "good": "It has never been taken.", "bad": "They are still here. They would like somebody else to have a turn."},
+		"club": {"who": "the burial club", "habit": ["They pay a penny a week, so that nobody goes in the ground alone. The tower came with it.", "They have a list, and everybody is on it."], "good": "They are used to staying until the end.", "bad": "The box has not been full since the war began."},
+		"lanes": {"who": "{name}", "habit": ["Things get in through here at night. Mostly it is cheese.", "It is the only gate that opens without a squeak."], "good": "It is their street too, and they do not care for competition.", "bad": "They know what it is worth, to the penny, and so does somebody else."},
+		"poor": {"who": "whoever lives nearest", "habit": ["There is washing on it.", "Six families, one bucket, no list."], "good": "Somebody has done something for this street lately, and they have not got over it.", "bad": "Nobody has ever asked them whether they wanted a tower."},
+		"band": {"who": "the town band", "habit": ["They practise. It has been known to turn people back.", "They only know the one march, and are saving it."], "good": "They are loud, and there are nineteen of them.", "bad": "The big drum has been sold for bread."},
+		"old": {"who": "the old men", "habit": ["They argue about who stood where in the last siege but one.", "One of them is always asleep, and it is not always the same one."], "good": "They have done this before.", "bad": "The stairs are getting longer."}
+	},
+	"why": {
+		"out": "Their tools are down, and there are four apprentices up there.",
+		"sold": "They have oiled the hinges. Nobody asked them to.",
+		"cousins": "Those are their cousins, out there.",
+		"new_flag": "It is not their flag, and they have to look at it all day.",
+		"sad": "Nobody in this town is very happy just now.",
+		"glad": "People here have been well looked after, and it goes all the way up the stairs.",
+		"few": "There are not many of them left.",
+		"you": "You {did}. They have not forgotten."
+	},
+	"wants": [
+		{"id": "soup", "ask": "It's the soup. It's the stairs, is what it is. It starts hot.", "say": "I'll carry it up, then.", "hours": 1.0, "did": "carried the soup up", "after": "It is sixty-one steps. You know that now. It gets there hot."},
+		{"id": "rope", "ask": "There's a rope wants splicing, and nobody up here has got all their fingers.", "say": "Give it here.", "hours": 2.0, "did": "mended the rope", "after": "It is not a pretty splice. Three of them hang off it, to see, and it holds."},
+		{"id": "chair", "ask": "The next tower's got a chair. I don't say we want a chair. I say they've got one.", "say": "Here's eight gold. Buy a better one.", "gold": 8, "did": "bought them a chair", "after": "It has arms. They take it in turns, by the sand-glass, and look across at the next tower."},
+		{"id": "watch", "ask": "It's the small hours. It's always the same four of us for the small hours.", "say": "Sleep. I'll do it.", "hours": 4.0, "did": "stood their watch", "after": "An owl. A cart. The whole town breathing. In the morning somebody has put a coat over you."},
+		{"id": "stairs", "ask": "The {next} lot use our stairs. It was agreed that they could use our stairs. It was never agreed about their BOOTS.", "say": "I'll go and talk to them.", "hours": 1.0, "did": "settled the business of the stairs", "after": "There is a mat now. There was a meeting about the mat. You were in it."},
+		{"id": "name", "ask": "They read out who holds what, at the hall. Every quarter day. They leave us out. They don't mean it.", "say": "I'll see that it's read out.", "influence": 2, "did": "had their name read out", "after": "It is read out. They had all come to hear it, in clean collars, and stood at the back."},
+		{"id": "oil", "ask": "We've oil for one good pour. After that it's harsh language.", "say": "Fourteen gold for oil.", "gold": 14, "did": "paid for the oil", "after": "Two barrels, and a smaller one for the hinges, and one for the lamp, and one that nobody will explain."},
+		{"id": "story", "ask": "You could tell us something. We've heard all of his.", "say": "Move up.", "hours": 1.0, "did": "sat and talked with them", "after": "You tell them about the ford. By the end of the week it has a dragon in it, and it is the better for it."},
+		{"id": "roof", "ask": "It rains in. Just the one place. It's just that it's the place where you stand.", "say": "Hand me up those tiles.", "hours": 2.0, "did": "mended their roof", "after": "You find out why nobody had done it. It is a long way down. But it does not rain in."},
+		{"id": "grain", "ask": "There's nine of us, and they send up for seven. We've said.", "say": "Take this sack.", "grain": 6, "did": "brought them flour", "after": "They count it out into nine, with a spoon. There is some left. They look at it, and then at you."}
+	],
+	"named": {
+		"the Widow": "She was the last one standing, the time they knocked down all the others. Nobody has ever thought of a better name.",
+		"the Butchers' Thumb": "Look at it from the road. Go on. Then look at a butcher.",
+		"Paid For": "There was a row about who owed what. In the end they had it carved on, over the door.",
+		"Nobody's Fault": "It fell down. There was a great big inquiry. That is what they found.",
+		"Old Mother Draughty": "Stand there. No, there. Now you know.",
+		"the Second-Best": "There was a better one. It was on the plan. This is what the money ran to.",
+		"Colm's Corner": "He was asleep in it for the whole of the last war. He is still very well thought of.",
+		"the Cold Supper": "It is a hundred and four steps from the kitchen.",
+		"Mind Your Head": "You'll see.",
+		"Half a Loaf": "It was going to be twice as tall.",
+		"Tom's Mistake": "He built the stairs on the outside. He was ever so upset.",
+		"the New Tower": "It was new in my grandmother's time. It was new in HER grandmother's.",
+		"the Other One": "Other than what? That is what I said, when I came.",
+		"the Late Gate": "They shut it at nine. They have always shut it at ten past.",
+		"the Gate That Sticks": "You've to lift it, and swear.",
+		"Sorry Gate": "It is how people left, in the bad years. They said it to the gate, as there was nobody else to say it to.",
+		"the Gate Nobody Uses": "Everybody uses it. I don't know who tells them these things.",
+		"the Squeak": "We did oil it, once. Nobody could sleep."
+	},
+	"greet": {
+		"glad": ["Oh, it's you. Come up, come up, mind the third step.", "Shift over. Shift OVER. Look who it is.", "There's tea. It's mostly hot."],
+		"plain": ["You can look. It's only a wall.", "Are you from the hall? No? Good. Sit down.", "Nothing's happened. It's been very good at it, today."],
+		"sour": ["If it's about the rota, we've seen it.", "Come to count us, have you? It won't take long.", "You're the first this month. And you're in the light."],
+		"siege": ["Head down. No, further.", "They've moved the big one. See? Left of the tree that isn't there any more.", "You came up here on purpose?"]
+	}
+}

@@ -500,6 +500,12 @@ func noon() -> void: # eight bells. --case=0 signs, 2 shouts for the gates
 	await preload("res://src/tests/people_playtest.gd").new(self).noon(int(case) if case.is_valid_int() else 2)
 func pushes() -> void: # a battle in the open, with a lull in it and something to decide. --case=gap, shirt, chase or bridge
 	await preload("res://src/tests/battle_playtest.gd").new(self).pushes(case if case != "" else "gap")
+func fires() -> void: # the night before, in a host of ours
+	await preload("res://src/tests/battle_playtest.gd").new(self).fires()
+func towers() -> void: # who keeps the wall
+	await preload("res://src/tests/battle_playtest.gd").new(self).towers()
+func morrow() -> void: # and the morning after
+	await preload("res://src/tests/battle_playtest.gd").new(self).morrow()
 func berta() -> void: # hello on the gate, and walking off in the middle
 	await preload("res://src/tests/people_playtest.gd").new(self).berta()
 func nine_minutes() -> void: # the scene everything else is for

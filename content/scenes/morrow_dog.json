@@ -1,0 +1,21 @@
+{
+	"who": {}, "start": "dog", "reach": 9,
+	"beats": {
+		"dog": [
+			["*", "A dog is going along the rows. It stops at each one, for the same length of time, and then goes on to the next. It is being very fair about it."],
+			{"choose": [
+				{"say": "Come here, then.", "to": "call"},
+				{"say": "Walk along with it", "to": "along", "aloud": false},
+				{"say": "Leave it to finish", "to": "leave", "aloud": false}], "secs": 18, "silent": "leave"}],
+		"call": [["*", "It looks at you, politely, and goes on. It has nineteen still to do."], {"choose": [{"say": "Walk along with it", "to": "along", "aloud": false}], "secs": 9, "silent": "leave"}],
+		"along": [
+			["*", "You go along with it. It does not mind. At the last but two it lies down, and puts its chin on somebody's sleeve, and that is that."],
+			["*", "{n2}. The clerk had nobody down for that one. You go and tell him."],
+			{"choose": [
+				{"say": "Sit down next to it", "to": "sit", "aloud": false},
+				{"say": "Tie a note to its collar. Dogs know the way home.", "to": "note", "aloud": false}], "secs": 16, "silent": "sit"}],
+		"sit": [["*", "After about an hour it sighs, gets up, and leans its whole weight on your leg. It has decided something."], {"act": "dog"}, {"hours": 1.2}, {"act": "done"}],
+		"note": [["*", "It lets you. It stands for a while at the edge of the field, getting its bearings, and then it goes off at a trot, like somebody with a job."], {"act": "note"}, {"hours": 0.8}, {"act": "done"}],
+		"leave": [["*", "When you look back it has got to the end of the row, and is standing there, working out what comes next."]]
+	}
+}

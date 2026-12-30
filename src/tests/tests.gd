@@ -1003,8 +1003,8 @@ func crowns() -> void:
 		var tries := 1
 		while not Custody.enforce(w, c, how[1]): tries += 1
 		for d in 6: w.advance(24.0)
-		print("   kept again after %d tries, trade %.2f" % [tries, t.trade])
-		assert(c.state == "kept" and t.trade > broken and Folk.person(w, c.pid).want.is_empty())
+		print("   kept again after %d tries, trade %.2f, and what they want now: %s" % [tries, t.trade, Folk.person(w, c.pid).want])
+		assert(c.state == "kept" and t.trade > broken and Folk.person(w, c.pid).want.get("kind", "") != "clause") # they may have thought of something else by then
 		# a council of seven, and what moves it
 		var foe: Dictionary = w.s.setts.filter(func(x): return w.at_war(x.owner, me) and x.type == 1)[0]
 		var list := Court.votes(w, me, "attack", foe.id)
@@ -3601,3 +3601,46 @@ func telling() -> void: # every road through the nine minutes comes to an end, a
 	People.remember(w, "berta", "b", -6.0)
 	assert(People.stand(w, "berta") == "against")
 	print("telling ok: ", ends)
+
+## Every gate and tower has a name and somebody who keeps it, and what they feel about it is worth something, but never too much.
+func posts() -> void:
+	var bad := []
+	var least := 9.0
+	var most := 0.0
+	var angry := 0
+	for sd in [4242, 1234, 88]:
+		var w := World.create(sd, 0, 1, false)
+		for t in w.s.setts:
+			var l := Posts.all(w, t)
+			assert(l.size() == (8 if t.type > 0 else 0))
+			var names := {}
+			for p in l:
+				names[p.name] = true
+				for x in [p.name, p.who, p.habit, Posts.why(w, t, p), Posts.why(w, t, p, 1)]: if x == "" or "{" in x: bad.append([t.name, p.name, x])
+				if Posts.mood(w, t, p) < 0.8: angry += 1
+			if not l.is_empty(): assert(names.size() == 8, "%s has two of the same name: %s" % [t.name, names.keys()])
+			for q in 4 if t.type > 0 else 0: for foe in [-1, 0, 1, 2]:
+				var x := Posts.temper(w, t, q, foe)
+				least = minf(least, x)
+				most = maxf(most, x)
+	assert(bad.is_empty(), str(bad.slice(0, 5)))
+	print("posts: a wall is worth between %.2f and %.2f of an ordinary one for who is on it; %d out of sorts on the first day" % [least, most, angry])
+	var w := World.create(77, 0, 1, false)
+	var t: Dictionary = w.s.setts.filter(func(x): return x.type == 1)[0]
+	for stand in [0.6, 1.0, 1.6]: # however they feel, it moves an even storm by less than a fifth
+		var plain := Siege.chance(100.0, 100.0 * stand)
+		for m in [0.86, 1.1]: assert(absf(Siege.chance(100.0, 100.0 * stand * m) - plain) < 0.2)
+	var p := Posts.tower(w, t, 1)
+	var was := Posts.mood(w, t, p)
+	Posts.lift(w, t, p.id, 0.2, "carried the soup up")
+	assert(Posts.mood(w, t, p) > was + 0.05 and "soup" in Posts.why(w, t, p))
+	var keep: Variant = bytes_to_var(var_to_bytes(w.s)) # it is in the save, and says the same afterwards
+	assert(keep.setts[t.id].fort.posts[p.id].did == "carried the soup up")
+	w.s.hour += Posts.LASTS + 1.0
+	assert(absf(Posts.mood(w, t, p) - was) < 0.01)
+	t.owner = 1 if t.home != 1 else 2
+	assert(Posts.mood(w, t, Posts.one(w, t, (0 if Posts.one(w, t, 0).k != "watch" else 1))) < 1.02, "nobody likes a new flag")
+	for x in Posts.book().wants: assert(x.ask.length() <= 170 and x.after.length() <= 170 and x.did != "", x.id)
+	for l in Posts.book().greet.values() + [Posts.book().named.values(), Posts.book().why.values()]: for x in l: assert(x.length() <= 170, x)
+	print("  ", "\n   ".join(Posts.lines(w, w.s.setts.filter(func(x): return x.type == 2)[0], 0)))
+	print("posts ok")

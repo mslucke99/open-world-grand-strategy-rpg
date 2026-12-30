@@ -79,6 +79,15 @@
 		"chase.held": {"by": "foe", "say": "\"You could have,\" says a man with a scythe, on the road into {place}. \"We all looked round, and you could have.\" He goes on mowing. The dog comes and leans on your leg."},
 		"bridge.cut": {"by": "a", "say": "There is a letter pinned up in {place}, from somebody in a prison yard. It says that the soup is bad and that they are all alive. Somebody has underlined alive."},
 		"bridge.waited": {"by": "a", "say": "\"Four paces,\" says a girl in {place}, and shows you, with her hands. She has told it often. \"He says you just stood there, with your arm up, and waited.\""},
+		"prisoners.home": {"by": "foe", "say": "\"That's the one,\" says a man in {place}, to his children. \"That's the one that gave us our boots back.\" The children look at your boots, to see what all the fuss was about."},
+		"prisoners.fed": {"by": "foe", "say": "Somebody has put a turnip on the wall by the road into {place}, with a ribbon on it. It takes you a moment. Then a man at an upstairs window waves."},
+		"prisoners.dug": {"by": "foe", "say": "\"Four foot,\" a man says to you in {place}, out of nowhere. \"Yours all said five. It was four foot, and it was plenty.\" He shakes your hand anyway."},
+		"burial.in": {"by": "foe", "say": "In {place} there is a new stone with two sorts of names on it. Somebody has had trouble with the spelling of yours, and has asked, and has got it right."},
+		"dog.note": {"by": "a", "say": "The dog got to {place} first, by a day and a half. It is asleep on somebody's step. It opens one eye, thumps its tail twice, and goes back to work."},
+		"letter.alone": {"by": "a", "say": "There is a piece of paper over the stove in a kitchen in {place}. You can see it through the window. It is your handwriting."},
+		"letter.afraid": {"by": "a", "say": "\"You wrote it,\" says a woman in {place}. \"You said both.\" She has to stop for a bit. \"Nobody else would have said both.\""},
+		"letter.quick": {"by": "a", "say": "\"Was it?\" says a woman in {place}. She does not say what. She watches your face, and then she nods, and thanks you, and shuts the door gently."},
+		"letter.talk": {"by": "a", "say": "\"About my COOKING,\" says a woman in {place}. She is laughing, and has a cloth over her eyes. \"He hated it. He hated it. Oh, you did sit with him.\""},
 		"bridge.back": {"by": "a", "say": "In {place} they have named a ferry after you. It leaks. It was meant kindly."}
 	}
 }

@@ -1,0 +1,26 @@
+{
+	"who": {"clerk": {"name": "The clerk"}}, "start": "rows", "reach": 9,
+	"beats": {
+		"rows": [
+			["*", "They have been laid in rows, as if somebody was going to call them out again. A clerk is going along with a list."],
+			["clerk", "This is {a}. {dead_a} of them. I've names for all but three."],
+			{"choose": [
+				{"say": "Read them to me.", "to": "read"},
+				{"say": "Let me look at the three.", "to": "three"},
+				{"say": "Go on. I won't keep you.", "to": "go"}], "secs": 20, "silent": "go"}],
+		"read": [
+			["clerk", "{n1}."], ["clerk", "{n2}."], ["clerk", "{n3}."],
+			["*", "The clerk reads as if they were late for something, and might still come."],
+			{"choose": [
+				{"say": "Say the last one again.", "to": "again"},
+				{"say": "Write down that they held.", "to": "held"}], "secs": 16, "silent": "end"}],
+		"again": [["clerk", "{n3}."], ["*", "You say it too. That is all it is, really: two people saying it."], {"to": "end"}],
+		"held": [["clerk", "There isn't a column for that."], {"wait": 1.6}, ["clerk", "I'll make one."], {"to": "end"}],
+		"three": [
+			["*", "You go down on one knee. The second one you know. You had bread from that hand, by a fire, and a very long story about a goat."],
+			["you", "{n1}."],
+			["*", "The clerk writes it down, and blows on the ink, and does not ask how."], {"to": "end"}],
+		"go": [["clerk", "No. I don't suppose anybody does, to be fair."], {"act": "some"}],
+		"end": [{"hours": 1.5}, {"act": "done"}, ["*", "The sun has got up without anybody noticing."]]
+	}
+}

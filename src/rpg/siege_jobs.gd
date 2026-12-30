@@ -18,6 +18,10 @@ static func list(t: Dictionary) -> Array:
 		if not G.nation() in f.known: add.call("flaw", "Ask about the walls among people who used to live there", "Every place has a weakness. Scouts and Shadow help you find it. %d%% chance." % (_find(h) * 100), 25, "gold", 4.0)
 		for k in Siege.WORKS:
 			if Siege.WORKS[k].walls <= t.type and g.works.get(k, 0.0) < 1.0 and g.job != k and k != "lanterns": add.call("ask_" + k, "Persuade them to build %s next" % Siege.WORKS[k].name, "", 6)
+		if t.type > 0:
+			var mine := [Posts.gate(w, t, g.front), Posts.tower(w, t, g.front)]
+			if not mine.all(func(p): return Posts.knows(w, t, p.id, G.nation())): add.call("angry", "Find out who on that wall is angry", "%s and %s face the camp. Somebody out here used to drink with them." % [Posts.cap(mine[0].name), mine[1].name], 12, "gold", 3.0)
+			else: for p in mine: if Posts.mood(w, t, p, G.nation()) < 0.9: add.call("turn%d" % p.id, "Talk to %s, at %s, over the ditch" % [p.who, p.name], "They are %s. %d%% chance that they find something else to look at tonight." % [Posts.word(Posts.mood(w, t, p, G.nation())), _turn(h, t, p) * 100], 6, "influence", 2.0)
 		if g.job != "": add.call("work", "Work beside the sappers on %s" % Siege.WORKS[g.job].name, "Six hours that do the work of %s." % ("fifteen" if Company.has(h, "sapper") else "ten"), 0, "gold", 6.0)
 		if not f.lanterns.is_empty() and f.lanterns[g.front] > 0.05: add.call("snuff", "Go over the wall at night for a ward-lantern", "%d%% chance to put it out and be gone. You are hurt if they catch you." % (_sneak(h, t) * 100), 0, "gold", 5.0)
 		if g.terms.is_empty(): add.call("parley", "Walk to the gate and talk terms", "They will listen if hope is running out. %d%% chance." % (_parley(h, t) * 100), 8, "influence", 1.0)
@@ -33,6 +37,7 @@ static func list(t: Dictionary) -> Array:
 
 static func _find(h: Hero) -> float: return clampf(0.35 + h.lvl("shadow") * 0.006 + h.h.attrs.presence * 0.02 + (0.2 if Company.has(h, "scout") else 0.0), 0.0, 0.95)
 static func _sneak(h: Hero, t: Dictionary) -> float: return clampf(0.3 + 0.02 * Crafts.rank(h.h, "larceny") + h.lvl("shadow") * 0.009 + h.st("stealth") * 0.4 - 0.08 * t.type + (0.1 if h.nation_flaw(t) == "postern" else 0.0), 0.05, 0.95)
+static func _turn(h: Hero, t: Dictionary, p: Dictionary) -> float: return clampf((1.0 - Posts.mood(G.world, t, p, G.nation())) * 1.5 + h.h.attrs.presence * 0.01 + h.lvl("command") * 0.003, 0.05, 0.85)
 static func _parley(h: Hero, t: Dictionary) -> float:
 	return clampf(minf((0.55 - t.siege.will) * 2.2, 0.6) + t.siege.ring * 0.15 + h.lvl("command") * 0.004 + h.h.attrs.presence * 0.015 + (0.1 if h.h.get("company", 0) >= 3 else 0.0) - (0.4 if Siege.relief(G.world, t) else 0.0), 0.02, 0.95)
 
@@ -125,7 +130,23 @@ static func act(t: Dictionary, j: Dictionary) -> bool:
 			g.terms = {}
 			g.will = maxf(g.will, 0.42)
 			G.say("They will hold. They are looking at you when they say it.", Color.WHEAT)
+		"angry":
+			for p in [Posts.gate(w, t, g.front), Posts.tower(w, t, g.front)]:
+				Posts.learn(w, t, p.id, G.nation())
+				G.say("%s is kept by %s, and they are %s. %s" % [Posts.cap(p.name), p.who, Posts.word(Posts.mood(w, t, p, G.nation())), Posts.why(w, t, p, G.nation())], Color.KHAKI)
+			h.gain("shadow", 25.0, w)
 		_:
+			if j.id.begins_with("turn"):
+				var p := Posts.one(w, t, int(j.id.substr(4)))
+				good = G.rng.randf() < _turn(h, t, p)
+				if good:
+					Posts.lift(w, t, p.id, -0.3)
+					if p.kind == "gate": t.fort.gates[p.q] = maxf(t.fort.gates[p.q] - 0.35, 0.0)
+					else: Siege.quench(w, t, p.q, 0.6)
+					Siege.note(w, t, "In the night there was nobody at %s. They had all gone home, to see about something." % p.name)
+					G.say("Nobody says yes. Somebody says that it is a cold night, and that they might go down for a blanket. +%d influence" % G.gain_influence(6.0), Color.LIGHT_GREEN)
+				else: G.say("\"We're angry with THEM,\" somebody says, from up there. \"We're not angry with you. We don't KNOW you.\"", Color.GRAY)
+				h.gain("command", 25.0, w)
 			if j.id.begins_with("ask_"):
 				g["asked"] = j.id.substr(4)
 				g.job = g.asked
@@ -155,6 +176,8 @@ static func report(t: Dictionary) -> Array:
 	if not f.walls.is_empty():
 		var q: int = g.front
 		out.append("Wall facing the camp: %s.   Gate: %s.   Ward-lantern: %s." % ["breached" if f.walls[q] <= Ramparts.BREACH else "%d%% sound" % (f.walls[q] * 100), "broken" if f.gates[q] <= Ramparts.BREACH else "%d%% sound" % (f.gates[q] * 100), "dark" if f.lanterns[q] <= 0.05 else "lit"])
+	if t.type > 0: for p in [Posts.gate(w, t, g.front), Posts.tower(w, t, g.front)]:
+		out.append("%s is kept by %s%s" % [Posts.cap(p.name), p.who, ", who are %s. %s" % [Posts.word(Posts.mood(w, t, p, Siege.leader(Siege.crew(w, t)).get("nation", -1))), Posts.why(w, t, p, Siege.leader(Siege.crew(w, t)).get("nation", -1))] if Posts.knows(w, t, p.id, G.nation()) else "."])
 	if G.nation() in f.known: out.append("Its flaw: %s. %s" % [Siege.FLAWS[f.flaw].text, Siege.FLAWS[f.flaw].use])
 	if not g.terms.is_empty(): out.append("Terms are agreed. It opens in %d hours if no relief comes." % maxf(g.terms.until - w.s.hour, 0.0))
 	else: out.append("If they stormed it now: about %d in 100." % (Siege.odds(w, t) * 100))

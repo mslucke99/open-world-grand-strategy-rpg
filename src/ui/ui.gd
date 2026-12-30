@@ -1015,6 +1015,9 @@ func _sett_info(v: Node, sid: int) -> void:
 	text("%s%s of %s, %s\nHeld by %s\nGarrison: %s%s" % [World.TYPE_NAMES[t.type], ", county seat" if t.seat else "", c.name, p.name, col(w.nation(t.owner).name, w.nation(t.owner).color.lightened(0.4)) + ("" if mine else _standing(t.owner)),
 		str(int(t.garrison)) if known else "unknown (visit it)", "  + armies" if not w.defenders(sid, t.owner).is_empty() and known else ""], v)
 	if known: text(Companies.at_home(w, sid), v, 13)
+	if known and t.type > 0:
+		head("The wall", v)
+		for l in Posts.lines(w, t, me): text(l, v, 13)
 	if t.battle >= 0:
 		var b := w.battle(t.battle)
 		text(col("%d %s attackers against %d %s defenders" % [b.atk_men, w.nation(b.atk).adj, b.def_men, w.nation(b.def).adj], Color.ORANGE), v)

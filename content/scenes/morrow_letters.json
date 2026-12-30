@@ -1,0 +1,24 @@
+{
+	"who": {"clerk": {"name": "The clerk's boy"}}, "start": "desk", "reach": 8,
+	"beats": {
+		"desk": [
+			["*", "A barrel, a board, a pot of ink with a leaf in it, and a stack of paper that has been cut very carefully in half to make it go further."],
+			["clerk", "They all say the same thing, the ones we've got. 'It is my sad duty.' You could do one. If you wanted. It's for {n1}. {n1_home}."],
+			{"choose": [
+				{"say": "I'll do that one.", "to": "write", "aloud": true},
+				{"say": "The sad duty will have to do.", "to": "no"}], "secs": 20, "silent": "no"}],
+		"write": [
+			["*", "You sit for a while. You did not know them. You know where they stood, and what it was like there. That is something."],
+			{"choose": [
+				{"say": "'There were people on both sides, and they were not alone.'", "to": "alone", "aloud": false},
+				{"say": "'They were afraid, and they stayed. I think you would want to know both.'", "to": "afraid", "aloud": false},
+				{"say": "'It was quick.'", "to": "quick", "aloud": false},
+				{"say": "'They talked about you. It was mostly about your cooking.'", "to": "talk", "aloud": false}], "secs": 40, "silent": "alone"}],
+		"alone": [{"act": "w_alone"}, {"to": "fold"}],
+		"afraid": [{"act": "w_afraid"}, {"to": "fold"}],
+		"quick": [["clerk", "Was it?"], ["you", "Put the lid on the ink."], {"act": "w_quick"}, {"to": "fold"}],
+		"talk": [["*", "It is a guess. You have been at enough fires to make it a good one."], {"act": "w_talk"}, {"to": "fold"}],
+		"fold": [["*", "You write it out twice, because of the blot. These get kept in kitchens for sixty years."], {"hours": 1.5}, {"act": "done"}],
+		"no": [["clerk", "That's all right. I've got quite quick at it."]]
+	}
+}

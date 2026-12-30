@@ -1,0 +1,20 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["*", "You can see their fires from here. There are about as many as there are of yours, and they are the same colour."],
+			["one", "Listen. That's ours, that is. That's OUR song. They've got the words wrong."],
+			{"choose": [
+				{"say": "What are the right words?", "to": "words"},
+				{"say": "Maybe it was theirs first.", "to": "first"},
+				{"say": "Sing it back at them.", "to": "sing"}], "secs": 15, "silent": "sat"}],
+		"words": [["one", "Well, it's about a goose."], ["two", "It's not about a goose. It's about a girl CALLED Goose."], ["*", "There is a silence, in which a large number of people think about a song they have known all their lives."], {"to": "sat"}],
+		"first": [["one", "Get out of it."], {"wait": 1.4}, ["one", "...My gran was from over there."], {"to": "sat"}],
+		"sing": [["*", "They do. It gets a bit louder than anybody meant. After the second verse there is a gap, and in the gap, from the other side, very clearly, somebody claps."], {"act": "kind"}, {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Good night.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["two", "You'd better learn the words, then."], {"act": "stand"}],
+		"night": [["one", "It IS about a goose, though."]]
+	}
+}

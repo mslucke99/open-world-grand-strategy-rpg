@@ -99,7 +99,7 @@ static func readiness(w: World, t: Dictionary, nat: int) -> float:
 	return clampf(sum, 0.0, 1.0)
 
 ## How many attackers one defender is worth right now.
-static func wall(w: World, t: Dictionary, nat: int) -> float: return worth(t.type, readiness(w, t, nat)) * (1.0 + 0.4 * t.get("siege", {}).get("stood", 0.0)) # and those who have somebody beside them are worth more: see Ring
+static func wall(w: World, t: Dictionary, nat: int) -> float: return worth(t.type, readiness(w, t, nat)) * (1.0 + 0.4 * t.get("siege", {}).get("stood", 0.0)) * Posts.temper(w, t, t.get("siege", {}).get("front", 0), nat) # and those who have somebody beside them are worth more: see Ring. So are those who like where they stand: see Posts
 static func worth(type: int, ready: float) -> float: return BARE[type] * pow(READY[type] / BARE[type], ready)
 
 static func chance(force: float, stand: float) -> float: # of an assault, before anyone knows how the day goes
@@ -166,7 +166,10 @@ static func _hour(w: World, t: Dictionary, list: Array) -> void:
 	if g.works.get("engines", 0.0) >= 1.0:
 		var was: float = f.walls[g.front]
 		f.walls[g.front] = maxf(was - hands / (0.62 * span), 0.0)
-		if was > 0.35 and f.walls[g.front] <= 0.35: note(w, t, "The stone throwers have opened a breach in the wall of %s." % t.name)
+		if was > 0.35 and f.walls[g.front] <= 0.35:
+			var hit := Posts.tower(w, t, g.front)
+			note(w, t, "The stone throwers have opened a breach in the wall of %s, right beside %s." % [t.name, hit.name])
+			Posts.scar(w, t, hit.id, "The stone in this piece is a different colour. That is where they came through.")
 	# Those inside
 	var hungry := clampf(1.0 - t.food / (Logistics.STORAGE[t.type] * 0.3), 0.0, 1.0)
 	var fall := 0.22 + 0.75 * hungry + (0.22 if g.works.get("engines", 0.0) >= 1.0 else 0.0) + 0.12 * float(g.ring >= 0.99) + (0.3 if f.walls.size() > 0 and f.walls[g.front] <= 0.35 else 0.0)
@@ -199,7 +202,9 @@ static func _finished(w: World, t: Dictionary, work: String, lead: Dictionary) -
 	match work:
 		"mine":
 			t.fort.walls[g.front] = 0.0
-			note(w, t, "The mine is fired. A stretch of the wall of %s sinks into the ground." % t.name)
+			var by := Posts.tower(w, t, g.front)
+			note(w, t, "The mine is fired. The wall of %s sinks into the ground, and %s leans over to look." % [t.name, by.name])
+			Posts.scar(w, t, by.id, "It leans. It has leaned since they dug under it, and everybody has stopped noticing.")
 		"lanterns":
 			g.works.erase("lanterns") # there is always another night
 			if w.rng.randf() < 0.55:
@@ -244,8 +249,12 @@ static func _inside(w: World, t: Dictionary, list: Array, men: float) -> void:
 		f.walls[g.front] = minf(f.walls[g.front] + night, 1.0)
 		f.gates[g.front] = minf(f.gates[g.front] + night * 2.0, 1.0)
 	if f.walls.size() > 0 and g.will < 0.4 and leader(list).get("captain", {}).get("theme", "") in ["shadow", "command"] and w.rng.randf() < 0.05 and f.gates[g.front] > 0.0:
-		f.gates[g.front] = 0.0
-		note(w, t, "Somebody inside %s has been bought. A gate stands unbarred at night." % t.name)
+		var p := Posts.gate(w, t, g.front)
+		if w.rng.randf() < Posts.mood(w, t, p, leader(list).nation) - 0.45: note(w, t, "%s sent a purse up to %s at %s, one night, on a string. It came down again, heavier. There was a brick in it." % [leader(list).get("commander", "Somebody outside"), p.who, p.name])
+		else:
+			f.gates[g.front] = 0.0
+			note(w, t, "Somebody at %s has been bought. In the morning %s stands unbarred, and nobody at %s will say who was on." % [p.name, p.name, t.name])
+			Posts.scar(w, t, p.id, "It was left open, in the siege. They know who. They will not tell you, and they do not talk to them.")
 
 # ---------------------------------------------------------------- terms
 ## When hope runs out the place asks for terms. A village opens at once; walls buy time: "if no relief comes by then, we open."

@@ -1,0 +1,21 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["*", "Two of them are sitting back to back, which cannot be comfortable. Everybody else is talking slightly too loudly."],
+			["one", "Tell {two} that the pot wants stirring."],
+			["two", "Tell {one} that I can see that."],
+			{"choose": [
+				{"say": "What is it about?", "to": "what"},
+				{"say": "The pot wants stirring.", "to": "tell"},
+				{"say": "Stir the pot", "to": "stir", "aloud": false}], "secs": 15, "silent": "sat"}],
+		"what": [["one", "A gate."], ["two", "It was open when I got there."], ["one", "It was SHUT when I LEFT."], ["*", "You work out, after some time, that this was four years ago."], {"to": "sat"}],
+		"tell": [["two", "Thank you. Tell {one} I'm grateful."], ["*", "Somebody on the other side of the fire puts both hands over their face."], {"to": "sat"}],
+		"stir": [["*", "They both watch you do it. You are doing it wrong. For the first time since the thaw they look at each other."], {"act": "kind"}, {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Good night. Good night.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["one", "Between us, then."], ["two", "Yes. Good. Between us."], {"act": "stand"}],
+		"night": [["one", "Good night."], ["two", "I was going to say that."]]
+	}
+}

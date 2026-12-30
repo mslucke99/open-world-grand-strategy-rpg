@@ -791,7 +791,7 @@ func animate(dt: float) -> void:
 				ar.rotation.x = 2.4 - a
 		elif not mounted and not is_player: model.rotation.y = 0.0
 	model.position.y = absf(sin(_phase)) * minf(moving * 0.008, 0.07)
-	if near_by: _manner(dt)
+	if near_by or is_player and hands != "": _manner(dt)
 	if mounted:
 		horse.position.y = Models.pose_horse(horse, _phase * 0.8, moving)
 		model.position.y = SEAT + horse.position.y

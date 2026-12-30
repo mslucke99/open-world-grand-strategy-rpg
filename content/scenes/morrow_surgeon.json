@@ -1,0 +1,22 @@
+{
+	"who": {"surgeon": {"name": "The surgeon"}, "hurt": {"name": "Somebody on the straw"}}, "start": "in", "reach": 9,
+	"beats": {
+		"in": [
+			["surgeon", "Are those hands? Are they clean? Then wash them. Then tell me what you can do."],
+			{"choose": [
+				{"say": "I can fetch and carry.", "to": "water"},
+				{"say": "I can sit with somebody.", "to": "sit"},
+				{"say": "I have two bundles of herbs.", "to": "herbs", "if": {"herbs": [">", 1]}}], "secs": 20, "silent": "out"}],
+		"water": [["*", "You carry water until it stops being heavy and is only something that your arms do."], ["surgeon", "Four of those will walk. I'd have said two."], {"to": "end"}],
+		"herbs": [["surgeon", "Who sent you? Never mind. Never mind. Give them here."], {"act": "herbs"}, ["*", "It is quiet in the tent, after a while. It is the good sort."], {"to": "end"}],
+		"sit": [
+			["hurt", "Is it still going? The mill?"],
+			{"choose": [
+				{"say": "It's still going.", "to": "yes"},
+				{"say": "I don't know.", "to": "dont"}], "secs": 12, "silent": "dont"}],
+		"yes": [["hurt", "Good. That's good. She'll want the noise."], ["*", "You go on sitting there. Nobody has told you when you can stop, so you do not."], {"to": "end"}],
+		"dont": [["hurt", "No. Well. You were busy."], ["*", "You both listen. You can hear it, if you hold your breath. Neither of you says so."], {"to": "end"}],
+		"out": [["surgeon", "Then stand somewhere else, love. You're in the light."]],
+		"end": [{"hours": 1.5}, {"act": "done"}]
+	}
+}

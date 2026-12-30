@@ -1,0 +1,18 @@
+{
+	"who": {"spade": {"name": "Somebody with a spade"}}, "start": "edge", "reach": 9,
+	"beats": {
+		"edge": [
+			["*", "They are at the edge of the field, eleven of them, in the other colours. They have spades and no swords, and are standing exactly where the trampled grass begins."],
+			["spade", "We've been here since it got light. Nobody's said no. Nobody's said yes."],
+			{"choose": [
+				{"say": "Come in.", "to": "in"},
+				{"say": "I'll walk in with you.", "to": "with"},
+				{"say": "When ours are done.", "to": "wait"}], "secs": 20, "silent": "wait"}],
+		"in": [["*", "They take their hats off before they step over. Halfway down the field somebody lends them a rope, and it does not come back, and nobody asks."], {"act": "in"}, {"to": "end"}],
+		"with": [
+			["spade", "You needn't."], ["*", "You go in front, with your hands where people can see them. Nobody throws anything. Somebody starts to, and somebody else takes it away from them."],
+			["spade", "This is {foe_a}, mostly. {foe_n1}. He could do the whole of a cuckoo clock with his mouth."], {"act": "in"}, {"to": "end"}],
+		"wait": [["spade", "Right. That's fair."], ["*", "They sit down where they are, in a row. When you look round at noon they are still there. They have saved you some of their bread."], {"act": "some"}],
+		"end": [{"hours": 1.5}, {"act": "done"}]
+	}
+}

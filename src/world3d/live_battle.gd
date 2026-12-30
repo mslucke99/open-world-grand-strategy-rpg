@@ -446,6 +446,13 @@ func _spawn(s: int, opening: bool) -> void:
 	u.in_battle = true
 	units[s].append(u)
 	u.nerve = clampf(0.72 + (spirit(s) - Morale.HEART) * 0.4, 0.4, 0.95)
+	if not u.company.is_empty(): # who they are, and what sort of evening they had
+		var host := G.world.army(u.company.army)
+		var c := Companies.of(host, u.company.at)
+		if not c.is_empty():
+			u.grit += Companies.stand(G.world, host, c)
+			if c.get("sat", -99.0) > G.world.s.hour - 30.0: u.grit += 0.05
+			if c.get("beside", -99.0) > G.world.s.hour - 30.0: u.grit += 0.06 + (0.08 if f.player.position.distance_to(u.position) < 25.0 else 0.0)
 	if staged(): _assign_front(u, s)
 	_drilled(u, s)
 	if not post.is_empty(): u.climb(post, true)
@@ -706,6 +713,8 @@ func _finish(atk_won: bool) -> void:
 	var lost_ := 1.0 - men(my_side) / maxf(men0(my_side), 1.0) if my_side in [0, 1] else 0.0
 	G.world.end_battle(b, atk_won)
 	if my_side in [0, 1] and not raid() and age > 20.0:
+		if b.sid < 0: Morrow.after(G.world, b, hosts(my_side), hosts(1 - my_side), won, nat(my_side), nat(1 - my_side))
+		if Morrow.rec(G.world).get("pos", Vector2.INF) == b.pos: f.get_tree().create_timer(11.0).timeout.connect(func(): if is_instance_valid(f) and f.live == null: G.say("There will be people out on this field in the morning, from first light until noon. Some of them could use a hand.", Color.KHAKI))
 		var day := Turns.day(G.world, b, won, lost_)
 		var tells: String = Content.file("battles").how[day.how].pick_random()
 		f.get_tree().create_timer(4.5).timeout.connect(func(): if is_instance_valid(f) and f.live == null: f.talk.aside(tells))

@@ -1,0 +1,20 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["*", "He has his feet nearest the fire of anybody. It takes you a moment to see why. There are no boots on them."],
+			["one", "I sold them. I thought, if it goes badly I'll not want them, and if it goes well I'll have somebody else's."],
+			{"choose": [
+				{"say": "And if it only goes middling?", "to": "mid"},
+				{"say": "What did you get?", "to": "got"},
+				{"say": "Here. Two gold. Buy them back.", "to": "buy", "if": {"gold": [">", 2]}}], "secs": 16, "silent": "sat"}],
+		"mid": [{"wait": 1.2}, ["one", "I hadn't thought of middling."], ["two", "He never does. He's done this before, you know. With a hat."], {"to": "sat"}],
+		"got": [["one", "Eleven silver and a pie."], ["two", "It was my pie."], {"to": "sat"}],
+		"buy": [{"gold": -2}, ["one", "You what?"], ["*", "He looks at the coins for some time. Then he gets up, on his bare feet, and goes off between the tents, quite fast."], {"act": "kind"}, {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Get some sleep.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["two", "With us? On purpose?"], {"act": "stand"}],
+		"night": [["one", "You and all."]]
+	}
+}

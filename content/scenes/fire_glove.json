@@ -1,0 +1,20 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["*", "They move up to make room. Somebody passes you a bowl. The one across the fire has a glove tucked in at the belt, with the fingers up."],
+			{"wait": 0.8},
+			["*", "Everybody has seen you see it. Nobody says anything. The spoon goes round again."],
+			{"choose": [
+				{"say": "What's the glove for?", "to": "glove"},
+				{"say": "This is good.", "to": "good"},
+				{"say": "Look at something else", "to": "good", "aloud": false}], "secs": 14, "silent": "good"}],
+		"glove": [["one", "What glove?"], ["*", "It is not there any more. There is a hand there, and a very friendly face over it."], ["two", "Have some more turnip."], {"mark": "saw_glove"}, {"to": "sat"}],
+		"good": [["two", "It isn't, but thank you."], ["*", "Later, somebody puts a blanket round you from behind. You do not find out who."], {"act": "kind"}, {"mark": "kept_glove"}, {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Good night.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["one", "Will you? Well. We don't hit very hard, you know."], {"act": "stand"}],
+		"night": [["one", "Night. Mind the ropes."]]
+	}
+}

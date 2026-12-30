@@ -27,7 +27,7 @@ func on() -> bool: return tale != null
 func quiet() -> bool: return not on()
 
 ## who: {role: Actor}. Roles that are missing and have a look in the file are made, near `where`.
-func begin(name_: String, data: Dictionary, people: Dictionary, where: Vector3, acts_ := {}, done_ := Callable()) -> void:
+func begin(name_: String, data: Dictionary, people: Dictionary, where: Vector3, acts_ := {}, done_ := Callable(), more := {}) -> void:
 	if on(): stop("cut")
 	id = name_
 	who = people.duplicate()
@@ -35,6 +35,8 @@ func begin(name_: String, data: Dictionary, people: Dictionary, where: Vector3, 
 	acts = acts_
 	done = done_
 	names = People.names(f.world, id if People.made(id) else "", G.hero.h)
+	names.merge(more.get("names", {}), true)
+	_more = more.get("facts", {})
 	line = {}
 	options = []
 	clock = INF
@@ -46,6 +48,7 @@ func begin(name_: String, data: Dictionary, people: Dictionary, where: Vector3, 
 	tale = Telling.new(data, func() -> Dictionary: return facts())
 	for r in who: if is_instance_valid(who[r]): who[r].gaze = f.player.position + Vector3(0, 1.6, 0)
 var _cast := {}
+var _more := {}              # what else is true, just for this scene
 
 func facts() -> Dictionary:
 	var main: String = _cast.values().filter(func(x): return x is String and People.made(x))[0] if _cast.values().any(func(x): return x is String and People.made(x)) else ""
@@ -56,6 +59,7 @@ func facts() -> Dictionary:
 	out["grain"] = G.hero.h.get("grain", 0)
 	out["company"] = G.hero.h.retinue.size()
 	if f.player.dead: out["dead"] = true
+	out.merge(_more, true)
 	return out
 
 func title(role: String) -> String:

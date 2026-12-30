@@ -1,0 +1,21 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["*", "They have drawn {a} in the ashes: the road, the pond, all the houses. They are arguing about whose is whose."],
+			["one", "No, THAT'S the pump. You've put your aunt in the pump."],
+			["two", "She'd not mind."],
+			{"choose": [
+				{"say": "Which one is yours?", "to": "yours"},
+				{"say": "I've been there.", "to": "been", "if": {"been": true}},
+				{"say": "What's that one?", "to": "that"}], "secs": 15, "silent": "sat"}],
+		"yours": [["two", "That one. With the smoke. I've done it with the smoke."], ["*", "He has blown on it, so that it glows a little."], {"to": "sat"}],
+		"been": [["one", "Have you? Did you see a red door? Was it shut?"], ["you", "It was open. There was a cat on the step."], {"wait": 1.0}, ["one", "That's Pepper."], ["*", "He says it again, to the others, though they all heard. 'That's Pepper.'"], {"act": "kind"}, {"to": "sat"}],
+		"that": [["one", "That's nobody's now."], ["*", "He rubs it out with his thumb. Then he puts it back, a bit smaller."], {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Good night.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["two", "Then you ought to have a house."], ["*", "He draws you one. It is next to the pond."], {"act": "stand"}],
+		"night": [["one", "Mind where you step. That's the mill."]]
+	}
+}

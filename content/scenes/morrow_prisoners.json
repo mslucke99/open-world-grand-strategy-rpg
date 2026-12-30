@@ -1,0 +1,18 @@
+{
+	"who": {"guard": {"name": "The guard"}, "one": {"name": "One of them"}}, "start": "sit", "reach": 9,
+	"beats": {
+		"sit": [
+			["*", "They are sitting on the grass with their boots off. Somebody thought that boots would stop them running. Nobody looks like running."],
+			["guard", "There's nine opinions about this lot, and I've had eight of them already. Go on, then."],
+			{"choose": [
+				{"say": "Give them back their boots, and send them home.", "to": "home"},
+				{"say": "Have they eaten?", "to": "eat"},
+				{"say": "They can dig. There's plenty to dig.", "to": "dig"},
+				{"say": "It's not for me to say.", "to": "none"}], "secs": 22, "silent": "none"}],
+		"home": [["guard", "Just like that?"], ["one", "Just like that?"], ["*", "They get up one at a time, in case it is a joke. The last of them stops, and comes back, and shakes the guard by the hand."], {"act": "home"}, {"to": "end"}],
+		"eat": [["guard", "I haven't eaten."], {"wait": 1.0}, ["guard", "No. All right. I'll see what there is."], ["one", "Is that turnip?"], ["guard", "It's always turnip."], ["one", "It's always turnip with us and all."], {"act": "fed"}, {"to": "end"}],
+		"dig": [["one", "Both lots?"], ["you", "Both lots."], ["*", "He thinks about it, and puts out his hand for the spade. They work next to your own people all morning. By ten they are arguing about how deep."], {"act": "dug"}, {"to": "end"}],
+		"none": [["guard", "Nine, then. That's the ninth. That's what everybody else said."]],
+		"end": [{"hours": 1.0}, {"act": "done"}]
+	}
+}

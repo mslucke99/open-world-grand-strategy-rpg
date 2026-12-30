@@ -1,0 +1,22 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["one", "Here's somebody. Ask them. Go on, you ask."],
+			["two", "You've been about. Were you ever...? What's it like?"],
+			["*", "They have all stopped chewing."],
+			{"choose": [
+				{"say": "{deed}", "to": "deed", "if": {"deed": true}},
+				{"say": "The first time, I was sick in my own helmet.", "to": "joke"},
+				{"say": "It's loud. Then it isn't. Stay next to somebody.", "to": "true"}], "secs": 20, "silent": "quiet"}],
+		"deed": [["*", "You tell it as it was. It is a better story than you had thought, and you come out of it rather worse."], ["two", "And you just... went on?"], ["you", "It was that or walk home."], {"act": "kind"}, {"to": "sat"}],
+		"joke": [{"wait": 0.7}, ["two", "Did you wear it?"], ["you", "Until dinner."], ["*", "It goes round the fire, and then you hear it go round the next one, and the one after that."], {"act": "joke"}, {"to": "sat"}],
+		"true": [["two", "Next to who?"], ["one", "Next to me, you turnip."], {"act": "kind"}, {"to": "sat"}],
+		"quiet": [["one", "There you are, then."], ["*", "It was the wrong thing to say, and you had not said it."], {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Get some sleep.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["*", "Nobody cheers. Somebody lets out a breath that they had been holding for some time."], {"act": "stand"}],
+		"night": [["two", "I'll try."]]
+	}
+}

@@ -1,0 +1,22 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["*", "The fire is nearly out. They are all lying down, and nobody is asleep."],
+			["one", "Who's got first watch?"],
+			{"wait": 1.8},
+			["*", "Nobody has got first watch."],
+			{"choose": [
+				{"say": "I'll take it.", "to": "take"},
+				{"say": "{two} can.", "to": "two"},
+				{"say": "Nobody's coming tonight.", "to": "none"}], "secs": 12, "silent": "two"}],
+		"take": [["two", "You?"], ["one", "Say thank you and shut your eyes."], ["*", "One by one they do. You sit and listen to thirty people breathe. The stars go round a bit."], {"hours": 2.0}, {"mark": "took_watch"}, {"act": "watch"}, {"to": "sat"}],
+		"two": [["two", "It's always me."], ["one", "You've got the ears for it."], {"to": "sat"}],
+		"none": [["one", "No. No, you're right."], ["*", "Three of them sit up."], {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Good night.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["one", "I'll wake you, then. I'll wake you nicely."], {"act": "stand"}],
+		"night": [["*", "Nobody answers. They might really be asleep."]]
+	}
+}

@@ -1153,7 +1153,11 @@ func push_front(b: Dictionary, amount: float) -> bool:
 	var t: Dictionary = s.setts[b.sid]
 	if b.get("phase", 0) == OBJECTIVES[t.type].size() - 1: return true
 	var taken := objective(b)
-	if t.type > 0 and b.get("phase", 0) == 1: Siege.fort(self, t).gates[Siege.open(self, t, b.from).front] = 0.0
+	if t.type > 0 and b.get("phase", 0) == 1:
+		Siege.fort(self, t).gates[Siege.open(self, t, b.from).front] = 0.0
+		var p := Posts.gate(self, t, t.siege.front)
+		taken = Posts.cap(p.name)
+		Posts.scar(self, t, p.id, "The left-hand door is old. The right-hand door is new, and does not quite meet it.")
 	b["phase"] = b.get("phase", 0) + 1
 	b.pressure = 0.0
 	log_event("front", "%s at %s falls. The defenders regroup at the %s." % [taken, t.name, objective(b).to_lower()], {"sid": t.id})

@@ -1,0 +1,20 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["*", "One of them can write. Eight of them are telling her what to put, all at once, and she has put down the pen."],
+			["one", "One at a time. And not 'I am well', any of you. You've all put 'I am well'. They'll think I made it up."],
+			{"choose": [
+				{"say": "I can take half of them.", "to": "help"},
+				{"say": "What should they put?", "to": "what"},
+				{"say": "Put that the food is good.", "to": "food"}], "secs": 15, "silent": "sat"}],
+		"help": [["*", "You take four. One is to a mother, one is to a brother, and one is to a cow. You ask him twice. It is to a cow."], {"hours": 0.5}, {"act": "kind"}, {"to": "sat"}],
+		"what": [["one", "Something that only you'd say. So they know it's you."], {"wait": 1.0}, ["two", "Put: has the wall fallen down yet, I said it would."], ["one", "There. That's a letter."], {"to": "sat"}],
+		"food": [["two", "I'm not lying to my mother."], {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Good night.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["two", "Put that in! Put that somebody's standing with us!"], {"act": "stand"}],
+		"night": [["one", "Mind the ink."]]
+	}
+}

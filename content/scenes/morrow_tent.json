@@ -1,0 +1,19 @@
+{
+	"who": {"captain": {"name": "{captain}"}, "other": {"name": "The quartermaster"}}, "start": "shout", "reach": 10,
+	"beats": {
+		"shout": [
+			["captain", "It was won on the left. I was ON the left."],
+			["other", "It was won by there being breakfast. I would like that written down somewhere."],
+			["*", "They have both seen you."],
+			{"choose": [
+				{"say": "{a} won it.", "to": "them"},
+				{"say": "You did, captain.", "to": "you"},
+				{"say": "Was it won?", "to": "was"},
+				{"say": "It was the breakfast.", "to": "bread"}], "secs": 16, "silent": "was"}],
+		"them": [["captain", "Which ones are {a}?"], ["*", "Nobody says anything for a bit. Then the quartermaster finds a piece of paper, and writes a word on it, and turns it round so that the captain can see how it is spelled."], {"act": "praise"}, {"to": "end"}],
+		"you": [["captain", "There. Thank you. There."], ["*", "It costs nothing. You notice that you have noticed that."], {"act": "flatter"}, {"to": "end"}],
+		"was": [["*", "They look at the map. It has a cup on it, and a wet ring where the cup was before."], ["captain", "Well, we've got the field."], ["other", "Yes. We've certainly got the field."], {"to": "end"}],
+		"bread": [["other", "THANK you."], ["*", "There will be a second helping for you in this camp for as long as the war lasts."], {"act": "bread"}, {"to": "end"}],
+		"end": [{"hours": 0.8}, {"act": "done"}]
+	}
+}

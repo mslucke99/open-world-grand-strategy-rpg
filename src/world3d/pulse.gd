@@ -39,7 +39,9 @@ func _line_up(s: int) -> void:
 		if a.is_empty() or a.get("patrol", false): continue
 		Companies.settle(w, a)
 		for c in a.companies: if c.n > 12.0: all.append({"army": id, "at": c.at, "n0": c.n, "lost": L.hit(id, c.at)})
+	for x in all: if Companies.of(w.army(x.army), x.at).get("beside", -99.0) > w.s.hour - 30.0: x.n0 += 400.0 # you said that you would stand with them, so they are in front
 	all.sort_custom(func(x, y): return x.n0 - x.lost * 2.0 > y.n0 - y.lost * 2.0)
+	for x in all: x.n0 = Companies.of(w.army(x.army), x.at).n
 	var keep: Array = lanes[s].filter(func(q): return all.any(func(x): return x.army == q.army and x.at == q.at and x.lost < x.n0 * 0.45))
 	for x in all:
 		if keep.size() >= LANES: break

@@ -1,0 +1,21 @@
+{ "who": {"one": {"name": "{one}"}, "two": {"name": "{two}"}}, "reach": 7, "start": "in",
+	"beats": {
+		"in": [
+			["*", "{two} says that {two} is nineteen. {two} has said so twice, and nobody asked."],
+			["one", "He's nineteen like I'm a duchess."],
+			["two", "I am so nineteen."],
+			{"choose": [
+				{"say": "When's your birthday?", "to": "when"},
+				{"say": "I believe you.", "to": "believe"},
+				{"say": "There's a cook short of a pair of hands tomorrow.", "to": "cook"}], "secs": 16, "silent": "sat"}],
+		"when": [{"wait": 1.4}, ["two", "In the... spring."], ["one", "He had to think about that."], {"to": "sat"}],
+		"believe": [["*", "It is what was wanted. It does not feel like much of a present."], {"to": "sat"}],
+		"cook": [["two", "I didn't come to peel things."], ["one", "The cook gets the wagon. And the horse. You'd have to look after the horse."], {"wait": 1.3}, ["two", "...What's it called?"], {"act": "cook"}, {"to": "sat"}],
+		"sat": [{"act": "sat"}, {"to": "ask"}],
+		"ask": [{"choose": [
+			{"say": "I'll stand with you tomorrow.", "to": "with", "if": {"tomorrow": true}},
+			{"say": "Good night.", "to": "night"}], "secs": 14, "silent": "night"}],
+		"with": [["one", "On his side, if it's all the same to you."], {"act": "stand"}],
+		"night": [["one", "Night. Go to BED, your grace."]]
+	}
+}
