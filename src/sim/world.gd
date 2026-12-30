@@ -474,7 +474,7 @@ func _move_armies(dt: float) -> void:
 				continue
 			a.erase("chase")
 			a.erase("road_leg")
-			if a.state == "march": a.path = [nearest_sett(a.pos, func(t): return t.owner == a.nation).id]
+			if a.state == "march": a.path = [nearest_sett(a.pos, func(t): return t.owner == a.nation).get("id", a.loc)] # there may be nowhere of theirs left
 		while left > 0.0 and not a.path.is_empty():
 			var next: int = a.path[0]
 			var goal: Vector2 = s.setts[next].pos
@@ -1294,6 +1294,7 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 			for id in b.armies: if army(id).nation == win_n: t.garrison += army(id).get("_stay", 0.0)
 			set_owner(t.id, win_n)
 			Folk.stormed(self, t, false)
+			People.stormed(self, t.id)
 			News.fell(self, t, old, s.get("fire", t.pos))
 			log_event("capture", "%s has fallen to the %s!" % [t.name, nation(win_n).name], {"sid": t.id, "from": old, "to": win_n})
 		else:

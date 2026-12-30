@@ -76,7 +76,7 @@ func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	var r: float = set_.get("r", 5.0)
 	here = _room(at_, r, 90, INF, 0.0 if q.get("at", "") == "ride" else 1.6 if Story.at(f.world, q.id).get("sid", -1) >= 0 else 4.0) if q.get("at", "") != "you" else at_
 	yaw = set_.yaw if set_.has("yaw") else atan2(at_.x - here.x, at_.y - here.y) if at_.distance_to(here) > 3.0 else posmod(hash([q.id, f.world.s.seed]), 628) / 100.0
-	if q.id.begins_with("eight_"): yaw = f.gatehouse.facing(q, here, yaw)
+	if q.id.begins_with("eight_") or q.id in ["hinge", "cellar"]: yaw = f.gatehouse.facing(q, here, yaw)
 	if q.get("at", "") == "you": yaw = atan2(f.flat(f.player.position).x - here.x, f.flat(f.player.position).y - here.y)
 	node = Node3D.new()
 	f.outdoors.add_child(node)
@@ -154,19 +154,26 @@ func _candle(b: MB, p: Vector3) -> void: # tallow, and a small flame that keeps 
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.position = p + Vector3.UP * 0.20
 	node.add_child(g)
-func light(p: Vector3, far: float, k: float) -> void:
+func light(p: Vector3, far: float, k: float, to: Node3D = null) -> void:
 	var l := OmniLight3D.new()
 	l.position = p
 	l.light_color = Color(1.0, 0.64, 0.34)
 	l.omni_range = far
 	l.light_energy = k
-	node.add_child(l)
+	(to if to else node).add_child(l)
 func lamp(b: MB, x: Array, i: int) -> void: # [x, z, height]. Nought is one set down on the ground
 	var p := _p(x[0], x[1])
 	var h: float = x[2] if x.size() > 2 else 0.0
 	if h > 0.6: b.cyl(p, 0.035, 0.03, h, Dressing.WOOD.darkened(0.2), 5)
-	_lantern(node, p + Vector3.UP * (h + 0.13))
-	if i < 4: light(p + Vector3.UP * (h + 0.35), 7.0, 1.1)
+	var to := node
+	if x.size() > 3: # it is not lit yet. "light_up" is when it is
+		to = Node3D.new()
+		to.visible = false
+		node.add_child(to)
+		to.add_to_group("unlit")
+	_lantern(to, p + Vector3.UP * (h + 0.13))
+	if i < 4: light(p + Vector3.UP * (h + 0.35), 7.0 if to == node else 14.0, 1.1 if to == node else 2.2, to)
+func light_up() -> void: for n in node.get_children(): if n.is_in_group("unlit"): n.visible = true
 func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 	var p := _p(x[1], x[2])
 	var y := yaw + deg_to_rad(x[3] if x.size() > 3 else 0.0)
@@ -186,6 +193,42 @@ func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 		"stone":
 			b.cyl(p, 0.75, 0.55, 1.1, Color("#7d786e"), 7)
 		"tent": b.cyl(p, 1.7, 0.05, 2.3, Color("#b9ab8c"), 7)
+		"chess": # on a crate, in the middle of a game
+			Dressing.crate(b, p, y)
+			var t := Basis(Vector3.UP, y)
+			var top := p + Vector3.UP * (0.58)
+			b.box(top, Vector3(0.58, 0.035, 0.58), Color("#5a3d28"), Vector3(0, y, 0))
+			for i in 8: for j in 8: if (i + j) % 2: b.box(top + t * Vector3((i - 3.5) * 0.065, 0.02, (j - 3.5) * 0.065), Vector3(0.065, 0.006, 0.065), Color("#d8c49a"), Vector3(0, y, 0))
+			for q in [[4, 0, 1, 1], [3, 0, 0, 1], [5, 1, 0, 1], [6, 1, 0, 1], [1, 2, 0, 1], [2, 3, 0, 1], [3, 7, 1, 0], [2, 6, 0, 0], [5, 6, 0, 0], [6, 6, 0, 0], [4, 5, 0, 0], [1, 4, 0, 0], [6, 4, 0, 0]]:
+				var c := top + t * Vector3((q[0] - 3.5) * 0.065, 0.02, (q[1] - 3.5) * 0.065)
+				b.cyl(c, 0.022, 0.010, 0.10 if q[2] else 0.06, Color("#efe3c6") if q[3] else Color("#2e2622"), 6)
+		"grating": # at the foot of a wall, for the rain
+			var t := Basis(Vector3.UP, y)
+			for k in 45: # against whatever wall there is
+				if not f.solid(p + t * Vector3(0, 1.0, -0.2)): p += t * Vector3(0, 0, -0.2)
+			p.y = f.at(f.flat(p)).y
+			b.box(p + t * Vector3(0, 0.92, -0.05), Vector3(1.7, 0.24, 0.5), Color("#8a857a"), Vector3(0, y, 0))
+			for k in [-0.72, 0.72]: b.box(p + t * Vector3(k, 0.35, -0.05), Vector3(0.26, 1.0, 0.46), Color("#77736a"), Vector3(0, y, 0))
+			b.box(p + t * Vector3(0, 0.38, -0.02), Vector3(1.2, 0.86, 0.2), Color("#0f0d0c"), Vector3(0, y, 0))
+			for k in 6: b.cyl(p + t * Vector3((k - 2.5) * 0.2, -0.05, 0.10), 0.026, 0.026, 0.9, Color("#4a4640"), 5)
+			light(p + t * Vector3(0, 0.4, 0.45), 2.4, 0.6)
+		"gate_off": # on two trestles, with one hinge on it that is new
+			var t := Basis(Vector3.UP, y)
+			for k in [-0.85, 0.85]:
+				b.box(p + t * Vector3(k, 0.58, 0), Vector3(0.12, 0.10, 1.7), Color("#7a5a38"), Vector3(0, y, 0))
+				for z in [-0.7, 0.7]: b.box(p + t * Vector3(k, 0.29, z), Vector3(0.09, 0.6, 0.09), Color("#7a5a38"), Vector3(0, y, 0))
+			for i in 7: b.box(p + t * Vector3(0, 0.69, (i - 3) * 0.29), Vector3(3.1, 0.11, 0.27), Color("#5f4128").lightened((i % 3) * 0.04), Vector3(0, y, 0))
+			for k in [-1.0, 1.0]: b.box(p + t * Vector3(k, 0.77, 0), Vector3(0.2, 0.06, 2.0), Color("#4a3322"), Vector3(0, y, 0))
+			b.box(p + t * Vector3(-1.05, 0.82, 0.7), Vector3(1.0, 0.05, 0.16), Color("#6d6e72"), Vector3(0, y, 0))
+			b.box(p + t * Vector3(-0.85, 0.83, -0.7), Vector3(1.6, 0.07, 0.30), Color("#a7abb0"), Vector3(0, y, 0))
+		"truce": # a white cloth on a stick
+			b.cyl(p, 0.03, 0.025, 2.1, Dressing.WOOD, 5)
+			b.box(p + Basis(Vector3.UP, y) * Vector3(0.36, 1.82, 0), Vector3(0.70, 0.46, 0.025), Color("#e9e4d6"), Vector3(0, y, 0.06))
+		"bundle": # a blanket, rolled up and tied, and a bowl with a plate on it
+			b.box(p + Vector3.UP * 0.13, Vector3(0.62, 0.24, 0.26), Color("#82868a"), Vector3(0, y, 0))
+			for k in [-0.18, 0.18]: b.box(p + Basis(Vector3.UP, y) * Vector3(k, 0.13, 0), Vector3(0.035, 0.26, 0.28), Color("#5a3d28"), Vector3(0, y, 0))
+			b.cyl(p + Basis(Vector3.UP, y) * Vector3(0.0, 0.25, 0), 0.08, 0.12, 0.08, Color("#b98d55"), 9)
+			b.cyl(p + Basis(Vector3.UP, y) * Vector3(0.0, 0.33, 0), 0.13, 0.13, 0.015, Color("#cdbf9f"), 9)
 		_: f.gatehouse.prop(self, b, x, p, y)
 
 func _coat(what: String, r: RandomNumberGenerator) -> Dictionary: # {coat, trim}
@@ -228,6 +271,7 @@ func _some(x: Dictionary, role := "") -> Actor:
 	a.rotation.y = atan2(p.x - to.x, p.z - to.z)
 	a.set_meta("cast", "harrow" if look.get("dress", "") == "host" else id)
 	if x.get("later", false): a.model.visible = false
+	if x.has("up"): a.model.position.y += x.up # they are standing on something
 	return a
 func _wanted(x: Dictionary) -> bool: # "if": something that has been done, "not": or has not
 	if x.has("here") and not People.here(f.world, x.here): return false
@@ -329,7 +373,7 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 	var acts := special.duplicate()
 	for k in data.get("does", {}): acts[k] = does.bind(data.does[k], pos)
 	for role in folk: acts["show_" + role] = _show.bind(role)
-	acts.merge({"part": _part, "ride_on": _ride_on, "walk_down": func(): f.last.fetch(), "battle": _battle, "night_goes": _night_goes, "carry_on": func(): said = true, "boots": func(): f.sentry._boots(f.at(pos), 2), "eight": func(): _toll(8), "sit": func(): f.player.hands = "sit", "stand": func(): f.player.hands = ""}, false)
+	acts.merge({"part": _part, "light_up": light_up, "ride_on": _ride_on, "walk_down": func(): f.last.fetch(), "battle": _battle, "night_goes": _night_goes, "carry_on": func(): said = true, "boots": func(): f.sentry._boots(f.at(pos), 2), "eight": func(): _toll(8), "sit": func(): f.player.hands = "sit", "stand": func(): f.player.hands = ""}, false)
 	var who := folk.duplicate()
 	if day.id.begins_with("eight_"):
 		if day.id in ["eight_door", "eight_passage"]: EightDays.rec(w)["busy"] = true

@@ -130,13 +130,30 @@ static func names(w: World, id := "", h := {}) -> Dictionary:
 	var b: Dictionary = w.s.setts[s.wall]
 	out.merge({"fair": a.name, "wall": b.name, "village": w.s.setts[s.village].name, "foe": w.nation(a.home).adj, "own": w.nation(b.home).adj, "foe_realm": w.nation(a.home).name, "own_realm": w.nation(b.home).name})
 	if w.s.has("ford"): out["ford_home"] = w.s.setts[w.s.ford.home].name
-	if id != "" and rec(w, id).has("sid"): out["home"] = w.s.setts[rec(w, id).sid].name
+	if id != "" and rec(w, id).has("sid"): out.merge({"home": w.s.setts[rec(w, id).sid].name, "name": file(id).name})
 	return out
 
 # ---------------------------------------------------------------- what has happened in the story, by name: {what: hour}
 static func story(w: World) -> Dictionary: return w.s.get_or_add("story", {})
 static func happened(w: World, what: String) -> bool: return story(w).has(what)
 static func mark(w: World, what: String) -> void: story(w).get_or_add(what, w.s.hour)
+
+# ---------------------------------------------------------------- and the war does not know that they are in a story
+const SPARED := 90.0         # nobody made by hand is lost in the first three quarters of a year. You have only just met
+## A place has been taken by storm. Whoever stood on its wall may have been killed there: "risk" in their file is how likely. Nobody has one who is under sixteen.
+static func stormed(w: World, sid: int) -> void:
+	if not Tale.on(w) or Story.now(w) < SPARED: return
+	for id in settle(w):
+		var x := file(id)
+		if not x.has("risk") or x.age < 16 or not here(w, id) or rec(w, id).sid != sid: continue
+		if absi(hash([w.s.seed, id, roundi(w.s.hour)])) % 1000 < x.risk * 1000.0: lose(w, id)
+static func lose(w: World, id: String) -> void:
+	var q := rec(w, id)
+	if q.has("none") or q.state == "dead": return
+	q.state = "dead"
+	mark(w, id + "_dead")
+	if Tale.on(w): Tale.mark(w, id + "_dead")
+	News.add(w, "folk", String(file(id).get("lost", "{name} of {home} was killed when the wall was taken.")).format(names(w, id)), w.s.setts[q.sid].pos, {"sid": q.sid, "cast": id})
 
 # ---------------------------------------------------------------- they have a life, whether you look or not
 static func dawn(w: World) -> void:

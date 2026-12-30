@@ -19,7 +19,7 @@ func facing(q: Dictionary, o: Vector2, was: float) -> float: # which way such a 
 	var way: Vector2 = o - t.pos
 	match q.id:
 		"eight_date", "eight_door": way = g - o
-		"eight_passage": way = t.pos - o
+		"eight_passage", "cellar": way = t.pos - o
 		"eight_dust": way = EightDays.far_gate(f.world, t) - t.pos
 	return -PI / 2.0 - way.angle()
 

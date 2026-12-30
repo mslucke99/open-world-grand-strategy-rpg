@@ -1,0 +1,17 @@
+{
+	"who": {"joan": "joan"},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 3, "lamps": [[0.45, -1.25, 2.35, 1]], "cast": {"joan": {"at": [0, -0.9], "face": [0.45, -1.25], "hands": "up", "up": 0.55}}, "props": [["crate", 0, -0.9, 6]]},
+	"does": {"came": {"mark": ["ladder_seen"], "people": [["joan", "held_the_ladder", 1.5]]}, "lit": {"mark": ["ladder_lit"], "say": "The lamp stays where she put it."}},
+	"beats": {
+		"in": [["*", "Somebody is standing on a crate, trying to hang a lantern on a post that is too high for her. It is Joan Tallow."], ["joan", "Hold that. No, the *bottom*. Hold it still."], {"wait": 1.2},
+			["joan", "He was up a ladder. When they got in. I said that he'd come off it one day. I said it for thirty-one years."], {"wait": 0.8}, ["joan", "He'd got it lit, though. They tell me that it was still going in the morning."], {"act": "came"}, {"to": "ask"}],
+		"ask": [{"choose": [{"say": "Let me do that.", "to": "do", "id": "do"}, {"say": "What is this one for?", "to": "for", "id": "for"}, {"say": "Could anybody have got him down?", "to": "down", "id": "down"}, {"say": "Hold the crate.", "to": "hold", "aloud": false, "id": "hold"}], "secs": 26, "silent": "hold"}],
+		"do": [["joan", "No, you won't. I've got it nearly. I've been watching him do it since before you were born."], {"to": "ask"}],
+		"down": [["joan", "Him? You couldn't get him down for his *dinner*."], {"wait": 0.8}, ["joan", "No, love. Nobody could."], {"to": "ask"}],
+		"for": [["joan", "He'd a list. Every lamp he ever meant to put up, and hadn't got round to. Sixty-four of them. This one just says, *the bad corner*."], ["joan", "I thought that I'd start with the bad corner."], {"to": "ask"}],
+		"hold": [["*", "She gets the ring over the hook at the ninth try. Then she cannot make it light. You hear her breathing, up there."], {"wait": 1.2}, {"act": "light_up"}, {"act": "lit"}, ["*", "And then it does. All at once there is a road, with a ditch, and a dog a long way off that looks up."], {"look": {"joan": "you"}}, {"hands": {"joan": ""}}, {"wait": 0.8},
+			["joan", "Mm."], ["*", "She hears herself say it. She has to sit down on the crate for some time."], {"hands": {"joan": "sit"}}, {"wait": 1.0}, ["joan", "Well. That's one."]],
+		"off": [["joan", "Mind the ditch! I haven't got it lit yet!"]]
+	}
+}

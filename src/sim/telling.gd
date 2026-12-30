@@ -1,7 +1,7 @@
 class_name Telling extends RefCounted
 ## A scene from a file, one step at a time. It knows nothing about the country or the screen: Talk plays it, and a test can run through it a hundred times.
 ## A scene is {start, beats: {name: [steps]}}. A step is one of these, and any that is a record may have "if": {facts}.
-##   ["berta", "words"]        somebody speaks. "*" is what you see, "you" is you
+##   ["berta", "words"]        somebody speaks. "*" is what you see, "you" is you. A third thing, {facts}, is when it may be said: that is how somebody stands in
 ##   {"wait": 2}               nothing, for a while
 ##   {"choose": [{"say", "to", "if", "do"}], "secs": 14, "silent": "beat"}     what you may say or do. Saying nothing is always allowed
 ##   {"to": "beat"}            go on there
@@ -29,7 +29,9 @@ func next() -> Dictionary: # {who, say} or a step or {over: true}
 			over = true
 			return {"over": true}
 		var s: Variant = left.pop_front()
-		if s is Array: return {"who": s[0], "say": s[1]}
+		if s is Array:
+			if s.size() > 2 and not Lines.fits(s[2], facts.call()): continue
+			return {"who": s[0], "say": s[1]}
 		if s.has("if") and not Lines.fits(s["if"], facts.call()): continue
 		if s.has("choose"):
 			var can := answers(s)
@@ -66,7 +68,7 @@ static func faults(id: String, d: Dictionary) -> Array:
 			continue
 		for s in d.beats[b]:
 			if s is Array:
-				if s.size() != 2: out.append("%s/%s: a speech wants somebody and some words" % [id, b])
+				if s.size() < 2 or s.size() > 3 or s.size() == 3 and not s[2] is Dictionary: out.append("%s/%s: a speech wants somebody and some words" % [id, b])
 				elif not s[0] in ["*", "you"] and not d.get("who", {}).has(s[0]): out.append("%s/%s: who is %s?" % [id, b, s[0]])
 				elif String(s[1]).length() > 170: out.append("%s/%s: that is a speech of %d letters: %s" % [id, b, String(s[1]).length(), s[1]])
 				continue

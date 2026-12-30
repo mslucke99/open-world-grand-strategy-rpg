@@ -3968,6 +3968,103 @@ func three_years() -> void: # the big days, with nobody coming to any of them, a
 		print("%s: %s pages" % [how, was])
 	print("three_years ok")
 
+## The big one. Three years of a war with something broken in it on purpose, and somebody who turns up at about half of the big days and says whatever comes into their head.
+## Whatever the war has done, every day that opens has a place, every scene can be told to its end with nothing left blank, and the last night comes.
+const BREAKS := ["nothing", "everybody_dead", "both_towns_burned", "peace_in_spring", "one_crown", "your_realm_gone", "no_realm_of_yours", "famine"]
+func story_soak() -> void:
+	for i in range(shard, BREAKS.size() * 2, shards): _soak_one(BREAKS[i / 2], [4242, 77, 1009, 256, 1234, 2024, 88, 777][i / 2] + 5000 * (i % 2), 10 if i % 2 else 3)
+	print("story_soak ok")
+func _soak_one(how: String, seed_: int, realms: int) -> void:
+	seed(hash([how, seed_]))
+	var w := World.create(seed_, -1 if how == "no_realm_of_yours" else 1, 1, false, realms)
+	w.land.bake(w)
+	assert(Tale.on(w))
+	var h := {"name": "Rowan", "gold": 100, "honour": 0.0, "dread": 0.0, "level": 5, "deeds": [], "retinue": []}
+	var opened := {}
+	var went := 0
+	var said := 0
+	var t0 := Time.get_ticks_msec()
+	var broke := false
+	while Story.now(w) < 280.0:
+		if not broke and Story.now(w) >= {"peace_in_spring": 14.0, "both_towns_burned": 58.0, "everybody_dead": 91.0, "one_crown": 70.0, "your_realm_gone": 40.0, "famine": 20.0}.get(how, 0.0):
+			broke = true
+			_break(w, how)
+		w.s["fire"] = w.s.setts[int(Story.now(w) / 3.0) % w.s.setts.size()].pos + Vector2(140, 0) # you get about
+		for q in Story.tick(w):
+			opened[q.id] = Story.now(w)
+			var rec := Story.at(w, q.id)
+			assert(rec.pos != Vector2.INF or q.at in ["you", "ride"], "%s has nowhere to be" % q.id)
+			if q.has("call"): assert(not "{" in String(q.call).format(Story.names(w, rec.pos)), "%s: %s" % [how, q.id])
+			if q.scene == "" or q.id == "last_night" or randf() < 0.45: continue
+			went += 1
+			said += _tell_it(w, q, rec, h)
+			Story.finish(w, q.id)
+		if w.s.winner >= 0: w.s["epilogue"] = true # somebody has won it, and everybody else has to go on living here
+		w.advance(3.0)
+	var at_end := Story.names(w, Story.at(w, "last_night").pos)
+	for k in ["lost_one", "lost_from", "Signed", "small_place", "tell1", "tell2", "tell3", "answer1", "answer2", "answer3"]: at_end[k] = "x" # the night itself knows these
+	for b in Content.file("scenes/last").beats.values(): for s in b: if s is Array: assert(not "{" in String(s[1]).format(at_end), "%s: %s" % [how, String(s[1]).format(at_end)])
+	print("  %s, %d realms: %d days came round, went to %d, %d things said; gone: %s; the book %d; %d ms a day" % [how, realms, opened.size(), went, said, ", ".join(People.ids().filter(func(id): return not People.rec(w, id).has("none") and not People.here(w, id))), Book.count(w), (Time.get_ticks_msec() - t0) / 280.0])
+	print("    never: ", ", ".join(Story.all().filter(func(q): return not opened.has(q.id)).map(func(q): return q.id)))
+	for k in ["sitting", "isaude", "last_call", "last_night", "knock"]: assert(opened.has(k), "%s: %s never came" % [how, k])
+	assert(absf(opened.last_night - (2 * 96 + 83 + 16.5 / 24.0)) < 0.3, "%s" % opened.last_night)
+	assert(Tale.did(w, "ended_others"), "With nobody there, it is done by others")
+	if how == "everybody_dead": for k in ["bed", "board", "ladder"]: assert(opened.has(k), "Nobody came to tell you: %s" % k)
+	for x in Content.file("after").after: for q in Afterwards.script_for(w, x, h.merged({"waits": {"who": "Hana"}})): assert(not "{" in q[1] and q[1] != "", "%s: %s" % [how, q[1]])
+func _break(w: World, how: String) -> void:
+	var s := People.stage(w)
+	match how:
+		"everybody_dead": for id in People.ids():
+			if People.rec(w, id).has("sid"): People.rec(w, id)["met"] = 1
+			if People.file(id).has("risk"): People.lose(w, id)
+		"both_towns_burned": if s.has("wall"): for sid in [s.wall, s.fair]:
+			var t: Dictionary = w.s.setts[sid]
+			t.garrison = 0.0
+			t.food = 0.0
+			t["pop"] = 40.0
+			w.set_owner(sid, w.s.nations.filter(func(n): return n.id != t.owner)[0].id)
+			t["ruin"] = 1.0
+		"peace_in_spring": for a in w.s.nations: for b in w.s.nations: if a.id < b.id: w.s.truces[Realms.pair(a.id, b.id)] = 1.0e9
+		"one_crown": for t in w.s.setts: if t.owner != 0: w.set_owner(t.id, 0)
+		"your_realm_gone": for t in w.s.setts: if t.owner == 1: w.set_owner(t.id, 0 if t.id % 2 else 2)
+		"famine": for t in w.s.setts: t.food = 0.0
+func _tell_it(w: World, q: Dictionary, rec: Dictionary, h: Dictionary) -> int: # as Talk does, without the talking
+	var d: Dictionary = Content.file("scenes/" + q.scene)
+	var pos: Vector2 = rec.pos if rec.pos != Vector2.INF else w.s.get("fire", Vector2.ZERO)
+	var called := People.names(w, "", h)
+	called.merge(Story.names(w, pos), true)
+	if d.get("names_dead", false):
+		var some := Story.dead(w, pos)
+		for i in some.size(): called["dead%d" % (i + 1)] = some[i]
+	var more := {"any_dead": called.has("dead5")}
+	var t := Telling.new(d, func() -> Dictionary:
+		var out := Story.facts(w)
+		for k in People.story(w): out[k] = true
+		out.merge({"honour": 0.0, "level": 5, "unsworn": w.s.player_nation < 0, "home": true, "mounted": false, "gold": 100, "company": 0})
+		out.merge(more, true)
+		return out)
+	var n := 0
+	for i in 400:
+		var s := t.next()
+		if s.has("over"): return n
+		if s.has("say"):
+			n += 1
+			assert(not "{" in String(s.say).format(called), "%s: %s" % [q.id, String(s.say).format(called)])
+		elif s.has("choose"):
+			var can := t.answers(s)
+			if can.is_empty() or s.has("silent") and randf() < 0.15: t.go(s.silent)
+			else:
+				var o: Dictionary = can[randi() % can.size()]
+				assert(not "{" in String(o.say).format(called), "%s: %s" % [q.id, o.say])
+				if o.has("do") and d.get("does", {}).has(o.do): Story.apply(w, d.does[o.do], pos, h)
+				t.answer(o)
+				if not o.has("to"): t.used[o.get("id", o.say)] = true
+		else:
+			if s.has("mark"): People.mark(w, s.mark)
+			if s.has("act") and d.get("does", {}).has(s.act): Story.apply(w, d.does[s.act], pos, h)
+	assert(false, "%s goes on for ever" % q.id)
+	return n
+
 func ten_realms() -> void: # three years with nobody playing. Most of the small realms ought to be there at the end, and never the same one missing
 	var fell := {}
 	var good := 0

@@ -11,6 +11,7 @@
 	"off": "Shut the door. There isn't one. Shut it anyway.",
 	"bye": "Mm. I've iron on.",
 	"hello": [
+		{"id": "n_berta", "if": {"berta_dead": true, "met": [">", 0]}, "then": [["*", "She hits it until it is quite cold, and then she goes on hitting it."], ["nessa", "She'd wave a lantern at me, over the water. When she came off. I used to say that it was a waste of oil."], {"wait": 1.0}, ["nessa", "I've left the shutter open. It's only draughty."]]},
 		{"id": "n_fair", "if": {"met": 0, "at": "fair"}, "then": [["nessa", "Swords there, mail there, and if you want a horseshoe for luck it's extra, because it isn't lucky."], ["nessa", "Nessa Pike. I've a sister on the other bank who'd have told you all that in four times the words."], {"mark": "nessa_met"}, {"mark": "asked_nessa"}]},
 		{"id": "n_first", "if": {"met": 0}, "then": [["nessa", "Say it while I hit this. I can listen and hit."], ["nessa", "Nessa Pike. No, I'm not the talking one. That's the other one."], {"mark": "nessa_met"}]},
 		{"id": "n_first_evening", "if": {"met": 0, "at": "square"}, "then": [["nessa", "I'm shut. I'm sitting on a wall. This is what shut looks like."], ["nessa", "Nessa Pike. Smith. Tomorrow."], {"mark": "nessa_met"}]},

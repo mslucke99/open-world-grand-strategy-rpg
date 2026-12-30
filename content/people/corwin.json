@@ -5,7 +5,8 @@
 	"day": [], "fair": {"at": [42.4, -3.6], "hands": "lean"},
 	"again": ["Not before noon. He'd never let me hear the end of it."],
 	"off": "Quite.", "bye": "Until noon.",
-	"hello": [{"id": "c_first", "if": {"met": 0}, "then": [["corwin", "Vane, for the {own_realm}. You're our Freehand. Do you play chess?"], ["corwin", "Pity. There's a captain by the pie stall who does. I'm not permitted to look at him."], {"mark": "met_corwin"}]}],
+	"hello": [
+		{"id": "c_osric", "if": {"osric_dead": true, "met": [">", 0]}, "say": "I'm told that it was very quick. I have told people that myself, for forty years."},{"id": "c_first", "if": {"met": 0}, "then": [["corwin", "Vane, for the {own_realm}. You're our Freehand. Do you play chess?"], ["corwin", "Pity. There's a captain by the pie stall who does. I'm not permitted to look at him."], {"mark": "met_corwin"}]}],
 	"talk": [
 		{"id": "sign", "ask": "Will you sign?", "then": [["corwin", "I always sign. Garrick always signs. Then we have a very bad lunch, and nobody dies."], ["corwin", "I recommend it."]]},
 		{"id": "osric", "ask": "The captain is your nephew.", "if": {"osric_uncle": true}, "then": [["corwin", "He's two pawns up. He thinks I haven't noticed."], {"mien": {"corwin": "glad"}}, {"wait": 0.8}, {"mien": {"corwin": ""}}]}

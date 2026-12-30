@@ -37,6 +37,7 @@ static func spot(w: World, what: String) -> Dictionary: # {pos, sid} of a place 
 		"eight_wall": # the gate that is furthest from the tents. There is a low wall outside it, where the carts wait
 			var far := far_gate(w, t)
 			return {"pos": far + (far - t.pos).normalized() * 19.0, "sid": -1}
+		"eight_drain": return {"pos": t.pos + out.rotated(15.0 / World.radius(t)) * (World.radius(t) + 9.0), "sid": -1} # along the wall from it, where the rain comes out
 		"eight_road": return {"pos": g + out * 17.0, "sid": -1} # and just outside
 		"eight_camp":
 			var a := host(w)
@@ -67,6 +68,7 @@ static func may(w: World, what: String) -> bool:
 		"wall_ok": return me < 0 or not w.at_war(me, q.def)
 		"camp_ok": return me < 0 or not w.at_war(me, q.get("atk", -1))
 		"eight_ring": return q.stage == "ring"
+		"eight_peace", "eight_fallen": return q.get("end", "") == what.trim_prefix("eight_")
 		"light_north": return q.get("light", "north") == "north"
 		"eight_with": return q.get("with", false)
 		"eight_shut_you": return q.get("door", "") == "shut" and q.get("by", "") == "you"

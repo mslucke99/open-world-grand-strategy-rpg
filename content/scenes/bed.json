@@ -1,0 +1,23 @@
+{
+	"who": {"colm": {"name": "Colm", "ink": "#b7b39a"}},
+	"start": "in", "stays": true, "reach": 11, "leave": "off", "busy": true,
+	"set": {"r": 3, "stools": [[-0.6, -0.9]], "props": [["bundle", 0.62, -0.35, 24]], "cast": {"colm": {"at": [0, -0.7], "face": [0, 3], "hands": "hold", "look": {"age": 60, "cut": "beard", "grey": 0.9, "coat": "#4a4f58", "trim": "#a5803f", "hat": "kettle"}}}},
+	"does": {"came": {"mark": ["bed_seen"], "people": [["nessa", "heard_about_berta", 0.0]]}, "sat": {"honour": 1}, "gloves": {"mark": ["berta_gloves"]}, "lamp": {"mark": ["berta_lamp"]}},
+	"beats": {
+		"in": [["*", "There is an old man by the road, with a bundle on his knees. When he sees you he gets up. It takes him some time."], ["colm", "You'll be the one. She said that you walked like that."],
+			{"wait": 0.6}, ["colm", "It's Berta Pike. It was when they came over the wall. She'd sent the rest of us down to hold the stair."], ["colm", "She said that it only wanted one."], {"wait": 1.2},
+			["colm", "There's nothing anybody could've done. I've been over it. I went over it all the way here."], {"act": "came"}, {"to": "ask"}],
+		"ask": [{"choose": [{"say": "Sit down, Colm.", "to": "sit", "id": "sit"}, {"say": "Did she say anything?", "to": "said", "id": "said"}, {"say": "Say nothing. Look at the bundle.", "to": "things", "aloud": false, "id": "things"}], "secs": 26, "silent": "things"}],
+		"sit": [{"act": "sat"}, {"hands": {"colm": "sit"}}, ["*", "He sits. You sit next to him. A cart goes by, and the driver looks at the two of you, and does not call out."], {"to": "ask"}],
+		"said": [["colm", "She said, *who's got the lantern?*"], {"wait": 1.0}, ["colm", "I had it."], {"to": "ask"}],
+		"things": [["colm", "They wanted the bed, you see. So I stripped it. I thought that I'd better be the one."],
+			["*", "It is a grey blanket, a bowl with a plate that fits it, and half a candle. There is a pair of gloves with the ends of the fingers cut off."],
+			["colm", "It ought to go to somebody. She never wrote down who. So I thought, well. Who did she go on about?"],
+			{"choose": [{"say": "Take the gloves.", "to": "gloves", "aloud": false}, {"say": "Who has the lantern now?", "to": "lamp"}, {"say": "You keep them.", "to": "keep"}], "secs": 24, "silent": "keep"}],
+		"gloves": [{"act": "gloves"}, ["*", "They are too small for you. You put them in your coat, on the side where you do not keep anything else."], {"to": "end"}],
+		"lamp": [{"act": "lamp"}, ["colm", "I have. It's a good one. I'd been asking her for a turn with it since the spring."], {"wait": 1.0}, ["colm", "You don't mean it, do you? When you ask."], {"to": "end"}],
+		"keep": [["colm", "I've nowhere to put them. I've been carrying them about for two days. I keep thinking that she'll want them back."], ["*", "In the end you each take something, and neither of you says what."], {"to": "end"}],
+		"end": [["colm", "I've got to get back. I was only ever Holtdays."], {"wait": 1.0}, ["colm", "I'm all of them, now. For a bit."]],
+		"off": [["colm", "I'll leave it here, then. On the stone. It'll be on the stone."]]
+	}
+}

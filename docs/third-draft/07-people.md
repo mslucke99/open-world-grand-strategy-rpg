@@ -226,6 +226,8 @@ The war is simulated. A stray arrow can hit anybody. So the story is not written
 | the one who defers | Stell | his deputy, who is brisk and has a new form | it gets harder |
 | a crown | whoever has it | whoever has it next | the realm's [day](04-ten-realms.md#ten-days-that-could-change-a-realm) may come early |
 
+**As it was built.** Three people stand where they could be killed: Berta, Osric and Perrin. If their town is taken by storm after the first autumn, they may be. Two days later somebody finds you on the road (Colm, the Marshal, Joan), and says so, and says whether anything could have been done. On the last night Colm has Berta's place, and his own words for it. The rest of the table waits until there is a way for the others to be lost. Sunniva, Isaude and the Registrar cannot be, as yet.
+
 **Rules**
 - An understudy never speaks the first actor's lines. Every understudy has their own twenty or so, written for them. That is the real price of this system. It is worth paying.
 - Nobody close dies off screen without a scene somewhere afterwards. A letter, a bed being stripped, a dog that will not get up.

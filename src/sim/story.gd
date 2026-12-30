@@ -40,6 +40,7 @@ static func known(w: World, k: String) -> bool: # "a|b" is either of them
 	if k == "told_nobody": return Tale.rec(w).get("told", "") == "nobody"
 	if k.begins_with("signed_"): return Book.count(w) >= int(k)
 	if k.ends_with("_here"): return People.here(w, k.trim_suffix("_here"))
+	if k.ends_with("_known"): return People.rec(w, k.trim_suffix("_known")).get("met", 0) > 0
 	if k in ["wall_ok", "camp_ok"] or (k.begins_with("eight_") or k.begins_with("light_")) and not Tale.did(w, k): return EightDays.may(w, k)
 	for x in k.split("|"): if Tale.did(w, x) or Tale.rec(w).get(x, false) is bool and Tale.rec(w).get(x, false) or People.happened(w, x): return true
 	return false
@@ -203,6 +204,7 @@ static func facts(w: World) -> Dictionary:
 	var out := {}
 	for k in Tale.rec(w).get("done", {}): out[k] = true
 	for k in Tale.rec(w): if Tale.rec(w)[k] is bool or Tale.rec(w)[k] is String or Tale.rec(w)[k] is int: out[k] = Tale.rec(w)[k]
+	for id in People.settle(w): out[id + "_here"] = People.here(w, id)
 	out["signed"] = Book.count(w)
 	if not out.has("rules"): out["rules"] = 0
 	if not out.has("rank"): out["rank"] = 0

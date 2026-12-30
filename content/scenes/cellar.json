@@ -1,0 +1,19 @@
+{
+	"who": {"berta": "berta", "colm": {"name": "Somebody else down there", "ink": "#b7b39a"}},
+	"start": "in", "stays": true, "reach": 8, "leave": "off", "busy": true, "near": 5,
+	"set": {"r": 2.5, "props": [["grating", 0, 0, 0]], "cast": {}},
+	"does": {"met": {"mark": ["cellar"], "people": [["berta", "came_to_the_grating", 2.0]]}, "soup": {"gold": -4, "people": [["berta", "brought_bread", 1.0]]}, "word": {"people": [["berta", "took_her_word", 1.5]], "ask": [{"kind": "attack", "sway": 8}], "say": "You can carry her number to any council that wants the town back. It is the right number."}, "key": {"people": [["berta", "offered_to_get_her_out", 1.0]]}},
+	"beats": {
+		"in": [["*", "The town has been taken. There are other people's colours over the south gate."], ["*", "Low down in the wall there is a grating, for the rain. When you walk past it, somebody says *psst*."], {"wait": 0.8},
+			["berta", "Don't look down. You're having a rest. You're somebody having a *rest*."], ["colm", "Who is it?"], ["berta", "It's a friend. It's got friend's boots."], {"act": "met"}, {"to": "ask"}],
+		"ask": [{"choose": [{"say": "How many of you are down there?", "to": "many", "id": "many"}, {"say": "I can get you out.", "to": "out", "id": "out"}, {"say": "Put some bread through the bars.", "to": "bread", "aloud": false, "id": "bread"}, {"say": "What do you need?", "to": "need", "id": "need"}, {"say": "Get up, and stretch, and go on.", "to": "end", "aloud": false}], "secs": 30, "silent": "end"}],
+		"many": [["berta", "Eleven. We were on the gate, and then there wasn't one. It's the wine merchant's. He says that we can stay until somebody wins."], ["colm", "He's charging us."], ["berta", "He's *writing it down*. It's not the same."], {"to": "ask"}],
+		"out": [{"act": "key"}, ["berta", "I dare say. And then who's here?"], {"wait": 1.0}, ["berta", "I can hear them change the guard. It's right on top of us. They do it badly. It'll matter, that, to somebody."], {"to": "ask"}],
+		"bread": [{"act": "soup"}, ["*", "It goes through, end on. There is some whispering, and the sound of something being cut into eleven."], ["berta", "You've got one thing right in your life, then."], {"to": "ask"}],
+		"need": [["berta", "Tell them there's a hundred and forty of them, and ninety are asleep by nine. Tell them the south gate's hung badly. It always was."], {"act": "word"}, {"wait": 0.8}, ["berta", "And tell my sister I've got a cold. She'll only want to know if I'm warm."], {"to": "ask"}],
+		"end": [["berta", "Go on, then. You've been resting for ages."], {"wait": 1.2}, ["berta", "What's it like? Up there? Is it a clear one?"], {"choose": [{"say": "It's clear. You can see all of them.", "to": "clear"}, {"say": "It's raining.", "to": "rain"}], "secs": 14, "silent": "rain"}],
+		"clear": [["berta", "Right. Good."], ["*", "You hear her telling the others."]],
+		"rain": [["berta", "It is not. I can *see* your boots."]],
+		"off": [["berta", "That's it. Nice and slow. You've not seen a thing."]]
+	}
+}

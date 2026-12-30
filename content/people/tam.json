@@ -9,6 +9,7 @@
 	"off": "Right you are. Mind that step, it's going.",
 	"bye": "Back to standing. I'm getting ever so good at it.",
 	"hello": [
+		{"id": "t_osric", "if": {"osric_dead": true, "met": [">", 0]}, "then": [["tam", "He'd got a list. In his coat. I've got it now."], ["tam", "It says *flints*, and *write to uncle*, and then it says *Tam: boots*."], ["*", "He looks at his boots. They are new."]]},
 		{"id": "t_first", "if": {"met": 0}, "then": [["tam", "Can I ask you something? If you'd made this door, would you tell anybody?"], ["tam", "Tam. I'm in the army. It's my brother's idea of keeping an eye on me."]]},
 		{"id": "t_fair", "if": {"met": 0, "at": "fair"}, "then": [["tam", "He's got the gravy half. He always gets the gravy half. He *plans*."], ["tam", "I'm Tam. Do you want a bit of crust?"], {"mark": "met_brothers"}]},
 		{"id": "t_held", "if": {"tam_held": true, "tam_home": false}, "say": "They've given me a hinge to do. I asked. I asked quite a lot, in the end."},

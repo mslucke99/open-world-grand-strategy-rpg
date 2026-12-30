@@ -9,6 +9,8 @@
 	"off": "Off you go. Eat something.",
 	"bye": "These won't dry themselves. Well. They will. But you know what I mean.",
 	"hello": [
+		{"id": "j_perrin", "if": {"perrin_dead": true, "met": [">", 0]}, "then": [["joan", "Take the other end of this."], ["*", "You take it, and fold when she folds. It is some time before she says anything else."], ["joan", "You're not as tall as him. It's all right. I'll get used to it."]]},
+		{"id": "j_berta", "if": {"berta_dead": true, "met": [">", 0]}, "say": "I've three of her collars here. I did them again this morning. I don't know who I think they're for."},
 		{"id": "j_first", "if": {"met": 0}, "then": [["joan", "You've met my husband. I can tell. You've got the look of somebody who's done all the talking."], ["joan", "Joan Tallow. Is he all right? Did he say anything? What sort of *mm*?"]]},
 		{"id": "j_siege", "if": {"siege": true}, "say": "I've hung every sheet we own on the south wall. It won't stop anything. But they can't see through it."},
 		{"id": "j_fallen", "if": {"fallen": true}, "say": "Soldiers have the same shirts, whoever they are. You'd be surprised what's in the pockets."},

@@ -4002,8 +4002,9 @@ func dispatch() -> void: # dispatch-SEED.THING: the hill, the box, the fight, th
 	await shot("beacon-gone")
 	await wait(8.0)
 	var foes: Array = G.field.actors.filter(func(a): return a.side == q.foe and not a.dead)
-	assert(foes.size() >= 2 and foes[0].target != null, "nobody came: %d" % foes.size())
-	var to: Vector3 = foes[0].position - G.field.player.position
+	var after_us: Array = foes.filter(func(a): return a.target != null) # the host down on the road is not
+	assert(after_us.size() >= 2, "nobody came: %d of %d" % [after_us.size(), foes.size()])
+	var to: Vector3 = after_us[0].position - G.field.player.position
 	G.field.player.yaw = atan2(-to.x, -to.z)
 	await wait(0.4)
 	await shot("beacon-fight")

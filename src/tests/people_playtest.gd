@@ -514,7 +514,10 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	var w: World = G.world
 	for k in q.get("needs", []):
 		if k == "told_nobody": Tale.rec(w)["told"] = "nobody"
+		elif k.ends_with("_known"): People.rec(w, k.trim_suffix("_known"))["met"] = 1
 		elif not k.ends_with("_here"): Tale.mark(w, k.get_slice("|", 0))
+	if q.has("after") and String(q.after[0]).ends_with("_dead"): People.lose(w, String(q.after[0]).trim_suffix("_dead"))
+	if q.has("after") and q.after[0] == "eight_over": w.s["eight"] = {"stage": "over", "end": String(q.needs[0]).trim_prefix("eight_"), "sid": People.stage(w).wall, "atk": w.s.setts[People.stage(w).fair].home, "def": w.s.setts[People.stage(w).wall].home}
 	for x in Story.all(): # everything before it has been and gone
 		if x.id == q.id: break
 		Tale.rec(w).get_or_add("occ", {})[x.id] = {"state": "done", "pos": Vector2.ZERO, "sid": -1, "h": 0.0}

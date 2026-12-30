@@ -39,6 +39,9 @@ The third draft, piece by piece, on the branch `third-draft`. A line is only mar
 | The three years: 30 days that come round whether you do or not, and what is left behind if you miss them | [08](08-until-relieved.md) | done. Test `three_years`, play `day-NAME` for each one. The debt that is paid over the water is still to come |
 | The Book of Nights: asking a place, being told no, its page, and the dates in the journal and on the map | [08](08-until-relieved.md) | done. Play `third` |
 | The last night: eight bells at the ford, whoever you earned, whatever you owe, ten endings, the year, sixty more, and *Your turn* | [08](08-until-relieved.md), [17](17-scenes.md) | done. Play `last-ENDING`. Whoever sat down in the chair is at the ford in the next game |
+| The war can take the people you know, somebody comes and tells you, and somebody else stands where they stood | [07](07-people.md#roles-and-understudies) | done for Berta, Osric and Perrin, who stand on walls. Nobody is lost in the first three quarters of a year, or under sixteen. Plays `day-bed`, `day-board`, `day-ladder` |
+| An autumn with no siege in it: a peace, or a town that has already fallen | [08](08-until-relieved.md#what-if) | done. Plays `day-hinge`, `day-cellar` |
+| Three years with something broken on purpose, in small worlds and in ten realms | [20](20-how-to-build-it.md#tests-worth-having) | done. Test `story_soak`: eight ways to break it, and the last night has come in all of them |
 | A setting for no clock at all | [08](08-until-relieved.md#what-if) | done. A day that you miss comes round again in a year |
 | Who is waiting for you to come home, and what they write | [07](07-people.md#who-is-waiting-for-you) | done: the question, a home in a real village, and 14 letters. They do not turn up in person yet |
 

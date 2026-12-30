@@ -1,5 +1,5 @@
 {
-	"name": "Perrin Tallow", "short": "Perrin", "age": 58, "work": "lantern keeper", "stranger": "the man with the ladder", "ink": "#d8b26a",
+	"name": "Perrin Tallow", "short": "Perrin", "age": 58, "risk": 0.2, "lost": "Perrin Tallow, who kept the lanterns at {home}, was up a ladder when they got in. The lamp was still lit in the morning.", "work": "lantern keeper", "stranger": "the man with the ladder", "ink": "#d8b26a",
 	"look": {"as": "m", "skin": 0, "hair": 0, "cut": "bald", "coat": "#4f4437", "trim": "#a5803f", "hat": "", "age": 58, "iris": "#5b5a46", "grey": 0.9, "tall": 0.98},
 	"home": {"is": "wall"}, "needs": "a walled town with ward-lanterns",
 	"waits": {"who": "joan", "is": "wife"},
@@ -9,6 +9,7 @@
 	"off": "Mm.",
 	"bye": "Mm.",
 	"hello": [
+		{"id": "p_berta", "if": {"berta_dead": true, "met": [">", 0]}, "then": [["perrin", "I leave the gate one lit."], ["*", "He goes up four rungs, and looks at nothing, and comes down again."], ["perrin", "In the day, as well."]]},
 		{"id": "p_first", "if": {"met": 0}, "then": [["perrin", "Mm."], ["*", "He goes up four rungs, does something small to the lantern, and comes down again."], ["perrin", "Tallow."], ["*", "After a moment you realise that it is his name."]]},
 		{"id": "p_siege", "if": {"siege": true}, "say": "They'll go for the lamps. I would."},
 		{"id": "p_wet", "if": {"wet": true, "met": [">", 0]}, "say": "Wet wick."},
