@@ -45,8 +45,8 @@ func build(field: Node3D, sett: Dictionary) -> void:
 	TownHouses.warm_up()
 	plan = f.town_plan(t)
 	plan.renew()
-	paint = TownHouses.new(plan, style, hash([G.world.s.seed, t.id]), col, th)
-	if size > 0:
+	paint = TownHouses.new(plan, style, hash([G.world.s.seed, t.id]), col, th, Manner.of(G.world, t))
+	if size > 0 or not paint.way.is_empty():
 		wallc = paint.walls[0]
 		roofc = paint.roofs[0]
 	# The square, with the banner of whoever holds the place.

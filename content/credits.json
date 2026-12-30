@@ -1,0 +1,20 @@
+{
+	"parts": [
+		{"head": "People who really build like that", "text": "Every way of building in this country was learned from somebody. We took the house, the wall and the bridge. Holy places belong to the people who use them, and we have left them where they are.", "rows": [
+			["Turf houses, Iceland", "grass on the roof, in a country with very little wood"],
+			["Gasshō farmhouses, Shirakawa-gō, Japan", "a roof as steep as the winter is long"],
+			["Tower houses, Svaneti, Georgia", "a tower beside each family's own door"],
+			["Tulou, Fujian, China", "earth walls a yard thick, and every room the same size"],
+			["Ganvié, Lake Nokoué, Benin", "a town on legs, built by people who were being chased"],
+			["Tongkonan of the Toraja, Sulawesi, Indonesia", "a roof which some say was a boat first"],
+			["Djenné, Mali", "a town of earth, plastered again by everybody, all in one day"],
+			["The gers and yurts of Central Asia", "a house of felt that can be gone by noon"],
+			["The stepped gables of the Low Countries", "a stair to nowhere, on every roof"],
+			["Burano, and other painted fishing towns", "no two walls that touch are the same colour"],
+			["Palmanova, and other towns that were drawn first", "everything where the drawing says"]]},
+		{"head": "Things we heard", "text": "", "rows": [
+			["Running water", "recorded by Fg2, given to everybody"],
+			["Rain", "recorded by ジダネ, given to everybody"]]},
+		{"head": "What it runs on", "text": "", "rows": [["Godot Engine", "made by its many contributors. The full notice is below"]]}
+	]
+}

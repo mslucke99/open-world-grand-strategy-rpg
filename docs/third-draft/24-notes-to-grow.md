@@ -85,6 +85,8 @@ Your notes of 29 December 2026, written down so that they are not lost. **None o
 
 The last two are my favourites. A whole place sharing one job, every year, for ever, is what this game is about.
 
+**Built so far:** twelve ways of building, one to a realm or to a kind of ground. Turf on the northern coast, steep thatch where there is snow, legs in the marshes, one town of earth in each country, and for the realms: towers (Drakhan), upturned boats (Skerry), equal rooms and galleries (the Greenhold), stepped gables (Sarn), felt among the houses (Ulvar), painted walls (Maravel), a drawing that the town was corrected to match (Ysmerin), little glass rooms on the roofs (the College) and steep roofs again for the Dawnsee. Valmere keeps its timber and plaster. The first time you walk into each, the game says one thing about it. They are in `src/gfx/manner.gd`. Test `manners`, plays `manner-NAME`.
+
 - **One region, one tradition, done properly.** Never five of them stuck on the same house.
 - **Leave the holy things alone.** We want the house, the wall and the bridge. Temples, mosques, meeting houses and graves belong to the people who use them.
 - **Name every one of them** in [the credits](23-where-ideas-came-from.md#for-the-buildings), and have somebody who grew up with it take a look before strangers do.

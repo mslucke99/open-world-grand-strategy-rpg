@@ -973,6 +973,7 @@ func crowns() -> void:
 		var me: int = w.s.player_nation
 		for n in w.s.nations: n.think = INF
 		for a in w.s.armies: w._idle(a, 9000.0)
+		w.s["powers"] = {} # or a clerk with seven hats keeps the trade up all by herself
 		var t: Dictionary = w.s.setts.filter(func(x): return x.owner != me and x.type == 1)[0]
 		var from: int = t.owner
 		w.set_owner(t.id, me)
@@ -4254,3 +4255,33 @@ func deeds() -> void:
 	print("  %d battles, %d deeds, %d of %d captains with a name for something" % [kinds.battle, kinds.deed, famous, hosts])
 	assert(famous > 5, "somebody has a reputation")
 	print("deeds ok")
+
+func manners() -> void: # each way of building turns up in some world, one to a place, and every house in it stands up
+	TownHouses.warm_up()
+	var seen := {}
+	for s in [4242, 77, 19]:
+		var w := World.create(s, 0, 1, false, 10)
+		w.land.bake(w)
+		var here := {}
+		for t in w.s.setts:
+			var way := Manner.of(w, t)
+			assert(way == Manner.of(w, t) and (way == "" or Manner.ALL.has(way)))
+			here[way] = here.get(way, 0) + 1
+			if way == "" or seen.has(way): continue
+			seen[way] = true
+			var plan := TownPlan.of(w, t)
+			var paint := TownHouses.new(plan, 0, hash([s, t.id]), Color.RED, Color.BLUE, way)
+			var some := plan.plots.filter(func(p): return paint.plain(p))
+			for i in mini(some.size(), 40):
+				var p: Dictionary = some[i]
+				var b := MB.new()
+				var r := RandomNumberGenerator.new()
+				r.seed = i
+				paint.one(b, p, r)
+				var box := b.mesh().get_aabb()
+				assert(box.size.y > 1.8 and box.size.y < 34.0 and maxf(box.size.x, box.size.z) < Vector2(p.w, p.d).length() + 8.0, "%s, %s, %d floors, %s by %s: %s" % [way, p.use, p.floors, p.w, p.d, box])
+		assert(here.get("earth", 0) == 1, "one town of earth, and no more")
+		print("  %d: %s" % [s, here])
+	assert(seen.size() == Manner.ALL.size(), "not built anywhere: %s" % [Manner.ALL.keys().filter(func(k): return not seen.has(k))])
+	for k in Manner.ALL: assert(Manner.says(k).length() > 40)
+	print("manners ok")

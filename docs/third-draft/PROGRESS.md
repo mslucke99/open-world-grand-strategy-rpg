@@ -44,6 +44,7 @@ The third draft, piece by piece, on the branch `third-draft`. A line is only mar
 | Three years with something broken on purpose, in small worlds and in ten realms | [20](20-how-to-build-it.md#tests-worth-having) | done. Test `story_soak`: eight ways to break it, and the last night has come in all of them |
 | Powers without crowns: sixteen people who speak for somebody, what they ask, what they do for you and without you, seven moods that may grow, and the day on which each order splits | [05](05-powers-without-crowns.md#as-it-was-built) | done. Test `powers`, plays `power-NAME` and `quarrel-ORDER`. Guilds, lanes and orders keep their own files, and share the page |
 | *People who know me*, in the journal | [05](05-powers-without-crowns.md#on-screen) | done. No bars and no numbers |
+| Twelve ways of building, learned from real ones, and a page of thanks that names them | [24](24-notes-to-grow.md#5-buildings-from-all-over-the-world) | done. Test `manners`, plays `manner-NAME`. Kethra still has its flat roofs |
 | One post: how a rider rides, how far it is and what may stop him are in one file, and the journal says what you have sent and when it ought to be there | [01](01-what-we-have.md#what-to-do-with-each-part) | done. Test `post` |
 | Saves from before all this | [20](20-how-to-build-it.md) | they open, and everybody new moves in. The save format did not have to change. Test `old_saves` |
 | A setting for no clock at all | [08](08-until-relieved.md#what-if) | done. A day that you miss comes round again in a year |

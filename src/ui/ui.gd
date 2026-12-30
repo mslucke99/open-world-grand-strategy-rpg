@@ -286,8 +286,19 @@ func _title_panel() -> void:
 		button("Load Game", open_runs, null, false, false)
 	button("Settings", open_settings, null, false, false)
 	button("Controls", func(): open(help_panel, Vector2(900, 700)), null, false, false)
+	button("Thanks", func(): open(_thanks_panel, Vector2(820, 700)), null, false, false)
 	button("Quit", func(): get_tree().quit(), null, false, false)
 	text("[center]%s[/center]" % col("Version %s%s" % [ProjectSettings.get_setting("application/config/version", ""), ".   F9 keeps a note when something goes wrong" if Prefs.notes else ""], Color(0.72, 0.68, 0.58)), null, 13)
+
+func _thanks_panel() -> void: # whom we learned it from
+	head("Thanks")
+	var v := scroll()
+	for q in Content.file("credits").parts:
+		head(q.head, v)
+		if q.text != "": text(col(q.text, Color.WHEAT), v, 14)
+		for r in q.rows: text("%s  %s" % [r[0], col(r[1], Color.GRAY)], v, 14)
+	text(col(Engine.get_license_text(), Color.GRAY), v, 11)
+	button("Back", func(): open(_title_panel, Vector2(540, 420)), null, false, false)
 
 func new_page() -> void:
 	ng.seed = randi() % 100000

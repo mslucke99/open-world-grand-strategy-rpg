@@ -35,7 +35,7 @@ The rows with a number were looked up on 29 December 2026. The others are genera
 
 ## For the buildings
 
-A list to start from. [None of it is in the game yet.](24-notes-to-grow.md#5-buildings-from-all-over-the-world)
+Eight of these stand in the game now, and so do the four without a number, which are general knowledge. The stepwells, the windcatchers and the bridge of rope are still [to come](24-notes-to-grow.md#5-buildings-from-all-over-the-world). The game names all of them itself, under *Thanks* on its first page.
 
 | From | What it does | What we could learn from it |
 |---|---|---|
@@ -49,6 +49,10 @@ A list to start from. [None of it is in the game yet.](24-notes-to-grow.md#5-bui
 | **Windcatchers**, Yazd, Iran | a tower on the roof that catches the wind and cools the rooms below [\[17\]](#sources) | chimneys that work the other way round |
 | **Djenné**, Mali | every year before the rains the town turns out and plasters its great mosque again [\[18\]](#sources) | the day, and not the mosque |
 | **Q'eswachaka**, Peru | a bridge of grass rope over the Apurímac, woven again each June by four Quechua communities [\[19\]](#sources) | a bridge that is a promise |
+| **Gers and yurts**, Central Asia | a round house of felt on a folding frame | a town that says it could be gone by noon |
+| **Stepped gables**, the Low Countries | a brick front that goes up in stairs | what a merchant builds when he may not build a tower |
+| **Burano**, and other painted fishing towns | bright walls, each unlike the next | a small realm that wants to be looked at |
+| **Palmanova**, and other towns drawn before they were built | everything where the drawing says | a town that has been corrected |
 
 ## Two cautions
 

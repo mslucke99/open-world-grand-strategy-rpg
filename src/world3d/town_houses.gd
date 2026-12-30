@@ -13,8 +13,12 @@ var walls: Array = []          # what the place likes to paint its walls, and ho
 var roofs: Array = []
 var trims: Array = []
 var frames := 0                # how the carpenters here set their beams
+var manner := ""               # and whose way of building it is: see Manner
+var way := {}
 
-func _init(p: TownPlan, style_: int, s: int, col_: Color, mark_: Color) -> void:
+func _init(p: TownPlan, style_: int, s: int, col_: Color, mark_: Color, manner_ := "") -> void:
+	manner = manner_
+	way = Manner.ALL.get(manner, {})
 	plan = p
 	style = style_
 	seed_ = s
@@ -30,9 +34,13 @@ func _init(p: TownPlan, style_: int, s: int, col_: Color, mark_: Color) -> void:
 		[Color("#a65337"), Color("#8f4a36"), Color("#b8643c"), Color("#7d5140")],
 		[Color("#535f70"), Color("#5f625f"), Color("#4c5a5e"), Color("#6b6460")],
 		[Color("#c9a277"), Color("#d8b98c"), Color("#c08f68")]][style]
+	if not way.is_empty():
+		plasters = Manner.tones(manner, "walls")
+		tiles = Manner.tones(manner, "roofs")
 	for i in 3: walls.append(plasters.pop_at(r.randi() % plasters.size())) # three colours to a town, so that you can tell one from the next
 	for i in 2: roofs.append(tiles.pop_at(r.randi() % tiles.size()))
 	trims = [Color("#624332"), Color("#4a382e"), Color("#7a5a3e"), Color("#4d5a4a")] if style == 0 else [RegionalArt.TRIM[style], RegionalArt.TRIM[style].darkened(0.15), RegionalArt.TRIM[style].lightened(0.1)]
+	if not way.is_empty(): trims = Manner.tones(manner, "trims")
 	frames = r.randi() % 3
 
 static func warm_up() -> void: # materials are shared, so they are made before any thread asks for them
@@ -45,11 +53,14 @@ static func warm_up() -> void: # materials are shared, so they are made before a
 
 func _mat(b: MB, s: int, repeat := 2.0) -> MB: return b.surface(RegionalArt.material(s), repeat)
 func height(p: Dictionary) -> float: return GROUND + (p.floors - 1) * FLOOR if p.use not in ["barn", "warehouse", "temple", "chapel", "merchants"] else {"barn": 3.0, "warehouse": 5.4, "temple": 7.2, "chapel": 4.8, "merchants": 6.4}[p.use]
-func face(p: Dictionary) -> float: return p.d * 0.5 + (0.30 * (p.floors - 1) if style == 0 else 0.0) # how far out its upper front stands
-func gable(p: Dictionary) -> bool: return p.use in ["temple", "chapel", "merchants", "warehouse"] or p.use not in ["barracks", "barn", "yard", "crafts", "poor", "hovel"] and p.floors >= 2 and p.w < p.d * 1.12
+func face(p: Dictionary) -> float: return p.d * 0.5 + (0.30 * (p.floors - 1) if style == 0 and way.is_empty() else 0.0) # how far out its upper front stands
+func plain(p: Dictionary) -> bool: return p.use in ["house", "shop", "hovel", "workshop"] # what people live in. Great buildings are the same everywhere
+func gable(p: Dictionary) -> bool:
+	if way.has("gable") and plain(p): return true
+	return p.use in ["temple", "chapel", "merchants", "warehouse"] or p.use not in ["barracks", "barn", "yard", "crafts", "poor", "hovel"] and p.floors >= 2 and p.w < p.d * 1.12
 func top(p: Dictionary) -> float: # the ridge
-	return height(p) + 0.9 if style == 2 else height(p) + (p.w if gable(p) else p.d) * _pitch(p) * 0.5
-func _pitch(p: Dictionary) -> float: return 1.30 if style == 1 else 1.35 if p.use in ["temple", "chapel"] else 1.18 if p.use in ["hovel", "barn"] else 1.02 if gable(p) else 0.86
+	return height(p) + 0.9 if style == 2 or way.get("shape", "") == "earth" and plain(p) else height(p) + way.get("lift", 0.0) + (p.w if gable(p) else p.d) * _pitch(p) * 0.5
+func _pitch(p: Dictionary) -> float: return way.pitch if way.has("pitch") and plain(p) else 1.30 if style == 1 else 1.35 if p.use in ["temple", "chapel"] else 1.18 if p.use in ["hovel", "barn"] else 1.02 if gable(p) else 0.86
 
 ## Everything in one part of the place. which: the numbers of its plots; plots: whether to draw gardens there too.
 func draw(which: Array, greens: Array, hearts: Array) -> MB:
@@ -157,6 +168,7 @@ func _home(b: MB, p: Dictionary, r: RandomNumberGenerator) -> void:
 	var wall: Color = walls[[0, 0, 1, 1, 2][r.randi() % 5]].darkened(r.randf() * 0.09)
 	var trim: Color = trims[r.randi() % trims.size()]
 	var stone := Color("#9d9583").darkened(r.randf() * 0.12)
+	if not way.is_empty(): return _built(b, p, r)
 	var plaster: int = RegionalArt.WALL_SURFACES[style]
 	var stone_foot: bool = style != 2 and not poor and (style == 1 or p.floors > 1 and r.randf() < 0.55)
 	var jetty: float = 0.30 if style == 0 and p.floors > 1 else 0.0
@@ -203,6 +215,189 @@ func _home(b: MB, p: Dictionary, r: RandomNumberGenerator) -> void:
 		var foot := o + bs * Vector3(p.side * w * 0.27, h - 0.2, -d * 0.18)
 		_stack(b, foot, rot, top(p) + 0.75 - h + 0.2, Color("#8f7565") if style == 0 else stone.darkened(0.15))
 	_clutter(b, o, p, rot, f0, r)
+
+# ---------------------------------------------------------------- the same house, as they would build it here
+func _built(b: MB, p: Dictionary, r: RandomNumberGenerator) -> void:
+	if r.randf() < way.get("tents", 0.0) * (1.0 if p.floors == 1 else 0.45) and p.use in ["house", "hovel"]: return _tent(b, p, r)
+	var o := Vector3(p.pos.x, way.get("lift", 0.0), p.pos.y)
+	var bs := Basis(Vector3.UP, p.rot)
+	var turn := Vector3(0, p.rot, 0)
+	var w: float = p.w
+	var d: float = p.d
+	var h := height(p)
+	var z := d * 0.5
+	var poor: bool = p.use == "hovel"
+	var wall: Color = walls[[0, 0, 1, 1, 2][r.randi() % 5] if manner != "painted" else r.randi() % 3].darkened(r.randf() * 0.07)
+	var trim: Color = trims[r.randi() % trims.size()]
+	var shape: String = way.get("shape", "")
+	var m := _mat(b, way.wall, 1.15 if manner == "gabled" else 2.4 if way.wall == S.STONE else 1.7 if way.wall == S.TIMBER else 2.0)
+	if way.has("lift"): # legs, a deck to stand on, and steps down to dry land
+		for x in 3: for y in 3: b.cyl(Vector3(o.x, -0.5, o.z) + bs * Vector3((x - 1) * w * 0.46, 0, (y - 1) * d * 0.46), 0.13, 0.11, o.y + 0.5, trims[0], 6)
+		_mat(b, S.TIMBER, 1.4).box(o + bs * Vector3(0, -0.09, 0.45), Vector3(w + 0.7, 0.18, d + 1.5), trims[1].lightened(0.1), turn)
+		for i in 3: b.box(o + bs * Vector3(p.side * w * 0.22, -0.28 - i * 0.26, z + 1.35 + i * 0.26), Vector3(1.3, 0.09, 0.30), trims[1], turn)
+		for x in [-0.5, -0.17, 0.17, 0.5]: if absf(x - p.side * 0.22) > 0.2: b.cyl(o + bs * Vector3(x * (w + 0.5), 0, z + 1.1), 0.05, 0.05, 0.95, trims[0], 5)
+		b.box(o + bs * Vector3(-p.side * w * 0.16, 0.92, z + 1.1), Vector3(w * 0.66, 0.07, 0.07), trims[0], turn)
+		m.box(o + Vector3.UP * h * 0.5, Vector3(w, h, d), wall, turn)
+	else: m.box(o + Vector3.UP * (h * 0.5 - 0.4), Vector3(w, h + 0.8, d), wall, turn)
+	if shape == "earth": _earthen(b, o, p, h, wall, r)
+	elif not way.has("lift"): _mat(b, S.STONE).box(o + Vector3.UP * 0.12, Vector3(w + 0.14, 0.75, d + 0.14), Color("#8f8778") if way.wall != S.STONE else wall.darkened(0.18), turn)
+	if way.wall == S.TIMBER: for x in [-1, 1]: for y in [-1, 1]: _mat(b, S.TIMBER, 1.9).box(o + bs * Vector3(x * w * 0.5, h * 0.5, y * z), Vector3(0.24, h, 0.24), trims[0].darkened(0.1), turn)
+	if way.has("pilasters"): # everything where it was drawn
+		for x in [-0.5, 0.5]: m.box(o + bs * Vector3(x * (w - 0.3), h * 0.5, z + 0.05), Vector3(0.42, h, 0.16), trims[0], turn)
+		for k in p.floors: m.box(o + bs * Vector3(0, GROUND + k * FLOOR - 0.06, z + 0.06), Vector3(w + 0.2, 0.20, 0.20), trims[0], turn)
+	elif way.wall == S.STONE and manner == "gabled": for k in p.floors: m.box(o + bs * Vector3(0, GROUND + k * FLOOR - 0.04, z + 0.03), Vector3(w + 0.04, 0.15, 0.10), trims[0], turn)
+	# Windows, floor by floor.
+	var shut: Color = [Color("#5d7f74"), Color("#4f6c8a"), Color("#8c4a3b"), Color("#6f7c4a")][(seed_ + r.randi() % 3) % 4] if manner in ["painted", "keel"] else Color.TRANSPARENT
+	var slit: bool = manner == "tower"
+	for k in range(1, int(p.floors)):
+		var y := GROUND + (k - 1) * FLOOR + FLOOR * 0.55
+		var many := 3 if w > 6.3 or way.has("pilasters") else 2
+		if way.has("gallery"): # one walk round the whole of it, and every door the same
+			_mat(b, S.TIMBER, 1.6).box(o + bs * Vector3(0, y - FLOOR * 0.55 + 0.02, z + 0.62), Vector3(w + 0.3, 0.12, 1.25), trims[0], turn)
+			b.box(o + bs * Vector3(0, y - FLOOR * 0.55 + 0.95, z + 1.18), Vector3(w + 0.3, 0.08, 0.08), trims[0], turn)
+			for i in 9: b.box(o + bs * Vector3((i - 4) * (w + 0.1) / 8.0, y - FLOOR * 0.55 + 0.5, z + 1.18), Vector3(0.06, 0.9, 0.05), trims[0].lightened(0.06), turn)
+			for x in [-1, 1]: _mat(b, S.TIMBER, 1.9).box(o + bs * Vector3(x * w * 0.5, y - FLOOR * 0.55 - 0.2, z + 1.15), Vector3(0.15, GROUND * 2.0 - 0.6, 0.15), trims[0], turn)
+			for i in many: _window(b, o + bs * Vector3((i - (many - 1) * 0.5) * w / (many + 0.35), y - 0.1, z + 0.05), p.rot, 0.72, 1.35, trims[0], r.randf() < 0.6, Color.TRANSPARENT, false)
+		else:
+			for i in many: _window(b, o + bs * Vector3((i - (many - 1) * 0.5) * w / (many + 0.35), y, z + 0.05), p.rot, 0.34 if slit else 0.64, 0.8 if slit else 1.08, trim, r.randf() < 0.62, shut if many == 2 else Color.TRANSPARENT, not slit)
+			if way.has("balcony") and k == 1 and r.randf() < 0.6:
+				var x := (r.randi() % many - (many - 1) * 0.5) * w / (many + 0.35)
+				b.box(o + bs * Vector3(x, y - 0.72, z + 0.42), Vector3(1.55, 0.10, 0.80), trims[0], turn)
+				for i in 7: b.box(o + bs * Vector3(x + (i - 3) * 0.24, y - 0.32, z + 0.79), Vector3(0.035, 0.72, 0.035), Color("#3a3431"), turn)
+				b.box(o + bs * Vector3(x, y + 0.05, z + 0.79), Vector3(1.55, 0.05, 0.06), Color("#3a3431"), turn)
+				Dressing.flowerbox(b, o + bs * Vector3(x, y - 0.58, z + 0.92), p.rot, 1.2, Yards.FLOWERS[r.randi() % Yards.FLOWERS.size()])
+		_window(b, o + bs * Vector3(-p.side * w * 0.2, y, -z - 0.04), p.rot + PI, 0.3 if slit else 0.6, 0.8, trim, r.randf() < 0.4)
+		if p.gap > 0.8 and r.randf() < 0.7: _window(b, o + bs * Vector3(p.side * (w * 0.5 + 0.03), y, 0.1 * d), p.rot + p.side * PI / 2, 0.3 if slit else 0.56, 0.74, trim, r.randf() < 0.4)
+	_window(b, o + bs * Vector3(p.side * w * 0.15, 1.6, -z - 0.04), p.rot + PI, 0.6, 0.75, trim, r.randf() < 0.4)
+	match str(p.use):
+		"shop": _shopfront(b, o, p.rot, w, z, trim, r)
+		"workshop": _workfront(b, o, p, p.rot, w, z, trim, r)
+		_:
+			var x: float = p.side * w * (0.24 if w > 5.4 else 0.2)
+			_door(b, o + bs * Vector3(x, 0.05, z + 0.02), p.rot, 0.98, 2.02, trim, [Color("#624431"), Color("#5d6b4f"), Color("#7b3f33"), Color("#42596a")][r.randi() % 4] if not poor else Color("#5a4534"))
+			_window(b, o + bs * Vector3(-p.side * w * 0.22, 1.55, z + 0.04), p.rot, 0.5 if slit else 0.72, 0.9, trim, r.randf() < 0.7, shut if w > 5.4 else Color.TRANSPARENT)
+	# And over it all.
+	var tint: Color = roofs[0 if r.randf() < 0.75 else 1].darkened(r.randf() * 0.12)
+	var c := o + Vector3.UP * h
+	var gab := gable(p)
+	var skin: int = S.THATCH if way.has("thatch") else S.TIMBER if way.has("timber_roof") else RegionalArt.ROOF_SURFACES[1 if way.wall == S.STONE else 0]
+	match shape:
+		"earth": pass
+		"keel": _keel(b, c, w, d, p.rot, tint, wall, trim)
+		"hip": _hip(b, c, w, d, p.rot, tint)
+		"turf": _roof(b, c, w, d, p.rot, not gab, _pitch(p), S.GRASS, tint, wall, way.wall, 0.4)
+		"steps":
+			_roof(b, c + bs * Vector3(0, 0, 0), w - 0.5, d - 0.3, p.rot, false, _pitch(p) * w / maxf(w - 0.5, 1.0), skin, tint, wall, way.wall, 0.0)
+			var rise := w * 0.5 * _pitch(p)
+			var n := 5
+			for s in [-1, 1]: for i in n:
+				var wide := w * (1.0 - i / float(n)) + 0.02
+				m.box(c + bs * Vector3(0, rise * (i + 0.5) / n + 0.22, s * (z - 0.12)), Vector3(wide, rise / n + 0.5, 0.26), wall, turn)
+				b.box(c + bs * Vector3(0, rise * (i + 1.0) / n + 0.46, s * (z - 0.12)), Vector3(wide + 0.1, 0.10, 0.36), trims[0], turn)
+			_window(b, c + bs * Vector3(0, rise * 0.42, z + 0.04), p.rot, 0.62, 0.95, trims[0], r.randf() < 0.4, Color.TRANSPARENT)
+			if p.floors > 1 and r.randf() < 0.4: b.box(c + bs * Vector3(0, rise * 0.82, z + 0.5), Vector3(0.14, 0.16, 1.2), Color("#4a382b"), turn) # everybody here has something to haul up
+		_: _roof(b, c, w, d, p.rot, not gab, _pitch(p), skin, tint, wall, way.wall, way.get("eaves", 0.7) if p.gap > 0.5 else minf(way.get("eaves", 0.7), 0.5))
+	if way.has("attic"): for i in 2: # more floors, under the thatch, each smaller than the last
+		for x in ([-1, 1] if i == 0 else [0]): _window(b, c + bs * Vector3(x * w * 0.15, 0.85 + i * 1.6, z + 0.05), p.rot, 0.62, 0.78, trims[0], r.randf() < 0.5, Color.TRANSPARENT, false)
+	if way.has("cupola") and r.randf() < way.cupola:
+		var q := c + Vector3.UP * ((w if gab else d) * _pitch(p) * 0.5 - 0.15)
+		_mat(b, S.STONE).box(q, Vector3(1.5, 0.7, 1.5), wall, turn)
+		b.surface(Dressing.pane()).box(q + Vector3.UP * 0.85, Vector3(1.15, 1.0, 1.15), Color("#f0d9a0"), turn)
+		for x in [-1, 1]: for y in [-1, 1]: b.box(q + bs * Vector3(x * 0.6, 0.85, y * 0.6), Vector3(0.13, 1.1, 0.13), trims[0], turn)
+		_mat(b, S.SLATE).cyl(q + Vector3.UP * 1.4, 1.15, 0.0, 0.95, tint, 4, Vector3(0, p.rot + PI / 4, 0))
+	if way.has("tower") and not poor and p.w > 4.6 and absi(hash([seed_, p.pos])) % 100 < way.tower * 100.0: _family(b, o + bs * Vector3(-p.side * (w * 0.5 - 1.25), 0, -z + 1.25), p.rot, h + 6.2 + r.randf() * 2.6, wall, tint)
+	elif shape != "earth" and not way.has("lift") and r.randf() < 0.75:
+		_stack(b, o + bs * Vector3(p.side * w * 0.27, h - 0.2, -d * 0.18), p.rot, top(p) + 0.75 - h + 0.2, Color("#8f7565") if way.wall != S.STONE else wall.darkened(0.15))
+	_clutter(b, Vector3(o.x, 0, o.z), p, p.rot, z + (1.4 if way.has("lift") else 0.0), r)
+
+func _family(b: MB, c: Vector3, rot: float, tall: float, wall: Color, tint: Color) -> void: # a tower, for one family. It is a little wider at the top, so that things can be dropped
+	var turn := Vector3(0, rot, 0)
+	var bs := Basis(Vector3.UP, rot)
+	var m := _mat(b, S.STONE, 2.2)
+	m.box(c + Vector3.UP * (tall * 0.5 - 0.4), Vector3(2.5, tall + 0.8, 2.5), wall.lightened(0.05), turn)
+	m.box(c + Vector3.UP * (tall + 0.75), Vector3(3.0, 1.6, 3.0), wall.lightened(0.09), turn)
+	for k in 4:
+		var f := Basis(Vector3.UP, rot + k * PI / 2)
+		var way_ := Vector3(0, rot + k * PI / 2, 0)
+		for i in 3:
+			b.box(c + f * Vector3((i - 1) * 0.85, tall - 0.22, 1.38), Vector3(0.24, 0.42, 0.34), wall.darkened(0.25), way_)
+			if i != 1: b.box(c + f * Vector3((i - 1) * 0.55, tall + 0.75, 1.51), Vector3(0.34, 0.72, 0.03), Color("#1f1c1a"), way_)
+		b.box(c + f * Vector3(0, tall * 0.62, 1.26), Vector3(0.26, 0.66, 0.03), Color("#1f1c1a"), way_)
+	_mat(b, S.SLATE).cyl(c + Vector3.UP * (tall + 1.55), 2.35, 0.0, 1.25, tint, 4, Vector3(0, rot + PI / 4, 0))
+
+func _keel(b: MB, c: Vector3, w: float, d: float, rot: float, tint: Color, wall: Color, trim: Color) -> void: # a boat, turned over: the ends stand up
+	var bs := Basis(Vector3.UP, rot)
+	var rise := w * 0.5 * 1.25
+	var long := d + 2.0
+	var skin := _mat(b, S.TIMBER, 1.5)
+	var n := 7
+	var line := func(i: float) -> Vector2: # along, up
+		var u := i / n * 2.0 - 1.0
+		return Vector2(u * long * 0.5, u * u * u * u * 0.7 + u * u * 0.55)
+	for s in [-1, 1]:
+		_mat(b, S.TIMBER, 1.7).tri(c + bs * Vector3(-w * 0.5, 0, s * d * 0.5), c + bs * Vector3(w * 0.5, 0, s * d * 0.5), c + bs * Vector3(0, rise + 0.3, s * d * 0.5), c, wall.lightened(0.06))
+		b.box(c + bs * Vector3(0, rise + line.call(n if s > 0 else 0).y + 0.55, s * (long * 0.5 + 0.1)), Vector3(0.16, 1.3, 0.34), trim, Vector3(s * 0.35, rot, 0)) # stem and stern
+	for i in n:
+		var a: Vector2 = line.call(i)
+		var e: Vector2 = line.call(i + 1)
+		for s in [-1.0, 1.0]:
+			var over := 1.16
+			var p := [Vector3(0, rise + a.y, a.x), Vector3(0, rise + e.y, e.x), Vector3(s * w * 0.5 * over, a.y * 0.55 - 0.12, a.x * 0.97), Vector3(s * w * 0.5 * over, e.y * 0.55 - 0.12, e.x * 0.97)].map(func(q): return c + bs * q)
+			var under := c + bs * Vector3(0, -2.0, (a.x + e.x) * 0.5)
+			for lift in [0.0, 0.16]: # planks with a thickness
+				var up: Vector3 = Vector3.UP * float(lift)
+				var from: Vector3 = under if float(lift) > 0.0 else c + Vector3.UP * 40.0
+				skin.tri(p[0] + up, p[1] + up, p[2] + up, from, tint if i % 2 else tint.darkened(0.07))
+				skin.tri(p[1] + up, p[3] + up, p[2] + up, from, tint if i % 2 else tint.darkened(0.07))
+		var mid := (a + e) * 0.5
+		b.box(c + bs * Vector3(0, rise + mid.y + 0.20, mid.x), Vector3(0.26, 0.20, a.distance_to(e) + 0.08), trim.darkened(0.1), Vector3(-atan2(e.y - a.y, e.x - a.x), rot, 0))
+
+func _hip(b: MB, c: Vector3, w: float, d: float, rot: float, tint: Color) -> void: # four slopes, all the same
+	var bs := Basis(Vector3.UP, rot)
+	var skin := _mat(b, S.SLATE, 2.2)
+	var x := w * 0.5 + 0.35
+	var z := d * 0.5 + 0.35
+	var k := minf(x, z)
+	var rise := k * 0.72
+	_mat(b, S.STONE).box(c + Vector3.UP * 0.02, Vector3(x * 2.0, 0.24, z * 2.0), trims[0], Vector3(0, rot, 0))
+	var r0 := c + bs * Vector3(-(x - k), rise, -(z - k))
+	var r1 := c + bs * Vector3(x - k, rise, z - k)
+	var q := [Vector3(-x, 0.13, -z), Vector3(x, 0.13, -z), Vector3(x, 0.13, z), Vector3(-x, 0.13, z)].map(func(v): return c + bs * v)
+	var under := c - Vector3.UP * 3.0
+	var all := [[q[0], q[1], r0], [q[1], r1, r0], [q[3], q[2], r1], [q[3], r1, r0], [q[0], q[3], r0], [q[1], q[2], r1]] if x > z else [[q[0], q[1], r0], [q[2], q[3], r1], [q[1], q[2], r1], [q[1], r1, r0], [q[0], q[3], r0], [q[3], r1, r0]]
+	for f in all: skin.tri(f[0], f[1], f[2], under, tint)
+
+func _earthen(b: MB, o: Vector3, p: Dictionary, h: float, wall: Color, r: RandomNumberGenerator) -> void: # soft corners, and beam ends that are there to be climbed on, once a year
+	var bs := Basis(Vector3.UP, p.rot)
+	var m := _mat(b, S.PLASTER)
+	var turn := Vector3(0, p.rot, 0)
+	for x in [-1, 1]: for z in [-1, 1]:
+		m.cyl(o + bs * Vector3(x * p.w * 0.48, -0.3, z * p.d * 0.48), 0.52, 0.34, h + 1.1, wall.lightened(0.03), 8)
+		m.ball(o + bs * Vector3(x * p.w * 0.48, h + 0.85, z * p.d * 0.48), 0.33, wall.lightened(0.07), 1.7, 8)
+	for x in [-1, 1]: m.box(o + bs * Vector3(x * p.w * 0.5, h + 0.25, 0), Vector3(0.34, 0.75, p.d), wall, turn)
+	for z in [-1, 1]:
+		m.box(o + bs * Vector3(0, h + 0.25, z * p.d * 0.5), Vector3(p.w, 0.75, 0.34), wall, turn)
+		for i in 3: m.ball(o + bs * Vector3((i - 1) * p.w * 0.24, h + 0.66, z * p.d * 0.5), 0.24, wall.lightened(0.05), 1.5, 7)
+	m.box(o + Vector3.UP * (h + 0.02), Vector3(p.w, 0.14, p.d), wall.darkened(0.08), turn)
+	for y in (range(1, int(p.floors) + 1)):
+		for i in 4: b.cyl(o + bs * Vector3((i - 1.5) * p.w * 0.25, y * FLOOR + 0.12, p.d * 0.5 - 0.1), 0.075, 0.065, 0.72, trims[0], 6, Vector3(0, p.rot, 0) + Vector3(PI / 2, 0, 0))
+	if r.randf() < 0.3: # somebody's supper, drying
+		b.box(o + bs * Vector3(0.6, h + 0.14, -0.4), Vector3(1.6, 0.06, 1.1), Color("#c9622e"), turn + Vector3(0, 0.2, 0))
+
+func _tent(b: MB, p: Dictionary, r: RandomNumberGenerator) -> void: # round, felt, and gone by noon
+	var o := Vector3(p.pos.x, 0, p.pos.y)
+	var bs := Basis(Vector3.UP, p.rot)
+	var rr := minf(p.w, p.d) * 0.5
+	var felt: Color = walls[r.randi() % 3].lightened(0.12)
+	var trim: Color = trims[r.randi() % trims.size()]
+	var m := _mat(b, S.PLASTER, 1.6)
+	m.cyl(o - Vector3.UP * 0.2, rr, rr * 0.97, 2.15, felt, 14)
+	m.cyl(o + Vector3.UP * 1.95, rr * 1.04, 0.55, 1.35, felt.darkened(0.05), 14)
+	b.cyl(o + Vector3.UP * 3.24, 0.58, 0.50, 0.20, trim, 10).cyl(o + Vector3.UP * 3.40, 0.34, 0.34, 0.05, Color("#2b2521"), 8)
+	for y in [0.75, 1.72]: b.cyl(o + Vector3.UP * y, rr * 1.012, rr * 1.012, 0.13, trim if y > 1.0 else Color("#7c6a4c"), 14)
+	_door(b, o + bs * Vector3(0, 0.02, rr * 0.985), p.rot, 0.95, 1.72, trim.darkened(0.15), trim)
+	for x in [-1, 1]: b.cyl(o + bs * Vector3(x * rr * 0.75, 0, rr * 0.95), 0.035, 0.03, 2.3, Color("#6b5135"), 5)
+	if r.randf() < 0.5: Wares.folded(b, o + bs * Vector3(rr * 0.7, 0.1, rr * 1.05), p.rot, r)
 
 func _shopfront(b: MB, o: Vector3, rot: float, w: float, z: float, trim: Color, r: RandomNumberGenerator) -> void: # a hatch that lets down into a counter
 	var bs := Basis(Vector3.UP, rot)

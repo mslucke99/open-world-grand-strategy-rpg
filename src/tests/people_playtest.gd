@@ -1021,3 +1021,36 @@ func quarrel() -> void: # an order that cannot agree with itself, and one of the
 	await pt.wait(0.6)
 	await pt.shot("quarrel-after")
 	print("quarrel ok")
+
+func manner() -> void: # how they build: manner-keel. From above the roofs, and from the street
+	var way: String = pt.case
+	var found := {}
+	for seed_ in [4242, 77, 19]:
+		G.new_game(seed_, 0, 1, "ranger", "Rowan")
+		for t in G.world.s.setts: if Manner.of(G.world, t) == way and (found.is_empty() or t.type > found.type) and (way in ["steep", "turf", "stilts"] or t.type > 0): found = t
+		if not found.is_empty(): break
+	assert(not found.is_empty(), "Nobody builds like that: %s" % way)
+	var f: Node3D = G.field
+	var w: World = G.world
+	print("  %s: %s, type %d, %d places like it" % [way, found.name, found.type, w.s.setts.filter(func(t): return Manner.of(w, t) == way).size()])
+	G.pass_time(fposmod(10.5 - fmod(w.s.hour, 24.0), 24.0))
+	f.place_player(found.pos + Vector2(0, 9))
+	await pt.wait(4.0)
+	await _until(func(): return f.towns.has(found.id) and f.towns[found.id]._jobs.is_empty(), 20.0)
+	G.ui.hide()
+	var town: Node3D = f.towns[found.id]
+	var plots: Array = town.plan.plots.filter(func(p): return town.paint.plain(p))
+	var p: Dictionary = plots[plots.size() / 3]
+	var o: Vector3 = town.position
+	var cam := _lens(o + Vector3(World.radius(found) * 0.55, 26, World.radius(found) * 0.55), o + Vector3(-6, 0, -6), 52.0)
+	await pt.wait(0.8)
+	await pt.shot("manner-%s-above" % way)
+	for i in 2:
+		p = plots[plots.size() * (i + 1) / 4]
+		var face := Vector3(sin(p.rot), 0, cos(p.rot))
+		var at := o + Vector3(p.pos.x, 0, p.pos.y)
+		cam.queue_free()
+		cam = _lens(at + face * (p.d * 0.5 + 10.5) + face.cross(Vector3.UP) * 5.0 + Vector3.UP * 3.4, at + Vector3.UP * 3.0, 62.0)
+		await pt.wait(0.5)
+		await pt.shot("manner-%s-street%d" % [way, i])
+	print("manner ok")

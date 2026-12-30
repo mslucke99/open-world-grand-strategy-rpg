@@ -1196,6 +1196,10 @@ func _update_near() -> void:
 			if not t.visited:
 				t.visited = true
 				t["seen_h"] = world.s.hour
+				var way := Manner.of(world, t)
+				if way != "" and not way in G.hero.h.get_or_add("manners", []): # you have not seen a place built like this before
+					G.hero.h.manners.append(way)
+					G.say(Manner.says(way).replace("*", ""), Color.WHEAT)
 				G.hero.practice("trailcraft", 7)
 				G.ui.map_dirty = true
 			G.progress("courier", t.id)
