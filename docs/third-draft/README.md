@@ -1,6 +1,6 @@
 # Banners & Boons: the third draft
 
-Written on 29 December 2026. **This is design only. Nothing in here has been built.**
+Written on 29 December 2026 as a design. **It is being built now.** [What works so far](PROGRESS.md).
 
 The first draft was a map with a war on it. The [second](../design/README.md) turned that into a country that runs by itself. The third asks what the country is *about*, and who you are in it, and why anybody would remember it a year later.
 
@@ -37,6 +37,7 @@ The first draft was a map with a war on it. The [second](../design/README.md) tu
 | 16 | [The library](16-the-library.md) | the real texts: a picture book, a ship's log, letters, newspapers, songs, gravestones | **heavy** |
 | 17 | [Scenes](17-scenes.md) | twelve scenes written out in full | **heavy** |
 | 21 | [Kethra](21-kethra.md) | the country over the sea | **third year** |
+| 25 | [What it kept](25-what-it-kept.md) | bracelets of vitality, amulets of time, books without end: where they come from, what they do, who has them | the tables are open, the rest is **not** |
 | 22 | [Other tellings](22-other-tellings.md) | generated worlds, the Second Age, and small games of one evening | **endings** |
 | | **The cities** | | |
 | 11 | [Cities that fight back](11-cities-that-fight-back.md) | defences, rebuilt from the beginning | light |
@@ -84,6 +85,9 @@ The [seven pillars](../design/README.md#seven-pillars) still hold the roof up. T
 | "generated worlds feel lively and atmospheric despite coming from a seed" | [note 2](24-notes-to-grow.md#2-generated-worlds-that-feel-alive) |
 | "generic NPCs with various ways to generate them and then ways to make some crafted NPCs" | [note 3](24-notes-to-grow.md#3-people-a-great-many-and-a-few) |
 | "mountains having trails that have to be used past a certain angle" | [note 4](24-notes-to-grow.md#4-mountains-want-trails) |
+| "bracelets of vitality... with lore behind them that ties into the cosmology" | [25](25-what-it-kept.md#bracelets-of-vitality): ten of them, one for each of the crew. Any two work together, and ten pairs do something neither can do alone |
+| "amulets of time which give the controlling army bonuses" | [25](25-what-it-kept.md#amulets-of-time): eight, worn by the captains of hosts, lost and won in battles, and every one of them costs somebody else an hour |
+| "books without end which can be read for a bonus and can be added to a library" | [25](25-what-it-kept.md#books-without-end): ten. Read one, or give it to a city and every host of the realm has a little of it |
 | "inspired by the traditional architecture of various cultures worldwide" | [note 5](24-notes-to-grow.md#5-buildings-from-all-over-the-world), and [the credits](23-where-ideas-came-from.md#for-the-buildings) |
 
 ## What I added
@@ -134,4 +138,6 @@ The ones I would fight for, best first.
 
 ## Next
 
-**The game that we have goes to your friends first:** a staging build, and then a release. What they say comes before anything in here. After that we measure 24 hosts, and you answer the second and the third question. Then there are [ten small jobs](20-how-to-build-it.md#jobs-to-begin-with), and the first one that you would notice is the quit button.
+**Building has begun, on the branch `third-draft`,** since 29 December. The release of the second draft waits: you wanted to see first what these changes come to. There is a package of it ready for the day you want one.
+
+The order is: [the three relics](25-what-it-kept.md), a new name for the game, destinies that come and find you, and then [the stages](20-how-to-build-it.md#stage-by-stage) from the top. For the second and third question the work goes ahead on my answers (the secret in 02 as it stands, carved people). What is built and what is not is kept in [PROGRESS](PROGRESS.md).

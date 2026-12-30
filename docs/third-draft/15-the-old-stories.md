@@ -39,7 +39,7 @@ A generated world goes on dealing them as it does now. See [other tellings](22-o
 | 21 | The Last Statute | the last page of the Roster | see [below](#nobody-new) |
 | 22 | The Reply | an answer to a letter of 898 before the Concord | one season after the congress |
 
-The nine in the middle are told below, at the length each deserves.
+The nine in the middle are told below, at the length each deserves. Every one of the 22 is also after something that you can hold in your hand: [what each destiny wants](25-what-it-kept.md#what-each-destiny-was-after).
 
 ## The Lie-In
 
@@ -220,6 +220,8 @@ The great relics have been fought over for a thousand years. Each province has o
 And then you are there. You are one of the crew of the *Small Hours*, for ten minutes, on one night of the first years. **You do that person's job.** Outside there is a huge dark country that no one has seen by day yet. You are cold. Someone is singing below. No one draws a sword in any of the ten.
 
 At the end you have learned the greatest art of that tradition, in the shape it had before anyone was afraid of it.
+
+These are the ten [books without end](25-what-it-kept.md#books-without-end). Long before anyone thinks of taking one home, they are worth reading for what they teach, and worth fighting over for what they do on a shelf.
 
 | | The night | What you do | You learn | Where the book is |
 |---|---|---|---|---|

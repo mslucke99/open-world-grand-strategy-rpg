@@ -228,7 +228,7 @@ These numbers are load-bearing. They fall out of things the game already does, w
 | **38,400** soldiers | 400 years of 96 nights, one each |
 | **276** nights | from the first morning of the campaign, spring 398, to the last night of 400. The campaign has always been about three years long |
 | **277** | the number on the bone tag of the soldier you meet before dawn on the first day |
-| **2** a night | the sum was right for a land that slept well. Since this year's thaw one has not been enough, and Orsane is posting two |
+| **2** a night | the sum was right for a land that slept well. Since this year's thaw one has not been enough, and Orsane is posting two. Every host that goes to war with [an amulet of time](25-what-it-kept.md#what-it-costs) round its captain's neck is spending somebody else's night |
 | day **138** | when she runs out, if she goes on at two a night. In the code, the Old Host rises by day 130 at the latest. She has no quarrel with the living. **She is short-staffed, and she is recruiting from your battlefields** |
 | **96** places | what a new rota needs, one night each. The map has 224 villages, towns, cities and hamlets |
 | one birth in **100,000** | the Assize's figure for a Whole, which no scholar can explain. A soldier goes off watch at sunrise and nobody comes on. For one breath, 96 seconds, no one has the night. One birth in 900 falls in that breath, and perhaps one in 110 of those is close enough to where the soldier stood |
@@ -246,6 +246,7 @@ The test of a good secret is that it makes the rest of the game look planned.
 | The common third | A ship's company is divided in three watches. Most people get the third for the hand. The Whole get all three |
 | Spells are sentences | You are talking to a sleeper. Short words work best, and it sometimes mishears |
 | A spell can cost a memory | It keeps what you tell it. Nothing you paid was destroyed, and on the last night it tells it back to you |
+| Bracelets with a heartbeat in them | It is [where it held on](25-what-it-kept.md) |
 | Weapons earn names | A named sword is a story it has heard more than once |
 | Things in barrows | Bad dreams, in places where no one has told it anything for a long time. It dreams about people, and **it has never got the hands right** |
 | Reading the names quiets a barrow for good | A nightmare stops when somebody says who is there |
