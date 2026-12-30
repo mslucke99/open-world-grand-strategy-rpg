@@ -592,7 +592,11 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	print("day ok, %s" % pt.case)
 
 func old_face() -> void: # somebody who sat down in the chair, in the game before this one
-	Afterwards.keep_face({"name": "Marrow", "gear": {}})
+	G.new_game(77, 0, 1, "knight", "Marrow", true)
+	await pt.wait(0.3)
+	Afterwards.keep_face(G.hero.h)
+	G.end_session()
+	await pt.wait(0.3)
 	G.new_game(4242, 1, 1, "ranger", "Rowan", false, 0, "ford")
 	for o in G.ui.get_children(): if o is Prelude: o.queue_free()
 	await pt.wait(1.0)

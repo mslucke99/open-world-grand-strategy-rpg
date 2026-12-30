@@ -28,6 +28,14 @@ The third draft, piece by piece, on the branch `third-draft`. A line is only mar
 | Seven more questions round the model | [11](11-cities-that-fight-back.md) | done. Test `ring` |
 | Things to read: 73 pieces in fourteen hands, a picture book with twelve woodcuts, stones, doors, chalk, a board in every town, and a journal that keeps what you have read | [16](16-the-library.md) | done. Test `library`, play `reading`. The log, the captain's letters and the songs with tunes come with their acts |
 | The printer's sheet, every fourth day, made from the real news and right one time in five. Its corrections are true | [16](16-the-library.md#broadsides) | done |
+| The first camp, and a pledge to nobody | [08](08-until-relieved.md) | done. Play `first_camp` |
+| A year of ninety-six days in weeks of eight, with twelve feasts, and what each of them does to a war | [06](06-faiths-and-customs.md), [08](08-until-relieved.md) | done. Test `almanac` |
+| The roster that runs out: somebody in old mail on a hill, every night, until there is nobody left to stand. The eight lines, and what they do | [02](02-the-night-watch.md), [06](06-faiths-and-customs.md#eight-lines) | done. Play `sentry` |
+| The secret dealt five ways, each all of a piece | [22](22-other-tellings.md) | done |
+| The three years: 30 days that come round whether you do or not, and what is left behind if you miss them | [08](08-until-relieved.md) | done. Test `three_years`, play `day-NAME` for each one. The siege of the walled town in the first autumn, and the debt that is paid over the water, are still to come |
+| The Book of Nights: asking a place, being told no, its page, and the dates in the journal and on the map | [08](08-until-relieved.md) | done. Play `third` |
+| The last night: eight bells at the ford, whoever you earned, whatever you owe, ten endings, the year, sixty more, and *Your turn* | [08](08-until-relieved.md), [17](17-scenes.md) | done. Play `last-ENDING`. Whoever sat down in the chair is at the ford in the next game |
+| A setting for no clock at all | [08](08-until-relieved.md#what-if) | done. A day that you miss comes round again in a year |
 | Who is waiting for you to come home, and what they write | [07](07-people.md#who-is-waiting-for-you) | done: the question, a home in a real village, and 14 letters. They do not turn up in person yet |
 
 ## Twenty-four hosts, measured
