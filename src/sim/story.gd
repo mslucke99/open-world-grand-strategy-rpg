@@ -17,6 +17,9 @@ static func late(w: World) -> int: return Tale.rec(w).get("late", 0) * 96 # for 
 static func window(w: World, q: Dictionary) -> Array: # [from, to] in days. "from": [year, day of the year, hour], or whatever comes after something
 	var from := -1.0
 	if q.has("from"): from = q.from[0] * 96.0 + q.from[1] + q.from[2] / 24.0
+	if q.has("eight"): # one of the eight days, whenever they are
+		from = EightDays.when(w, q.eight[0], q.eight[1])
+		return [from, from + q.get("days", 1.0)]
 	if q.has("after"): # days after something was done
 		var s := Tale.since(w, q.after[0])
 		if s < 0.0: return [INF, INF]
@@ -37,6 +40,7 @@ static func known(w: World, k: String) -> bool: # "a|b" is either of them
 	if k == "told_nobody": return Tale.rec(w).get("told", "") == "nobody"
 	if k.begins_with("signed_"): return Book.count(w) >= int(k)
 	if k.ends_with("_here"): return People.here(w, k.trim_suffix("_here"))
+	if k in ["wall_ok", "camp_ok"] or (k.begins_with("eight_") or k.begins_with("light_")) and not Tale.did(w, k): return EightDays.may(w, k)
 	for x in k.split("|"): if Tale.did(w, x) or Tale.rec(w).get(x, false) is bool and Tale.rec(w).get(x, false) or People.happened(w, x): return true
 	return false
 
@@ -87,6 +91,7 @@ static func finish(w: World, id: String) -> void:
 
 ## Where in a world like this one such a thing would happen.
 static func place(w: World, what: String) -> Dictionary: # {pos, sid}, or {} if there is nowhere just now
+	if what.begins_with("eight_"): return EightDays.spot(w, what)
 	var here: Vector2 = w.s.get("fire", w.s.setts[0].pos)
 	var calm := func(t: Dictionary) -> bool: return t.battle < 0 and not t.has("siege")
 	match what:
@@ -180,6 +185,7 @@ static func names(w: World, pos := Vector2.INF) -> Dictionary: # what a scene ma
 	out["People"] = String(d.people).left(1).to_upper() + String(d.people).substr(1)
 	out["grandmother_says"] = d.grandmother
 	out["signed_words"] = spell(Book.count(w))
+	out.merge(EightDays.names(w), true)
 	return out
 static func spell(n: int) -> String: # a hundred and eight
 	n = maxi(n, 0)
@@ -202,6 +208,7 @@ static func facts(w: World) -> Dictionary:
 	if not out.has("rank"): out["rank"] = 0
 	out["short"] = Roster.short(w)
 	out["deck"] = Tale.rec(w).get("deck", "")
+	out.merge(EightDays.facts(w))
 	return out
 
 static func apply(w: World, x: Dictionary, pos: Vector2, h := {}) -> Dictionary: # what only the player's side can do comes back: {gold, inf, say, ..}
@@ -217,6 +224,10 @@ static func apply(w: World, x: Dictionary, pos: Vector2, h := {}) -> Dictionary:
 	if x.has("sleep_here"): Sleep.stir(w, near.county, x.sleep_here)
 	if x.has("quiet"): quiet(w, x.quiet, pos if x.get("quiet_far", 0.0) > 0.0 else Vector2.INF, x.get("quiet_far", 0.0))
 	if x.has("graves"): Graves.settle_all(w, x.graves)
+	if x.has("overwater"): EightDays.overwater(w, x.overwater)
+	if x.has("door"): EightDays.door(w, x.door, x.get("by", "you"))
+	for k in ["told", "with", "light"]: if x.has("eight_" + k): EightDays.rec(w)[k] = x["eight_" + k]
+	for k in ["eight_true", "eight_kind"]: if x.has(k): Tale.rec(w)[k] = Tale.rec(w).get(k, 0) + 1
 	if x.has("host"): Tale.rec(w)["rank"] = maxi(Tale.rec(w).get("rank", 0) + int(x.host), 0)
 	for q in x.get("sign", []):
 		var line: Dictionary = q.duplicate()

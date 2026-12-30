@@ -10,7 +10,7 @@ static func ready(w: World) -> bool: return not Shore.here(w) and w.s.winner >= 
 static func turn(w: World, h: Dictionary, nat: int, diff: int) -> World:
 	var old: Dictionary = bytes_to_var(var_to_bytes(w.to_save()))
 	old.erase("far")
-	var n := World.create(old.seed, 0, diff, false, old.nations.filter(func(q): return q.has("kind")).size() if old.has("many") else World.realms_of(old.size), old.size)
+	var n := World.create(old.seed, 0, diff, false, old.nations.filter(func(q): return q.has("kind")).size() if old.has("many") else mini(old.nations.size(), [3, 2, 3][old.size]), old.size)
 	var s := n.s
 	n.rng.seed = hash([old.seed, "second age"])
 	s["age"] = 2

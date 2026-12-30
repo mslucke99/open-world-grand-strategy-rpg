@@ -11,6 +11,10 @@
 	"hello": [
 		{"id": "t_first", "if": {"met": 0}, "then": [["tam", "Can I ask you something? If you'd made this door, would you tell anybody?"], ["tam", "Tam. I'm in the army. It's my brother's idea of keeping an eye on me."]]},
 		{"id": "t_fair", "if": {"met": 0, "at": "fair"}, "then": [["tam", "He's got the gravy half. He always gets the gravy half. He *plans*."], ["tam", "I'm Tam. Do you want a bit of crust?"], {"mark": "met_brothers"}]},
+		{"id": "t_held", "if": {"tam_held": true, "tam_home": false}, "say": "They've given me a hinge to do. I asked. I asked quite a lot, in the end."},
+		{"id": "t_home", "if": {"tam_home": true}, "say": "I left them the drawings. In case it squeaks. It won't squeak."},
+		{"id": "t_sent", "if": {"tam_sent": true}, "say": "Somebody told us to go home. I've never been told anything so sensible, not in all the time I've been in the army."},
+		{"id": "t_back", "if": {"tam_back": true}, "say": "He got the count wrong. Forty-two. He's never got a number wrong in his life. He was ever so upset about it."},
 		{"id": "t_siege", "if": {"siege": true}, "say": "They've got one of those big wooden ones. It's lovely work, you know. I feel awful about it."},
 		{"id": "t_evening", "if": {"at": "square", "met": [">", 0]}, "say": "It's a stool. It's going to be a stool. Don't sit on it yet."},
 		{"id": "t_fallen", "if": {"fallen": true}, "say": "They let us keep our boots. I made one of them a peg for his coat."}
@@ -27,6 +31,11 @@
 			["tam", "I'm afraid of the bit before. When you're there I should think you're busy."],
 			["*", "He has been sanding the same edge for some time."],
 			["tam", "He'd have to write it down, wouldn't he. If I didn't do it well."], {"remember": ["tam", "asked, and did not laugh", 1.5]}]},
+		{"id": "hinge", "ask": "Isn't that hinge too big?", "if": {"tam_held": true, "tam_home": false}, "then": [
+			["tam", "It's much too big. I know. I kept thinking, what if it isn't."], ["*", "He shows you the pin. It is as thick as a thumb, and it shines."],
+			["tam", "Nobody's ever going to hear that gate again. They'll have to put a bell on it."], {"remember": ["tam", "came to look at the hinge", 1.5]}]},
+		{"id": "soup", "ask": "What sort was it?", "if": {"tam_held": true}, "then": [
+			["tam", "Cabbage."], {"wait": 0.8}, ["tam", "It was the best soup that I've ever had. I cried in it. I don't think anybody saw. There were forty-one of us, all looking into our bowls."]]},
 		{"id": "stool", "ask": "Can I have the stool?", "if": {"at": "square", "met": [">", 1]}, "then": [
 			["tam", "It wobbles. It's meant to go to Osric. He stands up to write, have you seen? He says it keeps him honest."],
 			{"mark": "tam_stool"}]}

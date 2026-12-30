@@ -157,7 +157,7 @@ static func talks(w: World) -> void:
 		for j in range(i + 1, alive.size()):
 			var a: Dictionary = alive[i]
 			var b: Dictionary = alive[j]
-			if leader in [a, b] or not w.at_war(a.id, b.id) or w.rng.randf() > WILLING: continue
+			if leader in [a, b] or not w.at_war(a.id, b.id) or EightDays.binds(w, a.id, b.id) or w.rng.randf() > WILLING: continue
 			sign_truce(w, a.id, b.id, w.rng.randi_range(TRUCE_DAYS[0], TRUCE_DAYS[1]), "alarmed by the strength of the %s" % leader.name)
 
 static func _end_truce(w: World, k: Vector2i) -> void:

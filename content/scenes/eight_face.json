@@ -1,0 +1,34 @@
+{
+	"who": {"osric": "osric", "sentry": {"name": "The sentry", "ink": "#c9b38a"}},
+	"start": "comes", "stays": true, "reach": 13, "leave": "left", "busy": true,
+	"set": {"r": 4, "fires": [[0, 0, 0.6]], "stools": [[1.5, -0.5]], "cast": {"osric": {"at": [0.8, -1.6], "hands": "both", "look": {}}, "sentry": {"at": [-1.7, -1.4], "hands": "hold", "look": {"age": 19, "cut": "short", "dress": "ours"}}}},
+	"does": {"mark": {"eight_kind": 1}, "true": {"eight_true": 1}, "sits": {}, "told": {"mark": ["told_osric"], "honour": 6, "people": [["osric", "told me to my face", 2.5]], "sleep_here": 0.06}, "no": {"mark": ["refused_osric"], "people": [["osric", "would not tell me", -1.5]]}},
+	"beats": {
+		"comes": [
+			["*", "Somebody has walked in out of the dark with no sword. Your sentry is holding it for him, like somebody else's baby."], {"wait": 0.8},
+			["osric", "Vane, Captain. I am told that you were at the south gate. I am asking you to tell me to my face how my brother died."],
+			{"choose": [{"say": "Sit down.", "to": "sit", "id": "sit"}, {"say": "There's nothing to tell.", "to": "no", "id": "no"}], "secs": 24, "silent": "sit"}],
+		"no": [{"act": "no"}, {"wait": 1.2}, ["osric", "I see. There's a form of words for that as well."], ["*", "He does not say it. He gets his sword back from the sentry, and thanks him by name, although nobody has told him the name."]],
+		"sit": [{"act": "sits"}, {"hands": {"osric": "write"}}, ["*", "He has brought paper. He gets the pen ready. He looks like a man about to take down an order for candles."],
+			{"choose": [{"say": "He was near the front.", "to": "a1", "id": "a1", "aloud": true}, {"say": "I couldn't see where he was.", "to": "b1", "id": "b1"}], "secs": 24, "silent": "b1"}],
+		"a1": [{"act": "true"}, ["osric", "He would be."], {"to": "two"}],
+		"b1": [{"act": "mark"}, ["*", "He makes a small mark in the margin, and does not look up."], {"to": "two"}],
+		"two": [{"choose": [{"say": "He had a carpenter's rule in his belt.", "to": "a2", "id": "a2"}, {"say": "(leave it out)", "to": "b2", "id": "b2", "aloud": false}], "secs": 24, "silent": "b2"}],
+		"a2": [{"act": "true"}, ["osric", "That's mine. He'd borrowed it."], {"wait": 0.8}, ["osric", "He'd have told you that it was his."], {"to": "three"}],
+		"b2": [{"act": "mark"}, ["*", "He waits for a moment, in case there is something. Then he makes another small mark."], {"to": "three"}],
+		"three": [{"choose": [{"say": "He was looking at the hinge. He said, \"Who *hung* this?\"", "to": "a3", "id": "a3"}, {"say": "He didn't say anything.", "to": "b3", "id": "b3"}], "secs": 24, "silent": "b3"}],
+		"a3": [{"act": "true"}, ["*", "The pen stops. There is a sound, and it takes you a moment to understand that Osric Vane has laughed."], {"wait": 1.4}, {"to": "four"}],
+		"b3": [{"act": "mark"}, ["osric", "He didn't."], ["*", "It is not a question. He makes the mark."], {"to": "four"}],
+		"four": [{"choose": [{"say": "It took eleven minutes.", "to": "a4", "id": "a4"}, {"say": "It was quick.", "to": "b4", "id": "b4"}], "secs": 24, "silent": "b4"}],
+		"a4": [{"act": "true"}, ["*", "He writes *11*. He makes the ones very straight."], {"wait": 1.0}, {"to": "five"}],
+		"b4": [{"act": "mark"}, ["osric", "Thank you."], ["*", "He makes the mark all the same."], {"to": "five"}],
+		"five": [{"choose": [{"say": "They thought that the road was held. Somebody had told them so.", "to": "a5", "id": "a5"}, {"say": "(leave it out)", "to": "b5", "id": "b5", "aloud": false}], "secs": 24, "silent": "b5"}],
+		"a5": [{"act": "true"}, {"wait": 0.8}, ["osric", "Would you say that again?"], ["*", "You say it again."], ["osric", "Yes."], {"wait": 1.8}, ["osric", "I know who that was."], ["*", "He does not write it down."], {"to": "six"}],
+		"b5": [{"act": "mark"}, ["*", "He makes a mark. Then he looks at it, and makes it darker."], {"to": "six"}],
+		"six": [{"choose": [{"say": "It was me who said to hold it.", "to": "a6", "id": "a6"}, {"say": "Somebody said to hold it.", "to": "b6", "id": "b6"}], "secs": 26, "silent": "b6"}],
+		"a6": [{"act": "true"}, {"wait": 1.6}, ["osric", "I know. I wanted to see if you'd say so."], {"to": "end"}],
+		"b6": [{"act": "mark"}, ["osric", "Somebody did."], {"to": "end"}],
+		"end": [{"act": "told"}, {"hands": {"osric": "both"}}, ["*", "He folds the sheet in three."], ["osric", "One says, *That was well told.* It's customary."], {"wait": 1.6}, ["osric", "That was..."], {"wait": 1.8}, ["*", "He nods, twice. He gets his sword back, and thanks the sentry by name, although nobody has told him the name."]],
+		"left": [{"act": "no"}, ["*", "He does not call after you. When you look round he is putting the pen away."]]
+	}
+}

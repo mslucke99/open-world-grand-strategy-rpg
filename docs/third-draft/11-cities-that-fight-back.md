@@ -170,6 +170,8 @@ Perhaps it is the army. In eleven cases out of a hundred and twenty-six it was n
 
 **Whatever happened, it stays.** The next time you ride in, the south gate has a new hinge, much too big, made by the smiths for nothing. Overwater has been rebuilt with a wall of its own and a street called Five Bells. The Widow has a new recruit.
 
+**As it was built.** The posts named above are not all in every world, because the town is found and not drawn. What is always there: the date on the gate, the ram, the ditch on Nobody's Night, the light on the sixth evening, the door on the seventh morning and the dust on the eighth. Osric and Tam Vane can be visited in their own camp, and somebody who serves the other side can walk in through the outer door with them. If you are nowhere near, Berta holds the door by herself, and will tell you about it if you ask. On the last morning everybody goes out by the gate that is furthest from the tents, because nobody in this game can stand on a wall yet.
+
 ## What a siege leaves
 
 **[extends]** the damage that [stays](../design/04-war.md#what-each-side-can-use).

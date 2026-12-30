@@ -173,6 +173,7 @@ static func peace(w: World) -> void: # everybody, with everybody, until somebody
 ## The war, as it stood in the first week of it. first: two who must be in it, because of what happened at the fair.
 static func opening(w: World, first := Vector2i(-1, -1)) -> void:
 	peace(w)
+	if first.x < 0 and not People.stage(w).has("none"): first = Vector2i(w.s.setts[People.stage(w).fair].home, w.s.setts[People.stage(w).wall].home) # those with a river between them
 	if first.x >= 0: war(w, first.x, first.y, "", "own", true)
 	else: war(w, 0, 1, _why(w, 0, 1), "own", true)
 	for i in WARS - 1:
@@ -259,7 +260,7 @@ static func _tire(w: World) -> void: # wars end
 	for k in w.s.many.keys():
 		var q: Dictionary = w.s.many[k]
 		var days: float = (w.s.hour - q.since) / 24.0
-		if days < 14.0: continue
+		if days < 14.0 or EightDays.binds(w, k.x, k.y): continue
 		var small: bool = w.nation(k.x).has("small") or w.nation(k.y).has("small")
 		var odds: float = (Court.of(w, k.x).weary + Court.of(w, k.y).weary) * 0.03 + maxf(days - 24.0, 0.0) * 0.0011 + maxf(Court.tie(w, k.x, k.y).trust - 0.4, 0.0) * 0.06
 		if touch(w, k.x, k.y) == 0: odds += 0.12 # there is no road left between them to fight on

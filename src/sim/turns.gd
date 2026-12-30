@@ -31,7 +31,7 @@ static func mercy(w: World, nat: int) -> float:
 	for q in w.s.get("turns", []): if q.nat == nat: sum += MERCY.get("%s.%s" % [q.kind, q.chose], 0.0)
 	return clampf(sum, -1.0, 1.0)
 const MERCY := {"shirt.refused": 0.25, "shirt.away": -0.35, "chase.held": 0.25, "chase.rode": -0.2, "captain.carried": 0.2, "captain.killed": -0.3, "between.walked": 0.15, "horn.blew": 0.3,
-	"face.turned": 0.1, "store.burned": -0.15, "sluice.opened": -0.25, "sluice.warned": 0.05}
+	"door.shut": -0.25, "door.taken": 0.25, "door.opened": 0.3, "door.back": 0.2, "door.broke": -0.3, "face.turned": 0.1, "store.burned": -0.15, "sluice.opened": -0.25, "sluice.warned": 0.05}
 
 # ---------------------------------------------------------------- when you were not there
 ## One battle in three turns on something with nobody of yours to see it, and then it is the commander's own nature that chooses. They keep what they did: captain.deeds.

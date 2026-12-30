@@ -531,7 +531,62 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	print("%s, %s: %s at %s, %s" % [q.id, Almanac.said(w), rec.get("state", "nothing"), rec.get("pos", ""), w.s.setts[rec.sid].name if rec.get("sid", -1) >= 0 else "in the open"])
 	assert(rec.get("state", "") == "open", "Its day has come, and nothing has")
 	if q.scene == "": return
-	w.s.armies.map(func(a): if a.pos.distance_to(rec.pos) < 1200.0 and not a.state in ["siege"]: a.pos += Vector2(5000, 0))
+	await _see(q, rec, want)
+
+func eight() -> void: # one of the eight days: eight-door+taken. Whoever is on the other side of the wall starts over there
+	var bits: PackedStringArray = pt.case.split("+")
+	var q := Story.entry("eight_" + bits[0])
+	var want := Array(bits.slice(1))
+	var out: bool = bits[0] in ["camp", "sixth", "passage"]
+	Talk.hasty = true
+	G.new_game(4242, 1, 1, "ranger", "Rowan", true)
+	await pt.wait(0.5)
+	var f: Node3D = G.field
+	var w: World = G.world
+	var t0: float = q.eight[1] if q.has("eight") else 17.5 if q.has("from") else 21.0
+	if q.has("hours"): t0 = maxf(t0, q.hours[0])
+	w.advance(fposmod(t0 + 0.25 - w.s.hour, 24.0))
+	var today := int(w.s.hour / 24.0)
+	var off: int = q.eight[0] if q.has("eight") else 4
+	w.s["born"] = 55.0 + off - today
+	var side: int = w.s.setts[People.stage(w)["fair" if out else "wall"]].home
+	w.s.player_nation = side
+	G.hero.h.nation = side
+	f.player.side = side
+	var e := EightDays.arrange(w)
+	e.day = today - off
+	e.date = (e.day + 7) * 24.0 + 6.0
+	for x in Story.all():
+		if x.id == q.id: break
+		Tale.rec(w).get_or_add("occ", {})[x.id] = {"state": "done", "pos": Vector2.ZERO, "sid": -1, "h": 0.0}
+	People.mark(w, "met_brothers")
+	People.rec(w, "berta").met = 2
+	if bits[0] == "passage":
+		e["with"] = true
+		e["told"] = true
+	if bits[0] in ["face", "asks"]:
+		EightDays.door(w, "shut" if bits[0] == "face" else "taken", "you")
+		Tale.rec(w).done["eight_door"] = w.s.hour - 8.0 * 24.0 - 1.0
+	if bits[0] == "dust" and "army" in want: # they are over the hill
+		want.erase("army")
+		var a: Dictionary = w.s.armies.filter(func(x): return x.nation == e.def and not x.get("patrol", false))[0]
+		a.merge({"state": "march", "order": "defend", "target": e.sid, "path": [e.sid], "pos": w.s.setts[e.sid].pos + Vector2(420, 0), "errand": 1, "loc": e.sid, "until": w.s.hour + 30.0}, true)
+	f.after_time_skip()
+	await pt.wait(1.0)
+	f.occasion._t = 0.0
+	await pt.wait(0.8)
+	var rec := Story.at(w, q.id)
+	print("%s, %s: %s at %s, %s" % [q.id, Almanac.said(w), rec.get("state", "nothing"), rec.get("pos", ""), Story.names(w).get("wall", "")])
+	assert(rec.get("state", "") == "open", "Its day has come, and nothing has: %s" % [Story.window(w, q) + [Story.now(w), Story.ready(w, q)]])
+	var men: float = EightDays.host(w).men
+	await _see(q, rec, want)
+	print("eight: door %s by %s, over %s, light %s, told %s, host %.0f to %.0f, will %.2f, tam %s, dead %s" % [e.get("door", ""), e.get("by", ""), e.get("over", ""), e.get("light", ""), e.get("told", false), men, EightDays.host(w).men, EightDays.wall(w).get("siege", {}).get("will", -1.0), People.rec(w, "tam").get("state", "none"), People.happened(w, "tam_dead")])
+	print("eight ok, %s" % pt.case)
+
+func _see(q: Dictionary, rec: Dictionary, want: Array) -> void:
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.s.armies.map(func(a): if a.pos.distance_to(rec.pos) < 1200.0 and not a.state in ["siege"] and not a.has("errand"): a.pos += Vector2(5000, 0))
 	var at: Vector2 = rec.pos if q.get("at", "") != "you" else Vector2(w.s.setts[People.stage(w).get("fair", 0)].pos + Vector2(260, 40))
 	if q.get("at", "") == "you": # somewhere with room for it
 		var r: float = Content.file("scenes/" + q.scene).get("set", {}).get("r", 5.0)
@@ -559,8 +614,13 @@ func day() -> void: # a day out of story.json, with the clock put to it
 	f.player.position = f.at(o.here + side * (minf(o.data.get("near", 6.5), 7.0) - 1.6))
 	for i in 160:
 		await pt.wait(0.1)
+		if G.ui.panel.visible and not f.talk.on():
+			print("a panel at %.1f: %s" % [f.flat(f.player.position).distance_to(o.here), " / ".join(G.ui.panel.find_children("*", "Label", true, false).map(func(l): return l.text)).left(400)])
+			await pt.shot("day-%s-panel" % q.id)
+			break
 		if f.talk.on(): break
-	assert(f.talk.on(), "Nobody says anything")
+
+	assert(f.talk.on(), "Nobody says anything: on %s, said %s, far %.1f, still %s, danger %s, line %s, live %s, panel %s" % [o.on(), o.said, f.flat(f.player.position).distance_to(o.here), o._still(), f.in_danger, f.talk.line, f.live != null, G.ui.panel.visible])
 	Talk.hasty = false
 	await pt.wait(1.2)
 	await pt.shot("day-%s-first" % q.id)

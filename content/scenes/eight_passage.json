@@ -1,0 +1,24 @@
+{
+	"who": {"tam": "tam", "sergeant": {"name": "The sergeant", "ink": "#a9b4bb"}, "berta": "berta", "osric": "osric"},
+	"start": "in", "stays": true, "reach": 12, "near": 9, "leave": "back", "busy": true,
+	"set": {"r": 6, "yaw": 0, "props": [["passage", 0, -1.6, 1]],
+		"cast": {"tam": {"at": [0.6, -0.4], "face": [0, -3], "hands": "test", "look": {}}, "sergeant": {"at": [-0.9, 0.5], "face": [0, 4], "hands": "hold", "look": {"age": 44, "cut": "beard", "coat": "#6f7378", "trim": "#30343a", "hat": "cap"}}},
+		"crowd": [{"n": 8, "row": [-1.1, 1.6, 0.32, 0.42], "loose": 3.0, "face": [0, -3], "dress": "eight", "hands": ["hold", "", "hold"]}]},
+	"does": {"back": {"door": "back", "honour": 3, "deed": "You walked forty-one people out of a stone passage, in the dark, with nobody behind them."}, "berta": {"people": [["berta", "was the one on the other side of the door", 1.0]]}, "broke": {"door": "broke", "deed": "You told forty-one people to break down a door. Nine of them came out."}, "stones": {}, "home": {}},
+	"beats": {
+		"in": [
+			["*", "The outer door opens without a sound. Tam has oiled it. He came last night, by himself, on his stomach."], ["*", "Then there are eleven paces of dark, and another door, with a bar on the other side of it."], {"wait": 0.6},
+			["tam", "That one's hung *properly*. Isn't that annoying?"], ["sergeant", "It's very quiet back there."], ["*", "Everybody turns round, and looks at the road. It is quite empty. There is a hedgehog."], {"wait": 0.8},
+			["tam", "He said that there wouldn't be anybody. You sort of hope, though."], ["*", "On the other side of the inner door somebody has started to breathe very fast."],
+			{"choose": [{"say": "Berta? It's me.", "to": "berta", "id": "berta", "if": {"berta_met": true}}, {"say": "Out. Walk. Nobody run.", "to": "back", "id": "back"}, {"say": "We're here now. Break it down.", "to": "broke", "id": "broke"}], "secs": 22, "silent": "back"}],
+		"berta": [{"act": "berta"}, ["berta", "What are you doing *in* there?"], {"wait": 0.8}, ["berta", "How many of you is it?"],
+			{"choose": [{"say": "Forty-one. And there's nobody behind us.", "to": "truth", "id": "truth"}, {"say": "A great many.", "to": "many", "id": "many"}], "secs": 16, "silent": "truth"}],
+		"many": [["berta", "Well, that's silly, because I can *count*. I've been counting feet."], {"to": "truth"}],
+		"truth": [["berta", "There's people upstairs, with stones. I've only got to say."], {"wait": 1.8}, ["berta", "I'm going to count to a hundred. I'm going to do it out loud. I always do it out loud, they won't think anything of it. *One.*"],
+			["tam", "Thank you!"], ["berta", "*Two.* Don't *thank* me!"], {"to": "back"}],
+		"back": [{"act": "back"}, ["*", "Forty-one people turn round, in a passage that was made for six. Somebody treads on somebody. Nobody says a word."], {"act": "home"}, ["*", "Tam is the last. He shuts the outer door behind him, gently, and it still squeaks a very little, and he winces."], {"wait": 1.4},
+			["*", "Osric Vane is standing out on the road by himself, just where the Third ought to be. He has a lantern. He counts you all in, out loud."], ["osric", "Forty, forty-one."], {"wait": 1.4}, ["osric", "Forty-two."]],
+		"broke": [["*", "It is a good door. The bad hinge was on the other one."], {"act": "stones"}, {"wait": 2.0}, ["*", "Then somebody above you says a word, and the stones come."], {"wait": 2.4}, ["*", "Nine of you get out. Tam Vane was behind you. He had stopped to hold the door for people."], {"act": "broke"}, {"wait": 1.6},
+			["*", "Osric Vane is standing out on the road by himself, just where the Third ought to be, with a lantern. He counts."], {"wait": 1.0}, ["*", "When he gets to nine he waits for a while. Then he goes on standing there."]]
+	}
+}

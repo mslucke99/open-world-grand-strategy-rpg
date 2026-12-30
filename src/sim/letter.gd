@@ -7,7 +7,7 @@ const LOSS := {"careful": 0.25, "kind": 0.29, "proud": 0.36, "bold": 0.43}  # ho
 const LEAN := {"careful": 43.0, "kind": 38.0, "proud": 32.0, "bold": 24.0}  # and "low"
 const MANY := {"careful": 1.0, "kind": 1.15, "proud": 1.4, "bold": 1.6}     # and "more than you can face"
 
-static func bound(a: Dictionary) -> bool: return a.get("letter", {}).has("got")
+static func bound(a: Dictionary) -> bool: return a.get("letter", {}).has("got") or a.has("errand")
 static func out(w: World) -> Array: return w.s.armies.filter(func(a): return a.has("letter") and a.nation == w.s.player_nation)
 static func hosts(w: World, near: Vector2) -> Array:
 	var list: Array = w.s.armies.filter(func(a): return a.nation == w.s.player_nation and not a.get("patrol", false) and a.state == "idle" and not a.has("letter") and not Campaign.held(w, a) and a.has("captain"))

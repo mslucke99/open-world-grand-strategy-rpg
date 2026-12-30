@@ -76,6 +76,7 @@ func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	var r: float = set_.get("r", 5.0)
 	here = _room(at_, r, 90, INF, 0.0 if q.get("at", "") == "ride" else 1.6 if Story.at(f.world, q.id).get("sid", -1) >= 0 else 4.0) if q.get("at", "") != "you" else at_
 	yaw = set_.yaw if set_.has("yaw") else atan2(at_.x - here.x, at_.y - here.y) if at_.distance_to(here) > 3.0 else posmod(hash([q.id, f.world.s.seed]), 628) / 100.0
+	if q.id.begins_with("eight_"): yaw = f.gatehouse.facing(q, here, yaw)
 	if q.get("at", "") == "you": yaw = atan2(f.flat(f.player.position).x - here.x, f.flat(f.player.position).y - here.y)
 	node = Node3D.new()
 	f.outdoors.add_child(node)
@@ -92,6 +93,7 @@ func build(q: Dictionary, at_: Vector2, more := {}) -> void:
 	for role in set_.get("cast", {}): folk[role] = _some(set_.cast[role], role)
 	for x in set_.get("crowd", []): _crowd(x)
 	if q.id == "last_night": f.last.dress(self)
+	if q.id.begins_with("eight_"): f.gatehouse.dress(self)
 	if data.has("arrive"): G.say(String(data.arrive).format(Story.names(f.world, here)), Color.WHEAT)
 	for id in folk: if People.made(id) and folk[id]: f.cast.away[id] = true
 
@@ -184,6 +186,7 @@ func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 		"stone":
 			b.cyl(p, 0.75, 0.55, 1.1, Color("#7d786e"), 7)
 		"tent": b.cyl(p, 1.7, 0.05, 2.3, Color("#b9ab8c"), 7)
+		_: f.gatehouse.prop(self, b, x, p, y)
 
 func _coat(what: String, r: RandomNumberGenerator) -> Dictionary: # {coat, trim}
 	var w: World = f.world
@@ -193,6 +196,9 @@ func _coat(what: String, r: RandomNumberGenerator) -> Dictionary: # {coat, trim}
 		"foe":
 			var some: Array = w.s.nations.filter(func(n): return n.id != nat and w.at_war(n.id, nat))
 			return {"coat": (some[0].color if not some.is_empty() else Color("#6a3a3a")).darkened(0.25).to_html(), "trim": "#4a4038"}
+		"eight": # whoever is outside the wall
+			var q := EightDays.rec(w)
+			return {"coat": (w.nation(q.atk).color if q.has("atk") else Color("#6f7378")).lerp(Color("#6f7378"), 0.45).darkened(0.12 + r.randf() * 0.12).to_html(), "trim": "#30343a", "hat": ["kettle", "cap", ""][r.randi() % 3]}
 		"host": return {"coat": ["#6d737a", "#727066", "#64707a", "#777a7d"][r.randi() % 4], "trim": "#4a3f36", "hat": "old"}
 		"white": return {"coat": ["#e6e1d3", "#ded8c8", "#eae6da"][r.randi() % 3], "trim": "#b9ae94"}
 		"riders": return {"coat": ["#7a4a2c", "#8a5a34", "#5a3f30", "#94683a"][r.randi() % 4], "trim": "#d3b26a", "hat": ["", "fur", ""][r.randi() % 3]}
@@ -290,6 +296,7 @@ func clear() -> void:
 	folk = {}
 	rest = []
 	if is_instance_valid(node): node.queue_free()
+	if day.get("id", "").begins_with("eight_"): f.gatehouse.clear()
 	node = null
 	day = {}
 	data = {}
@@ -324,6 +331,14 @@ func begin(from := "") -> void: # from a beat in the middle of it, with everybod
 	for role in folk: acts["show_" + role] = _show.bind(role)
 	acts.merge({"part": _part, "ride_on": _ride_on, "walk_down": func(): f.last.fetch(), "battle": _battle, "night_goes": _night_goes, "carry_on": func(): said = true, "boots": func(): f.sentry._boots(f.at(pos), 2), "eight": func(): _toll(8), "sit": func(): f.player.hands = "sit", "stand": func(): f.player.hands = ""}, false)
 	var who := folk.duplicate()
+	if day.id.begins_with("eight_"):
+		if day.id in ["eight_door", "eight_passage"]: EightDays.rec(w)["busy"] = true
+		var more: Dictionary = f.gatehouse.acts()
+		for k in more:
+			var had: Callable = acts.get(k, Callable())
+			acts[k] = func():
+				if had.is_valid(): had.call()
+				more[k].call()
 	f.talk.begin(day.scene, scene, who, f.at(here), acts, _over.bind(day.duplicate()), {"names": called, "facts": all_facts})
 	if folk.is_empty(): f.talk.point = f.at(here) + Vector3.UP
 func does(x: Dictionary, pos: Vector2) -> void:
@@ -331,7 +346,7 @@ func does(x: Dictionary, pos: Vector2) -> void:
 	if got.has("gold"):
 		G.hero.h.gold = maxi(G.hero.h.gold + int(got.gold), 0)
 		if absf(got.gold) >= 20: G.say("%+d gold" % int(got.gold), Color.GOLD)
-	if got.has("inf"): G.say("+%d influence" % G.gain_influence(got.inf), Color.GOLD)
+	if got.has("inf"): G.say("%+d influence" % roundi(G.gain_influence(got.inf)), Color.GOLD if got.inf > 0 else Color.WHEAT)
 	if got.has("say"): G.say(String(got.say).format(Story.names(f.world, pos)), Color.WHEAT)
 	if got.has("deed"): G.did_tell(got.deed)
 	if got.has("battle"): fight(got.battle.who, Actor.MONSTER)
@@ -374,6 +389,7 @@ func _toll(n: int) -> void: for i in n: f.get_tree().create_timer(0.3 + i * 1.5)
 func _over(how: String, q: Dictionary) -> void:
 	f.player.hands = ""
 	if q.id == "last_night": return f.last.over()
+	if q.id in ["eight_door", "eight_passage"]: EightDays.rec(f.world)["busy"] = false
 	if how == "cut" and not q.get("once", false): # something interrupted it. It can be begun again
 		said = false
 		return

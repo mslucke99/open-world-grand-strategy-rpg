@@ -139,7 +139,7 @@ These are the [eight lines](06-faiths-and-customs.md#eight-lines). Anybody who c
 ### They change hands
 
 - **A host that is beaten loses its glass.** It is on the captain's neck, and somebody takes it. If you were in the fight, it is you, and then it is your decision.
-- **Every crown knows where its own is.** They call it a regimental medal, or a saint's tooth, and are not at all sure why they are so careful of it. In a new war each realm's best host has one. The others are lost, and someone will dig them up.
+- **Every crown knows where its own is.** They call it a regimental medal, or a saint's tooth, and are not at all sure why they are so careful of it. In a new war each realm's best host has one, as far as they go round. The others are lost, and someone will dig them up.
 - **A host with a glass gets noticed.** After a while the scouts report that a certain army is always early, and nobody can say how. From then on it has a green bead beside it on the map, whichever side it is on.
 - **You may carry one yourself.** Then your own company is the host. The road is shorter, or the rations last, or everyone wakes up in a better mood. It is a waste, says every officer you know.
 
@@ -222,7 +222,7 @@ Nothing here is for sale at an ordinary shop, and nothing drops from an ordinary
 | **On a sitter** | in some hamlet there is an old person who never seems to go to bed | bands, a book | sit up with them. All night. They talk, mostly about their knees. In the morning they say the words, and it comes off |
 | **On a rival** | another [Freehand](../design/README.md) got there first, and thinks that it is just lucky | bands | beat them, buy it, or be the friend they give it to. If they die, somebody has it |
 | **On a captain's neck** | a host of theirs is always early | glasses | break that host. Or go in at night, with soft boots |
-| **On a shelf** | every realm begins with one book in its greatest library | books | take the city. Or go in by the window |
+| **On a shelf** | every realm begins with one book in its greatest library (where there are more than six realms, the six greatest) | books | take the city. Or go in by the window |
 | **Behind a door** | somebody in a good house has a very dull book and cannot seem to finish it | a book | ask, buy or steal |
 | **Under the hammer** | they come up on market day, wrongly described | a glass, a book | know what it is before the other bidder does |
 | **At the end of a destiny** | [below](#what-each-destiny-was-after) | any | live through it |
@@ -305,6 +305,7 @@ And if you have laid all eight glasses on their sides before then, Orsane looks 
 All of this works in any world, since [every telling](22-other-tellings.md#what-every-telling-has) has ten people, a fire, and an army standing in. The holders are dealt afresh. The seating is the same everywhere, because it is a table, and somebody has always walked round it and written it down.
 
 - **A small world** has fewer glasses: three, or one for each crown.
+- **A world with six crowns or ten** still has only eight. The five greatest crowns that keep a host have one each, and three are lost. The long books are on the shelves of the six greatest, and the other four are somewhere else.
 - **On the far shore** they know exactly what these are and are embarrassed for us. *You kept them?* says the woman on the quay. *You're meant to give them back in the morning.*
 - **In the Second Age** a band that you woke still knows you. It will be on somebody else's wrist. If you meet, it skips.
 

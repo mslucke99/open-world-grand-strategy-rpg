@@ -81,6 +81,7 @@ var first_camp := FirstCamp.new(self)
 var papers := Papers.new(self) # and whatever there is to read
 var sentry := Sentry.new(self) # somebody in old mail, after dark
 var occasion := Occasion.new(self) # the big days, and whoever comes to them
+var gatehouse := Gatehouse.new(self) # and what the eight of them in autumn look like
 var third := ThirdYear.new(self) # asking a place for a night
 var last := LastNight.new(self) # and the one at the end
 var scratches := Scratches.new(self) # and what is on a wall, a long way down

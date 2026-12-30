@@ -1,0 +1,18 @@
+{
+	"who": {"berta": "berta", "colm": {"name": "Colm", "ink": "#b7b39a"}, "captain": {"name": "The captain", "ink": "#d0a98a"}, "perrin": "perrin"},
+	"start": "wall", "stays": true, "reach": 14, "near": 9, "leave": "off", "busy": true,
+	"set": {"r": 5, "yaw": 0, "props": [["walk", 0, -2.2, 0]],
+		"cast": {"berta": {"at": [-0.8, -0.4], "face": [0, -9], "hands": "wring", "look": {}}, "colm": {"at": [-2.0, 0.0], "face": [0, -9], "hands": "tuck", "look": {"age": 60, "cut": "beard", "grey": 0.9, "coat": "#4a4f58", "trim": "#a5803f", "hat": "kettle"}}, "perrin": {"at": [1.0, -0.3], "face": [0, -9], "hands": "tuck", "look": {}}, "captain": {"at": [2.2, 0.0], "face": [0, -9], "hands": "hips", "look": {"age": 49, "cut": "short", "coat": "#3d4a5c", "trim": "#c9b68a", "hat": "kettle"}}},
+		"crowd": [{"n": 12, "row": [-5.4, 1.0, 0.95, 0.0], "side": -1, "face": [0, -20], "hands": ["tuck", "", "wring", "hips"]}]},
+	"does": {"army": {"mood_here": 0.08, "mark": ["eight_kept"]}, "sheep": {"mood_here": -0.05}},
+	"beats": {
+		"wall": [
+			["*", "Everybody is outside the {dust_gate} gate, behind the low wall where the carts wait. It is {eight_day}."], ["berta", "It says {eight_day}. It *is* {eight_day}. It doesn't say what time."], {"wait": 1.6}, ["colm", "Dust."], {"wait": 1.0}, ["captain", "Where?"], ["colm", "There. No. *There.*"], {"wait": 1.4},
+			{"if": {"eight_army": true}, "to": "army"}, {"to": "sheep"}],
+		"army": [["captain", "That's them. That's... that's the *army*."], {"act": "army"}, ["*", "It starts at one end of the low wall and goes along it. It is not cheering. It is people breathing out."], {"mien": {"berta": "glad"}}, ["berta", "They said, and they *came*."], ["perrin", "Mm."], ["*", "He has taken his hat off, to do it."],
+			["colm", "Last time it was the wrong week."], ["berta", "*Colm.*"]],
+		"sheep": [["berta", "They're very white."], {"wait": 1.6}, ["colm", "It's sheep."], {"act": "sheep"}, ["*", "It is four hundred sheep, going to market. Nobody has told them."], {"wait": 1.0}, ["*", "Nobody goes in. They all watch the sheep, the whole way across."], ["berta", "There's still the afternoon."],
+			["*", "Perrin Tallow has fetched the paint. He looks at the word on the gate for a long time. Then he puts the lid back on, and hits it with his hand, all the way round."]],
+		"off": [["berta", "I'll shout. If it's them. I'll shout, and you'll hear me, everybody does."]]
+	}
+}

@@ -123,7 +123,7 @@ static func dawn(w: World) -> void:
 	for i in alive.size(): for j in range(i + 1, alive.size()): # two tired realms that half believe each other stop, for a while
 		var a: int = alive[i].id
 		var b: int = alive[j].id
-		if Crowns.on(w) or not w.at_war(a, b) or w.rng.randf() > readiness(w, a, b) * 0.1 - 0.05: continue
+		if Crowns.on(w) or not w.at_war(a, b) or EightDays.binds(w, a, b) or w.rng.randf() > readiness(w, a, b) * 0.1 - 0.05: continue
 		if Realms.sign_truce(w, a, b, w.rng.randi_range(10, 18), "both too tired to go on"): recall(w, a, b, "signed a truce because nobody could afford not to", 0.05)
 
 static func readiness(w: World, a: int, b: int) -> float: return (of(w, a).weary + of(w, b).weary) * 0.5 + (tie(w, a, b).trust - 0.4) * 0.8

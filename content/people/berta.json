@@ -12,6 +12,10 @@
 		{"id": "b_first", "if": {"met": 0}, "then": [["berta", "Halt. Sorry. You don't have to halt."], ["berta", "I say it so I've said it. Berta Pike, night watch. That's the gate."]]},
 		{"id": "b_first_day", "if": {"met": 0, "at": "square"}, "then": [["berta", "Sorry, were you going to sit there? I'm only mending."], ["berta", "Berta Pike. I'm on the gate, nights. This is what I look like in the light."]]},
 		{"id": "b_after", "if": {"nine_minutes_told": true, "met": [">", 1]}, "say": "I slept, you know. Again last night. Four hours. I keep telling people."},
+		{"id": "b_dead", "if": {"tam_dead": true, "at": "river_gate", "met": [">", 0]}, "then": [["berta", "Halt."], ["*", "She does not say the rest of it."]]},
+		{"id": "b_held", "if": {"tam_held": true, "tam_home": false, "met": [">", 0]}, "say": "He's mended my bar. And the step. And Colm's chair, and Colm was *in* it."},
+		{"id": "b_sent", "if": {"tam_sent": true, "met": [">", 0]}, "say": "I think about them going home. Down the road, in the dark, with nobody after them. I think about it quite a lot."},
+		{"id": "b_back", "if": {"tam_back": true, "met": [">", 0]}, "say": "I got to a hundred. I opened it, and there was nobody there. It was *lovely*."},
 		{"id": "b_wet", "if": {"wet": true, "at": "river_gate"}, "say": "It's coming in sideways. I've been telling it to stop."},
 		{"id": "b_fog", "if": {"fog": true, "at": "river_gate"}, "say": "I can hear the river and I can't see it. I don't like that. Do you like that?"},
 		{"id": "b_siege", "if": {"siege": true}, "then": [["berta", "Right. Right. So there's a lot of them, and there's some of us, and one of us is Colm."], {"mien": {"berta": "afraid"}}]},
@@ -67,6 +71,20 @@
 			["berta", "This one? This one's lovely. It's the south one that doesn't hang right."],
 			["berta", "You push it to, and it thinks about it. Perrin goes quiet when you bring it up."],
 			{"mark": "heard_hinge"}]},
+		{"id": "door_alone", "ask": "What happened at the south gate?", "if": {"tam_dead": true, "door_berta": true}, "then": [
+			{"look": {"berta": "down"}}, ["berta", "I held it."], {"wait": 1.2},
+			["berta", "It was eleven minutes. I was counting. I always count, I can't not."],
+			["berta", "One of them kept saying about the hinge. He wanted to know who'd hung it. He was really quite cross."], {"wait": 1.4},
+			["berta", "Everybody's been ever so nice. I wish they wouldn't."],
+			{"remember": ["berta", "asked me about the door", 1.5]}, {"look": {"berta": "you"}}]},
+		{"id": "door_both", "ask": "About the gate. That night.", "if": {"tam_dead": true, "door_you": true}, "then": [
+			["*", "She rubs a place on the bar with her thumb. It has been rubbed before."], {"wait": 1.4},
+			["berta", "I'd have done it. If you hadn't said. I'd have done the same, only later, and then it would have been worse."],
+			["berta", "I've been telling myself that. I don't know if it's true."],
+			{"remember": ["berta", "came back to talk about the door", 1.5]}]},
+		{"id": "door_soup", "ask": "How are the forty-one?", "if": {"tam_held": true, "tam_home": false}, "then": [
+			["berta", "They've got a *rota*. For the washing up. Nobody asked them to."],
+			["berta", "Colm says that they had his tower, while they were giving themselves up. The other ones did. He's not over it."]]},
 		{"id": "sings", "ask": "Was that you singing?", "if": {"night": true, "met": [">", 2]}, "then": [
 			["berta", "No."], {"wait": 0.8}, ["berta", "Was it all right?"]]}
 	],

@@ -69,6 +69,9 @@ static func _all() -> void:
 	out.anvil = _ring(0.9, 1420.0, [[1.0, 0.7, 7.0], [2.41, 0.6, 9.0], [3.87, 0.4, 13.0], [0.31, 0.5, 30.0]], 0.4)
 	out.recall = _song(4.6, [[0.0, 0.62, 294, 294, 5, 3, 0.8], [0.72, 1.34, 392, 392, 5, 4, 0.85], [1.44, 2.06, 440, 440, 5, 4, 0.9], [2.16, 4.3, 294, 292, 5, 4, 0.9]]) # four notes. They are the same on both sides
 	out.splash = _tread(r, 1.7, 1300.0, 2.2, 80.0, 0.12, 0.6)
+	out.ram = _tread(r, 0.95, 260.0, 5.0, 46.0, 0.95, 1.0) # a tree, and a gate
+	out.stone = _tread(r, 0.7, 900.0, 7.0, 60.0, 0.7, 0.8)
+	out.spoon = _ring(0.35, 2100.0, [[1.0, 0.6, 15.0], [1.73, 0.5, 18.0], [2.9, 0.3, 26.0]], 0.3)
 	out.drip = _ring(0.5, 1150.0, [[1.0, 0.8, 16.0], [1.62, 0.3, 24.0]], 0.35)
 	# [seconds, cutoff Hz, how fast it dies, a knock's Hz, how much knock, loudness]
 	out.step_grass = _tread(r, 0.13, 1500.0, 26.0, 90.0, 0.25, 0.30)

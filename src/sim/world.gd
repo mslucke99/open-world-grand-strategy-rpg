@@ -41,7 +41,7 @@ static func radius(t: Dictionary) -> float: return t.r if t.has("r") else [34.0,
 func far(d: float) -> float: return d * (1.45 if land.terrain_version >= 3 else 1.0) * land.scale # "nearby" on a sparser map
 # On the wide maps places lie four times as far apart. Hosts march at a walk that looks right and a day lasts three times as long.
 static var usual := 0        # set by --realms=N, for trying things out
-static func realms_of(size: int) -> int: return usual if usual > 0 else [3, 2, 3][size] # how many realms a world of this size has unless somebody says otherwise
+static func realms_of(size: int) -> int: return usual if usual in choices_of(size) else [3, 2, 3][size] # how many realms a world of this size has unless somebody says otherwise
 static func choices_of(size: int) -> Array: return [[3, 6, 10], [2, 4], [3, 6, 10]][size] # and how many it could
 func full(t: Dictionary) -> float: return CAP[t.type] * Crowns.way(self, t.owner, "garrison") # a whole garrison, there
 func wide() -> bool: return land.scale > 1.0
@@ -204,13 +204,17 @@ func _gen_politics(realms: int) -> void:
 	else: Crowns.divide(self)
 
 func _gen_settlements() -> void:
+	var lifted := {} # a realm wants one city. If none of its counties would have had one, its first does
+	for nat in s.nations:
+		var mine: Array = s.counties.filter(func(c): return c.home == nat.id)
+		if not mine.is_empty() and not mine.any(_has_city): lifted[mine[0].id] = true
 	for c in s.counties:
 		var prov: Dictionary = s.provinces[c.province]
 		var arch: Dictionary = DB.PROVINCES[prov.arch]
 		var n := rng.randi_range(6, 8) if s.size != 1 else rng.randi_range(3, 4)
 		for i in n:
 			var type := 0
-			if i == 0: type = 2 if c.theme in [arch.a, arch.b] else 1
+			if i == 0: type = 2 if _has_city(c) or lifted.has(c.id) else 1
 			elif i <= 2 and rng.randf() < 0.45: type = 1
 			var pos: Vector2 = c.pos
 			for attempt in 300:
@@ -243,6 +247,10 @@ func _gen_settlements() -> void:
 		var cities := Realms.by_border(self, s.setts.filter(func(t): return t.owner == nat.id and t.type == 2))
 		nat["capital"] = cities.back().id
 		cities.back().garrison = full(cities.back()) * 1.4
+
+func _has_city(c: Dictionary) -> bool: # a county that teaches what its province is known for
+	var arch: Dictionary = DB.PROVINCES[s.provinces[c.province].arch]
+	return c.theme in [arch.a, arch.b]
 
 func _gen_roads() -> void: # Gabriel graph: always connected, never crossing
 	for a in s.setts:
@@ -561,6 +569,7 @@ func _relieve(a: Dictionary, t: Dictionary) -> bool:
 
 func _idle(a: Dictionary, rest: float) -> void:
 	a.erase("chase")
+	a.erase("errand")
 	a.state = "idle"
 	a.order = ""
 	a.target = -1
@@ -589,6 +598,7 @@ func _hour() -> void:
 	Breach.tick(self)
 	logistics.tick(blockaded)
 	Siege.tick(self)
+	EightDays.tick(self)
 	Seats.tick(self)
 	Campaign.tick(self)
 	Menace.tick(self)
@@ -813,6 +823,9 @@ func _siege_ready(a: Dictionary) -> void:
 	if not g.terms.is_empty() and g.terms.until > s.hour and a.supply >= 12.0:
 		a.until = g.terms.until + 1.0
 		return
+	if EightDays.waits(self, a) and a.supply >= 12.0: # there is a day painted on the gate, and both sides can read it
+		a.until = s.hour + 6.0
+		return
 	var coming: bool = s.armies.any(func(o): return not at_war(o.nation, a.nation) and o.target == a.target and o.order == "attack" and o.state in ["muster", "march"])
 	var odds := Siege.odds(self, t)
 	var bold: float = Siege.NERVE.get(a.get("captain", {}).get("theme", ""), 0.5)
@@ -926,6 +939,8 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 	var joiners := {}
 	var rivals := {} # a third realm's hosts already camped before the same walls
 	var free := []
+	var never := EightDays.spared(self)
+	var promised := EightDays.promised(self) # they have said which day they will be there
 	for o in s.armies:
 		if o.nation != nat:
 			if at_war(o.nation, nat) and o.state == "siege": rivals[o.target] = rivals.get(o.target, 0.0) + o.men
@@ -944,6 +959,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 			if not b.is_empty() and not b.get("raid", false): threat += b.atk_men
 			var plea := petition_weight(nat, "defend", t.id)
 			if threat <= 0.0 and plea <= 0.0: continue
+			if promised == t.id and plea <= 0.0: continue
 			var covered: float = defence(t.id) if b.is_empty() else b.def_men * fortification(b)
 			covered += covers.get(t.id, 0.0)
 			var sc: float = VALUE[t.type] * 1.25 + clampf((threat - covered) * 0.04, -22.0, 16.0) - dist * 0.012 / far(1.0) + plea + (25.0 if t.id == nation(nat).capital else 6.0 if Warden.is_capital(self, t) else 0.0) + (LOYALTY if t.id == keep else 0.0)
@@ -958,6 +974,7 @@ func options(nat: int, a: Dictionary = {}, noise := 0.0, keep := -1) -> Array:
 			var fray := battle(t.battle) # two others already at each other's throats there: strike while they are busy
 			if not near or not fray.is_empty() and (not staged(fray) or not at_war(fray.atk, nat)): continue
 			if fray.is_empty() and t.id != keep and Campaign.awaits(self, nat, t.id) and petition_weight(nat, "attack", t.id) <= 0.0: continue
+			if t.id == never and petition_weight(nat, "attack", t.id) <= 0.0: continue
 			var joining: bool = joiners.has(t.id)
 			var force: float = men + joiners.get(t.id, 0.0)
 			var plea := petition_weight(nat, "attack", t.id) + (0.0 if a.is_empty() else Campaign.pull(self, lead, t.id) + Menace.pull(self, lead, t.id))

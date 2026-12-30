@@ -1,0 +1,22 @@
+{
+	"who": {"captain": {"name": "The captain", "ink": "#d0a98a"}, "colm": {"name": "Colm", "ink": "#b7b39a"}, "berta": "berta"},
+	"start": "noise", "stays": true, "reach": 14, "leave": "off", "busy": true,
+	"set": {"r": 5, "lamps": [[-3.2, -1.0, 1.7], [3.2, -1.0, 1.7]], "tables": [[-2.8, 1.8, 2.0, 60]],
+		"cast": {"captain": {"at": [0.6, -1.0], "hands": "hips", "look": {"age": 49, "cut": "short", "coat": "#3d4a5c", "trim": "#c9b68a", "hat": "kettle"}}, "colm": {"at": [-1.4, 0.4], "hands": "rub", "look": {"age": 60, "cut": "beard", "grey": 0.9, "coat": "#4a4f58", "trim": "#a5803f"}}, "berta": {"at": [1.7, 0.7], "hands": "wring", "look": {}}},
+		"crowd": [{"n": 8, "ring": [3.4, 190, 350], "hands": ["hold", "", "tuck"]}]},
+	"does": {"south": {"eight_light": "south"}, "look": {"eight_light": "look", "people": [["berta", "came with me to look at the light", 1.0]]}, "north": {"eight_light": "north"}, "ram": {}},
+	"beats": {
+		"noise": [
+			["*", "The ram has come up to the north gate at last. It is extremely loud. Everybody who can carry anything is running that way with it."], {"act": "ram"}, {"wait": 1.0},
+			["captain", "North gate! All of you! Bring the *table!*"], ["colm", "What's that light for?"], ["captain", "Go back to sleep, Colm."],
+			["colm", "I was asleep. It woke me up. There's a light under the south gate."], ["berta", "That'll be Perrin. It'll be one of his lamps."], ["colm", "On the *floor?*"], {"wait": 0.6},
+			["captain", "There's four hundred people at the north gate with a *tree!*"], {"look": {"berta": "you", "colm": "you", "captain": "you"}},
+			{"choose": [{"say": "Berta, bring your lamp. We'll go and see.", "to": "look", "id": "look"}, {"say": "Everybody to the south gate. Now.", "to": "south", "id": "south"}, {"say": "North. That's where they are.", "to": "north", "id": "north"}, {"say": "It's a very *nice* ram, isn't it?", "to": "nice", "id": "nice"}], "secs": 24, "silent": "north"}],
+		"nice": [["captain", "What?"], ["colm", "It is, you know. They've sanded it."], {"wait": 1.0}, ["berta", "You wouldn't sand it. Would you? If you meant it."],
+			{"choose": [{"say": "Bring your lamp. We'll go and see.", "to": "look", "id": "look"}, {"say": "Everybody to the south gate. Now.", "to": "south", "id": "south"}], "secs": 14, "silent": "look"}],
+		"look": [["berta", "Just us? Right. Right. Just us, then."], {"act": "look"}, ["colm", "I'll come. I'm up."]],
+		"south": [["captain", "And if you're wrong?"], {"act": "south"}, ["*", "Half the wall goes past you at a run, with its boots undone. Behind you the north gate jumps on its bar, once, and then not again."]],
+		"north": [{"act": "north"}, ["*", "It is a very good ram. It is an hour before anybody says that it is not hitting very hard."], ["*", "Berta is not here. She has gone to see about the light."]],
+		"off": [["*", "Nobody has noticed you go. They are all shouting about a table. Berta has picked up a lamp, and gone the other way."]]
+	}
+}

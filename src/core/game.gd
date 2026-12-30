@@ -537,7 +537,7 @@ func earn(n: float, mult := true) -> int:
 	hero.h.gold += g
 	return g
 func gain_influence(n: float) -> float:
-	var v := n * (1.0 + hero.st("influence"))
+	var v := n * (1.0 + hero.st("influence")) if n > 0.0 else -minf(-n, maxf(hero.h.influence, 0.0)) # being well known does not cost you more, and nobody owes any
 	hero.h.influence += v
 	return v
 
@@ -774,6 +774,7 @@ func deliver_grain(t: Dictionary, a := {}) -> void:
 	hero.h.grain -= 20
 
 func pass_time(hours: float) -> void:
+	if field: hours = field.gatehouse.woken(hours)
 	world.advance(hours)
 	if world.s.version != _ver: on_control_changed()
 	if field: field.after_time_skip()

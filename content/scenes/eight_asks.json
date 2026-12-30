@@ -1,0 +1,21 @@
+{
+	"who": {"osric": "osric", "sentry": {"name": "The sentry", "ink": "#c9b38a"}},
+	"start": "comes", "stays": true, "reach": 13, "leave": "left", "busy": true,
+	"set": {"r": 4, "fires": [[0, 0, 0.6]], "stools": [[1.5, -0.5]], "cast": {"osric": {"at": [0.8, -1.6], "hands": "write", "look": {}}, "sentry": {"at": [-1.7, -1.4], "hands": "hold", "look": {"age": 19, "cut": "short", "dress": "ours"}}}},
+	"does": {"asked": {"mark": ["asked_osric"], "people": [["osric", "told me what they were eating", 2.0]]}, "sent": {"mark": ["stool_sent"], "people": [["osric", "said that he would carry the stool", 1.0], ["tam", "brought me my stool", 2.0]]}},
+	"beats": {
+		"comes": [
+			["*", "Somebody has walked in out of the dark with no sword. Your sentry is holding it for him, like somebody else's baby."], ["osric", "Vane, Captain. I won't keep you. I've a list. It's a short one."], {"wait": 0.6},
+			["osric", "One. Are they getting anything green?"],
+			{"choose": [{"say": "Cabbage. Every day. They've complained.", "to": "two", "id": "cabbage"}, {"say": "It's a siege. It's soup.", "to": "soup", "id": "soup"}], "secs": 22, "silent": "soup"}],
+		"soup": [["osric", "What sort?"], {"wait": 0.6}, ["osric", "He'll have asked that. I'd put money on it."], {"to": "two"}],
+		"two": [["*", "He writes it down, and crosses off the one."], ["osric", "Two. Is he warm? He'll say that he is."],
+			{"choose": [{"say": "He's got a blanket. The smith brought it.", "to": "three", "id": "warm"}, {"say": "He's making you a hinge.", "to": "hinge", "id": "hinge"}], "secs": 22, "silent": "three"}],
+		"hinge": [["osric", "Of course he is."], {"wait": 1.0}, ["osric", "Too big?"], ["*", "You show him, with your finger and thumb. He looks at it for some time."], {"to": "three"}],
+		"three": [{"act": "asked"}, ["osric", "Three."], {"wait": 1.6}, ["osric", "I seem to have run out."], ["*", "There is something under his arm. It is a stool. It is not quite finished."], ["osric", "He'll want something to do. It wobbles. He knows about it."],
+			{"choose": [{"say": "I'll see that he gets it.", "to": "stool", "id": "stool"}, {"say": "You could take it to him yourself.", "to": "self", "id": "self"}], "secs": 22, "silent": "stool"}],
+		"stool": [{"act": "sent"}, ["osric", "Thank you."], ["*", "He gets his sword back, and thanks the sentry by name, although nobody has told him the name. A little way off you hear him start to sing. He sings flat."]],
+		"self": [["osric", "No. I'm the enemy. I'd have to be shown in."], {"wait": 0.8}, ["osric", "And he'd be nice about it."], {"to": "stool"}],
+		"left": [["*", "He does not call after you. When you come back there is a stool by the fire. It is not quite finished."]]
+	}
+}

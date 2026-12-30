@@ -1,0 +1,26 @@
+{
+	"who": {"berta": "berta", "tam": "tam", "colm": {"name": "Colm", "ink": "#b7b39a"}, "sergeant": {"name": "Their sergeant", "ink": "#a9b4bb"}},
+	"start": "dusk", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 5, "lamps": [[-1.6, 0, 0], [1.6, 0.1, 0]], "props": [["ditch", 0, 0, 0]],
+		"cast": {"berta": {"at": [-0.7, 1.7], "face": [0, -2], "hands": "hold", "look": {}}, "colm": {"at": [-2.0, 2.1], "face": [0, -2], "hands": "tuck", "look": {"age": 60, "cut": "beard", "grey": 0.9, "coat": "#4a4f58", "trim": "#a5803f", "hat": "kettle"}}, "tam": {"at": [0.6, -1.7], "face": [0, 2], "hands": "hold", "look": {}}, "sergeant": {"at": [2.0, -2.0], "face": [0, 2], "hands": "tuck", "look": {"age": 44, "cut": "beard", "coat": "#6f7378", "trim": "#30343a", "hat": "cap"}}},
+		"crowd": [{"n": 6, "row": [-4.2, 3.2, 1.6, 0.0], "side": -1, "face": [0, 0], "hands": ["tuck", "", "hold"]}, {"n": 6, "row": [-3.6, -3.2, 1.6, 0.0], "face": [0, 0], "dress": "eight", "hands": ["tuck", "", "hold"]}]},
+	"does": {"tell": {"mark": ["hinge_told"], "people": [["berta", "told me to say about the hinge", 0.5]]}, "nothing": {"mark": ["hinge_heard"], "people": [["berta", "did not hear anything either", 1.0]]}, "pin": {"mark": ["hinge_heard"], "people": [["tam", "asked what sort of pin", 1.0]]}, "bread": {"mark": ["ditch"], "sleep_here": 0.05}},
+	"beats": {
+		"dusk": [
+			["*", "They played football under the wall all afternoon, the ones outside. About four o'clock the town cheered a goal by mistake."],
+			["*", "Now it is getting dark, and nobody is fighting, because it is Nobody's Night. People have come out from both sides with a loaf for him."],
+			["*", "They have come to the same piece of ditch. It is the only dry piece."], {"wait": 1.0},
+			["berta", "You could put yours there. We'll put ours here."], ["tam", "Is that enough room?"], ["berta", "It's a *ditch*."], {"wait": 0.6},
+			["colm", "Good goal, that."], ["sergeant", "He used his hand."], ["colm", "He did use his hand."], {"wait": 0.8},
+			["tam", "Can I ask you something? Who hung your south gate?"], ["berta", "I don't know. It was before me."],
+			["tam", "It's only that it's the wrong pin. It's been crying for years, that door. You want one twice as thick."], {"wait": 1.6},
+			["*", "Nobody says anything. Their sergeant has shut his eyes."], {"mien": {"tam": "afraid"}}, ["tam", "I shouldn't have said that."], ["berta", "No. I don't think that you should."], {"look": {"berta": "you"}},
+			{"choose": [{"say": "I didn't hear anything.", "to": "nothing", "id": "nothing"}, {"say": "What sort of pin?", "to": "pin", "id": "pin"}, {"say": "Berta, you'd better tell somebody.", "to": "tell", "id": "tell"}], "secs": 22, "silent": "nothing"}],
+		"nothing": [{"act": "nothing"}, ["berta", "No. Nor did I. What was it that we didn't hear?"], ["sergeant", "Football."], {"to": "end"}],
+		"pin": [{"act": "pin"}, ["*", "He shows you, with his finger and thumb. He cannot help it."], ["tam", "About like that. And *greased*."], ["*", "Berta holds up her own finger and thumb. She keeps them like that all the way home, and opens a door with her elbow."], {"to": "end"}],
+		"tell": [{"act": "tell"}, ["berta", "I know. I *know*. It's just that he was being nice."], ["*", "She does tell somebody. There is one forge going, and it is on arrowheads. The smith says that he can do it the day after {eight_day}."], {"to": "end"}],
+		"end": [{"mien": {"tam": ""}}, ["*", "There is a blanket as well. Their side has brought it. It is a good one. Yours is the better loaf."], {"act": "bread"},
+			["berta", "Well. Good night, then."], ["tam", "Good night. Sorry about, you know."], ["*", "He waves a hand at all of it: the tents, the wall, the autumn."]],
+		"off": [["*", "You leave them to it. Somebody has started to sing on one side, and somebody on the other knows a different second verse."]]
+	}
+}

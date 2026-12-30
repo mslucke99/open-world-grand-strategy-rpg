@@ -1,0 +1,21 @@
+{
+	"who": {"osric": "osric", "tam": "tam", "cook": {"name": "The cook", "ink": "#d0a98a"}},
+	"start": "ram", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 6, "fires": [[3.4, 0.6, 0.7]], "stools": [[-2.6, 1.4]], "props": [["ram", -0.6, -2.4, 90], ["tent", 6.2, -3.6, 0], ["tent", -6.4, -3.2, 0], ["crate", 4.6, 1.6, 20]],
+		"cast": {"osric": {"at": [0.9, 0.5], "hands": "write", "look": {}}, "tam": {"at": [-1.5, -1.0], "face": [-1.2, -3], "hands": "rub", "look": {}}, "cook": {"at": [3.6, -0.6], "face": [3.4, 0.6], "hands": "hold", "look": {"age": 52, "cut": "scarf", "coat": "#6f7378", "trim": "#d8cdb4", "outfit": "apron"}}},
+		"crowd": [{"n": 6, "ring": [2.1, 300, 420], "hands": ["sit", "", "feed"], "dress": "eight"}]},
+	"does": {"hint": {"mark": ["eight_hint"]}, "beeswax": {"people": [["tam", "leaned on my ram", 1.0]]}},
+	"beats": {
+		"ram": [
+			["*", "There is a ram, under a roof of hides. It is being built where everybody on the wall can see it. It has been sanded."], {"wait": 0.6},
+			["tam", "Don't lean on that, it's wet. It's only beeswax."], ["osric", "He has put a moulding on it."], ["tam", "It's a *bead*. It stops it from splitting."], ["osric", "It's going to be hit against a gate, Tam."],
+			["tam", "Not much, though."], {"wait": 1.2}, ["*", "Osric Vane closes his notebook. He does it the way that you would shut a door on a draught."], {"look": {"osric": "you"}}, ["osric", "He means that it's a very good gate."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "What have you been writing?", "to": "book", "id": "book"}, {"say": "Which gate?", "to": "which", "id": "which"}, {"say": "They've painted a date up, in there.", "to": "date", "id": "date"}, {"say": "Whose company goes first?", "to": "first", "id": "first", "if": {"which_asked": true}}, {"say": "I'll leave you to it.", "to": "off"}], "secs": 26, "silent": "off"}],
+		"book": [["osric", "The wall. I've been round it twice. There's a stretch behind the bakery that is mostly ovens."], ["osric", "I've put down nine ways in. I've crossed out eight, because somebody would be hurt."],
+			["osric", "The ninth isn't mine. It came from above, with a seal on it."], {"to": "hub"}],
+		"which": [{"mark": "which_asked"}, ["tam", "That one."], ["*", "He points with the plane, at the north gate. He does not look at it. He is looking at the south one."], ["tam", "Somebody ought to see to that hinge. You can hear it from *here*."], ["osric", "Tam."], ["tam", "I'm only saying it's a shame."], {"act": "hint"}, {"to": "hub"}],
+		"date": [["osric", "{eight_day}. Yes. They mean us to know. It's a courtesy, in a way."], ["osric", "We've got until {eight_day}, and so have they, and so has whoever is walking here."], ["tam", "What if they do come?"], ["osric", "Then we'll have had eight days of sausages."], ["cook", "*Six.*"], {"to": "hub"}],
+		"first": [{"wait": 0.8}, ["osric", "It says that they'll let me know."], ["*", "He opens the notebook again, and looks at a page, and it is a clean one."], {"to": "hub"}],
+		"off": [["osric", "Mind the..."], {"act": "beeswax"}, ["*", "You have beeswax on your sleeve. It smells very nice, all day."]]
+	}
+}

@@ -12,6 +12,12 @@
 		{"id": "o_first", "if": {"met": 0}, "then": [["osric", "Captain Vane, of the {foe} foot. If it's about the noise, it was my brother."], ["osric", "If it's about anything else, it was probably also my brother."]]},
 		{"id": "o_fair", "if": {"met": 0, "at": "fair"}, "then": [["osric", "Don't look so worried. It's only a pie."], ["*", "They are eating it from opposite sides, with great discipline, towards the middle."], ["osric", "Vane. Captain. This is Tam. He started it."], {"mark": "met_brothers"}]},
 		{"id": "o_siege", "if": {"siege": true}, "say": "I made a list of what I'd do in their place. They've done the first three. I'm hoping they can't count."},
+		{"id": "o_dead", "if": {"tam_dead": true}, "then": [["osric", "I'm sorry. I'm in the middle of something."], ["*", "There is nothing on the table at all."]]},
+		{"id": "o_told", "if": {"tam_dead": true, "told_osric": true}, "then": [["osric", "I've kept the sheet. I have been over it for spelling."], {"wait": 1.0}, ["osric", "You may sit down. People don't."]]},
+		{"id": "o_held", "if": {"tam_held": true, "tam_home": false}, "say": "He's written. It is four pages. Three and a half of them are about a hinge."},
+		{"id": "o_home", "if": {"tam_home": true}, "say": "He's making me a desk. I'm given to understand that I'm to sit at it."},
+		{"id": "o_sent", "if": {"tam_sent": true}, "say": "Forty-one went, and forty-one came back. I've written it down twice. I'd be obliged if nobody asked me how."},
+		{"id": "o_back", "if": {"tam_back": true}, "say": "Forty-two. I have been over it, and it was forty-two, and I find that I can't put it in a return."},
 		{"id": "o_enemy", "if": {"foe": true, "met": [">", 0]}, "say": "You're on the wrong side of the river, you know. So is the river."},
 		{"id": "o_fallen", "if": {"fallen": true}, "say": "I have surrendered in good order. There's a form. I had to rule the lines myself."},
 		{"id": "o_evening", "if": {"at": "inn", "met": [">", 0]}, "say": "They've asked me not to sing. I've agreed to consider it."},
@@ -32,6 +38,9 @@
 		{"id": "you", "ask": "What do you make of me?", "if": {"met": [">", 2]}, "then": [
 			["osric", "I made a list of things I admire about you."],
 			{"wait": 1.0}, ["osric", "It's a short list. You're on it twice."], {"mien": {"osric": "wry"}}, {"wait": 1.0}, {"mien": {"osric": ""}}]},
+		{"id": "third", "ask": "What happened to the Third?", "if": {"eight_door": true}, "then": [
+			["osric", "I wrote, and asked. They've sent me a page."], {"wait": 0.8}, ["osric", "It's the same page. They have changed the date."],
+			["*", "He takes it out, and looks at the seal, and puts it away. He has a place for it."], {"mark": "osric_third"}]},
 		{"id": "truth", "ask": "Do you ever leave anything out?", "if": {"osric_report": true}, "then": [
 			["osric", "Yes. I put a line where it was, so that somebody can ask."],
 			{"choose": [{"say": "Has anybody ever asked?", "to": "asked"}]}]}

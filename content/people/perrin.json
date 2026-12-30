@@ -13,6 +13,10 @@
 		{"id": "p_siege", "if": {"siege": true}, "say": "They'll go for the lamps. I would."},
 		{"id": "p_wet", "if": {"wet": true, "met": [">", 0]}, "say": "Wet wick."},
 		{"id": "p_hinge", "if": {"heard_hinge": true, "met": [">", 1]}, "then": [["perrin", "Mm."], ["*", "It is a different *mm*. It has something under it."]]},
+		{"id": "p_smith", "if": {"siege": true, "perrin_told": true}, "say": "They sent for a smith. He's on arrowheads."},
+		{"id": "p_dead", "if": {"tam_dead": true}, "then": [["*", "He is up the ladder at the south gate, cleaning a lamp that is clean."], ["perrin", "I took an oath."], {"wait": 1.2}, ["*", "He goes on with the lamp."]]},
+		{"id": "p_held", "if": {"tam_held": true}, "then": [["perrin", "New hinge."], ["*", "He opens the gate, and shuts it, and opens it again. It makes no sound at all."]]},
+		{"id": "p_sent", "if": {"tam_sent": true}, "then": [["perrin", "It was right."], ["*", "It is the second time that he has said so. Joan has written the first one on the calendar."]]},
 		{"id": "p_fallen", "if": {"fallen": true}, "say": "Lamps don't mind who's under them."}
 	],
 	"talk": [

@@ -1,0 +1,24 @@
+{
+	"who": {"osric": "osric", "tam": "tam"},
+	"start": "round", "stays": true, "reach": 13, "leave": "off", "busy": true, "names_dead": false,
+	"set": {"r": 6, "fires": [[-2.6, -2.2, 0.7]], "props": [["tent", 5.6, -4.0, 0], ["tent", -6.6, -3.4, 0]],
+		"cast": {"osric": {"at": [0.8, 0.9], "face": [0.8, 4], "hands": "both", "look": {}}, "tam": {"at": [-1.3, -2.5], "face": [-2.6, -2.2], "hands": "test", "look": {}}},
+		"crowd": [{"n": 9, "ring": [1.9, 100, 390], "face": [-2.6, -2.2], "hands": ["sit", "test", "sit", "mend"], "dress": "eight"}]},
+	"does": {"told": {"eight_told": true, "people": [["osric", "said that he should be told", 2.0]]}, "order": {"people": [["osric", "said that an order is an order", -0.5]]}, "with": {"eight_told": true, "eight_with": true, "people": [["osric", "went in with them", 3.0], ["tam", "came in with us", 2.0]]}},
+	"beats": {
+		"round": [
+			["*", "Forty-one of them have been told off for something at four in the morning. They are looking at their straps, and not talking about it."], {"wait": 0.8},
+			["osric", "I've been round everybody twice. They think that I'm counting."], {"look": {"osric": "you"}}, {"wait": 0.8},
+			["osric", "One company, by the south gate, in the dark, while the ram makes a noise at the other end. The Third holds the road behind them."],
+			["osric", "I've walked the road. There isn't a Third."], ["osric", "I asked. They sent me a page that says that it is held. It has a seal on it. It's a very good seal."], {"to": "hub"}],
+		"hub": [{"choose": [{"say": "Whose company is it?", "to": "whose", "id": "whose"}, {"say": "Have you told them?", "to": "have", "id": "have"}, {"say": "Couldn't somebody else go?", "to": "else", "id": "else"}, {"say": "Tell him. He's your brother.", "to": "tell", "id": "tell", "if": {"whose_asked": true}}, {"say": "Tell them.", "to": "tell", "id": "tell2", "if": {"whose_asked": false}}, {"say": "An order is an order.", "to": "order", "id": "order"}, {"say": "I'll go in with them.", "to": "with", "id": "with", "if": {"whose_asked": true}}], "secs": 30, "silent": "order"}],
+		"whose": [{"mark": "whose_asked"}, ["osric", "He's borrowed my rule. He says he'd like to see about a hinge."], ["*", "On the other side of the fire Tam Vane is explaining a joint to a man who is already asleep."], {"to": "hub"}],
+		"have": [["osric", "If I tell them, they'll go all the same. That's what they're like. And then they'll have gone in *knowing*."], ["osric", "And I'd have said, out loud, that a report was false. There's a word for that. It's the same word as for running away."], {"to": "hub"}],
+		"else": [["osric", "Yes. I thought of that at about midnight."], {"wait": 0.8}, ["osric", "Then I wrote down who the somebody else would be."], {"to": "hub"}],
+		"tell": [{"wait": 1.4}, ["osric", "Yes."], {"hands": {"osric": ""}}, ["*", "He goes round the fire and sits down beside them, which he never does. You cannot hear it. It is about four words."], {"act": "told"}, {"wait": 1.2},
+			["*", "Nobody gets up. Tam looks at the ground, and then he gets out the rule, and looks at that."], ["tam", "Well. We'd better be *quick*, then."]],
+		"order": [{"act": "order"}, ["osric", "Yes. That's what it says at the top."], ["*", "He goes round them a third time. When he gets to his brother he puts his collar straight. It was straight."]],
+		"with": [{"wait": 1.0}, ["osric", "Would you?"], {"wait": 1.4}, ["osric", "I can't ask you that. I'd like it to be written down that I didn't ask."], {"act": "with"}, ["*", "He does write it down. Then he goes and tells them, all of it, in about four words, and comes back, and finds you a dark coat."], ["osric", "The south gate. At four. Walk on the grass."]],
+		"off": [["osric", "Good night. You haven't seen me. I'm asleep."]]
+	}
+}

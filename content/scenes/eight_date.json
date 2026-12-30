@@ -1,0 +1,33 @@
+{
+	"who": {"berta": "berta", "colm": {"name": "Colm", "ink": "#b7b39a"}, "perrin": "perrin", "captain": {"name": "The captain", "ink": "#d0a98a"}},
+	"start": "word", "stays": true, "reach": 13, "leave": "off", "busy": true,
+	"set": {"r": 5, "lamps": [[-3.6, 1.8, 1.7], [3.6, 1.8, 1.7]], "tables": [[2.7, -0.4, 1.8, 70]], "props": [["barrel", -2.9, -2.2, 0]],
+		"cast": {"berta": {"at": [-0.9, -0.2], "hands": "wring", "look": {}}, "colm": {"at": [-2.3, 0.5], "hands": "tuck", "look": {"age": 60, "cut": "beard", "grey": 0.9, "coat": "#4a4f58", "trim": "#a5803f", "hat": "kettle"}}, "perrin": {"at": [0.9, -2.6], "face": [0.9, -5], "hands": "write", "look": {}}, "captain": {"at": [1.9, 0.6], "hands": "hips", "look": {"age": 49, "cut": "short", "coat": "#3d4a5c", "trim": "#c9b68a"}}},
+		"crowd": [{"n": 9, "ring": [3.6, 20, 160], "hands": ["tuck", "", "hips", "wring"]}]},
+	"does": {"burn": {"overwater": "burned", "mark": ["eight_said"]}, "hold": {"overwater": "held", "mark": ["eight_said"]}, "leave": {"overwater": "left"}, "bed": {"people": [["berta", "carried my bed in from Overwater", 1.5]], "mark": ["berta_bed"]}},
+	"beats": {
+		"word": [
+			["*", "Everybody is standing at the inside of the south gate, looking at a wet word. It says {eight_day}."], {"wait": 0.8},
+			["berta", "That's when the army's coming. It had to be big. So you can see it from the well."],
+			["*", "Perrin Tallow is up on a box with the brush. He has gone over the first letter twice."],
+			["colm", "They painted one last time. It was the wrong week."], ["berta", "*Colm.*"], ["colm", "I'm only saying. It was still there when I got married."], {"look": {"berta": "you"}},
+			["berta", "Hello. Right. Right. There's {out_n} of them. Somebody counted. I said, did they count the cooks, and nobody laughed."],
+			["captain", "Overwater. We have to settle it tonight. It's sixty houses, on the wrong side of the ditch, and right up against it."],
+			["captain", "If we do nothing they'll be sleeping there by tomorrow. In the warm."],
+			["berta", "I've got a room there. I mean, that's not... I'm only saying so I've said it."], {"look": {"captain": "you"}},
+			["captain", "You've seen more of this than we have. What would you do?"],
+			{"choose": [{"say": "Burn it. Tonight, with the beds out first.", "to": "burn", "id": "burn"}, {"say": "Hold it. Block the street, and stand behind it.", "to": "hold", "id": "hold"}, {"say": "Bring the people in, and leave the houses.", "to": "leave_it", "id": "leave"}, {"say": "It isn't mine to say.", "to": "mine", "id": "mine"}], "secs": 26, "silent": "mine"}],
+		"burn": [["captain", "You heard. Beds first."], {"act": "burn"}, {"wait": 1.0}, ["berta", "It's only a room. It's got a slopey bit. I used to hit my head on it."],
+			{"choose": [{"say": "I'll help you carry.", "to": "carry", "id": "carry"}, {"say": "I'm sorry.", "to": "sorry", "id": "sorry"}], "secs": 18, "silent": "sorry"}],
+		"carry": [{"act": "bed"}, ["*", "It is a narrow bed, and a box, and a chair with a cushion that says HOM. It takes two journeys."], ["berta", "That was going to be an *E*."], {"wait": 1.2},
+			["*", "It takes four minutes, and an hour, and all night. You can read the word on the gate by it."], {"to": "end"}],
+		"sorry": [["berta", "No, it's right. It is right. I'd have said it, if it was anybody else's."], ["*", "She goes to get her box. Colm goes after her, without having been asked, to see to the bed."], {"to": "end"}],
+		"hold": [["captain", "Behind *what?*"], ["berta", "Doors. There's sixty houses. That's sixty doors."], ["colm", "And there's the hen house."], {"act": "hold"}, {"mien": {"berta": "glad"}},
+			["*", "By midnight there is a wall across the end of the street, with sixty letter-knockers on it. Fourteen people have said that they live there and are not moving."], {"to": "end"}],
+		"leave_it": [["captain", "And in the morning there'll be somebody in them."], ["berta", "Well. They might feed the cat."], {"act": "leave"},
+			["*", "They come in over the bridge with their beds on their heads. It takes until dark. Every one of them has locked the door behind them."], {"to": "end"}],
+		"mine": [["captain", "It's not mine either. I'm in wool."], {"wait": 1.0}, ["captain", "Bring them in. Leave the houses. God, I don't know. Bring them in."], {"act": "leave"}, {"to": "end"}],
+		"end": [{"look": {"berta": "you"}}, ["berta", "It's only eight days. I've had colds that were longer."], ["*", "Perrin Tallow gets down off the box, and looks at the word, and then for some time at the hinge."], ["perrin", "Mm."]],
+		"off": [["berta", "No, you go. Mind the paint."]]
+	}
+}

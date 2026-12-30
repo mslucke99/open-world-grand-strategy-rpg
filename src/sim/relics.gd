@@ -68,6 +68,9 @@ static func begin(w: World) -> void:
 	var bands: Array = deal.call(RING)
 	var books: Array = deal.call(RING)
 	var crowns: Array = w.s.nations.filter(func(n): return not n.has("fallen"))
+	var has := {}
+	for t in w.s.setts: has[t.owner] = has.get(t.owner, 0) + World.weight(t)
+	crowns.sort_custom(func(a, b): return a.id < b.id if has.get(a.id, 0) == has.get(b.id, 0) else has.get(a.id, 0) > has.get(b.id, 0)) # the great ones first, when there is not enough to go round
 	var glasses: Array = deal.call(range(1, 9)).slice(0, 8 if w.s.size != 1 else maxi(3, crowns.size()))
 	for f in w.s.get("fates", []): # some of it is what a destiny is after
 		var what: PackedStringArray = String(FATED.get(f.id, "")).split(":")
@@ -85,13 +88,13 @@ static func begin(w: World) -> void:
 		elif i % 5 in [1, 4] and w.s.relics.filter(func(q): return q.at.k == "sitter").size() < 2: give.call("band", id, sitting.call())
 		else: give.call("band", id, buried.call())
 	# glasses: every crown has one, on its best host, and thinks that it is a medal
-	for n in crowns:
+	for n in crowns if crowns.size() < 6 else crowns.filter(func(n): return not best_host(w, n.id).is_empty()).slice(0, glasses.size() - 3): # three of the eight are lost, however many people want one
 		if glasses.is_empty(): break
 		var a := best_host(w, n.id)
 		if not a.is_empty(): _hang(w, {"kind": "glass", "id": glasses.pop_back(), "at": {}, "nights": 0, "chapters": 0, "known": false, "lead": {}}, a, true)
 	for i in glasses.size(): give.call("glass", glasses[i], {"k": "market", "id": markets.pop_back()} if i == 0 and not markets.is_empty() else buried.call())
-	# books: every realm has one in its greatest library
-	for n in crowns:
+	# books: every realm has one in its greatest library, or the six great ones have, where there are more than that
+	for n in crowns.slice(0, 6):
 		var seat := greatest(w, n.id)
 		if not seat.is_empty() and not books.is_empty(): give.call("book", books.pop_back(), {"k": "shelf", "id": seat.id})
 	for i in books.size():
