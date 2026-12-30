@@ -56,7 +56,7 @@ func tick(dt: float) -> void:
 			taught["joined"] = true
 			f.join_siege(t.battle)
 		_teach()
-	if q.stage == "after" and f.live == null and not f.player.dead: G.fair_morning()
+	if q.stage == "after" and f.live == null and not f.player.dead: G.fair_night()
 	elif q.stage == "telling" and not G.ui.panel.visible: G.ui.open_morning() # nobody lets you leave without an answer
 
 func clear() -> void:

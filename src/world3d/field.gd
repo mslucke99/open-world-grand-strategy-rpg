@@ -76,6 +76,7 @@ var fires := Fires.new(self)
 var morrow := Morrow.new(self)
 var dog := Dog.new(self)
 var towers := Towers.new(self) # those who keep the wall
+var first_camp := FirstCamp.new(self)
 var papers := Papers.new(self) # and whatever there is to read
 var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
@@ -1092,6 +1093,7 @@ func _process(dt: float) -> void:
 	sentences.tick(dt)
 	destinies.tick(dt)
 	fairground.tick(dt)
+	first_camp.tick(dt)
 	terrace.tick(dt)
 	beacon.tick(dt)
 	alley.tick(dt)

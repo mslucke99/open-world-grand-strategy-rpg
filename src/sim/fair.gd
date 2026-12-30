@@ -107,7 +107,6 @@ static func bell(w: World) -> void:
 	a.state = "siege"
 	a.order = "attack"
 	a.target = t.id
-	a.loc = -1
 	a.until = w.s.hour
 	a.supply = 90.0
 	var b := w.start_assault(a)

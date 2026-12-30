@@ -537,6 +537,7 @@ func gain_influence(n: float) -> float:
 func petition_cost(sid: int) -> int: return roundi((8.0 + World.VALUE[world.s.setts[sid].type] * 0.8) * world.diff().petition)
 func sway() -> float: return 9.0 + hero.lvl("command") * 0.20 + hero.h.attrs.presence * 0.75
 func petition(kind: String, sid: int) -> void:
+	if Unsworn.now(hero.h): return say("You are sworn to nobody. No council has to listen to you", Color.TOMATO)
 	var c := petition_cost(sid)
 	if hero.h.influence < c:
 		say("You need %d influence" % c, Color.TOMATO)
@@ -1229,6 +1230,14 @@ func keep_crown() -> void:
 
 func pledge(nat: int) -> void:
 	var old := nation()
+	if Unsworn.now(hero.h): # there was nothing to leave
+		hero.h.erase("unsworn")
+		world.s.player_nation = nat
+		world.s.version += 1
+		on_control_changed()
+		field.sync_retinue()
+		say("\"There,\" says the clerk, and rules a line under it. You are pledged to the %s." % world.nation(nat).name, Color.AQUAMARINE)
+		return
 	hero.h["old_pledge"] = {"nation": old, "until": world.s.hour + 72.0}
 	for q in Court.of(world, old).seats: q.regard -= 25.0
 	Chamber.rise(world, "Gave up the seal with the pledge it rested on.")
@@ -2532,6 +2541,21 @@ func skip_fair() -> void: # the same people settle their own business
 func _beyond(t: Dictionary) -> Vector2: # out of the way, on your own side
 	var foe := world.nearest_sett(t.pos, func(x): return x.owner == world.s.fair.foe)
 	return t.pos - (foe.pos - t.pos).normalized() * (World.radius(t) + 330.0)
+func fair_night() -> void: # everybody who is left finds a fire. If it was fought until daylight, it is the evening after
+	var q: Dictionary = world.s.fair
+	if q.stage != "after": return
+	if q.has("pledged"): return fair_morning()
+	var h := fmod(world.s.hour, 24.0)
+	q.stage = "night"
+	Curtain.over(ui, "That night", func() -> void:
+		if h >= 3.0 and h < 20.8: world.advance(20.8 - h)
+		q["camp"] = FirstCamp.find(world)
+		field.after_time_skip()
+		if world.s.version != _ver: on_control_changed()
+		field.place_player(q.camp + Vector2(1.5, 12.0))
+		field.player.yaw = 0.0
+		hero.hp = maxf(hero.hp, hero.st("max_hp") * 0.5)
+		ui.close())
 func fair_morning() -> void:
 	if world.s.fair.stage != "after": return
 	world.s.fair.stage = "telling"
@@ -2539,15 +2563,25 @@ func fair_morning() -> void:
 	field.after_time_skip()
 	if world.s.version != _ver: on_control_changed()
 	ui.open_morning()
-func first_pledge(nat: int) -> void:
-	world.s.fair.stage = "done"
-	world.s.player_nation = nat
+func first_pledge(nat: int) -> void: # below nought: to nobody
+	if world.s.fair.stage == "telling": world.s.fair.stage = "done"
+	world.s.fair["pledged"] = nat
+	if nat < 0:
+		Unsworn.begin(world, hero.h)
+		world.s.player_nation = Unsworn.host(world, field.flat(field.player.position))
+	else: world.s.player_nation = nat
 	world.s.petitions = []
 	world.s.version += 1
 	on_control_changed()
 	field.sync_retinue()
 	hero.refresh(world)
 	var here := world.nearest_sett(field.flat(field.player.position), func(_x): return true)
-	if world.at_war(here.owner, nat): field.place_player(world.nearest_sett(field.flat(field.player.position), func(x): return x.owner == nat).pos + Vector2(0, 7)) # they ride you back to their own lines
-	say("You are pledged to the %s. The war is a day old." % world.nation(nat).name, Color.GOLD)
+	if nat >= 0 and world.at_war(here.owner, nat): field.place_player(world.nearest_sett(field.flat(field.player.position), func(x): return x.owner == nat).pos + Vector2(0, 7)) # they ride you back to their own lines
+	if nat < 0: say("You are pledged to nobody. You are the guest of whoever holds the ground you stand on. Any town hall has a list.", Color.GOLD)
+	else: say("You are pledged to the %s. The war is a day old." % world.nation(nat).name, Color.GOLD)
 	save_game()
+func cross_border() -> void: # for somebody who is sworn to nobody
+	if not Unsworn.follow(world, hero.h, field.flat(field.player.position)): return
+	on_control_changed()
+	field.sync_retinue()
+	say("This is %s ground. You are their guest now." % world.nation(nation()).adj, Color.WHEAT)

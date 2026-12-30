@@ -357,3 +357,68 @@ func reading() -> void: # a town with something to read in it, and each sort of 
 		r.shut()
 		await pt.wait(0.05)
 	print("reading ok")
+
+## The first night of the war: the list, the pledge, and who takes first watch. Cases: a, b, nobody, and off (you walk away).
+func first_camp() -> void:
+	var how: String = pt.case if pt.case != "" else "nobody"
+	Talk.hasty = true
+	G.new_game(4242, 1, 1, "ranger", "Rowan", false, 0, "ford" if how != "b" else "fair")
+	await pt.wait(0.5)
+	for c in G.ui.get_children(): if c is Prelude: c.queue_free()
+	var f: Node3D = G.field
+	var w: World = G.world
+	var q: Dictionary = w.s.fair
+	if f.talk.on(): f.talk.stop("cut")
+	if w.s.has("ford"): w.s.ford.stage = "over"
+	f.fairground.clear()
+	f.place_player(G._beyond(w.s.setts[q.sid]))
+	q["noon"] = {"a": "gates", "b": "between", "nobody": "sign", "off": "both"}[how]
+	if how == "nobody": Fair.sign(w)
+	q.acts = ["wagon"]
+	w.advance(maxf(q.bell - w.s.hour, 0.0) + 1.0)
+	for i in 200:
+		if q.stage != "battle": break
+		w.advance(0.5)
+	f.after_time_skip()
+	for i in 80:
+		if q.stage == "night" and q.has("camp") and f.first_camp.node: break
+		await pt.wait(0.1)
+	assert(q.stage == "night", "There was no night: it is %s at %.1f" % [q.stage, fmod(w.s.hour, 24.0)])
+	await pt.wait(1.2)
+	await pt.shot("camp-%s-1" % how)
+	f.place_player(q.camp + Vector2(1.0, 5.5))
+	var said := []
+	var shots := 1
+	for i in 900:
+		await pt.wait(0.05)
+		if f.talk.on() and not f.talk.line.is_empty() and (said.is_empty() or said[-1] != f.talk.line.text):
+			said.append(f.talk.line.text)
+			if said.size() in [4, 9, 16, 24]:
+				shots += 1
+				await pt.shot("camp-%s-%d" % [how, shots])
+		if how == "off" and said.size() == 8: f.player.position += Vector3(0, 0, 60)
+		if not f.talk.options.is_empty():
+			var o: Array = f.talk.options.map(func(x): return x.get("id", x.say))
+			var want: Array = {"a": ["a", "I will."], "b": ["leave", "b", "Not me."], "nobody": ["nobody", "I will."], "off": ["nobody"]}[how]
+			var hit: Array = want.filter(func(x): return x in o)
+			f.talk.pick(o.find(hit[0]) if not hit.is_empty() else o.size() - 1)
+		if q.stage == "telling": break
+	print("\n".join(said))
+	assert(q.stage == "telling", "The night never ended: %s" % q.stage)
+	await pt.wait(1.5)
+	await pt.shot("camp-%s-morning" % how)
+	assert(G.ui.panel.visible)
+	q.stage = "done"
+	G.ui.close()
+	if how in ["nobody", "off"]:
+		assert(Unsworn.now(G.hero.h))
+		var was := G.nation()
+		var other: Dictionary = w.nearest_sett(f.flat(f.player.position), func(x): return x.owner != was)
+		f.place_player(other.pos + Vector2(0, 7))
+		await pt.wait(2.2)
+		assert(G.nation() == other.owner, "Nobody noticed that you had crossed the border")
+		G.pledge(other.owner)
+		assert(not Unsworn.now(G.hero.h) and G.nation() == other.owner)
+	else: assert(not Unsworn.now(G.hero.h) and G.nation() == Fair.offers(w)[0 if how == "a" else 1])
+	await pt.wait(0.4)
+	print("first camp ok, %s" % how)

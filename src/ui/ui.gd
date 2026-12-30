@@ -700,7 +700,15 @@ func _morning_panel() -> void:
 	for id in q.dead:
 		var p := Folk.person(w, id)
 		text("%s, %d" % [Folk.title(p), p.age], v)
+	if q.has("pledged"): # it was said last night, beside a fire
+		button("Get up", func():
+			q.stage = "done"
+			close(), v, false, false)
+		return
 	head("Two people are waiting to speak to you", v)
+	button("Tell them both that you are sworn to nobody", func():
+		close()
+		G.first_pledge(-1), v, false, false)
 	for n in Fair.offers(w):
 		text({true: "\"You were in our town when it mattered. We would like you to be there on purpose.\"", false: "\"We were not there. We have read the account. We pay better than people who are grateful.\"" if n != q.foe else "\"You saw what we can do. You also saw us stop.\""}[n == q.host], v)
 		button("Pledge to the %s, %d%% of the land" % [w.nation(n).name, w.share(n) * 100], func():
@@ -2421,6 +2429,11 @@ func _hall(v: Node, t: Dictionary, mine: bool) -> void:
 	if w.s.get("congress", {}).get("sid", -1) == t.id: button("Take your seat at the peace congress", open_congress, v, false, false)
 	if Custody.current(w).get("sid", -1) == t.id: button("The keys are on the table", open_custody, v, not Custody.due(w), false)
 	if t.has("founded"): text("Your writ hangs over the fire, in a frame somebody made for it. %s" % ("%s can say it by heart, and does." % t.reeve if mine else "The %s have not taken it down. Nobody here will tell them who signed it." % w.nation(t.owner).adj), v)
+	if Unsworn.now(G.hero.h):
+		text("There is a list on the wall, by the door, with a pencil on a string.", v)
+		button("Put your name down for the %s" % w.nation(t.owner).name, func():
+			close()
+			G.pledge(t.owner), v, G.outlaw(), false)
 	_clauses(v, t)
 	Keepsakes.library(self, v, t, mine)
 	if t.type == 2 and w.s.warrant < 60.0: button("Answer the Assize: one day (%d%% they accept your account)" % (G.hearing_odds() * 100), func():

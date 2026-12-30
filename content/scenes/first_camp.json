@@ -1,0 +1,104 @@
+{
+	"who": {"clerk": {"name": "{clerk}", "ink": "#c3b4e0"}, "cook": {"name": "The cook", "ink": "#d8b26a"}, "old": {"name": "{old}", "ink": "#b9c4a8"}, "rider": {"name": "{rider}", "ink": "#a9bccb"}, "young": {"name": "{young}", "ink": "#d3c29a"}},
+	"start": "fire", "stays": true, "reach": 26, "leave": "off", "busy": true, "cues": ["after"],
+	"beats": {
+		"fire": [
+			["*", "There are nine fires tonight. Yesterday there were none."],
+			{"wait": 0.8},
+			{"if": {"held": true}, "to": "held"}, {"if": {"signed": true}, "to": "signed"}, {"to": "lost"}],
+		"held": [["cook", "Is it still there?"], ["old", "It's a town. It's not going to walk off."], ["*", "Everybody has looked round to see, all the same. {fair} is still there."], {"to": "list"}],
+		"lost": [["*", "There is a light over the hill, where {fair} is. It is a big one. Whoever has it now has found the lamp oil."], ["cook", "I'd just done those pans."], {"to": "list"}],
+		"signed": [["old", "Eight days."], ["cook", "It might be longer."], ["old", "It might. I've seen eight days before. You want to get your washing in."], {"to": "list"}],
+		"list": [
+			{"wait": 1.0},
+			["*", "Somebody is going from fire to fire with a lantern and a board. At some of them it takes longer than at others."],
+			{"act": "comes"}, {"wait": 2.6},
+			["clerk", "Sorry. Is it all right if I... it's only the list."],
+			["clerk", "It's who's here, and who they're with. Somebody thought that there ought to be one."],
+			["old", "You know who I am. I gave you a biscuit."],
+			["clerk", "Yes. It has to say so, though. *Name, trade, sworn to.*"],
+			["old", "{old}. Sergeant. The {a}. And it was a good biscuit."],
+			["cook", "Put me down with the {a}, too. I've nowhere else to put the pans."],
+			{"if": {"signed": false}, "to": "missing"}, {"to": "you"}],
+		"missing": [
+			["clerk", "And {lost}?"], {"wait": 2.2},
+			["*", "Nobody says anything."], {"wait": 0.8},
+			["*", "She waits for a while in case somebody does. Then she makes a mark. It is a very small one."],
+			["young", "He'd only gone to see about the horse."],
+			{"wait": 1.0}, {"to": "you"}],
+		"you": [
+			{"look": {"clerk": "you"}},
+			["clerk", "I've got your name. I've got *trade*. It's only the last one."],
+			{"if": {"linnet_nobody": true}, "to": "bare"}, {"to": "ask"}],
+		"bare": [["clerk", "I put *nobody*, this morning. Do you remember? We thought that it looked a bit bare."], {"to": "ask"}],
+		"ask": [
+			["*", "Two people at the fire have stopped talking."],
+			["old", "You were in the middle of it today, and it's ours. We'd have you. We'd have you with both hands. I'll be honest, the pay's late."],
+			{"if": {"foe_rider": true}, "to": "foe"}, {"to": "other"}],
+		"foe": [["rider", "I know what coat this is. She said that I could sit here until the list was done."], ["rider", "We'd have you too. I'll only say that ours is the side with the bread."], {"to": "choose"}],
+		"other": [["rider", "The {b} pay on the day. I say so without any pride. It's simply what we do."], ["rider", "I wasn't here. I've read what you did, though. It was written down very neatly."], {"to": "choose"}],
+		"choose": [
+			{"choose": [
+				{"say": "Put me down for the {a}.", "to": "a", "id": "a"}, {"say": "The {b}.", "to": "b", "id": "b"},
+				{"say": "What if I leave it?", "to": "leave", "id": "leave", "aloud": true}, {"say": "Nobody.", "to": "nobody", "id": "nobody"}], "secs": 45, "silent": "wait"}],
+		"leave": [
+			["clerk", "Oh, you can. It isn't against anything. There's always one or two."],
+			["clerk", "You'd be the guest of whoever's ground you were on. They'd have to let you in. They wouldn't have to like it."],
+			["old", "And no council'd listen to you."], ["cook", "Do they listen to you?"], ["old", "No."], {"to": "choose"}],
+		"wait": [["clerk", "You don't have to say it tonight. Lots of people don't. I'll put it the way it was, and you can always come and tell me."], {"to": "nobody"}],
+		"a": [
+			["clerk", "The... {a}. There."], ["*", "She turns the board to the light, so that you can see how it is spelt."],
+			{"mien": {"old": "glad"}}, ["old", "Well, then."], ["*", "He moves up. It is not very far, but it is the side that is out of the smoke."],
+			["rider", "No hard feelings."], {"act": "a"}, {"mark": "camp_a"}, {"to": "watch"}],
+		"b": [
+			["clerk", "The {b}. There."], ["*", "She turns the board to the light, so that you can see how it is spelt."],
+			["rider", "Good. You'll find us dull. I mean it as a compliment."],
+			["old", "No hard feelings."], {"wait": 0.8}, ["*", "There are some. He gets up and sees to a horse that did not need it."], {"wait": 1.0},
+			["*", "He comes back. It is the only fire that he knows anybody at."], {"act": "b"}, {"mark": "camp_b"}, {"to": "watch"}],
+		"nobody": [
+			["clerk", "*Nobody.*"], ["*", "She writes it, and blows on it."],
+			["clerk", "That's four tonight. I'm running out of room in that one."],
+			{"if": {"word": "nobadi"}, "to": "word"}, {"to": "nobody2"}],
+		"word": [["clerk", "It's on all of the old lists, you know. Nobody was here. I've seen one where it comes first, with a capital."], {"to": "nobody2"}],
+		"nobody2": [
+			["old", "You'll want to keep out of the wind, then."], ["*", "He moves up all the same."],
+			["clerk", "If you think of somebody, there's a list in every town hall. I'd know. I rule the lines."],
+			{"act": "nobody"}, {"mark": "camp_nobody"}, {"to": "watch"}],
+		"watch": [
+			{"wait": 1.2},
+			["*", "She thanks everyone, and goes on to the next fire. She has a cough coming."],
+			{"act": "goes"}, {"wait": 1.8},
+			["old", "Right. Who takes first watch?"],
+			{"choose": [{"say": "I will.", "to": "mine"}, {"say": "Not me.", "to": "theirs"}], "secs": 16, "silent": "theirs"}],
+		"mine": [
+			["old", "Two hours. If anything comes up the road, shout. If it's only the cook, let him go."],
+			{"act": "lie"}, {"wait": 3.0},
+			["*", "They are asleep before you have found out how to sit. It is very quiet. You have not been this tired in your life, and you are not tired at all."],
+			{"wait": 1.2},
+			["*", "After a while you find that you have been talking. It is only to the fire. It is good company, for a fire."],
+			{"choose": [
+				{"say": "There was a wagon stuck in the gate, and we lifted it.", "to": "told", "if": {"did_wagon": true}, "do": "tell"},
+				{"say": "There was a child who couldn't find anybody.", "to": "told", "if": {"did_child": true}, "do": "tell"},
+				{"say": "I stood in the gate. I don't know why I thought that would help.", "to": "told", "if": {"did_gate": true}, "do": "tell"},
+				{"say": "There was somebody at the ford, before it was light.", "to": "told", "if": {"met_ford": true}, "do": "tell"},
+				{"say": "I was only supposed to hold the pens.", "to": "told", "do": "tell"},
+				{"say": "It was a good fair, until noon.", "to": "told", "do": "tell"}], "secs": 40, "silent": "silent"}],
+		"told": [{"wait": 1.6}, ["*", "The fire settles. It was probably a log."], {"wait": 1.6}, {"to": "end"}],
+		"silent": [["*", "You do not say anything. You put a piece of wood on, and that seems to be all right too."], {"wait": 1.2}, {"to": "end"}],
+		"theirs": [
+			["cook", "I'll do it. I shan't sleep. I keep thinking about the pans."],
+			{"act": "lie"}, {"wait": 2.4},
+			["*", "You lie down. The ground is exactly as hard as it looked. A long way off, from the inside of being asleep, you can hear the cook talking to somebody."],
+			{"wait": 0.8},
+			{"if": {"noon_sign": true}, "to": "c_sign"}, {"if": {"noon_both": true}, "to": "c_both"}, {"if": {"noon_gates": true}, "to": "c_gates"}, {"if": {"noon_between": true}, "to": "c_between"}, {"to": "c_pens"}],
+		"c_sign": [["cook", "...and then this one says *sign*. Like that. As you'd say *sit*. And they did."], {"to": "c_end"}],
+		"c_both": [["cook", "...said that it was both of them. Out loud! I was stood as near as I am to you. And do you know, it *was*."], {"to": "c_end"}],
+		"c_gates": [["cook", "...shouting about the gates, and I thought, that's my sister out there. So I ran. She's got a stall. She's all right."], {"to": "c_end"}],
+		"c_between": [["cook", "...walked right in the middle of them. Between two swords. In those *boots*."], {"to": "c_end"}],
+		"c_pens": [["cook", "...stood there with a pen in each hand. You could see that nobody had told them what to do. Nobody'd told any of us."], {"to": "c_end"}],
+		"c_end": [["cook", "Anyway. That's what happened. I thought that you'd like to know."], {"wait": 1.0}, ["*", "There is nobody else there. You are nearly sure of it."], {"wait": 1.0}, {"to": "end"}],
+		"end": [{"act": "sleep"}],
+		"after": [{"wait": 0.2}],
+		"off": [["clerk", "Oh. I'll... I'll put it the way that it was, then."], {"act": "nobody"}, {"act": "sleep"}]
+	}
+}
