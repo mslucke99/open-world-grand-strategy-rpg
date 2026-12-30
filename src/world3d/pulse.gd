@@ -18,6 +18,7 @@ var _talk := 3.0
 var _hold := 0.0
 var going := -1              # the side that is walking away
 var _go := 0.0
+var _named := false
 var _queue: Array = []       # what is to be called across, [when, who, text]
 static var brisk := 1.0      # for tests: how fast it all goes
 
@@ -103,8 +104,9 @@ func stop() -> void: # it drops like a wind
 		u._pending = -1.0
 	for s in mini(L.units.size(), 2): for u in L.units[s]: _stand(u, s)
 	_queue = [[1.2, "", text("rest"), Color.WHITE]]
-	_calls()
 	L.hinge.find(false)
+	if not L.hinge.busy(): _calls()
+	else: _queue = [[t - 3.0, "", text("again"), Color.WHITE]] # there is something else to listen to
 
 func _calls() -> void: # what is said in a lull: who is missing, and something shouted across
 	var w := G.world
@@ -129,7 +131,10 @@ func _calls() -> void: # what is said in a lull: who is missing, and something s
 	for x in lanes[me]: if x.at != Companies.NONE and (worst.is_empty() or L.hit(x.army, x.at) > L.hit(worst.army, worst.at)): worst = x
 	if not worst.is_empty():
 		var lost := roundi(L.hit(worst.army, worst.at))
-		_queue.append([16.0, "", (text("missing") if lost >= 3 else text("few")).format({"n": Companies.count(lost, true), "place": Companies.name_of(w, worst.at)}), Color.WHITE])
+		_queue.append([16.0, "", (text("missing") if lost >= 3 else text("few")).format({"n": Companies.count(lost, true), "m": Companies.count(lost), "place": Companies.name_of(w, worst.at)}), Color.WHITE])
+	if not L.beside.is_empty() and L.beside.at != Companies.NONE and not _named: # once in a battle. It could say it of any of them, and it does not
+		_named = true
+		_queue.append([11.5, "", text("beside").format({"who": Companies.says(Companies.person(w, L.beside.at, int(Companies.home(w, L.beside.at).dead) + 2))}), Color.WHITE])
 	_queue.append([t - 3.0, "", text("again"), Color.WHITE])
 	_queue.sort_custom(func(x, y): return x[0] < y[0])
 func _luck() -> RandomNumberGenerator:

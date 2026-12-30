@@ -20,7 +20,7 @@ func place(at: int) -> String: return Companies.name_of(G.world, at) if at != Co
 func near(p: Vector3, r: float) -> bool: return L.f.player.position.distance_to(p) < r and not L.f.player.dead
 func _may(k: String) -> bool:
 	if busy() or past.size() >= MOST or L.my_side < 0 or L.my_side > 1 or past.any(func(x): return x.kind == k): return false
-	return sure == k or sure == "" and randf() < 0.55
+	return sure == k or sure == ""
 
 func _begin(k: String, for_: float, p: Vector3) -> void: # the noise goes out from under you, and somebody shouts your name
 	kind = k
@@ -49,6 +49,7 @@ func find(pushing: bool) -> void: # called when a lull begins, and when it ends
 	if pushing: _gap()
 	else: _shirt()
 func look() -> void: pass
+func down(_body: Actor, _s: int, _a: Dictionary) -> bool: return false
 func tick(dt: float) -> void:
 	if not busy(): return
 	t -= dt * Pulse.brisk

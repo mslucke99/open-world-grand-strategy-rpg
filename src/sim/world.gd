@@ -636,6 +636,7 @@ func _dawn() -> void:
 	Realms.talks(self)
 	Morale.dawn(self)
 	Graves.dawn(self)
+	Mere.dawn(self)
 	Companies.dawn(self)
 	Country.dawn(self)
 	Folk.dawn(self)
@@ -1246,7 +1247,7 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 		if not b.has("truce"): Morale.lift(a, (0.12 if attacker == atk_won else -0.16) - (0.1 if attacker and b.sid >= 0 else 0.0) * (1.0 - a_ratio)) # a storm costs heart, whatever comes of it
 		if attacker != atk_won and not b.has("truce") and (a_ratio if attacker else d_ratio) < 0.5: Comrades.broken(self, a, " at " + t.name if not t.is_empty() else ", in the field")
 		if attacker == atk_won:
-			if not b.get("raid", false): Captains.won(self, a, t, attacker)
+			if not b.get("raid", false) and not b.has("horn"): Captains.won(self, a, t, attacker)
 			if attacker and b.sid >= 0 and a.nation != win_n: a.state = "fight" # allies go home below, once the banner is up
 			elif attacker and b.sid >= 0:
 				var stay := minf(a.men * 0.3, CAP[t.type] * 0.6 / b.armies.size())
@@ -1282,7 +1283,8 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 			t.garrison = maxf(b.garrison0 * d_ratio, 15.0)
 			log_event("held", "%s holds against the %s." % [t.name, nation(b.atk).adj], {"sid": t.id, "to": b.def})
 	elif b.has("relief"): log_event("field", ("The siege of %s is broken by the relief." if atk_won else "The relief of %s is beaten off. The ring holds.") % s.setts[b.relief].name, {"to": win_n, "sid": b.relief, "relieved": atk_won})
-	else: log_event("field", "%s won a battle in the field." % nation(win_n).name, {"to": win_n})
+	elif not b.has("horn"): log_event("field", "%s won a battle in the field." % nation(win_n).name, {"to": win_n})
+	if not b.has("you"): Turns.away(self, b, atk_won)
 	# Losers fall back only once ownership has changed, so they never flee into the town they just lost.
 	var stay_out: bool = b.sid >= 0 and not atk_won and t.type > 0 and b.get("phase", 0) >= 1 and a_ratio > 0.38 and t.has("siege") and at_war(b.atk, t.owner) and not b.get("raid", false) # they did not get in, but they did not go home either
 	if stay_out:

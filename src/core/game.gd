@@ -285,6 +285,7 @@ func _on_event(kind: String, text: String, data: Dictionary) -> void:
 			if mine: say(text, Color.KHAKI)
 			ui.map_dirty = true
 		"fate", "art", "bell": say(text, Color.GOLD)
+		"horn", "maudie", "mere": say(text, Color.WHEAT)
 		"glass": say(text, Keepsakes.SAND)
 		"relic":
 			say(text, Color.GOLD)

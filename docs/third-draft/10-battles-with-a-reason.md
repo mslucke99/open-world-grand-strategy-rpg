@@ -121,6 +121,8 @@ How do you know? The music goes out from under you. Somebody shouts your name. T
 | **The banner** | your colours are down | somebody has picked them up. She is a cook | get to her · let her | she is called Colours Maudie for the rest of her life, or it is on a stone |
 | **The quiet flank** | one of your companies has not moved | they are looking at their boots | shame them · go and ask why | they were told something last night. It was true |
 
+*As it was built: the wheel, the horn and the flour each want a hand on something, so those three do put up a word when you stand beside them. The choice before that is still made with your feet, since nothing tells you to go there. Nobody breaks the sluice. Whoever lives below will run and warn the others, if you let them, and that takes the time that you have.*
+
 **[extends] Captains do this too.** In a battle you are not at, the commander's character chooses, and so you hear that Harrow cut the bridge with people still on it, or that Osric Vane held his horses. After two years every commander in the country has a reputation that they *earned*, and you can use it. This is also how the war away from you gets stories instead of results.
 
 ## Battles that are not battles

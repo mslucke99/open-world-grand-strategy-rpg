@@ -50,6 +50,7 @@ var _torch: OmniLight3D
 var _weather_rain: GPUParticles3D
 var _wagons := {}
 var _post_nodes := {}
+var meres := Meres.new(self) # fields that somebody let the river into
 var wayside := Wayside.new(self) # hamlets, trails, bridges lost, rivers in flood
 var sentences := Sentences.new(self) # spells being spoken
 var breadline := Breadline.new(self) # the last week of a starving town
@@ -644,6 +645,7 @@ func in_water(p: Vector3) -> bool:
 func terrain_speed(p: Vector3) -> float:
 	if dungeon or not player.perch.is_empty() or in_room(p): return 1.0
 	if in_water(p): return player.hero.terrain_speed(Land.Biome.WATER) * (0.74 if world.logistics.weather() == 3 else 0.89)
+	if meres.wet(flat(p)): return 0.68
 	var on_road := land.has_road(p.x + origin.x, p.z + origin.y) or wayside.on_trail(flat(p)) >= 2
 	var weather := lerpf(1.0, world.logistics.road_factor(on_road), 0.26 if on_road else 0.51)
 	return weather if on_road else player.hero.terrain_speed(land.biome_at(p.x + origin.x, p.z + origin.y)) * weather
@@ -1203,6 +1205,7 @@ func _update_near() -> void:
 	landmarks.update(p)
 	for a in world.s.armies: _update_camp(a, a.pos.distance_to(p))
 	for g in world.s.get("graves", []): _update_grave(g, g.pos.distance_to(p))
+	meres.update(p)
 	if _field_node and live == null and _field_pos.distance_to(player.position) > 170.0: clear_field_works()
 	for id in camps.keys():
 		if world.army(id).is_empty(): _drop_camp(id)

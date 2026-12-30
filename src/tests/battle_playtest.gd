@@ -131,6 +131,211 @@ func pushes(what: String) -> void:
 	Pulse.brisk = 1.0
 	print("pushes ok: ", what)
 
+## The other eight, each of them each way: turnings-KIND+WAY. Everything is done by standing somewhere, or not.
+func turnings(both: String) -> void:
+	var what := both.get_slice("+", 0)
+	var way := both.get_slice("+", 1)
+	Hinge.sure = what
+	G.new_game(4242, 0, 1, "knight", "Rowan")
+	pt.prepare("knight", 14, 3)
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.s["sky"] = {"is": 0, "until": w.s.hour + 40.0}
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 10.0
+	var foe := 1
+	for n in w.s.nations: if w.at_war(0, n.id): foe = n.id
+	var ours: Dictionary = w.s.armies.filter(func(x): return x.nation == 0 and not x.has("patrol") and x.state != "fight")[0]
+	var theirs: Dictionary = w.s.armies.filter(func(x): return x.nation == foe and not x.has("patrol") and x.state != "fight")[0]
+	ours.men = 640.0
+	theirs.men = 600.0
+	theirs.supply = 70.0
+	ours.supply = 40.0
+	for a in [ours, theirs]: Companies.settle(w, a)
+	var spot: Vector2 = w.s.setts[ours.loc].pos + Vector2(World.radius(w.s.setts[ours.loc]) + 190.0, 60.0)
+	if what == "sluice": # somewhere with a river on one side and people on the other
+		var best := INF
+		for h in w.s.hamlets:
+			for k in 24:
+				var p: Vector2 = h.pos + Vector2.from_angle(k * TAU / 24.0) * (180.0 + 60.0 * (k % 3))
+				var river: Dictionary = w.land.river_at(p, 75.0)
+				if river.is_empty() or river.distance < river.width + 44.0 or absf(w.land.raw(p.x, p.y) - river.level) > 7.0: continue
+				if p.distance_to(spot) < best:
+					best = p.distance_to(spot)
+					ours["_at"] = p
+		spot = ours._at
+		ours.erase("_at")
+	f.place_player(spot + Vector2(4, 3))
+	await pt.wait(0.6)
+	for a in [ours, theirs]: a.pos = spot
+	var b := w.field_battle(spot, foe, [theirs], ours)
+	f.live = LiveBattle.new()
+	f.live.start(f, b)
+	var L: LiveBattle = f.live
+	var T: Turning = L.hinge
+	G.hero.hp = G.hero.st("max_hp")
+	f.player.script_input = {"none": true}
+	var heard := []
+	var ear := func() -> void:
+		G.hero.hp = G.hero.st("max_hp")
+		if not f.talk.line.is_empty() and (heard.is_empty() or heard.back() != f.talk.line.name + f.talk.line.text): heard.append(f.talk.line.name + f.talk.line.text)
+	if what == "face": # somebody you have done something for
+		var at: int = L.pulse.lanes[0].filter(func(x): return x.at >= 0)[0].at
+		var p: Dictionary = Folk.town(w, at).people.filter(func(o): return o.state == "here" and o.age > 20 and o.age < 58)[0]
+		Folk.remember(w, p, "You sat up with ours all night.", 40.0)
+	Pulse.brisk = 4.0
+	if what in Turning.PUSHES:
+		await _until(func():
+			ear.call()
+			return L.pulse.rest or T.busy(), 16.0)
+		L.pulse.t = 0.3
+	elif what != "captain":
+		await pt.wait(4.0)
+		L.pulse.t = 0.3
+	else:
+		await pt.wait(6.0)
+		L._captain_out[0] = false
+		L._send_captain(0)
+		var c: Actor = L.units[0].filter(func(u): return not u.captain.is_empty())[0]
+		f.player.position = f.at(f.flat(L.center + L._approach * -4.0))
+		c.position = f.at(f.flat(L.center + L._approach * 3.0))
+		await pt.wait(0.3)
+		f.hit(null, c, 99999.0, "blade")
+	await _until(func():
+		ear.call()
+		return T.busy() or L.ended, 16.0)
+	assert(T.kind == what, "%s, and not %s" % [what, T.kind])
+	Pulse.brisk = 1.0
+	var q: Dictionary = T.q
+	var side: Vector3 = T._way(1) # the way home
+	var stand := func(p: Vector3) -> void: f.player.position = f.at(f.flat(p))
+	var look := func(p: Vector3) -> void:
+		var to: Vector3 = p - f.player.position
+		f.player.yaw = atan2(-to.x, -to.z)
+	var post: Vector3 = T.spot
+	print("  it is %s, %.0f metres from the middle. q: %s" % [T.kind, T.spot.distance_to(L.center), q.keys()])
+	var men := [L.men(0), L.men(1)]
+	stand.call(post + side * 7.0 + T._across() * 2.0)
+	look.call(post)
+	for i in 14:
+		await pt.wait(0.25)
+		ear.call()
+	await pt.shot(what)
+	match both:
+		"between+walked", "banner+reached", "quiet+asked", "store+took", "captain+took": stand.call(post + side * 2.6 + T._across() * 1.2)
+		"face+turned": pass
+		"face+struck": f.hit(f.player, q.who, 99999.0, "blade")
+		"face+past": stand.call(post + side * 20.0 + T._across() * 18.0)
+		"quiet+shamed": stand.call(post - side * 17.0)
+		"captain+carried": stand.call(post + side * 3.0)
+		"horn+blew", "sluice+opened": stand.call(post + side * 1.5)
+		"store+burned": stand.call(q.who.position + side * 1.6)
+		"sluice+warned": stand.call(post + side * 1.6)
+		"banner+stone": f.hit(null, q.who, 99999.0, "blade")
+		_: stand.call(post + side * 34.0)
+	look.call(post)
+	if way in ["blew", "opened", "burned"]:
+		await pt.wait(0.6)
+		var sp: Array = T.spots()
+		assert(sp.size() == 1, "there is one thing here to put a hand on")
+		sp[0].do.call()
+	Pulse.brisk = 1.6 if not way in ["left", "shamed", "stayed", "past", "carried"] else 3.0
+	var shot := [false]
+	var ok: bool = await _until(func():
+		ear.call()
+		if what == "banner" and is_instance_valid(q.who) and Engine.get_process_frames() % 12 == 0: print("    she has %d of %d, dead %s, %.1f from it" % [q.who.hp, q.who.max_hp, q.who.dead, q.who.position.distance_to(T.spot)])
+		if both == "face+turned" and T.busy() and is_instance_valid(q.who): stand.call(q.who.position + side * 2.4)
+		if both == "captain+carried" and q.held: stand.call(post + side * 30.0)
+		if both == "banner+alone" and T.busy() and is_instance_valid(q.who): q.who.hp = q.who.max_hp
+		if both == "sluice+warned" and q.sent and T.t < 6.0 and T.busy(): T.spots()[0].do.call()
+		if both == "between+walked" and q.met and T.t < 8.0 and not shot[0]:
+			shot[0] = true
+			pt.shot("between-met")
+		return not T.past.is_empty() or L.ended, 34.0)
+	assert(ok and not T.past.is_empty(), "it comes to an end")
+	print("  it was %s: %s. Men before %d and %d, after %d and %d. Supply %d and %d" % [T.past[0].kind, T.past[0].chose, men[0], men[1], L.men(0), L.men(1), theirs.supply, ours.supply])
+	assert(T.past[0].chose == way, "%s, and not %s" % [way, T.past[0].chose])
+	for i in 8:
+		await pt.wait(0.2)
+		ear.call()
+	await pt.shot(what + "-after")
+	Pulse.brisk = 4.0
+	L.age = maxf(L.age, 21.0)
+	if way in ["blew", "opened"]: await _until(func(): return L.ended, 12.0)
+	else:
+		b.atk_men = b.atk0 * 0.2
+		await _until(func(): return L.ended, 4.0)
+	if L.age < 21.0: L.age = 21.0
+	assert(L.ended, "the day is over")
+	print("  it took ", L.age, " seconds")
+	print("  the day: ", w.s.days[0].how, ". The hosts: ", [ours, theirs].map(func(a): return "%s %d %s" % [a.name, a.men, a.state]))
+	if what == "captain": print("  captives: ", w.s.get("captives", []).map(func(c): return c.name), ", debt ", q.c.debt, ", leading now: ", theirs.captain.name, ". It was ", q.c.name)
+	if what == "sluice" and way != "left":
+		assert(w.s.meres.size() == 1, "there is a lake")
+		await pt.wait(0.6)
+		f.place_player(w.s.meres[0].pos + Vector2(26, 26))
+		await pt.wait(0.8)
+		f.player.yaw = atan2(26.0, 26.0)
+		await pt.shot("mere")
+		print("  wet underfoot here: ", f.meres.wet(w.s.meres[0].pos), ", houses ", q.h.houses, ", right ", q.h.right)
+		w.s.meres[0].h -= 30.0 * 24.0
+		await pt.wait(1.4)
+		await pt.shot("mere-later")
+	w.s.hour += 24.0 * 4.0
+	var told := 0
+	for at in [w.s.turns[0].a, w.s.turns[0].b, w.s.turns[0].foe]:
+		var says := Turns.meet(w, at)
+		if says != "":
+			told += 1
+			print("  later, in %s: %s" % [Companies.name_of(w, at), says])
+	assert(told > 0, "it comes back through somebody")
+	for x in heard: print("  | ", x)
+	Hinge.sure = ""
+	Pulse.brisk = 1.0
+	print("turnings ok: ", both)
+
+## A drowned field, on the first morning and a month later.
+func mere() -> void:
+	G.new_game(4242, 0, 1, "knight", "Rowan")
+	pt.prepare("knight", 14, 3)
+	var f: Node3D = G.field
+	var w: World = G.world
+	w.s["sky"] = {"is": 0, "until": w.s.hour + 2400.0}
+	w.s.hour = floorf(w.s.hour / 24.0) * 24.0 + 16.0
+	var best := {}
+	for h in w.s.hamlets: # beside a hamlet, on the flattest ground there is
+		for k in 12:
+			var p: Vector2 = h.pos + Vector2.from_angle(k * TAU / 12.0) * 80.0
+			var lo := INF
+			var hi := -INF
+			for j in 8:
+				var g: float = w.land.raw(p.x + cos(j * TAU / 8.0) * 26.0, p.y + sin(j * TAU / 8.0) * 26.0)
+				lo = minf(lo, g)
+				hi = maxf(hi, g)
+			if lo > 2.0 and w.land.river_at(p, 50.0).is_empty() and (best.is_empty() or hi - lo < best.d): best = {"p": p, "d": hi - lo, "h": h}
+	print("  by %s, the ground falls %.1f metres across it" % [best.h.name, best.d])
+	var m := Mere.make(w, best.p, best.h.name)
+	for age in 2:
+		if age == 1: m.h -= 30.0 * 24.0
+		for k in 2:
+			var from := Vector2.from_angle(0.6 + k * 2.6) * 30.0
+			f.place_player(best.p + from)
+			await pt.wait(1.2)
+			f.player.yaw = atan2(from.x, from.y)
+			f.player.pitch = -0.42
+			await pt.wait(0.6)
+			await pt.shot("mere-%d%d" % [age, k])
+	var wet := 0
+	for i in 400: if f.meres.wet(best.p + Vector2.from_angle(i * 2.4) * Mere.ACROSS * sqrt(i / 400.0)): wet += 1
+	print("  %d of a hundred steps are wet" % (wet / 4))
+	assert(wet > 100, "it is a lake")
+	f.place_player(best.p)
+	await pt.wait(0.4)
+	print("  walking at %.2f" % f.terrain_speed(f.player.position))
+	w.s.hour = m.until + 1.0
+	Mere.dawn(w)
+	assert(w.s.meres.is_empty(), "three years later there is grass on it")
+	print("mere ok")
+
 func _talk_through(picks: Array, most := 16.0) -> Array: # plays a scene to its end, taking these answers in turn and then the first there is
 	var f: Node3D = G.field
 	var heard := []

@@ -1671,7 +1671,7 @@ func _journal_panel() -> void:
 	var known: Array = Comrades.ours(G.world)
 	var lost: Array = G.world.s.get("comrades_lost", [])
 	if not known.is_empty() or not lost.is_empty(): head("Captains who know you", v)
-	for a in known.slice(0, 6): text("%s, of the %s (%d men). %s, and %s." % [col(Captains.title(a.captain), Color.WHEAT), a.name, a.men, Comrades.TEMPER[Comrades.temper(a.captain)].is.capitalize(), Comrades.how(a.captain)], v, 14)
+	for a in known.slice(0, 6): text("%s, of the %s (%d men). %s, and %s." % [col(Captains.title(a.captain), Color.WHEAT), a.name, a.men, Comrades.TEMPER[Comrades.temper(a.captain)].is.capitalize(), Comrades.how(a.captain) + ("" if Turns.fame(a.captain) == "" else ". " + Turns.fame(a.captain))], v, 14)
 	for q in lost.slice(-4): text(col("%s died on day %d%s." % [q.name, int(q.h / 24.0) + 1, q.where], Color.GRAY), v, 13)
 	head("Enemy commanders of note", v)
 	var names: Array = G.world.s.armies.filter(func(a): return a.nation != G.nation() and (a.captain.met or a.captain.epithet != "")).map(func(a): return [a.captain, a])
@@ -1679,7 +1679,7 @@ func _journal_panel() -> void:
 	if names.is_empty(): text("None has made a name yet.", v)
 	for q in names.slice(0, 8):
 		var c: Dictionary = q[0]
-		text("%s, %s of the %s %s. %s, battles won: %d.%s" % [col(Captains.title(c), DB.COLORS[c.theme]), Captains.RANKS[c.rank].to_lower(), G.world.nation(c.nation).adj, q[1].name, skill(c.theme), c.wins, col("  Bears you a grudge.", Color.SALMON) if c.grudge > 0 else col("  Owes you their life.", Color.AQUAMARINE) if c.debt else ""], v, 14)
+		text("%s, %s of the %s %s. %s, battles won: %d.%s" % [col(Captains.title(c), DB.COLORS[c.theme]), Captains.RANKS[c.rank].to_lower(), G.world.nation(c.nation).adj, q[1].name, skill(c.theme), c.wins, col("  Bears you a grudge.", Color.SALMON) if c.grudge > 0 else col("  Owes you their life.", Color.AQUAMARINE) if c.debt else "" if Turns.fame(c) == "" else "  %s." % Turns.fame(c)], v, 14)
 	head("Assaults under way", v)
 	for b in G.world.s.battles:
 		if not G.world.staged(b): continue

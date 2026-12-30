@@ -52,6 +52,7 @@ var pulse: Pulse           # rushes and rests, in the open
 var great: GreatLive       # what a city has under it
 var bells: Bells           # and when to give a place up
 var hinge: Hinge
+var beside := {}           # the company of somebody who went down at your elbow, until their name has been said
 func quiet() -> bool: return pulse != null and pulse.quiet()
 func hit(army: int, at_: int) -> float: return b.get("hits", {}).get(army, {}).get(at_, 0.0) # men a company has lost here so far
 func _mark(c: Dictionary, n: float) -> void:
@@ -104,7 +105,7 @@ func start(field: Node3D, battle: Dictionary) -> void:
 	Reason.of(G.world, b)
 	if b.sid < 0 and not raid():
 		pulse = Pulse.new(self)
-		hinge = Hinge.new(self)
+		hinge = Turning.new(self)
 	for s in units.size():
 		for i in _want(s): _spawn(s, true)
 	Sfx.play("command")
@@ -337,6 +338,7 @@ func _send_captain(s: int) -> void:
 func _captain_down(u: Actor, s: int) -> void:
 	_lose_men(s, men(s) * 0.08)
 	var c: Dictionary = u.captain
+	if hinge: for id in hosts(s): if G.world.army(id).get("captain", {}) == c and hinge.down(u, s, G.world.army(id)): return
 	if s == my_side:
 		c.until = G.world.s.hour + 72.0
 		G.say("%s is carried from the field wounded. The line wavers." % u.title, Color.TOMATO)
@@ -585,6 +587,7 @@ func on_death(u: Actor, by: Actor) -> void:
 	for s in units.size():
 		if not u in units[s]: continue
 		units[s].erase(u)
+		if s == my_side and pulse and beside.is_empty() and not u.company.is_empty() and u.company.at != Companies.NONE and u.position.distance_to(f.player.position) < 4.5: beside = u.company
 		var loss: float = scales[s]
 		fell[s] += 1
 		worst[s] = f.at(f.flat(u.position if worst[s] == Vector3.INF else worst[s].lerp(u.position, 0.35)))
@@ -706,7 +709,7 @@ func _finish(atk_won: bool) -> void:
 		if hope.over == "": hope.finish(my_side >= 0 and atk_won == (my_side == 0))
 		home = hope.roll_call()
 	if their_hope and is_instance_valid(their_hope.post): their_hope.post.queue_free()
-	var won := my_side in [0, 1] and atk_won == (my_side == 0)
+	var won: bool = my_side in [0, 1] and atk_won == (my_side == 0) and not b.has("horn")
 	var third := not my_side in [0, 1] # neither army was yours: you can thin them, but not win
 	var name_: String = G.world.s.setts[b.sid].name if b.sid >= 0 else "the field"
 	var had := men0(0) + men0(1)
@@ -730,7 +733,7 @@ func _finish(atk_won: bool) -> void:
 			G.say("%d of your fallen are found alive among the wounded." % up, Color.LIGHT_GREEN)
 			f.sync_retinue()
 	if raid(): b["hold"] = 24.0 + 12.0 * G.hero.h.retinue.size() # your people raise a militia from the townsfolk
-	if my_side in [0, 1]:
+	if my_side in [0, 1] and not b.has("horn"):
 		_lessons(won, name_)
 		G.did_tell("battle" if won else "beaten", name_ if b.sid >= 0 else "")
 	var helped := not staged() or my_kills > 0 or _helped_hold >= 3.0
@@ -769,9 +772,10 @@ func _finish(atk_won: bool) -> void:
 		var inf := G.gain_influence(my_kills * 0.8)
 		if inf >= 1.0: G.hero.h.battles += 1
 		G.say("The %s hold %s.%s" % [G.world.nation(b.atk if atk_won else b.def).name, name_, " You bled both armies. +%d influence" % inf if inf >= 1.0 else ""], Color.KHAKI)
+	elif b.has("horn"): G.say("Nobody has won anything. Everybody is going home.", Color.KHAKI)
 	elif not won: G.say("Defeat at %s. The survivors scatter." % name_, Color.TOMATO)
 	for s in units.size():
-		var lost: bool = s < 2 and (s == 0) != atk_won
+		var lost: bool = s < 2 and (s == 0) != atk_won or b.has("horn")
 		for u in units[s]:
 			if not is_instance_valid(u) or u.dead: continue
 			if lost: _rout(u)
