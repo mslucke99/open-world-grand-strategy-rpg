@@ -57,6 +57,7 @@ static func script_for(world: World, how_: String, h: Dictionary) -> Array:
 	if h.has("waits"): add.call(all.waits, "snow")
 	add.call(["Sixty years went by."], "hills")
 	add.call(all.after[how_].sixty, "hills")
+	if world.s.has("eleven"): add.call([String(Eleven.words().sixty).format({"hamlet": world.s.eleven.name})], "hills")
 	add.call(all.after[how_].hearth, "hearth")
 	if all.after[how_].get("door", true): add.call(all.door, "hearth")
 	return out

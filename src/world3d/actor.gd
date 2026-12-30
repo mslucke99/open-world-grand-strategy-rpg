@@ -227,6 +227,7 @@ func disabled() -> bool: return stagger > 0.0 or status.has("freeze")
 func speed_mult() -> float: return maxf(0.35, 1.0 - chill * 0.11) * (1.0 + mod("move"))
 
 func tick(dt: float) -> void:
+	if dead and spared: return field.arts.sit_out(self, dt)
 	if dead:
 		dead_t += dt
 		model.rotation.x = minf(dead_t * 4.0, PI / 2)
@@ -675,6 +676,7 @@ var gazing := false         # at you, because you came near
 var mien := ""              # glad, sad, cross, afraid, wry, tired, shut (asleep)
 var hands := ""             # see _busy
 var lift := 0.0           # they are standing on something, or up it
+var spared := false       # out of it, and quite all right: see OldArts
 var _blink := randf_range(1.0, 5.0)
 var _brow := Vector3.ZERO   # left, right, height
 var _lid := 0.0

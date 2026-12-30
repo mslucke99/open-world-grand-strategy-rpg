@@ -589,7 +589,8 @@ func on_death(u: Actor, by: Actor) -> void:
 		units[s].erase(u)
 		if s == my_side and pulse and beside.is_empty() and not u.company.is_empty() and u.company.at != Companies.NONE and u.position.distance_to(f.player.position) < 4.5: beside = u.company
 		var loss: float = scales[s]
-		fell[s] += 1
+		if u.spared: taken[s] += 1
+		else: fell[s] += 1
 		worst[s] = f.at(f.flat(u.position if worst[s] == Vector3.INF else worst[s].lerp(u.position, 0.35)))
 		if by == f.player or (by and is_instance_valid(by) and by.leader == f.player):
 			if b.sid < 0: loss *= 1.6 # in the open, a champion breaks more than bodies

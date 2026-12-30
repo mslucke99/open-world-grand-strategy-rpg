@@ -99,7 +99,23 @@ static func _books(ui: CanvasLayer, v: Node, w: World) -> void:
 		ui.text("%s   %s\n%s" % [named(q), ui.skill(b.skill), ui.col("%s. On a library's shelf, every host of that realm %s." % ["You have read %d chapter%s" % [q.chapters, "" if q.chapters == 1 else "s"] if q.chapters > 0 else "You have not opened it", b.shelf], Color.GRAY)], r)
 		var no := Relics.read_block(w, G.hero.h)
 		ui.button("Read a chapter: 2 hours" if no == "" else no, read.bind(q), r, no != "" or G.in_danger(), false)
+		if q.chapters < 1: continue
+		var had := TenNights.learned(G.hero.h).has(q.id)
+		var r2: Node = ui.row(v)
+		ui.text(ui.col(TenNights.where(w, q.id) + ("  You were there." if had else ""), Color.GRAY), r2, 13)
+		if q.id == "hallow" or Shore.here(w): continue
+		if TenNights.book_here(w, G.field.flat(G.field.player.position)).get("id", "") == q.id and G.field.dungeon == null and not G.in_danger():
+			var x := aloud(q)
+			ui.button(x.label, func():
+				ui.close()
+				x["do"].call(), r2, false, false)
+		else: ui.button("Mark", func(): ui.marker = TenNights.abbey(w, q.id).pos, r2)
 
+static func _eleventh(ui: CanvasLayer, v: Node, w: World) -> void: # the one that is not in the book
+	if not w.s.has("eleven"): return
+	ui.head(String(Eleven.words().journal).format({"hamlet": w.s.eleven.name}), v)
+	for l in Eleven.lines(w): ui.text("%s: %s." % l, v)
+	if Eleven.alive(w).is_empty(): ui.text("There is nobody in %s at the moment. A hearth cannot do much by itself." % w.s.eleven.name, v, 14)
 static func _elsewhere(ui: CanvasLayer, v: Node, w: World) -> void: # what you have been told, and never how many there are
 	var list: Array = Relics.all(w).filter(func(q): return q.at.k != "hero" and q.at.k != "mate" and (q.known or not q.lead.is_empty()))
 	if list.is_empty(): return
@@ -125,6 +141,12 @@ static func lend(q: Dictionary) -> void:
 			open()}))
 
 # ---------------------------------------------------------------- reading
+static func aloud(q: Dictionary) -> Dictionary: # at the hearth that it was written by: see TenNights
+	var x: Dictionary = TenNights.words().read
+	if TenNights.open(G.world): return {"label": x.label.format({"title": Relics.words().books[q.id].title}), "do": Nights.begin.bind(G.field, q.id)}
+	return {"label": x.wait, "do": func():
+		G.field.talk.aside(x.where)
+		G.pass_time(fposmod(TenNights.FROM + 0.1 - fmod(G.world.s.hour, 24.0), 24.0))}
 static func read(q: Dictionary) -> void:
 	var w: World = G.world
 	var got := Relics.read(w, G.hero.h, q)
@@ -292,6 +314,7 @@ static func _sit_deeds(h: Dictionary, who: String) -> Array:
 			if list.is_empty(): return [on_.call("Tell it about your boots")]
 			return list.slice(0, 4).map(func(d): return {"text": "Tell it about " + Deeds.text(d), "note": "", "block": "", "do": func():
 				d.told = true
+				Eleven.told(G.hero.h, d.kind)
 				_step = 4
 				G.ui.refresh()})
 		4: return [on_.call("Wait for the light")]
@@ -401,6 +424,7 @@ static func told(d: Dictionary, herb: bool) -> void:
 	G.ui.close()
 	if not G.camp_rest(herb): return
 	d.told = true
+	Eleven.told(G.hero.h, d.kind)
 	var small: bool = d.kind == "road"
 	G.hero.h["watched"] = w.s.hour
 	G.hero.h["watches"] = G.hero.h.get("watches", 0) + 1
@@ -411,6 +435,11 @@ static func told(d: Dictionary, herb: bool) -> void:
 	for q in Relics.heard(w):
 		var b: Dictionary = Relics.words().bands[q.id]
 		G.say("%s is stirring. There is a beat in it that you can feel, slower than yours" % b.name if q.nights < Relics.WAKES else "%s is awake: %s" % [b.name, b.awake], HEART)
+	if Eleven.give(w, G.hero.h, at): # it has been listening
+		G.hero.refresh(w)
+		G.ui.map_dirty = true
+		G.ui.open_deeds.call_deferred(Eleven.words().title, func(): return Eleven.text(w), func(): return [{"text": Eleven.words().go, "note": "", "block": "", "do": G.ui.close}])
+		return
 	G.hero.refresh(w)
 	var n: int = G.hero.h.watches
 	if n % 3 == 0 or w.rng.randf() < 0.3:

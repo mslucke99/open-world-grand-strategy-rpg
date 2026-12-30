@@ -41,7 +41,7 @@ func _attend(dt: float) -> void: # what has just changed?
 	var h: Hero = G.hero
 	var p: Player = G.field.player
 	var w: World = G.world
-	var new_: bool = w.s.get("ford", {}).get("stage", "over") != "over" or not G.field.crossing.night.is_empty() # the very first morning: nothing to read
+	var new_: bool = w.s.get("ford", {}).get("stage", "over") != "over" or not G.field.crossing.night.is_empty() or G.field.dungeon is Nights # the very first morning: nothing to read
 	if new_: for k in STAY: _up[k] = 0.0
 	elif _said.is_empty(): for k in STAY: stir(k, 16.0) # when you arrive you may look at all of it
 	var tell := func(k: String, what: Variant) -> void:
@@ -203,7 +203,7 @@ func _draw() -> void:
 			_bar(Rect2(w / 2 - 130, fy, 260, 10), foe.hp, foe.max_hp, Color(0.8, 0.2, 0.15))
 		if p.dead: _text(Vector2(0, hgt * 0.45), "You have fallen", 54, Color(0.9, 0.3, 0.25), HORIZONTAL_ALIGNMENT_CENTER, w)
 	var ty := hgt - 160.0
-	for i in range(toasts.size() - 1, -1, -1) if not (G.field and G.field.talk.on()) else []:
+	for i in range(toasts.size() - 1, -1, -1) if not (G.field and (G.field.talk.on() or G.field.dungeon is Nights)) else []:
 		var t: Array = toasts[i]
 		var f := get_theme_default_font()
 		var tall := f.get_multiline_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, 560, 15).y # as many lines as it really takes

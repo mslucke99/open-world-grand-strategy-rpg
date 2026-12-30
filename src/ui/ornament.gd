@@ -181,6 +181,9 @@ static func icon(ci: CanvasItem, r: Rect2, a: Dictionary) -> void:
 		"chain":
 			_stroke(ci, c, k, 0.0, [[-0.72, 0.52], [-0.36, 0.10], [-0.30, 0.34], [0.06, -0.20], [0.14, 0.08], [0.70, -0.56]], lit, 0.11)
 			for p in [[-0.72, 0.52], [-0.02, -0.06], [0.70, -0.56]]: ci.draw_circle(c + Vector2(p[0], p[1]) * k, k * 0.15, Color(1, 1, 1, 0.92))
+		"old": # ten small marks in a ring, and one of them is an empty place
+			for i in 10: ci.draw_circle(c + Vector2.from_angle(i * TAU / 10.0 - PI / 2.0) * k * 0.80, k * 0.075, Color(1, 0.95, 0.8, 0.9) if i else faint)
+			sign_of(ci, a.skill, c, k * 0.62, lit)
 		"blast":
 			for i in 9: _shape(ci, c, k, i * TAU / 9.0, [[-0.15, -0.40], [0.15, -0.40], [0, -0.95 + 0.18 * (i % 2)]], Color(lit, 0.62))
 			sign_of(ci, a.skill, c, k * 0.52, lit.lightened(0.15))

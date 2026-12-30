@@ -70,6 +70,7 @@ const STATS := {
 
 const SITE_ABILITY := 2   # index into ABILITIES_BY[skill] of the ability a Sanctum unlocks
 const COUNTY_ABILITY := 3 # ...and of the ability a county Doctrine unlocks
+const OLD_ART := 4        # ...and of the one that only a night with a book teaches
 
 ## kind: bolt/volley/blast/nova/cone/chain/rain/dash/buff/heal/summon. cost uses res (mp or sp).
 const ABILITIES := {
@@ -112,7 +113,18 @@ const ABILITIES := {
 	"rally": {"name": "Rally", "skill": "command", "i": 0, "kind": "buff", "ally": true, "radius": 18, "res": "sp", "cost": 22, "cd": 18, "dur": 10, "mods": {"dmg_all": 0.2, "move": 0.1}, "desc": "Allies near you deal +20% damage for 10s."},
 	"warcry": {"name": "War Cry", "skill": "command", "i": 1, "kind": "nova", "dmg": 0.5, "stagger": 2.0, "res": "sp", "cost": 30, "cd": 14, "radius": 9, "desc": "Foes nearby falter."},
 	"calltoarms": {"name": "Call to Arms", "skill": "command", "i": 2, "kind": "summon", "n": 3, "dur": 40, "res": "sp", "cost": 45, "cd": 50, "desc": "Three soldiers of your best troop type fight for 40s."},
-	"banner": {"name": "Banner of Conquest", "skill": "command", "i": 3, "kind": "buff", "ally": true, "radius": 30, "res": "sp", "cost": 55, "cd": 55, "dur": 18, "mods": {"dmg_all": 0.35, "armor": 40, "hp_regen": 5}, "desc": "The whole line surges for 18s."}}
+	"banner": {"name": "Banner of Conquest", "skill": "command", "i": 3, "kind": "buff", "ally": true, "radius": 30, "res": "sp", "cost": 55, "cd": 55, "dur": 18, "mods": {"dmg_all": 0.35, "armor": 40, "hp_regen": 5}, "desc": "The whole line surges for 18s."},
+	# the oldest of each, from the ten nights: see TenNights and OldArts
+	"carefulcut": {"name": "Careful Cut", "skill": "blade", "i": 4, "kind": "old", "res": "sp", "cost": 30, "cd": 45, "dur": 20, "desc": "For 20s your blows are a fifth harder, and nobody you strike down dies of it. They sit down, and they are out of it."},
+	"takeweight": {"name": "Take the Weight", "skill": "great", "i": 4, "kind": "old", "radius": 8, "res": "sp", "cost": 50, "cd": 70, "dur": 6, "desc": "For 6s nothing can put down you, or those next to you. A shut gate counts as something to be lifted."},
+	"longlook": {"name": "Long Look", "skill": "archery", "i": 4, "kind": "old", "range": 170, "res": "sp", "cost": 20, "cd": 16, "dur": 30, "desc": "Whoever you are looking at, at any distance, is marked for 30s. Everybody hits them half as hard again."},
+	"standdoor": {"name": "Stand in the Door", "skill": "bulwark", "i": 4, "kind": "old", "radius": 4, "res": "sp", "cost": 40, "cd": 45, "dur": 10, "desc": "For 10s you hardly move, and nothing comes past you. +120 armour, and they all have to deal with you."},
+	"keepitin": {"name": "Keep It In", "skill": "fire", "i": 4, "kind": "old", "res": "mp", "cost": 35, "cd": 50, "dur": 30, "desc": "For 30s you carry the fire yourself. Every blow burns, no cold can get at you, and you can see where you are going."},
+	"safeice": {"name": "Safe Ice", "skill": "frost", "i": 4, "kind": "old", "res": "mp", "cost": 30, "cd": 40, "dur": 40, "desc": "For 40s water bears you, and whoever steps where you stepped."},
+	"answering": {"name": "Answering Stroke", "skill": "storm", "i": 4, "kind": "old", "radius": 22, "res": "mp", "cost": 45, "cd": 40, "desc": "One bell. Every foe within 22 paces stops for one breath."},
+	"sayit": {"name": "Say It", "skill": "faith", "i": 4, "kind": "old", "radius": 24, "res": "mp", "cost": 40, "cd": 45, "dur": 12, "desc": "You tell them something true. Nobody near you is afraid, and those who were running stop. They mend a little, for 12s."},
+	"nothere": {"name": "Not Here", "skill": "shadow", "i": 4, "kind": "old", "res": "sp", "cost": 40, "cd": 50, "dur": 7, "desc": "For 7s nobody can see you, even in the middle of a fight, and hitting somebody does not change that."},
+	"waitforme": {"name": "Wait for Me", "skill": "command", "i": 4, "kind": "old", "radius": 26, "res": "sp", "cost": 40, "cd": 70, "dur": 45, "desc": "For 45s everybody near you holds where they are, with +60 armour and no thought of running. Go away and come back, and they mend."}}
 
 static func many(one: String) -> String: return one.trim_suffix("man") + "men" if one.ends_with("man") else one + "s"
 

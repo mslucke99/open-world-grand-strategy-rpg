@@ -88,6 +88,12 @@ func _listen() -> void:
 	_want.cascade = 0.0
 	_want.tavern = 0.0
 	var me: Vector3 = f.player.position
+	if f.dungeon is Nights:
+		_want_cover = 0.0
+		_want.surf = 0.35
+		_want.wind = 0.45
+		_fires(me)
+		return
 	if f.dungeon:
 		_want_cover = 1.0
 		_want.deep = 0.0 if f.dungeon.indoors else 0.55
@@ -184,7 +190,7 @@ func _voices(dt: float) -> void:
 	var me: Vector3 = f.player.position
 	_next -= dt
 	if f.dungeon:
-		if _next <= 0.0 and not f.dungeon.indoors:
+		if _next <= 0.0 and not f.dungeon.indoors and not f.dungeon is Nights:
 			_next = randf_range(1.5, 6.0)
 			call_out("drip", me + Vector3(randf_range(-12, 12), 2, randf_range(-12, 12)), 0.4, 50.0)
 		return
@@ -245,6 +251,7 @@ func _hooves(dt: float) -> void:
 	Sfx.play("step_water" if under == "water" else "step_snow" if under == "snow" else "hoof_stone" if under in ["stone", "wood"] else "hoof")
 
 func footing(p: Vector3) -> String:
+	if f.dungeon is Nights: return "snow" if f.dungeon.id in ["mere", "crest"] else "dirt"
 	if f.dungeon: return "wood" if f.dungeon.indoors and f.dungeon.isle(p) != HousePlan.CELLAR else "stone"
 	if f.in_room(p): return "wood"
 	var at: Vector2 = f.flat(p)

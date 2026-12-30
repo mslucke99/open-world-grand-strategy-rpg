@@ -59,6 +59,7 @@ func setup_player(f: Node3D) -> void:
 	show_gear()
 
 func show_gear() -> void:
+	if posing: return
 	var gear: Dictionary = hero.h.gear
 	var armor_item: Dictionary = gear.get("armor", {})
 	var faction: Color = G.world.nation(side).color
@@ -85,6 +86,24 @@ func show_gear() -> void:
 	var off_color: Color = faction if off.get("base") == "shield" else DB.COLORS.get(off.get("theme", ""), faction)
 	off_node.mesh = null if off.is_empty() else Models.equipment(off.base, off_color, off_grade)
 
+var posing := false       # you are somebody else, for one night: see Nights
+func guise(look_: Dictionary) -> void:
+	posing = not look_.is_empty()
+	for n in [weapon_node, off_node]: n.get_parent().remove_child(n)
+	_wardrobe = []
+	_held = []
+	draw = 0.0
+	if posing: Cast.dress(self, look_)
+	else:
+		model.free()
+		model = Models.person("player", TRAVEL_CLOTH, G.world.nation(side).color, "", _appearance)
+		add_child(model)
+	model.get_node("arm_r").add_child(weapon_node)
+	model.get_node("arm_l").add_child(off_node)
+	weapon_node.mesh = null
+	off_node.mesh = null
+	if not posing: show_gear()
+
 func input_on() -> bool: return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not script_input.is_empty()
 func act(a: String) -> bool:
 	if G.ui.lockpick.visible: return false # your hands are full
@@ -97,7 +116,7 @@ func look(rel: Vector2) -> void:
 	pitch = clampf(pitch - turn.y, -1.25, 0.75)
 
 func on_action(a: String) -> void:
-	if dead: return
+	if dead or posing and not a in ["jump", "walk"]: return
 	match a:
 		"jump":
 			if not perch.is_empty(): # leap down
@@ -272,7 +291,7 @@ func tick(dt: float) -> void:
 	max_hp = hero.st("max_hp")
 	hp = hero.hp
 	if carried:
-		field.crossing.carry(dt)
+		if field.dungeon == null: field.crossing.carry(dt)
 		if carried:
 			moving = 0.0
 			animate(dt)
@@ -315,7 +334,7 @@ func tick(dt: float) -> void:
 			swing(0.26)
 			if channel.n <= 0: channel = {}
 	var dir := move_dir()
-	blocking = act("block") and not using_bow and not mounted and not disabled() and dodge_t <= 0.0 and DB.BASES[hero.weapon().base].skill not in DB.MAGIC or (act("block") and _has_shield() and not using_bow)
+	blocking = not posing and act("block") and not using_bow and not mounted and not disabled() and dodge_t <= 0.0 and DB.BASES[hero.weapon().base].skill not in DB.MAGIC or (act("block") and _has_shield() and not using_bow)
 	var sprint := act("sprint") and dir.length() > 0.1 and hero.sp > 1.0 and not blocking
 	var fighting: bool = field.in_danger or field.live != null
 	if sprint and walking: walking = false
@@ -336,7 +355,7 @@ func tick(dt: float) -> void:
 		model.rotation.x = -sin((0.42 - dodge_t) / 0.42 * PI) * 0.9
 	else: model.rotation.x = 0.0
 	vel = vel.lerp(want, minf(dt * (4.0 if mounted else 12.0), 1.0))
-	if not disabled() and input_on(): _attack(dt)
+	if not disabled() and input_on() and not posing: _attack(dt)
 	var busy := lock_face > 0.0 or blocking or draw > 0.0
 	if mounted:
 		face(vel, dt)
@@ -410,6 +429,11 @@ func _camera(dt: float) -> void:
 		if a != self: a.visible = Vector2(a.position.x - cam.position.x, a.position.z - cam.position.z).length() > (2.4 if a.mounted else 1.1) or absf(a.position.y - cam.position.y) > 4.0
 	if not mounted: steed.visible = Vector2(steed.position.x - cam.position.x, steed.position.z - cam.position.z).length() > 3.0
 	cam.rotation = Vector3(pitch, yaw, 0) + Vector3(randf() - 0.5, randf() - 0.5, 0) * shake * 0.05
+	var out: Vector3 = field.dungeon.eye if field.dungeon else Vector3.INF
+	if out != Vector3.INF:
+		cam.position = out
+		cam.fov = field.dungeon.lens
+	if posing: model.visible = out == Vector3.INF
 
 ## Where the crosshair points: a foe near the ray, else the ground.
 func aim_point(max_d := 70.0) -> Vector3:
@@ -535,6 +559,7 @@ func cast(id: String) -> void:
 	var o := {"skill": a.skill, "status": a.get("status", ""), "stagger": a.get("stagger", 0.0), "ability": true, "leech": a.get("leech", 0.0)}
 	var rad: float = a.get("radius", 0.0) * (1.0 + hero.st("aoe"))
 	match a.kind:
+		"old": field.arts.use(id, a)
 		"bolt", "blast", "volley":
 			var dir := (aim_point() - chest()).normalized()
 			if a.kind == "blast": o["blast"] = rad
@@ -600,7 +625,7 @@ func cast(id: String) -> void:
 			if a.has("absorb"): absorb = a.absorb * k
 			if a.has("taunt"): taunt = a.dur
 			field.fx_ring(position, maxf(rad, 2.5), DB.COLORS[a.skill])
-	if a.kind in ["bolt", "blast", "volley", "nova", "cone", "chain", "rain"]: veil = minf(veil, 0.6) # the strike itself still counts as unseen
+	if a.kind in ["bolt", "blast", "volley", "nova", "cone", "chain", "rain"] and mod("f_unseen") <= 0.0: veil = minf(veil, 0.6) # the strike itself still counts as unseen
 
 func hero_power() -> float: return 1.0 + hero.h.level * 0.02
 

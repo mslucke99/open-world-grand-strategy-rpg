@@ -26,6 +26,11 @@ func solid_at(x: float, z: float) -> bool:
 	var t := _tile(x, z)
 	return not is_open(t.x, t.y)
 
+func floor_at(_x: float, _z: float) -> float: return 0.0
+func blocks(_p: Vector3) -> bool: return false # something over your head, for the camera
+var eye := Vector3.INF  # you are looking out from here, and not from behind yourself
+var lens := 58.0        # and this closely
+
 func build(field: Node3D, poi: Dictionary) -> void:
 	f = field
 	q = poi

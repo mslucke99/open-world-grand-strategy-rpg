@@ -22,6 +22,10 @@
 "share": ["money I put into a cart at {place}, and how I kept thinking about the cart"],
 "sail": ["the sea off {place}, and how it goes on underneath"],
 "wreck": ["the wreck off {place}, and who got out of it"],
+"fire": ["a fire at {place}, the night before, and what everybody was pretending", "who was sitting next to who, at {place}, the night before"],
+"a_night": ["a night at {place} that I was not there for, and how cold my hands were", "a thing that I did when I was somebody else. That was at {place}"],
+"tenth_night": ["a stair, and her at the top of it, and that I told her", "how many steps there are. I had not counted. My knees had"],
+"seven_seas": ["seven walls of water, one after another, and being on the right side of every one of them"],
 "sat": ["an old person at {place} who had not been to bed", "a night at {place}, and somebody else's knees"],
 "stopped": ["a thing I had at {place} that would have won it, and how I put it down"],
 "road": ["the road, and how my left boot lets water in", "what we had for supper", "a horse I used to know", "a hill that I thought was another hill"]

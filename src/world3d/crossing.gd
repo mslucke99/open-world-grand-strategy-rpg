@@ -446,6 +446,8 @@ func _knock() -> void:
 				G.pass_time(fposmod(6.4 - fmod(f.world.s.hour, 24.0), 24.0))
 				_alone(false)
 				G.did_tell("tenth_night")
+				if TenNights.learn(h, G.hero.h, "hallow"): G.say(TenNights.words().nights.hallow.learn + "  [C]", DB.COLORS.command)
+				G.hero.refresh(f.world)
 				G.save_soon())))
 
 # ---------------------------------------------------------------- the way home: seven seas, in one afternoon

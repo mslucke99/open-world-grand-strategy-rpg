@@ -154,6 +154,7 @@ func refresh(world: World) -> void:
 		if h.gear[slot]: DB.add_mods(m, h.gear[slot].mods)
 	DB.add_mods(m, h.blessings)
 	DB.add_mods(m, Hamlets.mods(world))
+	DB.add_mods(m, Eleven.mods(world))
 	DB.add_mods(m, Quarters.mods(world))
 	DB.add_mods(m, Crafts.mods(self))
 	var b := world.boons(world.s.player_nation)
@@ -190,6 +191,8 @@ func refresh(world: World) -> void:
 		var ab: Dictionary = DB.ABILITIES[id]
 		if ab.i < 2:
 			if lvl(ab.skill) >= DB.ABILITY_LEVELS[ab.i]: known[id] = "skill"
+		elif ab.i == DB.OLD_ART:
+			if TenNights.learned(h).keys().any(func(k): return TenNights.skill(k) == ab.skill): known[id] = "night"
 		elif b.abilities.has(id) and lvl(ab.skill) >= 12: known[id] = b.abilities[id]
 	arrows = b.arrows
 	if not arrows.has(h.arrow): h.arrow = "broad"

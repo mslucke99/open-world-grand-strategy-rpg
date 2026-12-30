@@ -1294,3 +1294,408 @@ func kethra() -> void:
 			print("home: %s" % Almanac.said(G.world))
 			await pt.shot("kethra-home")
 	print("kethra ok, %s" % pt.case)
+
+# ---------------------------------------------------------------- the ten nights
+var _said3: Array = []
+func _heard() -> void: # what is being said, once each
+	var f: Node3D = G.field
+	if not f.talk.line.is_empty() and (_said3.is_empty() or _said3[-1] != f.talk.line.text):
+		_said3.append(f.talk.line.text)
+		print("  %s%s" % [f.talk.line.name + ": " if f.talk.line.name != "" else "", f.talk.line.text])
+func _quiet(secs := 40.0) -> void: # until everybody has finished
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < secs * 1000.0:
+		_heard()
+		var n: Nights = G.field.dungeon as Nights
+		if n == null or not n.reading() and not G.field.talk.on() and G.field.talk.line.is_empty(): return
+		await pt.wait(0.05)
+func _to(p: Vector3, near := 1.3, secs := 14.0) -> void: # on foot
+	var f: Node3D = G.field
+	var t := Time.get_ticks_msec()
+	var best := INF
+	var stuck := 0
+	while Time.get_ticks_msec() - t < secs * 1000.0 and f.dungeon is Nights:
+		_heard()
+		var gap: Vector3 = (p - f.player.position) * Vector3(1, 0, 1)
+		if gap.length() < near: break
+		stuck = stuck + 1 if gap.length() > best - 0.02 else maxi(stuck - 2, 0)
+		best = minf(best, gap.length()) if stuck < 60 else INF
+		f.player.yaw = lerp_angle(f.player.yaw, atan2(-gap.x, -gap.z) + (1.3 if stuck > 8 else 0.0), 0.3) # round whatever it is
+		f.player.script_input = {"forward": true, "sprint": gap.length() > 9.0}
+		await pt.wait(0.03)
+	f.player.script_input = {"none": true}
+	if f.dungeon is Nights and Vector2(p.x - f.player.position.x, p.z - f.player.position.z).length() > near + 0.1:
+		print("  (put down at %s, having got to %s)" % [p, f.player.position])
+		f.player.position = Vector3(p.x, f.player.position.y, p.z)
+func _use(part := "") -> bool: # whatever is under your hand, if that is what it is
+	var f: Node3D = G.field
+	await _until(func(): return not f.interact_spot().is_empty() and (part == "" or part in f.interact_spot().label), 9.0)
+	var s: Dictionary = f.interact_spot()
+	if s.is_empty() or part != "" and not part in s.label:
+		push_error("Nothing says \"%s\" here: %s" % [part, s.get("label", "nothing at all")])
+		return false
+	print("  [E] " + s.label)
+	s["do"].call()
+	return true
+func _answer(part: String) -> void: # whatever they ask, this is what you say
+	var f: Node3D = G.field
+	await _until(func():
+		_heard()
+		return not f.talk.options.is_empty(), 20.0)
+	for i in f.talk.options.size(): if part == "" or part in f.talk.options[i].say:
+		print("  > " + f.talk.options[i].say)
+		return f.talk.pick(i)
+	push_error("Nobody can say \"%s\": %s" % [part, f.talk.options.map(func(o): return o.say)])
+func nights() -> void: # nights-ID, nights-ID+wrong: read it aloud, do the job, and see what you come back with
+	var want: PackedStringArray = pt.case.split("+")
+	var id := want[0]
+	var no := "wrong" in want
+	G.new_game(int(want[1]) if want.size() > 1 and want[1].is_valid_int() else 4242, 1, 1, "knight", "Rowan")
+	var w: World = G.world
+	Tale.rec(w).erase("quiet")
+	var f: Node3D = G.field
+	var book: Dictionary = Relics.all(w).filter(func(q): return q.kind == "book" and q.id == id)[0]
+	book.at = {"k": "hero", "on": ""}
+	book.chapters = 1
+	var t := TenNights.abbey(w, id)
+	print("%s, at %s, by %s" % [id, t.name, TenNights.who(w, id)])
+	w.s.hour += fposmod(4.2 - fmod(w.s.hour, 24.0), 24.0)
+	f.place_player(t.pos + Vector2(4, 5))
+	await pt.wait(1.2)
+	var first: Dictionary = f.interact_spot()
+	print("under your hand: %s" % first.get("label", "nothing"))
+	assert(not TenNights.book_here(w, f.flat(f.player.position)).is_empty())
+	var hour: float = w.s.hour
+	Keepsakes.aloud(book)["do"].call()
+	await _until(func(): return f.dungeon is Nights, 6.0)
+	await pt.wait(1.4)
+	var N: Nights = f.dungeon
+	assert(N != null)
+	await pt.shot("night-%s-0" % id)
+	f.player.script_input = {"none": true}
+	if id != "reach": await _quiet()
+	match id:
+		"dale":
+			await _to(N._set.bed + Vector3(0, 0, 1.9))
+			await _use("Kneel")
+			await pt.wait(1.0)
+			var n := 0
+			while N.stage == "cut" and n < 3000:
+				n += 1
+				_heard()
+				N.held = no or N.breathing() > 0.1
+				if N._set.cut > 2.5 and not N._set.has("seen"):
+					N._set["seen"] = true
+					await pt.shot("night-dale-1")
+				await pt.wait(0.03)
+			N.held = false
+			if not no:
+				await _use("Wash")
+				await pt.wait(0.6)
+				await pt.shot("night-dale-2")
+		"fell":
+			await _to(Vector3(0.4, 0, 10.6))
+			await _use("Take hold")
+			var n := 0
+			while N.stage != "end" and n < 6000:
+				n += 1
+				_heard()
+				if N.stage == "hold":
+					if N.t > 3.0 and not N._set.has("seen"):
+						N._set["seen"] = true
+						await pt.shot("night-fell-1")
+					N.held = true
+				else: N.held = N.stage == "count" and N.t > 0.85 * 2.0 + 0.15
+				await pt.wait(0.02)
+			N.held = false
+			await pt.shot("night-fell-2")
+		"reach":
+			var n := 0
+			while N.stage in ["", "watch"] and n < 6000 and is_instance_valid(N):
+				n += 1
+				_heard()
+				var to: Vector3 = N._set.sail.position + Vector3.UP * 3.0 - f.player.cam.position
+				f.player.yaw = atan2(-to.x, -to.z) + (1.2 if no and N.t > 8.0 else 0.0)
+				f.player.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+				for k in 3: if N.stage == "watch" and N.t > 6.0 + k * 16.0 and not N._set.has("seen%d" % k):
+					N._set["seen%d" % k] = true
+					await pt.shot("night-reach-%d" % (k + 1))
+				await pt.wait(0.03)
+			if not no:
+				await _quiet()
+				await _use("Go down")
+				await _until(func(): return f.talk.on(), 8.0)
+				await pt.wait(1.6)
+				print("on %s, gone %.1f, at %s, me %s, wick %s, carried %s" % [f.talk.on(), f.talk._gone, f.talk.at, f.player.position, N.crew.wick.position, f.player.carried])
+				await pt.shot("night-reach-soup")
+				await _answer("still see" if not "gone" in want else "gone")
+		"holt":
+			for i in 9:
+				if N.stage == "end": break
+				await _to(Vector3(9.0, 0, 7.6), 1.9)
+				await _use("Take a board")
+				if i == 0:
+					await pt.wait(0.5)
+					await pt.shot("night-holt-1")
+				var at_: Vector3 = f.spots[0].pos
+				await _to(at_, 1.9, 20.0)
+				await _use()
+				await pt.wait(0.4)
+				if i in [2, 3]: await pt.shot("night-holt-%d" % i)
+				if i in [2, 3]: await _quiet()
+			await _quiet()
+			await pt.shot("night-holt-4")
+			await _to(Vector3(10.8, 0, 1.6), 1.6, 20.0)
+			await _use("Stand in the door")
+			await pt.wait(0.8)
+			await pt.shot("night-holt-5")
+		"burn":
+			var list: Array = N.crew.keys()
+			for i in list.size():
+
+				await _to(Vector3(0, 0, 2.6), 0.8)
+				await _use("Half")
+				if N._set.left - (list.size() - i - 1) > 0 and i % 2 == 0 and not "eat" in want: await _use("Fill")
+				var a: Actor = N.crew[list.filter(func(k): return not N._set.had.has(k))[0]]
+				await _to(a.position + (Vector3(0, 0, 0.6) - a.position).normalized() * 0.4 + Vector3(0, 0, 0.5), 1.0)
+				await _use("Give")
+				await pt.wait(0.3)
+				if i == 2: await pt.shot("night-burn-1")
+			await _to(Vector3(0, 0, 2.8), 0.9)
+			if "eat" in want: await _to(Vector3(0, 0, -1.4), 0.6)
+			await _use("Hold up" if not "eat" in want else "Eat")
+			await pt.wait(0.8)
+			await pt.shot("night-burn-2")
+		"mere":
+			for i in N.ROWS:
+				var lane: int = N._set.safe[i] if not no else (N._set.safe[i] + 1) % 3
+				if i == 1:
+					await _use("Tap")
+					await pt.shot("night-mere-1")
+				var from: Vector3 = f.player.position
+				if N._set.row >= 0: await _to(Vector3((lane - 1) * N.CELL, 0, from.z), 0.5) # along the ice that you know
+				await _to(Vector3((lane - 1) * N.CELL, 0, N._row(i)), 0.6)
+				if no and N.stage == "end": break
+				if i == 5: await pt.shot("night-mere-2")
+			if not no:
+				await _to(Vector3(0, 0, N._row(N.ROWS) + 1.0), 0.8)
+				await _use("ear")
+				await pt.wait(1.5)
+				await pt.shot("night-mere-3")
+		"crest":
+			for i in 8:
+				if N.stage == "end": break
+				await _to(N.BELL + Vector3(0.2, 0, 1.6), 0.9)
+				await _until(func():
+					_heard()
+					return N.stage == "ring", 14.0)
+				for k in i + 1: 
+					await _use("Ring")
+					await pt.wait(0.35)
+				if i == 1: await pt.shot("night-crest-1")
+				if i != 3: continue
+				await _quiet()
+				await _use("Take the lamp")
+				await _to(N._set.mere + Vector3(0, 0, 1.9), 0.8)
+				await _use("Stand over")
+				await _quiet()
+				await pt.shot("night-crest-2")
+				if no: 
+					await _use("Say her name")
+					break
+				await _to(Vector3(N.BELL.x - 1.6, 0, 4.4), 0.9)
+				await _quiet()
+			await pt.shot("night-crest-3")
+		"haven":
+			for i in 5:
+				await _to(Vector3(0, 0, -8.6 if i > 3 else N.PATH[i] + 1.0), 1.0, 20.0)
+				await _until(func(): 
+					_heard()
+					return not f.talk.options.is_empty(), 12.0)
+				await pt.shot("night-haven-%d" % (i + 1))
+				await _answer("")
+				await pt.wait(0.4)
+		"wick":
+			var where: int = 1
+			await _to(N.HOLES[where] + Vector3(0, 0, -0.4), 1.6, 20.0)
+			await _use("Under")
+			await pt.wait(1.0)
+			await pt.shot("night-wick-1")
+			for i in 3:
+				await _until(func():
+					_heard()
+					return not f.talk.options.is_empty() or N.stage == "bread", 20.0)
+				if i < 2: await pt.shot("night-wick-%d" % (i + 2))
+				var k: String = N._set.parade[N.n]
+				var it: String = Tale.crew(k)[0]
+				if no:
+					it = f.talk.options.filter(func(o): return o.say != it)[0].say
+				await _answer(it)
+				await pt.wait(0.5)
+				if no: break
+			if no:
+				await _quiet()
+				print("  counting again: %s" % N.stage)
+				assert(N.stage == "count")
+				return print("nights ok, %s" % pt.case)
+			await _until(func():
+				_heard()
+				return not f.spots.is_empty(), 20.0)
+			await pt.shot("night-wick-4")
+			await _use("Eat")
+	await _until(func():
+		_heard()
+		return f.dungeon == null, 45.0)
+	await pt.wait(1.5)
+	_heard()
+	assert(f.dungeon == null)
+	await pt.shot("night-%s-home" % id)
+	print("home at %s; learned %s; knows %s" % [Almanac.said(w), TenNights.learned(G.hero.h).keys(), G.hero.known.get(TenNights.art(id), "nothing of it")])
+	assert(TenNights.learned(G.hero.h).has(id) == not (no or "gone" in want or "eat" in want))
+	assert(TenNights.learned(G.hero.h).is_empty() or G.hero.known.has(TenNights.art(id)))
+	assert(f.flat(f.player.position).distance_to(t.pos) < 30.0 and not f.player.posing and f.player.weapon_node.mesh != null)
+	assert(f.env.background_mode == Environment.BG_SKY and w.s.hour >= hour)
+	print("nights ok, %s" % pt.case)
+
+func arts() -> void: # the ten old arts, each on a small crowd that means it
+	G.new_game(4242, 1, 1, "knight", "Rowan")
+	var w: World = G.world
+	var f: Node3D = G.field
+	var p: Player = f.player
+	var h: Hero = G.hero
+	for k in TenNights.ORDER: TenNights.learn(w, h.h, k)
+	h.refresh(w)
+	assert(TenNights.ORDER.all(func(k): return h.known.get(TenNights.art(k), "") == "night"))
+	h.h.level = 20
+	h.refresh(w)
+	var spot: Vector2 = w.s.setts[0].pos + Vector2(260, 40)
+	for i in 60: if w.land.ground(spot.x, spot.y) < 2.0 or w.land.biome_at(spot.x, spot.y) == Land.Biome.WATER or not w.land.water_at(spot).is_empty(): spot += Vector2(30, 17)
+	w.s.hour += fposmod(12.0 - fmod(w.s.hour, 24.0), 24.0)
+	var foes := func(n: int, r := 5.0) -> Array:
+		for a in f.actors.duplicate(): if a != p: f.remove(a)
+		p.buffs = []
+		p.cds = {}
+		p.veil = 0.0
+		p.taunt = 0.0
+		h.hp = h.st("max_hp")
+		h.mp = h.st("max_mp")
+		h.sp = h.st("max_sp")
+		f.place_player(spot)
+		p.script_input = {"none": true}
+		var out := []
+		for i in n:
+			var a: Actor = f.spawn("bandit", Actor.MONSTER, p.position + Vector3(cos(i * TAU / n), 0, sin(i * TAU / n)) * r)
+			a.aggro = 60.0
+			out.append(a)
+		return out
+	var them: Array = foes.call(4)
+	await pt.wait(0.5)
+	# the careful cut
+	p.cast("carefulcut")
+	var kills: int = h.h.kills
+	f.hit(p, them[0], 9999.0, "blade")
+	await pt.wait(0.6)
+	print("careful cut: down %s, spared %s, kills +%d, tilt %.2f" % [them[0].dead, them[0].spared, h.h.kills - kills, them[0].model.rotation.x])
+	assert(them[0].dead and them[0].spared and h.h.kills == kills)
+	await pt.shot("arts-carefulcut")
+	p.buffs = []
+	f.hit(p, them[1], 9999.0, "blade")
+	assert(them[1].dead and not them[1].spared and h.h.kills == kills + 1)
+	# the weight
+	them = foes.call(4)
+	var mate: Actor = f.spawn("spearman", G.nation(), p.position + Vector3(1.5, 0, 0))
+	p.cast("takeweight")
+
+	f._wound(p, 99999.0, them[0]) # and not a real blow: one that size also teaches you armour, and you level, and are well again
+	f.hit(them[0], mate, 99999.0, "blade")
+	print("weight: you %.0f, them %.0f" % [h.hp, mate.hp])
+	assert(h.hp >= 0.9 and h.hp < 40.0 and not p.dead and not mate.dead and mate.hp >= 0.9)
+	# the long look
+	them = foes.call(1, 6.0)
+	them[0].position = p.position + Vector3(0, 0, -110)
+	p.yaw = 0.0
+	p._camera(1.0)
+	p.pitch = atan2(them[0].chest().y - p.cam.position.y, 110.0)
+	p._camera(1.0)
+	p.cast("longlook")
+	print("long look: %s" % them[0].status)
+	assert(them[0].status.get("mark", 0.0) > 25.0)
+	# the door
+	them = foes.call(6, 4.0)
+	p.cast("standdoor")
+	var nearest := INF
+	for i in 30:
+		await pt.wait(0.1)
+		for a in them: nearest = minf(nearest, a.position.distance_to(p.position))
+	print("door: nearest %.2f, moved %.2f, armour %.0f" % [nearest, f.flat(p.position).distance_to(spot), p.armor])
+	assert(nearest > 1.6 and p.armor >= 120.0)
+	await pt.shot("arts-standdoor")
+	# the fire
+	them = foes.call(2)
+	p.cast("keepitin")
+	f.hit(p, them[0], 1.0, "blade")
+	print("keep it in: %s" % them[0].status)
+	assert(them[0].status.has("burn"))
+	await pt.wait(0.3)
+	assert(is_instance_valid(f.arts._glow))
+	# the bell
+	them = foes.call(5, 9.0)
+	p.cast("answering")
+	assert(them.all(func(a): return a.stagger > 2.0))
+	print("bell: %s" % [them.map(func(a): return snappedf(a.stagger, 0.1))])
+	# say it
+	them = foes.call(1, 20.0)
+	mate = f.spawn("spearman", G.nation(), p.position + Vector3(1.5, 0, 0))
+	p.cast("sayit")
+	assert(mate.mod("f_brave") > 0.0 and p.mod("f_brave") > 0.0)
+	# not here
+	them = foes.call(4)
+	await pt.wait(0.8)
+	var seen_by: int = them.filter(func(a): return a.target == p).size()
+	p.cast("nothere")
+	f.hit(p, them[0], 5.0, "blade")
+	await pt.wait(1.2)
+	print("not here: %d had seen you, now %d; veil %.1f" % [seen_by, them.filter(func(a): return is_instance_valid(a) and not a.dead and a.target == p).size(), p.veil])
+	assert(seen_by > 0 and p.veil > 3.0 and them.all(func(a): return a.dead or a.target != p))
+	# wait for me
+	them = foes.call(0)
+	mate = f.spawn("spearman", G.nation(), p.position + Vector3(1.5, 0, 0))
+	mate.leader = p
+	mate.hp = mate.max_hp * 0.3
+	p.cast("waitforme")
+	assert(mate.order == "hold" and mate.mod("f_wait") > 0.0)
+	p.position += Vector3(0, 0, 30)
+	await pt.wait(0.6)
+	p.position = mate.position + Vector3(2, 0, 0)
+	await pt.wait(0.6)
+	print("wait for me: %.0f of %.0f, order %s" % [mate.hp, mate.max_hp, mate.order])
+	assert(mate.hp > mate.max_hp * 0.6 and mate.order == "with")
+	# and the ice, which wants the sea
+	for a in f.actors.duplicate(): if a != p: f.remove(a)
+	var shore: Vector2 = spot
+	var way := Vector2.RIGHT
+	for k in 720:
+		var d := Vector2.from_angle(k * TAU / 24.0)
+		var q: Vector2 = spot + d * (40.0 * (1 + k / 24))
+		if w.land.ground(q.x, q.y) < -1.2:
+			shore = q
+			way = d
+			break
+	while w.land.ground(shore.x, shore.y) < 0.3: shore -= way
+	f.place_player(shore)
+	p.cds = {}
+	h.mp = h.st("max_mp")
+	p.yaw = atan2(-way.x, -way.y)
+	p.rotation.y = p.yaw
+	await pt.wait(1.5)
+	p.cast("safeice")
+	p.script_input = {"forward": true}
+	var wet := 0
+	for i in 40:
+		await pt.wait(0.1)
+		if f.in_water(p.position): wet += 1
+	p.script_input = {"none": true}
+	print("safe ice: %.0f paces out over %.1f of water, at %.2f, wet %d of 40, %d floes" % [f.flat(p.position).distance_to(shore), -w.land.ground(f.flat(p.position).x, f.flat(p.position).y), p.position.y, wet, f.arts._floes.size()])
+	await pt.shot("arts-safeice")
+	assert(wet <= 4 and p.position.y > -0.1 and f.flat(p.position).distance_to(shore) > 8.0)
+	print("arts ok")

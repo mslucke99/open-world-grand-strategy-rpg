@@ -308,7 +308,7 @@ func _process(dt: float) -> void:
 	if world == null or field == null or get_tree().paused: return
 	var here: Vector2 = field.flat(field.player.position) if field.dungeon == null and not field.player.dead else Vector2.INF
 	if here != Vector2.INF: world.s["fire"] = here # where you are is where news has to reach
-	world.advance(dt * world.hours_per_second() * (0.15 if field.talk.on() else 1.0) * (0.28 if world.s.fair.stage == "fair" and world.s.fair.has("story") else 0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling" or Dispatch.on(world) and Dispatch.rec(world).office == "") and not world.wide() else 1.0), here) # the last day of peace is a long one
+	if not field.dungeon is Nights: world.advance(dt * world.hours_per_second() * (0.15 if field.talk.on() else 1.0) * (0.28 if world.s.fair.stage == "fair" and world.s.fair.has("story") else 0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling" or Dispatch.on(world) and Dispatch.rec(world).office == "") and not world.wide() else 1.0), here) # the last day of peace is a long one
 	_riders()
 	if here != Vector2.INF and world.s.has("regional_route"): _visit_route(here)
 	if world.s.version != _ver: on_control_changed()
@@ -369,7 +369,7 @@ func on_control_changed() -> void:
 	_ver = world.s.version
 	hero.refresh(world)
 	for id in hero.known:
-		if not before.has(id) and DB.ABILITIES[id].i >= 2: say("%s is ours: you can now use %s" % [hero.known[id], DB.ABILITIES[id].name], Color.AQUAMARINE)
+		if not before.has(id) and DB.ABILITIES[id].i in [2, 3]: say("%s is ours: you can now use %s" % [hero.known[id], DB.ABILITIES[id].name], Color.AQUAMARINE)
 	for id in before:
 		if not hero.known.has(id): say("%s is lost, and %s with it" % [before[id], DB.ABILITIES[id].name], Color.TOMATO)
 	for k in hero.stats:

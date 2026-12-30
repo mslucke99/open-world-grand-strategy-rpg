@@ -86,6 +86,7 @@ var third := ThirdYear.new(self) # asking a place for a night
 var last := LastNight.new(self) # and the one at the end
 var crossing := Crossing.new(self) # the big stairs on the far shore
 var scratches := Scratches.new(self) # and what is on a wall, a long way down
+var arts := OldArts.new(self) # what you brought back from the ten nights
 var overheard := Overheard.new(self) # what people say without knowing what it is
 var writing := Writing.new(self) # orders on paper, for hosts near and far
 var envoy := Envoy.new(self) # somebody to ask, in a city that is not ours
@@ -193,7 +194,7 @@ func _update_sky() -> void:
 	_torch.position = player.position + Vector3(0, 2.6, 0)
 	if dungeon:
 		_weather_rain.emitting = false
-		_torch.light_energy = 1.3 if not dungeon.indoors else 0.5 if world.s.hour >= 0.0 and World.daylight(world.s.hour) else 0.34
+		_torch.light_energy = 0.0 if dungeon is Nights else 1.3 if not dungeon.indoors else 0.5 if world.s.hour >= 0.0 and World.daylight(world.s.hour) else 0.34
 		return
 	var weather := world.logistics.weather()
 	if weather != _terrain_weather:
@@ -625,7 +626,7 @@ func _slide(what: Variant, d: Vector3, seen: Array) -> void: # each list or reco
 			elif what[k] is Array: _slide(what[k], d, seen)
 
 func ground(x: float, z: float) -> float:
-	if dungeon: return 0.0
+	if dungeon: return dungeon.floor_at(x, z)
 	x += origin.x
 	z += origin.y
 	var p := Vector2(x, z)
@@ -639,13 +640,14 @@ func ground(x: float, z: float) -> float:
 	var height := maxf(land.ground(x, z), -0.9)
 	var stream := land.water_at(p)
 	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(p)): return maxf(height, stream.level)
+	if arts.icy(p): return maxf(land.ground(x, z), arts.top(p))
 	return maxf(height, stream.level - 0.82) if not stream.is_empty() else height
 
 func in_water(p: Vector3) -> bool:
 	if dungeon or land.bridge_height(flat(p)) > -INF or landmarks.deck(flat(p)) > -INF or crossing.deck(flat(p)) > -INF: return false
 	if crossing.wet(flat(p)): return true
 	var stream := land.water_at(flat(p))
-	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(flat(p))): return false
+	if not stream.is_empty() and (Country.frozen(world) or sentences.on_ice(flat(p))) or arts.icy(flat(p)): return false
 	return land.ground(p.x + origin.x, p.z + origin.y) < -0.5 or (not stream.is_empty() and p.y < stream.level + 0.2)
 
 func terrain_speed(p: Vector3) -> float:
@@ -859,7 +861,7 @@ func resolve(p: Vector3, r: float) -> Vector3:
 	return Vector3(px - origin.x, p.y, pz - origin.y)
 
 func solid(p: Vector3) -> bool:
-	if dungeon: return p.y > dungeon.high - 0.35 or dungeon.solid_at(p.x, p.z)
+	if dungeon: return p.y > dungeon.high - 0.35 or dungeon.solid_at(p.x, p.z) or dungeon.blocks(p)
 	var px := p.x + origin.x
 	var pz := p.z + origin.y
 	for o in _obst.get(Vector2i(floori(px / 16.0), floori(pz / 16.0)), []):
@@ -1109,6 +1111,7 @@ func _process(dt: float) -> void:
 	_tick_shots(dt)
 	_tick_rains(dt)
 	sentences.tick(dt)
+	arts.tick(dt)
 	destinies.tick(dt)
 	fairground.tick(dt)
 	first_camp.tick(dt)
@@ -1571,7 +1574,10 @@ func leave_dungeon(at_surface := Vector2.INF) -> void:
 	env.fog_sky_affect = _above[2]
 	env.ambient_light_color = _above[3]
 	env.ambient_light_energy = _above[4]
-	if q.kind == "house":
+	if q.kind == "night":
+		place_player(q.pos)
+		player.yaw = q.back
+	elif q.kind == "house":
 		place_player(q.pos)
 		player.yaw = q.back
 		player._camera(1.0) # a panel may open before the next frame
@@ -1670,6 +1676,8 @@ func interact_spot() -> Dictionary:
 			bd = dd
 			best = s
 	if best.is_empty() and dungeon == null and live == null and not player.mounted and not in_danger: # footprints wait until there is nothing else to do here
+		var book := TenNights.book_here(world, flat(player.position))
+		if not book.is_empty() and not TenNights.learned(G.hero.h).has(book.id): return Keepsakes.aloud(book)
 		for s in trail_signs.spots(): if best.is_empty() or s.pos.distance_squared_to(player.position) < best.pos.distance_squared_to(player.position): best = s
 	return best
 
@@ -1710,9 +1718,12 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 		var cc := h.st("crit") + player.mod("crit") if by_me else att.crit
 		crit = randf() < cc
 		if by_me and player.veil > 0.0:
-			amount *= 3.0 if skill == "shadow" else 2.0
-			crit = true
-			player.veil = 0.0
+			var stays: bool = player.mod("f_unseen") > 0.0
+			if not stays or not arts.struck:
+				amount *= 3.0 if skill == "shadow" else 2.0
+				crit = true
+			if stays: arts.struck = true
+			else: player.veil = 0.0
 		if tgt.hp >= tgt.max_hp - 0.5 and has_flag(att, "f_first_strike"): crit = true
 		if crit: amount *= 1.6 + (h.st("crit_dmg") + player.mod("crit_dmg") if by_me else 0.0)
 		if tgt.hp < tgt.max_hp * 0.3 and has_flag(att, "f_execute"): amount *= 1.5
@@ -1782,6 +1793,8 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 		if o.get(k, "") != "": afflict(att, tgt, o[k], amount)
 	if skill in ["blade", "great"] and o.get("melee", not by_me) and has_flag(att, "f_ignite_blade"): afflict(att, tgt, "burn", amount)
 	if skill == "shadow" and has_flag(att, "f_poison"): afflict(att, tgt, "poison", amount)
+	if by_me and not o.has("reflect") and player.mod("f_ember") > 0.0: afflict(att, tgt, "burn", amount)
+	if tgt.mod("f_weight") > 0.0: tgt.stagger = 0.0
 	if not att.dead and has_flag(tgt, "f_thorns") and not o.has("reflect"): hit(tgt, att, amount * 0.25, "bulwark", {"reflect": true})
 	if has_flag(tgt, "f_frost_armor") and not o.has("reflect") and att.position.distance_to(tgt.position) < 5.0: afflict(tgt, att, "chill", amount)
 	if skill == "great" and (tgt.chill > 0.5 or tgt.status.has("freeze")) and not o.has("shatter") and has_flag(att, "f_shatter"):
@@ -1851,6 +1864,7 @@ func dot_damage(t: Actor, amount: float, kind: String) -> void:
 
 func _wound(t: Actor, amount: float, by: Actor) -> void:
 	if t.dead or amount <= 0.0: return
+	if t.mod("f_weight") > 0.0: amount = clampf((player.hero.hp if t == player else t.hp) - 1.0, 0.0, amount) # somebody has hold of it
 	if t == player:
 		var h := player.hero
 		h.hp -= amount
@@ -1872,7 +1886,9 @@ func _wound(t: Actor, amount: float, by: Actor) -> void:
 
 func _die(t: Actor, by: Actor) -> void:
 	t.dead = true
-	sparks.leave(t)
+	t.spared = by == player and player.mod("f_careful") > 0.0 and OldArts.anybody(t)
+	if not t.spared: sparks.leave(t)
+	elif t.mounted: t.unsaddle()
 	if by and is_instance_valid(by) and t.status.has("burn") and has_flag(by, "f_burn_explode"):
 		fx_ring(t.position, 4.0, DB.COLORS.fire)
 		sound("boom", t.position)
@@ -1889,7 +1905,8 @@ func _die(t: Actor, by: Actor) -> void:
 	if mine:
 		var h := player.hero
 		var worth := 0.45 if live and live.b.sid >= 0 else 1.0 # there are a great many of them in a siege
-		h.h.kills += 1
+		if t.spared: h.h["honour"] = h.h.get("honour", 0.0) + 0.15
+		else: h.h.kills += 1
 		h.gain_level_xp(t.d.get("xp", 12) * (3.0 if t.boss else 1.0) * worth)
 		if by == player:
 			if h.flag("f_rage"):
@@ -1897,11 +1914,11 @@ func _die(t: Actor, by: Actor) -> void:
 				player.rage_t = 8.0
 			if h.flag("f_kill_stealth"): player.veil = maxf(player.veil, 3.0)
 		else: h.gain("command", 8.0, world)
-		if not t.d.get("beast", false): G.earn(randf_range(3, 9) * (6.0 if t.boss else 1.0) * worth)
+		if not t.d.get("beast", false) and not t.spared: G.earn(randf_range(3, 9) * (6.0 if t.boss else 1.0) * worth)
 		if t.side >= 0 and t.side != Actor.MONSTER and world.at_war(t.side, G.nation()):
 			G.progress("slay")
 			h.h.influence += 0.3 * worth
-		if not t.d.get("beast", false) and randf() < (0.05 * worth if not t.boss else 0.6):
+		if not t.d.get("beast", false) and not t.spared and randf() < (0.05 * worth if not t.boss else 0.6):
 			var it := DB.make_item(G.rng, DB.SKILLS[randi() % 10] if randf() < 0.6 else t.d.skill, clampi(h.h.level / 6, 0, 4))
 			h.h.bag.append(it)
 			G.say("Looted: " + it.name, DB.RARITY_COLORS[it.rarity])

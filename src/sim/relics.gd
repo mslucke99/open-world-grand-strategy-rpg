@@ -327,16 +327,18 @@ static func stop(w: World, q: Dictionary, county: int) -> void: # "Nothing is ow
 static func stopped(w: World) -> int: return all(w).filter(func(q): return q.at.k == "stopped").size()
 static func running(w: World) -> Array: return all(w).filter(func(q): return q.kind == "glass" and (q.at.k == "host" or q.at.k == "hero" and q.at.on == "neck"))
 
-static func pace(w: World, a: Dictionary) -> float: return (1.25 if a.get("glass", 0) == 2 else 1.0) * (1.06 if shelf(w, a.nation).has("reach") else 1.0)
-static func eats(w: World, a: Dictionary) -> float: return (0.5 if a.get("glass", 0) == 6 else 1.0) * (0.88 if shelf(w, a.nation).has("burn") else 1.0)
+static func pace(w: World, a: Dictionary) -> float: return (1.25 if a.get("glass", 0) == 2 else 1.0) * (1.06 if shelf(w, a.nation).has("reach") else 1.0) * (1.05 if Eleven.chair(w, a.nation, "pace") else 1.0)
+static func eats(w: World, a: Dictionary) -> float: return (0.5 if a.get("glass", 0) == 6 else 1.0) * (0.88 if shelf(w, a.nation).has("burn") else 1.0) * (0.9 if Eleven.chair(w, a.nation, "bread") else 1.0) * (0.5 if Eleven.near(w, "bread", a.pos) else 1.0)
 static func dry(w: World, a: Dictionary) -> bool: return shelf(w, a.nation).has("mere") # weather is only water
-static func rest(w: World, a: Dictionary) -> float: return 0.85 if shelf(w, a.nation).has("crest") else 1.0
-static func levy(w: World, nat: int) -> float: return 1.06 if shelf(w, nat).has("hallow") else 1.0
-static func returns(w: World, a: Dictionary) -> float: return (0.33 if a.get("glass", 0) == 4 else 0.0) + (0.1 if shelf(w, a.nation).has("dale") else 0.0) # of the lost, who walk in before dawn
+static func rest(w: World, a: Dictionary) -> float: return (0.85 if shelf(w, a.nation).has("crest") else 1.0) * (0.9 if Eleven.chair(w, a.nation, "rest") else 1.0) * (0.7 if Eleven.near(w, "rest", a.pos) else 1.0)
+static func levy(w: World, nat: int) -> float: return (1.06 if shelf(w, nat).has("hallow") else 1.0) * (1.05 if Eleven.chair(w, nat, "levy") else 1.0)
+static func returns(w: World, a: Dictionary) -> float: return (0.33 if a.get("glass", 0) == 4 else 0.0) + (0.1 if shelf(w, a.nation).has("dale") else 0.0) + (0.12 if Eleven.chair(w, a.nation, "home") else 0.0) # of the lost, who walk in before dawn
 static func siege(w: World, list: Array) -> Dictionary: # {works, will}: how much sooner a town gives way to these
 	var out := {"works": 1.0, "will": 1.0}
 	for a in list:
 		if a.get("glass", 0) == 8: out.will = 1.3
+		elif Eleven.chair(w, a.nation, "will"): out.will = maxf(out.will, 1.15)
+		if Eleven.chair(w, a.nation, "works"): out.works = maxf(out.works, 1.12)
 		if a.get("glass", 0) == 8 or shelf(w, a.nation).has("fell"): out.works = maxf(out.works, 1.12 if a.get("glass", 0) != 8 else 1.25)
 	return out
 
@@ -352,6 +354,7 @@ static func force(w: World, b: Dictionary, attack: bool) -> float: # what one si
 			1: if attack: k *= 1.12
 			5: k *= 1.10
 			7: if not attack: k *= 1.20
+		if not attack and b.sid >= 0 and Eleven.chair(w, a.nation, "wall"): k *= 1.06
 		var books := shelf(w, a.nation)
 		if not books.is_empty():
 			if books.has("wick") and b.sid < 0: k *= 1.06

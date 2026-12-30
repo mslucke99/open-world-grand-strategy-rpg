@@ -1536,7 +1536,7 @@ func _char_panel() -> void:
 				var fr: int = h.h.hotbar.find("")
 				if fr >= 0: h.h.hotbar[fr] = id
 				else: G.say("Remove one from the bar first", Color.GRAY), av)
-		b.tooltip_text = "%s\n%s" % [a.desc, "From skill" if h.known[id] == "skill" else "From holding " + h.known[id]]
+		b.tooltip_text = "%s\n%s" % [a.desc, {"skill": "From skill", "night": "From a night a very long time ago, with a book"}.get(h.known[id], "From holding " + h.known[id])]
 		b.add_theme_color_override("font_color", DB.COLORS[a.skill])
 	var v := scroll(cols_)
 	head("Minor skills", v)
@@ -1669,6 +1669,7 @@ func _journal_panel() -> void:
 		button("Show on map", func(): show_quest(c), r)
 		button("Abandon", func(): G.hero.h.contracts.erase(c), r)
 	Strangers.panel(v, self)
+	Keepsakes._eleventh(self, v, G.world)
 	Keepsakes._elsewhere(self, v, G.world)
 	_summons(v)
 	_menace(v)

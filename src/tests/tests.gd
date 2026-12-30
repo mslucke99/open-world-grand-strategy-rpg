@@ -3545,6 +3545,82 @@ func words() -> void:
 	assert(bad.is_empty() and many[0] > 200, "%d of %d" % [bad.size(), many[0]])
 	print("words ok: %d of them read" % many[0])
 
+# ---------------------------------------------------------------- the ten nights, and the eleventh
+func nights() -> void: # every book has a hearth of its own, whatever the world; what you learned there stays learned; and a tired hearth can surprise everybody
+	for q in [[4242, 3], [77, 10], [9, 6], [1234, 3]]:
+		var w := World.create(q[0], 1, 1, false, q[1])
+		Tale.begin(w)
+		var h := Hero.create("knight", "Rowan", w.rng)
+		var seen := {}
+		for id in TenNights.ORDER:
+			var x: Dictionary = TenNights.words().nights[id]
+			assert(String(x.learn).length() > 10 and DB.ABILITIES.has(TenNights.art(id)) and DB.ABILITIES[TenNights.art(id)].skill == TenNights.skill(id), id)
+			var t := TenNights.abbey(w, id)
+			assert(not t.is_empty() and t == TenNights.abbey(w, id))
+			seen[t.id] = true
+			assert(TenNights.words().crew.has(TenNights.who(w, id)))
+			assert(not h.known.has(TenNights.art(id)))
+			assert(TenNights.learn(w, h.h, id) and not TenNights.learn(w, h.h, id))
+			h.refresh(w)
+			assert(h.known.get(TenNights.art(id), "") == "night", id)
+		assert(TenNights.about(w).size() == 9 and TenNights.errand(w).tries.size() == 4)
+		assert(seen.size() >= 3, "%s: all ten were written at the same hearth" % [q])
+		var again := World.restore(bytes_to_var(var_to_bytes(w.to_save())))
+		assert(TenNights.ORDER.all(func(id): return TenNights.abbey(again, id).id == TenNights.abbey(w, id).id))
+	print("nights ok: %d arts, and nobody draws a sword" % TenNights.ORDER.size())
+func eleven() -> void: # the three things that you told it most often
+	var x: Dictionary = Eleven.words()
+	for k in Content.file("lines/told"): assert(x.of.has(k), "%s can be told, and nothing would come of it" % k)
+	var does := {}
+	for k in x.of:
+		var e: Dictionary = x.of[k]
+		for m in e.hand[1]: assert(m in ["hp", "sp", "mp", "hp_regen", "sp_regen", "mp_regen", "armor", "block", "move", "crit", "stealth", "price", "gold", "influence", "xp", "heal", "dmg_all", "retinue_hp", "retinue_dmg"], m)
+		assert(e.hearth[1] in ["bread", "sleep", "rest", "roof"] and e.chair[1] in ["home", "rest", "pace", "bread", "wall", "works", "levy", "will"], k)
+		does[e.hearth[1]] = true
+		does["the chair: " + e.chair[1]] = true
+	assert(does.size() == 12, str(does.keys()))
+	var w := World.create(4242, 1, 1, false)
+	Tale.begin(w)
+	var h := Hero.create("knight", "Rowan", w.rng)
+	var at: Vector2 = w.s.hamlets[0].pos + Vector2(30, 0)
+	h.h["deeds"] = [{"h": 1.0, "kind": "bridge", "place": "Oakwick", "n": 1, "told": true}] # an older game, that did not keep count
+	for i in 5: Eleven.told(h.h, "bridge")
+	for i in 4: Eleven.told(h.h, "road")
+	assert(not Eleven.give(w, h.h, at), "it is only the first spring")
+	w.s.hour += Eleven.FROM * 24.0
+	assert(not Eleven.give(w, h.h, at), "two things are not three")
+	for i in 3: Eleven.told(h.h, "beaten")
+	assert(h.h.told_it.bridge == 6 and Eleven.most(h.h) == ["bridge", "beaten", "road"], str(Eleven.most(h.h)))
+	var was := h.st("block")
+	assert(Eleven.give(w, h.h, at) and not Eleven.give(w, h.h, at))
+	h.refresh(w)
+	assert(h.st("block") > was + 0.09)
+	assert(Eleven.about(w)[0] == "a bridge" and Eleven.text(w).contains("ran away") and Eleven.lines(w).size() == 3)
+	var hid: Dictionary = w.s.hamlets[w.s.eleven.hamlet]
+	var nat := Hamlets.holder(w, hid)
+	var a: Dictionary = w.s.armies.filter(func(q): return q.nation == nat)[0]
+	var b: Dictionary = w.s.armies.filter(func(q): return q.nation != nat)[0]
+	b.pos = hid.pos
+	hid.empty = 5.0
+	w.s.eleven.kinds = ["bridge", "road", "beaten"] # as in the book
+	var plain := [Relics.returns(w, a), Relics.returns(w, b), Relics.eats(w, b)] # and nobody is sitting at it
+	hid.empty = 0.0
+	assert(Relics.returns(w, a) > plain[0] + 0.1 and is_equal_approx(Relics.returns(w, b), plain[1]), "anyone who runs, runs towards home")
+	assert(is_equal_approx(Relics.eats(w, b), plain[2] * 0.5), "soup made here is enough, for either side")
+	hid.empty = 5.0
+	assert(is_equal_approx(Relics.returns(w, a), plain[0]))
+	hid.empty = 0.0
+	w.s.eleven.kinds[1] = "beaten"
+	var had: int = hid.houses
+	for i in 9:
+		w.s.hour += 24.0
+		Eleven.dawn(w)
+	assert(hid.houses == mini(had + 1, Hamlets.MOST) and w.s.eleven.later)
+	var again := World.restore(bytes_to_var(var_to_bytes(w.to_save())))
+	assert(Eleven.lines(again) == Eleven.lines(w))
+	print(Eleven.text(w))
+	print("eleven ok: %d things that you could have told it" % x.of.size())
+
 # ---------------------------------------------------------------- hosts made of villages
 func companies() -> void:
 	var w := World.create(4242, 0, 1, true)
