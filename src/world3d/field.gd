@@ -1051,6 +1051,12 @@ func _process(dt: float) -> void:
 			land.prepare(p, 2200.0)
 			if p.distance_to(origin) > 4000.0 and player._over.is_empty() and live == null and not in_danger and not player.dead and _shots.is_empty() and _rains.is_empty(): _recentre(p)
 		for a in actors:
+			a.near_by = a.calm and not a.dead and a.position.distance_squared_to(player.position) < 400.0 and a.model.has_node("head")
+			if a.near_by:
+				if a.position.distance_squared_to(player.position) < 121.0: Carved.on(a.model) # close enough to have a face
+				if a.gaze == Vector3.INF or a.gazing: # people look at whoever comes near, and then get on with things
+					a.gazing = a.position.distance_squared_to(player.position) < 20.0
+					a.gaze = player.position + Vector3(0, 1.6, 0) if a.gazing else Vector3.INF
 			if not a.dead and not a.calm: _feel_ground(a)
 			if a != player and not a.dead and not a.calm: a.seen = a.position.distance_to(player.position) < (26.0 if world.logistics.weather() == 2 and dungeon == null else 50.0) and clear_line(player.cam.position, a.chest())
 	soundscape.tick(dt)

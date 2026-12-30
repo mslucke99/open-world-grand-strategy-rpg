@@ -48,6 +48,7 @@ static func dress(root: Node3D, look: String, cloth: Color, accent: Color, outfi
 			root.add_child(node)
 		node.mesh = spec[0]
 		node.position = spec[1]
+		if spec.size() > 2: node.set_meta("as", spec[2])
 
 ## Elliptical cross-sections described by (horizontal offset, height, depth offset, radii).
 static func _loft(m: MB, rows: Array, col: Color, sides := 8, rot := Vector3.ZERO, origin := Vector3.ZERO) -> void:
@@ -82,6 +83,8 @@ static func _rod(m: MB, a: Vector3, b: Vector3, r0: float, r1: float, col: Color
 
 static func _human(look: String, cloth: Color, accent: Color, outfit: String, variant: int, bow: bool, charm: bool) -> Dictionary:
 	var b := MB.new()
+	var near := look == "civ" # these are looked at, so the head is a part of its own: it turns, and Carved may give it a face
+	var trunk := b
 	var skin: Color = SKINS[variant % SKINS.size()]
 	var shade := variant if variant < 4 else (variant / 4) % 5
 	var cut: int = variant / 20 if variant >= 20 else [Cut.SHORT, Cut.BEARD][variant % 2]
@@ -106,6 +109,7 @@ static func _human(look: String, cloth: Color, accent: Color, outfit: String, va
 	b.box(Vector3(0.196, 0.775, 0.10), Vector3(0.18, 0.19, 0.111), LEATHER, Vector3(0.16, 0.4, 0.12))
 	b.box(Vector3(0.222, 0.811, 0.15), Vector3(0.14, 0.064, 0.030), WOOD, Vector3(0, 0.4, 0.12))
 	_loft(b, [[0, 1.44, 0, 0.082, 0.079], [0, 1.56, -0.008, 0.093, 0.082]], skin)
+	if near: b = MB.new()
 	_loft(b, [[0, 1.49, -0.035, 0.076, 0.081], [0, 1.55, -0.027, 0.106, 0.104], [0, 1.65, -0.007, 0.125, 0.120], [0, 1.75, 0.001, 0.106, 0.099], [0, 1.80, 0, 0.066, 0.065]], skin, 10)
 	b.ball(Vector3(0, 1.618, -0.126), 0.026, skin.lightened(0.08), 1.45, 5)
 	for side in [-1, 1]:
@@ -123,9 +127,9 @@ static func _human(look: String, cloth: Color, accent: Color, outfit: String, va
 			b.box(Vector3(0, 1.913, 0.07), Vector3(0.041, 0.15, 0.24), accent, Vector3(-0.33, 0, 0))
 	elif hood:
 		_loft(b, [[0, 1.48, 0.057, 0.142, 0.107], [0, 1.66, 0.048, 0.158, 0.123], [0, 1.776, 0.011, 0.127, 0.125], [0, 1.867, 0.045, 0.042, 0.058]], dark)
-		_loft(b, [[0, 1.389, 0.013, 0.279, 0.174], [0, 1.505, 0.007, 0.147, 0.133]], cloth)
+		_loft(trunk, [[0, 1.389, 0.013, 0.279, 0.174], [0, 1.505, 0.007, 0.147, 0.133]], cloth)
 		# The scarf overlaps the cowl and leaves the eyes visible on the front.
-		b.box(Vector3(0, 1.49, -0.116), Vector3(0.186, 0.083, 0.053), seam, Vector3(0, 0, -0.12))
+		trunk.box(Vector3(0, 1.49 if not near else 1.45, -0.116), Vector3(0.186, 0.083 if not near else 0.050, 0.053), seam, Vector3(0, 0, -0.12))
 	else:
 		if cut != Cut.BALD: _loft(b, [[0, 1.573, 0.064, 0.114, 0.068], [0, 1.717, 0.018, 0.133, 0.123], [0, 1.806, 0.009, 0.086, 0.081]], hair)
 		else: _loft(b, [[0, 1.565, 0.066, 0.110, 0.062], [0, 1.655, 0.040, 0.131, 0.098]], hair)
@@ -147,6 +151,8 @@ static func _human(look: String, cloth: Color, accent: Color, outfit: String, va
 		if outfit == "field" and cut != Cut.SCARF or cut == Cut.STRAW:
 			_loft(b, [[0, 1.712, 0, 0.262, 0.250], [0, 1.735, 0, 0.250, 0.238], [0, 1.750, 0, 0.140, 0.132], [0, 1.850, 0.01, 0.105, 0.100]], Color(0.80, 0.68, 0.42), 12)
 			_loft(b, [[0, 1.752, 0, 0.143, 0.136], [0, 1.785, 0, 0.133, 0.126]], accent.darkened(0.2), 12)
+	var head := b
+	b = trunk
 	if outfit == "apron":
 		b.box(Vector3(0, 0.82, -0.176), Vector3(0.31, 0.70, 0.043), LINEN)
 		b.box(Vector3(0.07, 0.722, -0.206), Vector3(0.117, 0.103, 0.018), LINEN.darkened(0.20))
@@ -183,8 +189,13 @@ static func _human(look: String, cloth: Color, accent: Color, outfit: String, va
 	weapon(right, weapon_look, accent)
 	if look in ["shield", "knight", "sword"]: _shield(left, accent, 2 if look == "shield" else 1 if look == "knight" else 0)
 	var legs := leg.mesh()
-	return {"body": [b.mesh(), Vector3.ZERO], "leg_l": [legs, Vector3(-0.135, 0.80, 0)], "leg_r": [legs, Vector3(0.135, 0.80, 0)],
+	var parts := {"body": [b.mesh(), Vector3.ZERO], "leg_l": [legs, Vector3(-0.135, 0.80, 0)], "leg_r": [legs, Vector3(0.135, 0.80, 0)],
 		"arm_l": [left.mesh(), Vector3(-0.304, 1.403, 0)], "arm_r": [right.mesh(), Vector3(0.304, 1.403, 0)]}
+	if near:
+		for i in head.v.size(): head.v[i] -= Carved.NECK
+		for k in ["arm_l", "arm_r"]: parts[k].append({"sleeve": sleeve, "skin": skin, "robes": robes, "basket": k == "arm_l" and cut == Cut.SCARF, "bare": outfit == "apron"})
+		parts["head"] = [head.mesh(), Carved.NECK, {"skin": skin, "hair": hair, "cut": cut, "trim": accent, "age": 58 if shade == 4 else 30, "hat": "straw" if outfit == "field" and cut != Cut.SCARF or cut == Cut.STRAW else "hood" if hood else ""}]
+	return parts
 
 static func _arm(col: Color, skin: Color, plate: bool, robes: bool) -> MB:
 	var arm := MB.new()

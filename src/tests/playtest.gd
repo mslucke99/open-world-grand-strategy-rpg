@@ -494,6 +494,8 @@ func title() -> void:
 	G.ui.show_title()
 	await wait(2.5)
 	await shot("title")
+func faces() -> void: # a row of people, near enough to look at
+	await preload("res://src/tests/people_playtest.gd").new(self).faces()
 func calls() -> void:
 	G.new_game(99, 1, 2, "knight", "Mira")
 	await wait(1.0)

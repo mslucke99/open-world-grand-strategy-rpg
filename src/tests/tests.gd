@@ -2724,7 +2724,7 @@ func lanes() -> void:
 		var t: Dictionary = home.filter(func(x): return x.owner == 0 and x.battle < 0 and not x.has("siege"))[0]
 		var q := Lanes.own(w, t)
 		var wills := []
-		t["mood"] = 0.4 # a will of 1 is the most there is, and a happy capital has more than that to spare
+		t["mood"] = 0.15 # a will of 1 is the most there is, and a happy capital has more than that to spare
 		for g in 4: # the same town on the first day of a siege
 			q.grip = g
 			var x: Dictionary = t.duplicate(true)

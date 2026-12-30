@@ -659,6 +659,90 @@ func swing(t: float) -> void:
 	_swing = t
 	_swing_len = t
 
+# ---------------------------------------------------------------- what makes somebody a person: a head that turns, a face, and something to do with their hands
+var near_by := false        # near enough to be worth it. Field looks every so often
+var gaze := Vector3.INF     # what they are looking at
+var gazing := false         # at you, because you came near
+var mien := ""              # glad, sad, cross, afraid, wry, tired, shut (asleep)
+var hands := ""             # see _busy
+var _blink := randf_range(1.0, 5.0)
+var _brow := Vector3.ZERO   # left, right, height
+var _lid := 0.0
+const MIENS := {"": [0.0, 0.0, 0.0, 0.0], "glad": [0.10, 0.10, 0.006, 0.12], "sad": [0.34, 0.34, 0.002, 0.30], "cross": [-0.34, -0.34, -0.007, 0.16], "afraid": [0.26, 0.26, 0.012, -0.1],
+	"wry": [-0.16, 0.22, 0.004, 0.22], "tired": [0.14, 0.14, -0.002, 0.46], "shut": [0.05, 0.05, -0.001, 1.0]} # how the brows lean, how high they are, how far the lids are down
+
+func _manner(dt: float) -> void:
+	var head: Node3D = model.get_node_or_null("head")
+	if head == null: return
+	var t := Time.get_ticks_msec() * 0.001
+	var yaw_ := 0.0
+	var tilt := 0.0
+	if gaze != Vector3.INF and mien != "shut":
+		var to := model.global_transform.basis.orthonormalized().inverse() * (gaze - (position + Vector3(0, height * 0.9, 0)))
+		yaw_ = clampf(atan2(-to.x, -to.z), -1.15, 1.15) if absf(atan2(-to.x, -to.z)) < 2.2 else 0.0 # nobody looks over their own back for long
+		tilt = clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.5, 0.4)
+	elif moving < 0.3: # they look about them a little
+		yaw_ = sin(t * 0.31 + slot * 2.1 + get_instance_id() % 17) * 0.35
+	if mien == "shut": tilt = -0.42
+	elif mien in ["sad", "tired"]: tilt -= 0.14
+	elif hands in ["mend", "count", "test", "write", "pull", "rub"] and gaze == Vector3.INF: tilt -= 0.34
+	head.rotation = Vector3(lerp_angle(head.rotation.x, tilt, minf(dt * 5.0, 1.0)), lerp_angle(head.rotation.y, yaw_, minf(dt * 5.0, 1.0)), lerpf(head.rotation.z, sin(t * 0.23 + get_instance_id() % 7) * 0.05, minf(dt * 3.0, 1.0)))
+	var lids: Node3D = head.get_node_or_null("lids")
+	if lids:
+		var m: Array = MIENS.get(mien, MIENS[""])
+		_blink -= dt
+		if _blink < -0.13: _blink = randf_range(1.6, 6.0)
+		_lid = lerpf(_lid, 1.0 if _blink < 0.0 or mien == "shut" else clampf(m[3], 0.04, 0.9), minf(dt * 26.0, 1.0))
+		lids.scale.y = maxf(_lid, 0.04)
+		_brow = _brow.lerp(Vector3(m[0], m[1], m[2]), minf(dt * 9.0, 1.0))
+		head.get_node("brow_l").rotation.z = _brow.x
+		head.get_node("brow_r").rotation.z = -_brow.y
+		var up: float = head.get_node("brow_l").get_meta("y", head.get_node("brow_l").position.y)
+		for k in ["brow_l", "brow_r"]:
+			head.get_node(k).set_meta("y", up)
+			head.get_node(k).position.y = up + _brow.z
+	if hands != "" and moving < 0.4 and _swing <= 0.0: _busy(t)
+	else: for k in ["arm_r", "arm_l"]:
+		var arm: Node3D = model.get_node(k)
+		if arm.rotation.z != 0.0: arm.rotation.z = move_toward(arm.rotation.z, 0.0, dt * 3.0)
+		if arm.has_node("fore"): arm.get_node("fore").rotation.x = lerpf(arm.get_node("fore").rotation.x, 0.24 + minf(moving, 4.0) * 0.14, minf(dt * 8.0, 1.0))
+
+func _busy(t: float) -> void: # [right arm forward, right arm in, left arm forward, left arm in, right elbow, left elbow]
+	var a := [0.1, 0.0, 0.1, 0.0]
+	var sit := 0.0
+	var lean := 0.0
+	match hands:
+		"rub": a = [0.62 + sin(t * 2.6) * 0.03, 0.02 + sin(t * 2.6) * 0.12, 0.06, 0.0, 0.85, 0.2]
+		"wring": a = [0.34 + sin(t * 2.2) * 0.04, 0.34, 0.34 - sin(t * 2.2) * 0.04, 0.34, 1.35, 1.35]
+		"count": a = [0.52 + maxf(sin(t * 3.4), 0.0) * 0.10, 0.26, 0.42, 0.26, 1.30 + maxf(sin(t * 3.4), 0.0) * 0.18, 1.30]
+		"tuck": a = [0.42, 0.42, 0.42, 0.42, 1.95, 1.95]
+		"lean": a = [0.9, -0.25, 0.10, 0.0, 0.5, 0.2]; lean = 0.10
+		"test": a = [0.70, 0.26 + sin(t * 1.5) * 0.08, 0.66, 0.26, 1.10, 1.05]
+		"mend": a = [0.52 + sin(t * 5.0) * 0.05, 0.30 + cos(t * 5.0) * 0.05, 0.48, 0.30, 1.40 + sin(t * 5.0) * 0.12, 1.35]
+		"hide": a = [-0.42, 0.24, -0.42, 0.24, 0.35, 0.35]
+		"write": a = [0.60, 0.26 + sin(t * 9.0) * 0.03 * signf(sin(t * 0.8)), 0.50, 0.30, 1.15, 1.25]
+		"hold": a = [0.95, 0.10, 0.08, 0.0, 0.55, 0.2]
+		"both": a = [0.80, 0.10, 0.80, 0.10, 0.75, 0.75]
+		"wave": a = [2.5, -0.20, 0.08, 0.0, 0.35 + sin(t * 8.0) * 0.35, 0.2]
+		"hips": a = [-0.30, -0.62, -0.30, -0.62, 1.55, 1.55]
+		"sit": a = [0.50, 0.10, 0.50, 0.10, 0.75, 0.75]; sit = 1.0
+		"pull": a = [1.00 + sin(t * 4.0) * 0.10, 0.20, 1.00 + cos(t * 4.0) * 0.10, 0.20, 0.35, 0.35]; sit = 1.0; lean = -0.16
+		"sleep": a = [0.40, 0.30, 0.40, 0.30, 1.30, 1.30]; sit = 1.0; lean = -0.10
+		"hammer": a = [0.55 + maxf(sin(t * 4.2), -0.3) * 1.0, 0.10, 0.60, 0.22, 0.95, 1.0]
+		"feed": a = [0.70 + sin(t * 1.4) * 0.14, 0.02, 0.48, 0.24, 0.60 + sin(t * 1.4) * 0.2, 1.3]
+	var ar: Node3D = model.get_node("arm_r")
+	var al: Node3D = model.get_node("arm_l")
+	for i in 2:
+		var fore: Node3D = [ar, al][i].get_node_or_null("fore")
+		if fore: fore.rotation.x = lerpf(fore.rotation.x, a[4 + i] if a.size() > 4 else 0.22, 0.2)
+	ar.rotation = Vector3(lerpf(ar.rotation.x, a[0], 0.2), 0, lerpf(ar.rotation.z, -a[1], 0.2)) # each arm turns in towards the middle
+	al.rotation = Vector3(lerpf(al.rotation.x, a[2], 0.2), 0, lerpf(al.rotation.z, a[3], 0.2))
+	if sit > 0.0:
+		model.position.y = -0.36
+		for k in ["leg_l", "leg_r"]: model.get_node(k).rotation.x = 1.42
+	model.rotation.x = -lean if sit > 0.0 else 0.0
+	model.rotation.z = lean if hands == "lean" else 0.0
+
 var _limbs := []            # leg_l, leg_r, arm_r, arm_l of the model below
 var _limbs_of: Node3D
 func animate(dt: float) -> void:
@@ -698,9 +782,10 @@ func animate(dt: float) -> void:
 				ar.rotation.x = 2.4 - a
 		elif not mounted and not is_player: model.rotation.y = 0.0
 	model.position.y = absf(sin(_phase)) * minf(moving * 0.008, 0.07)
+	if near_by: _manner(dt)
 	if mounted:
 		horse.position.y = Models.pose_horse(horse, _phase * 0.8, moving)
 		model.position.y = SEAT + horse.position.y
 		_limbs[0].rotation = Vector3(0.30, 0, -0.44)
 		_limbs[1].rotation = Vector3(0.30, 0, 0.44)
-	model.rotation.z = 0.12 * sin(dead_t) if dead else (sin(Time.get_ticks_msec() * 0.03) * 0.12 if stagger > 0.0 else 0.0)
+	if hands != "lean" or not near_by: model.rotation.z = 0.12 * sin(dead_t) if dead else (sin(Time.get_ticks_msec() * 0.03) * 0.12 if stagger > 0.0 else 0.0)
