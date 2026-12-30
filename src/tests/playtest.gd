@@ -494,6 +494,10 @@ func title() -> void:
 	G.ui.show_title()
 	await wait(2.5)
 	await shot("title")
+func berta() -> void: # hello on the gate, and walking off in the middle
+	await preload("res://src/tests/people_playtest.gd").new(self).berta()
+func nine_minutes() -> void: # the scene everything else is for
+	await preload("res://src/tests/people_playtest.gd").new(self).nine_minutes()
 func faces() -> void: # a row of people, near enough to look at
 	await preload("res://src/tests/people_playtest.gd").new(self).faces()
 func calls() -> void:

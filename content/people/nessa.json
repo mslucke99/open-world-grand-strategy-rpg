@@ -1,0 +1,54 @@
+{
+	"name": "Nessa Pike", "short": "Nessa", "age": 31, "work": "smith", "stranger": "the smith", "ink": "#e0a07a",
+	"look": {"as": "f", "skin": 0, "hair": 1, "cut": "scarf", "coat": "#5c4436", "trim": "#8a3f30", "outfit": "apron", "age": 31, "iris": "#4d6b52", "tall": 1.02, "wide": 1.05},
+	"home": {"is": "fair"},
+	"needs": "to live across the water from Berta",
+	"waits": {"who": "berta", "is": "sister"},
+	"day": [{"from": 6.5, "to": 18.5, "at": "lane", "hands": "hammer"}, {"from": 18.5, "to": 21.0, "at": "square", "hands": "tuck"}],
+	"works_on": true,
+	"again": ["You again. Mind the sparks.", "If it's broken, put it there. If it isn't, talk fast."],
+	"off": "Shut the door. There isn't one. Shut it anyway.",
+	"bye": "Mm. I've iron on.",
+	"hello": [
+		{"id": "n_first", "if": {"met": 0}, "then": [["nessa", "Say it while I hit this. I can listen and hit."], ["nessa", "Nessa Pike. No, I'm not the talking one. That's the other one."], {"mark": "nessa_met"}]},
+		{"id": "n_first_evening", "if": {"met": 0, "at": "square"}, "then": [["nessa", "I'm shut. I'm sitting on a wall. This is what shut looks like."], ["nessa", "Nessa Pike. Smith. Tomorrow."], {"mark": "nessa_met"}]},
+		{"id": "n_siege", "if": {"siege": true}, "say": "Everyone wants arrowheads. Nobody ever wants a gate."},
+		{"id": "n_wet", "if": {"wet": true}, "say": "Come under. You're dripping in my quench."},
+		{"id": "n_fallen", "if": {"fallen": true}, "say": "New flag. Same horses. They all need shoes."},
+		{"id": "n_evening", "if": {"at": "square", "met": [">", 0]}, "say": "Sh. It's nearly eight. I'm listening for something."},
+		{"id": "n_peace", "if": {"peace": true}, "say": "Ploughs. I'd forgotten how nice a plough is. It isn't pointed at anyone."}
+	],
+	"talk": [
+		{"id": "work", "ask": "What are you making?", "then": [
+			["nessa", "Buckles. Three hundred. They'll be on somebody's back by Reachday."],
+			["*", "She holds one up to the light, turns it, and throws it back in the fire."],
+			["nessa", "That one was a hair out. They'd never have noticed. I would."]]},
+		{"id": "berta", "ask": "Your sister asked after you.", "if": {"asked_nessa": true}, "then": [
+			{"mien": {"nessa": "wry"}},
+			["nessa", "Did she say it all in one breath?"],
+			["nessa", "She's to wear the thick stockings. She won't. Tell her anyway."],
+			{"remember": ["nessa", "brought word from Berta", 2]}, {"mark": "word_from_berta"}]},
+		{"id": "sleep", "ask": "Berta doesn't sleep, does she?", "if": {"asked_nessa": true, "met": [">", 1]}, "then": [
+			{"hands": {"nessa": "test"}}, {"mien": {"nessa": "sad"}},
+			["nessa", "Not for two winters. I hear her bell go at four, and it's rung by somebody who's wide awake."],
+			["nessa", "Something happened on that gate. She'll have told you it was the weather."],
+			{"mien": {"nessa": ""}}]},
+		{"id": "slept", "ask": "She slept. I had the watch.", "if": {"nine_minutes_told": true, "sat_gate": true}, "then": [
+			["*", "She puts the hammer down. You had not noticed how loud it was."],
+			{"hands": {"nessa": "wring"}}, {"mien": {"nessa": "sad"}},
+			["nessa", "How long?"],
+			{"choose": [{"say": "Three hours.", "to": "three"}]}]},
+		{"id": "side", "ask": "Doesn't it bother you, whose buckles they are?", "if": {"met": [">", 1]}, "then": [
+			["nessa", "They're a buckle's buckles."],
+			{"wait": 1.2},
+			["nessa", "Yes. Go away. No, stay there, you're in the light."]]},
+		{"id": "mother", "ask": "What was your mother like?", "if": {"word_from_berta": true, "met": [">", 2]}, "then": [
+			["nessa", "Loud. She'd a box she kept everything in. The hinge broke the week she died."],
+			["nessa", "I said I'd never mend it. It was the last thing she shut."],
+			["*", "She goes to the back, and comes out with something wrapped in a bit of leather, very small."],
+			["nessa", "I got bored. Give it to her. Don't make a speech."],
+			{"mark": "nessa_token"}, {"remember": ["nessa", "asked about our mother", 1]}]}
+	],
+	"beats": {"three": [["nessa", "Three hours."], ["*", "She says it as if it were a price, and a good one."], ["nessa", "Give me that sword. No charge. Give it here before I say something."], {"act": "whet"}, {"remember": ["nessa", "gave Berta three hours", 3]}, {"to": "ask"}]},
+	"years": []
+}

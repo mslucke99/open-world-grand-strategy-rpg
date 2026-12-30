@@ -626,6 +626,7 @@ func _dawn() -> void:
 	Graves.dawn(self)
 	Country.dawn(self)
 	Folk.dawn(self)
+	People.dawn(self)
 	Unrest.dawn(self)
 	Court.dawn(self)
 	Chamber.dawn(self)

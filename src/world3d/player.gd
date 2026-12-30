@@ -370,11 +370,19 @@ func _move(dt: float) -> void:
 	else: p.y = lerpf(position.y, g, minf(dt * 18.0, 1.0))
 	position = p
 
+var _side := 1.0
 func _camera(dt: float) -> void:
 	shake = maxf(shake - dt * 2.0, 0.0)
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0))
 	var head := position + Vector3(0, 2.9 if mounted else 1.75, 0) + b.x * (0.0 if mounted else 0.55)
-	var dist := 8.0 if mounted else (3.4 if draw > 0.0 else 5.4)
+	var lean: float = smoothstep(0.0, 1.0, field.talk.lean) # somebody is speaking to you, and you are standing still
+	var dist := 8.0 if mounted else (3.4 if draw > 0.0 else lerpf(5.4, 2.6, lean))
+	if lean > 0.0: # you to one side of the picture, and whoever it is to the other
+		var them: Vector3 = field.talk.focus()
+		if them != Vector3.INF: _side = move_toward(_side, -1.0 if b.x.dot((them - position).normalized()) < -0.35 else 1.0, dt * 1.6)
+		head += b.x * (0.98 * _side - 0.55) * lean - Vector3(0, 0.14 * lean, 0)
+	else: _side = 1.0
+	cam.fov = lerpf(68.0, 52.0, lean)
 	if field.in_room(position) or field.dungeon and field.dungeon.indoors: dist = minf(dist, 2.9)
 	var k := 0.6
 	var close: bool = field.dungeon != null and field.dungeon.indoors

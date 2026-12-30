@@ -45,6 +45,7 @@ func _ready() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
+	add_child(Speech.new())
 	lockpick = LockPick.new()
 	add_child(lockpick)
 	panel = PanelContainer.new()
@@ -119,6 +120,10 @@ func _input(e: InputEvent) -> void:
 				_tab = a
 			return
 	if panel.visible: return
+	if not G.field.talk.options.is_empty() and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9:
+		G.field.talk.pick(e.physical_keycode - KEY_1)
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("interact"): hud.interact()
 	elif e.is_action_pressed("quicksave"): G.say("Saved" if G.save_game(true, "quick") else "You cannot save here", Color.KHAKI)
 	elif e.physical_keycode == KEY_K:

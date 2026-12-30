@@ -1,0 +1,82 @@
+{
+	"name": "Berta Pike", "short": "Berta", "age": 27, "work": "night watch", "stranger": "the woman on the gate", "ink": "#e9c58a",
+	"look": {"as": "f", "skin": 0, "hair": 1, "cut": "braid", "coat": "#46505e", "trim": "#a5803f", "outfit": "wool", "hat": "kettle", "age": 27, "iris": "#4d6b52", "tall": 0.97},
+	"home": {"is": "wall"},
+	"needs": "a gate that looks at water, and a town of another realm within a morning's walk",
+	"waits": {"who": "nessa", "is": "sister"},
+	"day": [{"from": 19.5, "to": 6.8, "at": "river_gate", "hands": "rub"}, {"from": 6.8, "to": 8.0, "at": "inn", "hands": "tuck"}, {"from": 16.0, "to": 19.5, "at": "square", "hands": "mend"}],
+	"again": ["Oh, good, it's you.", "You're back. Nothing's happened. I'd have said.", "Mind the bar. Everyone walks into the bar."],
+	"off": "Right. Yes. You'll have things to do.",
+	"bye": "I'll be here. I'm always here.",
+	"hello": [
+		{"id": "b_first", "if": {"met": 0}, "then": [["berta", "Halt. Sorry. You don't have to halt."], ["berta", "I say it so I've said it. Berta Pike, night watch. That's the gate."]]},
+		{"id": "b_first_day", "if": {"met": 0, "at": "square"}, "then": [["berta", "Sorry, were you going to sit there? I'm only mending."], ["berta", "Berta Pike. I'm on the gate, nights. This is what I look like in the light."]]},
+		{"id": "b_after", "if": {"nine_minutes_told": true, "met": [">", 1]}, "say": "I slept, you know. Again last night. Four hours. I keep telling people."},
+		{"id": "b_wet", "if": {"wet": true, "at": "river_gate"}, "say": "It's coming in sideways. I've been telling it to stop."},
+		{"id": "b_fog", "if": {"fog": true, "at": "river_gate"}, "say": "I can hear the river and I can't see it. I don't like that. Do you like that?"},
+		{"id": "b_siege", "if": {"siege": true}, "then": [["berta", "Right. Right. So there's a lot of them, and there's some of us, and one of us is Colm."], {"mien": {"berta": "afraid"}}]},
+		{"id": "b_siege_night", "if": {"siege": true, "small_hours": true}, "say": "They sing. Did you know they'd sing? It's quite good. I wish they wouldn't."},
+		{"id": "b_hungry", "if": {"hungry": true}, "say": "They've cut the bread again. I said I wasn't hungry. My stomach said something else, out loud."},
+		{"id": "b_fallen", "if": {"fallen": true}, "say": "They let us keep the gate. It's the same gate. I say halt to different people."},
+		{"id": "b_morning", "if": {"at": "inn", "morning": true}, "say": "I'm not here. If anybody asks, I went straight home to bed."},
+		{"id": "b_winter", "if": {"season": "winter", "at": "river_gate"}, "say": "The bar's so cold it bites. I've put a stocking on it."},
+		{"id": "b_peace", "if": {"peace": true}, "say": "Nothing's wrong. That's what's wrong. I keep listening for it."},
+		{"id": "b_against", "if": {"stand": "against"}, "say": "Oh. You."},
+		{"id": "b_late", "if": {"small_hours": true, "met": [">", 0]}, "say": "You should be asleep. One of us ought to be."}
+	],
+	"talk": [
+		{"id": "gate", "ask": "What do you do up here all night?", "then": [
+			["berta", "Listen, mostly. You learn what everything sounds like when it's all right."],
+			["berta", "Then you listen for the thing that isn't. It's nearly always a goat."]]},
+		{"id": "colm", "ask": "Who's Colm?", "then": [
+			["berta", "Colm's on with me Holtdays. He's sixty. He was in the last one."],
+			["berta", "He says sharing a box with me is like sharing it with a starling."],
+			{"mien": {"berta": "glad"}},
+			["berta", "I think he meant it kindly. He brought the starling some seed."],
+			{"mien": {"berta": ""}}]},
+		{"id": "nessa", "ask": "Have you got family here?", "if": {"nessa_met": false}, "then": [
+			["berta", "Over there. My sister. She's a smith in {fair}."],
+			["*", "She nods at the dark on the other side of the river, where there are some lights."],
+			["berta", "It's the same bell. I mean, I hear theirs and she hears mine. So we say good night. In a way."],
+			{"remember": ["berta", "asked about my sister", 1]}, {"mark": "asked_nessa"}]},
+		{"id": "nessa_seen", "ask": "I've met Nessa.", "if": {"nessa_met": true}, "then": [
+			{"mien": {"berta": "glad"}},
+			["berta", "Is she eating? Did she look as if she was eating?"],
+			["berta", "Don't tell me what she's making. I know what a smith makes. Just tell me she's got fat."],
+			{"choose": [{"say": "She's thin, and working too hard.", "to": "nessa_true"}, {"say": "She's enormous.", "to": "nessa_kind"}]}]},
+		{"id": "nessa_ribbon", "ask": "Nessa sent you this.", "if": {"nessa_token": true}, "aloud": true, "then": [
+			["*", "It is a hinge, a small one, for a box. It opens without a sound."],
+			{"mien": {"berta": "sad"}},
+			["berta", "That's our mother's box. She's mended it. She said she never would."],
+			["berta", "Would you... no. I'll think of what to send. It has to be the right thing."],
+			{"remember": ["berta", "carried something from Nessa", 2]}, {"mark": "token_given"}]},
+		{"id": "war", "ask": "Are you frightened?", "if": {"met": [">", 1]}, "then": [
+			["berta", "Yes. All the time. Is it that obvious?"],
+			["berta", "I talk. Other people go quiet and I talk. If I ever stop talking you want to worry."]]},
+		{"id": "box", "ask": "What's in the box?", "if": {"at": "river_gate", "nine_minutes_told": false, "met": [">", 1]}, "then": [
+			{"mien": {"berta": "sad"}}, {"look": {"berta": "down"}},
+			["berta", "Ribbons."],
+			["*", "She looks at it, and then at the river, and then she tells you about the price of eels."],
+			{"remember": ["berta", "asked what is in the box", 0.5]}, {"mark": "asked_box"}, {"mien": {"berta": ""}}]},
+		{"id": "ten", "ask": "Do you know who the Ten were?", "if": {"nine_minutes_told": true}, "then": [
+			["berta", "Everyone does. They sat up so the rest of us could sleep."],
+			["berta", "Only nobody ever says it like that. They say *vigil* and *sacrifice*."],
+			{"wait": 1.0},
+			["berta", "They were just *tired*."]]},
+		{"id": "hold", "ask": "Will the gate hold?", "if": {"siege": true}, "then": [
+			["berta", "This one? This one's lovely. It's the south one that doesn't hang right."],
+			["berta", "You push it to, and it thinks about it. Perrin goes quiet when you bring it up."],
+			{"mark": "heard_hinge"}]},
+		{"id": "sings", "ask": "Was that you singing?", "if": {"night": true, "met": [">", 2]}, "then": [
+			["berta", "No."], {"wait": 0.8}, ["berta", "Was it all right?"]]}
+	],
+	"beats": {
+		"nessa_true": [{"mien": {"berta": "sad"}}, ["berta", "Yes. That's her. Thank you. People always say she's fine."], {"remember": ["berta", "told me the truth about Nessa", 2]}, {"to": "ask"}],
+		"nessa_kind": [["berta", "Ha! She'd hit you with something. Good. Good."], {"remember": ["berta", "said Nessa was enormous", 1]}, {"to": "ask"}]
+	},
+	"scenes": [{"id": "nine_minutes", "ask": "Mind if I sit up with you?", "if": {"night": true, "at": "river_gate", "met": [">", 1], "siege": false}}],
+	"years": [
+		{"id": "fingers", "if": {"siege": true, "day": [">", 40]}, "news": "Berta Pike of the night watch at {home} has lost two fingers on the gate. She is back on it."},
+		{"id": "captain", "if": {"day": [">", 192], "fingers": true}, "news": "{home} has a new captain of the watch. Nobody there can remember Berta Pike being young."}
+	]
+}

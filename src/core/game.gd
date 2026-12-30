@@ -282,7 +282,7 @@ func _process(dt: float) -> void:
 	if world == null or field == null or get_tree().paused: return
 	var here: Vector2 = field.flat(field.player.position) if field.dungeon == null and not field.player.dead else Vector2.INF
 	if here != Vector2.INF: world.s["fire"] = here # where you are is where news has to reach
-	world.advance(dt * world.hours_per_second() * (0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling" or Dispatch.on(world) and Dispatch.rec(world).office == "") and not world.wide() else 1.0), here) # the last day of peace is a long one
+	world.advance(dt * world.hours_per_second() * (0.15 if field.talk.on() else 1.0) * (0.4 if (world.s.fair.stage == "fair" or Breach.rec(world).get("stage", "") == "siege" and Breach.rec(world).wagon != "rolling" or Dispatch.on(world) and Dispatch.rec(world).office == "") and not world.wide() else 1.0), here) # the last day of peace is a long one
 	_riders()
 	if here != Vector2.INF and world.s.has("regional_route"): _visit_route(here)
 	if world.s.version != _ver: on_control_changed()
@@ -361,6 +361,7 @@ func can_save() -> bool: return field != null and field.dungeon == null and fiel
 var _writing := -1       # the job writing a save
 var _wrote := true
 
+func save_soon() -> void: _unsaved = maxf(_unsaved, AUTOSAVE) # something was said that ought not to be lost
 const AUTOSAVE := 240.0  # seconds of play. Copying the world holds the picture up for a frame or two, so it waits up to a minute more for you to stand still
 var _unsaved := 0.0
 func _autosave(dt: float) -> void:

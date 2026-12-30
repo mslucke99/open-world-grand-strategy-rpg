@@ -69,7 +69,7 @@ func _attend(dt: float) -> void: # what has just changed?
 	for k in STAY:
 		_up[k] = maxf(_up.get(k, 0.0) - dt, 0.0)
 		var c: Control = sheets[k]
-		var want := 1.0 if asked or not Prefs.quiet or _up[k] > 0.0 else 0.0
+		var want := 1.0 if asked or (not Prefs.quiet or _up[k] > 0.0) and not G.field.talk.on() else 0.0 # nobody reads a compass in the middle of a sentence
 		c.modulate.a = move_toward(c.modulate.a, want, dt * (5.0 if want > 0.0 else 1.1))
 		c.visible = c.modulate.a > 0.01
 		if c.visible: c.queue_redraw()
@@ -128,6 +128,7 @@ func add_toast(text: String, col: Color) -> void:
 
 func _process(dt: float) -> void:
 	for t in toasts.duplicate():
+		if G.field and G.field.talk.on(): break # it will keep
 		t[2] -= dt
 		if t[2] <= 0.0: toasts.erase(t)
 	queue_redraw() # on the title too, or the last game's bars stay there and nobody sees a message
@@ -144,6 +145,7 @@ func _process(dt: float) -> void:
 	_attend(dt)
 
 func interact() -> void:
+	if G.field.talk.on(): return G.field.talk.skip()
 	if _spot.is_empty() or G.field.player.dead: return
 	used.emit(_spot.label)
 	_spot["do"].call()
@@ -170,7 +172,7 @@ func _draw() -> void:
 			for i in 5: draw_rect(Rect2(i * 14, i * 14, w - i * 28, hgt - i * 28), Color(0.8, 0.05, 0.05, hurt * 0.35), false, 14)
 		if p.veil > 0.0: draw_rect(Rect2(0, 0, w, hgt), Color(0.12, 0.05, 0.25, 0.22))
 		var mid := Vector2(w / 2, hgt / 2)
-		draw_circle(mid, 2.0, Color(1, 1, 1, lerpf(0.22, 0.8, maxf(sheets.body.modulate.a, 1.0 if p.using_bow else 0.0))))
+		if not G.field.talk.on(): draw_circle(mid, 2.0, Color(1, 1, 1, lerpf(0.22, 0.8, maxf(sheets.body.modulate.a, 1.0 if p.using_bow else 0.0))))
 		if _asked > 0.02: _names(_asked)
 		if p.draw > 0.0: draw_arc(mid, lerpf(26, 8, p.draw), 0, TAU, 24, Color(1, 0.9, 0.6) if p.draw >= 1.0 else Color(1, 1, 1, 0.6), 2)
 		if G.field.live: _battle(w)
@@ -179,7 +181,7 @@ func _draw() -> void:
 			for i in Player.ORDERS.size(): line += "[%d] %s    " % [i + 1, Player.ORDERS[i][1]]
 			_text(Vector2(0, hgt * 0.7), line + ("[Tab] Call a hope" if G.field.live and G.field.live.staged() and G.field.live.my_side >= 0 else ""), 18, Color.WHEAT, HORIZONTAL_ALIGNMENT_CENTER, w)
 		G.field.prowl.draw(self)
-		if not _spot.is_empty() and not ui.lockpick.visible: _text(Vector2(0, hgt * 0.64), "[E]  " + _spot.label, 20, Color(1, 0.95, 0.75), HORIZONTAL_ALIGNMENT_CENTER, w)
+		if not _spot.is_empty() and not ui.lockpick.visible and not G.field.talk.on(): _text(Vector2(0, hgt * 0.64), "[E]  " + _spot.label, 20, Color(1, 0.95, 0.75), HORIZONTAL_ALIGNMENT_CENTER, w)
 		var foe: Actor = null # health of the foe under the crosshair
 		var bs := 90.0
 		for a in G.field.actors:
@@ -198,7 +200,7 @@ func _draw() -> void:
 			_bar(Rect2(w / 2 - 130, fy, 260, 10), foe.hp, foe.max_hp, Color(0.8, 0.2, 0.15))
 		if p.dead: _text(Vector2(0, hgt * 0.45), "You have fallen", 54, Color(0.9, 0.3, 0.25), HORIZONTAL_ALIGNMENT_CENTER, w)
 	var ty := hgt - 160.0
-	for i in range(toasts.size() - 1, -1, -1):
+	for i in range(toasts.size() - 1, -1, -1) if not (G.field and G.field.talk.on()) else []:
 		var t: Array = toasts[i]
 		var f := get_theme_default_font()
 		var tall := f.get_multiline_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, 560, 15).y # as many lines as it really takes

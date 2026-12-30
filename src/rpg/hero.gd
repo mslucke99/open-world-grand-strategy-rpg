@@ -161,6 +161,7 @@ func refresh(world: World) -> void:
 	DB.add_mods(m, Shore.mods(h))
 	if world.far_world and Shore.here(world): # home is a long way off. A live ember of its hearths brings it nearer
 		DB.add_mods(m, world.far_world.boons(world.far_world.s.player_nation).mods, world.diff().boon * (0.5 if h.get("embers", 0.0) > world.s.hour else 0.2))
+	if h.get("keen", 0.0) > world.s.hour: for k in ["dmg_blade", "dmg_great", "dmg_bulwark"]: m[k] = m.get(k, 0.0) + 0.05
 	DB.add_mods(m, b.mods, (0.5 if Shore.here(world) else 1.0) * world.diff().boon * (1.5 if world.nation(world.s.player_nation).has("own") else 1.0))
 	if h.has("old_pledge") and world.s.hour < h.old_pledge.until: DB.add_mods(m, world.boons(h.old_pledge.nation).mods, world.diff().boon * (h.old_pledge.until - world.s.hour) / 72.0)
 	var a: Dictionary = h.attrs.duplicate()

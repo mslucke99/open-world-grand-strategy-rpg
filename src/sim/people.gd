@@ -33,7 +33,7 @@ static func _look(w: World) -> Dictionary:
 			var far: float = t.pos.distance_to(u.pos) / w.far(1.0)
 			if far > FAR: continue
 			var there := crossing(w, u)
-			var score: float = -far - wet.d * 0.5 - (there.d * 0.4 if not there.is_empty() else 500.0) - (350.0 if t.type == 2 else 0.0) - (150.0 if u.type == 2 else 0.0)
+			var score: float = -far - wet.d * 0.5 - (there.d * 0.4 if not there.is_empty() else 1100.0) - (350.0 if t.type == 2 else 0.0) - (150.0 if u.type == 2 else 0.0)
 			if score > top:
 				top = score
 				best = {"fair": t.id, "wall": u.id, "bridge": wet.i, "gate": gate_to(u, w.land.bridges[there.i].pos if not there.is_empty() else t.pos), "water": not there.is_empty()}

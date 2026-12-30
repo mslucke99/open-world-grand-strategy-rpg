@@ -54,3 +54,109 @@ func faces() -> void:
 		await pt.wait(0.5)
 		await pt.shot("face-%d" % i)
 	print("faces ok")
+
+## Berta, on her gate, at night: hello, two questions, and then the nine minutes, down to the egg.
+func berta() -> void:
+	G.new_game(4242, 0, 1, "ranger", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	var a := People.stage(w)
+	print("  stage ", a)
+	var u: Dictionary = w.s.setts[a.wall]
+	w.s.player_nation = u.owner
+	G.pass_time(fposmod(22.5 - fmod(w.s.hour, 24.0), 24.0))
+	f.place_player(u.pos + Vector2(0, 7))
+	for i in 60:
+		await pt.wait(0.25)
+		if f.towns.has(u.id) and f.towns[u.id].gates.size() > 0 and (f.cast.body("berta") != null): break
+	assert((f.cast.body("berta") != null), "she is on her gate at half past ten")
+	var b: Actor = f.cast.body("berta")
+	var s: Dictionary = f.cast.spot("berta", "river_gate")
+	f.place_player(f.flat(s.pos - s.dir * 2.0 - s.dir.cross(Vector3.UP) * 0.9))
+	await pt.wait(2.6)
+	b = f.cast.body("berta")
+	var to: Vector3 = b.position - f.player.position
+	f.player.yaw = atan2(-to.x, -to.z)
+	await pt.wait(0.6)
+	assert(f.cast.spots().size() > 0 and String(f.cast.spots()[0].label) == "Talk to the woman on the gate", str(f.cast.spots()))
+	await pt.shot("berta-prompt")
+	f.cast.speak("berta")
+	await pt.wait(1.4)
+	assert(f.talk.on() and f.talk.line.get("who", "") == "berta")
+	await pt.shot("berta-hello")
+	await _until(func(): return not f.talk.options.is_empty(), 14.0)
+	await pt.wait(0.5)
+	await pt.shot("berta-options")
+	assert(f.talk.options.size() >= 2, str(f.talk.options))
+	var had: int = f.talk.options.size()
+	f.talk.pick(0)
+	await _until(func(): return not f.talk.options.is_empty(), 24.0)
+	assert(f.talk.options.size() <= had, "nobody is asked the same thing twice")
+	f.place_player(f.flat(s.pos - s.dir * 14.0)) # and off you go, in the middle
+	await _until(func(): return not f.talk.on(), 9.0)
+	assert(not f.talk.on(), "she lets you go")
+	print("berta ok")
+
+func nine_minutes() -> void:
+	G.new_game(4242, 0, 1, "ranger", "Rowan")
+	var f: Node3D = G.field
+	var w: World = G.world
+	var u: Dictionary = w.s.setts[People.stage(w).wall]
+	w.s.player_nation = u.owner
+	G.pass_time(fposmod(23.5 - fmod(w.s.hour, 24.0), 24.0))
+	People.rec(w, "berta").met = 2
+	f.place_player(u.pos + Vector2(0, 7))
+	await _until(func(): return (f.cast.body("berta") != null), 15.0)
+	var b: Actor = f.cast.body("berta")
+	var s: Dictionary = f.cast.spot("berta", "river_gate")
+	f.place_player(f.flat(s.pos - s.dir * 1.8 - s.dir.cross(Vector3.UP) * 0.7))
+	await pt.wait(2.4)
+	b = f.cast.body("berta")
+	var to: Vector3 = b.position - f.player.position
+	f.player.yaw = atan2(-to.x, -to.z)
+	Talk.hasty = true
+	f.cast.speak("berta")
+	await _until(func(): return not f.talk.options.is_empty(), 9.0)
+	var i: int = f.talk.options.find_custom(func(o): return String(o.say).begins_with("Mind if I sit"))
+	assert(i >= 0, str(f.talk.options))
+	f.talk.pick(i)
+	await _until(func(): return f.talk.id == "nine_minutes" and not f.talk.options.is_empty(), 14.0)
+	assert(f.talk.id == "nine_minutes" and f.talk.options.size() == 3, f.talk.id)
+	Talk.hasty = false
+	f.talk.pick(0)
+	Talk.hasty = true
+	await _until(func(): return f.talk.tale and f.talk.tale.beat == "watch" and not f.talk.options.is_empty() or f.talk.options.size() == 1, 9.0)
+	await pt.shot("nine-choice")
+	f.talk.pick(0)
+	await _until(func(): return f.talk.tale and f.talk.tale.beat in ["watch", "lantern"] and not f.talk.options.is_empty(), 9.0)
+	f.talk.pick(0)
+	await _until(func(): return f.talk.tale and f.talk.tale.beat == "stair", 9.0)
+	Talk.hasty = false
+	await pt.wait(5.0)
+	await pt.shot("nine-stair")
+	Talk.hasty = true
+	await _until(func(): return not f.talk.options.is_empty(), 20.0)
+	await pt.wait(0.4)
+	assert(f.talk.options.size() == 1 and not f.talk.options[0].aloud, str(f.talk.options))
+	await pt.shot("nine-knock")
+	f.talk.pick(0)
+	await pt.wait(0.4)
+	await pt.shot("nine-hen")
+	await _until(func(): return f.talk.tale and f.talk.tale.beat == "dawn" and not f.talk.options.is_empty(), 20.0)
+	assert(fmod(w.s.hour, 24.0) > 6.0 and fmod(w.s.hour, 24.0) < 8.0, "%f" % fmod(w.s.hour, 24.0))
+	Talk.hasty = false
+	await pt.wait(1.6)
+	await pt.shot("nine-dawn")
+	assert(f.talk.options.size() == 2 and b.visible, str(f.talk.options))
+	f.talk.pick(0)
+	Talk.hasty = true
+	await _until(func(): return not f.talk.on(), 9.0)
+	Talk.hasty = false
+	assert(People.happened(w, "sat_gate") and People.happened(w, "opened_gate") and People.stand(w, "berta") == "for" and not G.hero.h.has("egg"), str(People.rec(w, "berta")))
+	assert(People.rec(w, "berta").did.has("scene_nine_minutes"))
+	print("nine_minutes ok, she thinks: ", People.rec(w, "berta").mem.map(func(m): return m.what))
+
+func _until(what: Callable, secs: float) -> void:
+	for i in int(secs * 10.0):
+		if what.call(): return
+		await pt.wait(0.1)

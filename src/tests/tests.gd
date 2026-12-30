@@ -3461,3 +3461,83 @@ func words() -> void:
 	for b in bad: print("  ", b)
 	assert(bad.is_empty() and many[0] > 200, "%d of %d" % [bad.size(), many[0]])
 	print("words ok: %d of them read" % many[0])
+
+# ---------------------------------------------------------------- people made by hand
+func cast_files() -> void:
+	var bad := []
+	for id in Content.all("scenes"): bad.append_array(Telling.faults(id, Content.file(id)))
+	for id in People.ids():
+		var x := People.file(id)
+		for k in ["name", "age", "work", "look", "home", "needs", "waits", "hello", "day"]: if not x.has(k): bad.append("%s has no %s" % [id, k])
+		if not (x.home.get("is", "") in ["fair", "wall", "village"] or People.made(x.home.get("with", "-"))): bad.append("%s lives nowhere anybody has heard of" % id)
+		for s in x.get("scenes", []): if not FileAccess.file_exists("res://content/scenes/%s.json" % s.id): bad.append("%s: there is no scene %s" % [id, s.id])
+		var beats := {"start": [["*", "x"], {"choose": []}]}
+		for t in x.get("talk", []):
+			beats["t_" + t.id] = t.then + [{"to": "ask"}]
+			beats.start[1].choose.append({"say": t.ask, "to": "t_" + t.id})
+		for h in x.hello:
+			beats["h_" + h.id] = h.get("then", [[id, h.get("say", "")]])
+			beats.start[1].choose.append({"say": h.id, "to": "h_" + h.id})
+		beats["ask"] = []
+		beats.merge(x.get("beats", {}))
+		var who := {id: id}
+		for o in People.ids(): who[o] = o
+		bad.append_array(Telling.faults(id, {"who": who, "start": "start", "beats": beats}))
+		if not x.hello.any(func(h): return h.get("if", {}).get("met", -1) is float and h.if.met == 0.0): bad.append("%s says nothing when you first meet" % id)
+	for b in bad: print("  ", b)
+	assert(bad.is_empty(), "%d things wrong with people and scenes" % bad.size())
+	print("cast_files ok, %d people, %d scenes" % [People.ids().size(), Content.all("scenes").size()])
+
+func ten_worlds() -> void: # every one of them finds Berta her gate, or says why it has none
+	var found := 0
+	for s in [4242, 7, 19, 88, 101, 256, 777, 1234, 2024, 31337]:
+		var w := World.create(s, 0, 1, false)
+		var a := People.stage(w)
+		if a.has("none"):
+			print("  %d: none, because %s" % [s, a.none])
+			assert(String(a.none).length() > 8 and People.rec(w, "berta").none == a.none)
+			continue
+		found += 1
+		var f: Dictionary = w.s.setts[a.fair]
+		var u: Dictionary = w.s.setts[a.wall]
+		assert(f.home != u.home and u.type > 0 and People.rec(w, "berta").sid == u.id and People.rec(w, "nessa").sid == f.id)
+		var g := People.gate_at(u, a.gate)
+		assert(not People.crossing(w, f).is_empty())
+		print("  %d: %s (%s) and %s, %d m, gate %d%s, village %s" % [s, f.name, w.nation(f.home).adj, u.name, f.pos.distance_to(u.pos), a.gate, " by water" if a.water else "", w.s.setts[a.village].name])
+		assert(g.distance_to(w.s.setts[a.fair].pos) < u.pos.distance_to(f.pos) + World.radius(u))
+		assert(People.stage(World.restore(w.to_save())) == a, "and it is the same town tomorrow")
+	assert(found >= 7, "%d of ten have both towns" % found)
+	print("ten_worlds ok: %d of 10" % found)
+
+func telling() -> void: # every road through the nine minutes comes to an end, and nobody is stuck on a gate
+	var d: Dictionary = Content.file("scenes/nine_minutes")
+	var r := RandomNumberGenerator.new()
+	var ends := {}
+	for i in 400:
+		r.seed = i
+		var true_ := {}
+		var t := Telling.new(d, func() -> Dictionary: return true_)
+		var last := ""
+		for n in 400:
+			var s := t.next()
+			if s.has("over"): break
+			if s.has("mark"): true_[s.mark] = true
+			if s.get("act", "") == "morning": t.go("dawn")
+			if s.has("choose"):
+				var can := t.answers(s)
+				var k := r.randi_range(-1, can.size() - 1)
+				if k >= 0: t.answer(can[k])
+				elif s.has("silent"): t.go(s.silent)
+				else: t.answer(can[0])
+			last = t.beat
+		assert(t.over, "road %d never ends" % i)
+		ends[last] = ends.get(last, 0) + 1
+	assert(ends.has("end") and ends.has("dawn_together"), str(ends))
+	var w := World.create(4242, 0, 1, false)
+	People.remember(w, "berta", "a", 1.0)
+	assert(People.stand(w, "berta") == "unsure")
+	for k in 7: People.remember(w, "berta", "thing%d" % k, 0.1 * k)
+	assert(People.rec(w, "berta").mem.size() == People.KEEPS and People.recalls(w, "berta", "a"), "she keeps the one that mattered")
+	People.remember(w, "berta", "b", -6.0)
+	assert(People.stand(w, "berta") == "against")
+	print("telling ok: ", ends)
