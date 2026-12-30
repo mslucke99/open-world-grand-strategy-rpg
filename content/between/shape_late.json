@@ -1,0 +1,21 @@
+{
+	"q": "Did she ever get it?", "shape": true,
+	"sign": "There is a post rider sitting on the step at {place} with one letter in his hand. It is for somebody in {town}. He was half a day away when {town} fell.",
+	"rumour": "There's a rider stuck at {place} with a letter for {town}. He won't open it, and he won't go home. He just *sits* there with it.",
+	"days": 22, "alone": "back",
+	"who": {"rider": ["A post rider", "m 26 cap #5a4a3a #3e3428 hold"], "clerk": ["A {taker} clerk", "f 33 short #4a4a55 #8f8576 write"]},
+	"steps": [{"at": "square", "hours": [6, 21], "on": ["rider", "clerk@3.0,-0.8"], "set": {"r": 4, "props": [["bundle", -0.8, 0.4]]},
+		"does": {"take": {"end": "take"}, "open": {"end": "open"}, "clerk": {"end": "clerk"}},
+		"beats": {
+			"in": [["rider", "It says *Marian, over the dyer's, {town}*. It says *before Holtday* on it. Underlined."], ["rider", "It was Holtday when I got here."], {"choose": [{"say": "What does it say?", "to": "what"}, {"say": "Can't you still take it in?", "to": "in2"}], "secs": 24, "silent": "in2"}],
+			"what": [["rider", "I don't *know*. You don't look. That's all that the job is, really. Not looking."], {"to": "in2"}],
+			"in2": [["clerk", "Nothing goes in without a stamp. I have the stamp. I'd have to read it first, and then you would all look at me like that."], {"wait": 0.8}, ["*", "You can see through the paper, a little, where his thumb has been. The first line is quite short. It is: *Don't wait for me, go.*"], {"choose": [{"say": "Give it to me. I'll find the dyer's.", "to": "take"}, {"say": "Stamp it. Don't read it. Nobody will know.", "to": "clerk"}, {"say": "Open it. Somebody ought to know what it was.", "to": "open"}], "secs": 32, "silent": "clerk"}],
+			"take": [["*", "It is the third stair, over the dyer's. The door is open. There is a bag in the middle of the floor, packed, with a coat folded on top of it. She is sitting on it."], ["*", "She reads it standing up. \"Oh, you *fool*,\" she says, not to you. And then, \"Is there still a road?\""], {"act": "take"}],
+			"clerk": [["clerk", "*I* would know."], {"wait": 1.2}, ["*", "She breathes on the stamp. She puts it down very square, in the corner, where it does not cover any of the words."], ["clerk", "I've got a letter out myself. Since the spring. I keep thinking that it's on somebody's *desk*."], {"act": "clerk"}],
+			"open": [["*", "He looks away while you do it. It is quite short. It tells somebody to leave a town by the north road, and not to wait. It has a drawing of a cat on it."], {"act": "open"}, ["rider", "Well, now we've all got it. And she hasn't."]]}}],
+	"ends": {
+		"take": {"thought": "Yes. Late. There was still a road.", "honour": 2, "news": "A woman walked out of {town} by the north road with a bag, and eleven other people behind her who had seen her go.", "war": [{"for": "home", "turn": {"men": 40}}, {"turn": {"mood": 0.02}, "hush": true}]},
+		"clerk": {"thought": "Yes. It has a stamp on it.", "honour": 1, "news": "There is post again in {town}. The clerk who stamps it is said to be dreadfully short-sighted.", "war": [{"in": "other", "turn": {"mood": 0.08}}, {"turn": {"truce": 4}, "hush": true}]},
+		"open": {"thought": "No. But I know what it said.", "honour": -2, "news": "A letter for {town} was opened at {place}. There was nothing in it that would have been of use to anybody but her.", "war": [{"turn": {"mood": -0.03}}]},
+		"back": {"thought": "No.", "news": "The rider at {place} has taken his letter back to where it came from. It is not known which of them was the harder ride.", "war": [{"turn": {"mood": -0.02}}]}}
+}

@@ -1,0 +1,19 @@
+{
+	"q": "Do they know?", "shape": true,
+	"sign": "At {place} a woman has cooked too much. She has two sons. One is with the {host} and the other is with the {host2}, and tonight you can see both of their fires from her gate.",
+	"rumour": "She's got one boy each side, at {place}. The {realm} and the {realm2}. They'll meet tomorrow or the day after. She's bought a *ham*.",
+	"days": 9, "alone": "met",
+	"who": {"mother": ["Nan Rowe", "f 61 scarf #6a5a5a #d8cdb4 hold"]},
+	"steps": [{"at": "edge", "hours": [6, 24], "on": ["mother"], "set": {"r": 5, "tables": [[0.7, 0.4, 1.8, 0]], "lamps": [[1.2, 0.4, 0.75]], "chairs": [[0.0, 1.4, 180], [1.4, 1.4, 180]]},
+		"does": {"supper": {"end": "supper", "hours": 5, "title": "Supper"}, "letter": {"end": "letter"}, "no": {"end": "met"}},
+		"beats": {
+			"in": [["mother", "They don't know that the other one's there. I had it in two letters. The same day. I thought, well, isn't *that* nice, they'll both be near."], {"wait": 1.4}, ["mother", "It took me until I'd got the ham in."], {"choose": [{"say": "What are they called?", "to": "names"}, {"say": "Do you want me to tell them?", "to": "names"}], "secs": 24, "silent": "names"}],
+			"names": [["mother", "Will and Davy. Davy's the one who'll be cold. If you tell the one, he'll run, and they'd hang him. If you tell the both, they'd *both* run."], ["mother", "I don't want them to run. I want them to come in, and wipe their feet."], {"choose": [{"say": "I'll fetch them. Both. For one evening. Nobody looks for a man at his supper.", "to": "supper"}, {"say": "Write it down. I'll see that each of them has it before morning.", "to": "letter"}, {"say": "It's better that they don't know.", "to": "no"}], "secs": 32, "silent": "letter"}],
+			"supper": [{"act": "supper"}, ["*", "They come in from two sides at the same moment. Nobody says anything. Then the tall one looks down at the other one's boots, and says, \"Those are *mine*.\""], ["*", "It goes on until two. They are back before roll call. In the morning, along one part of the line, there are two companies that will keep on *missing*."]],
+			"letter": [["*", "It is the same letter, twice. It says that there is ham. It says which gate."], {"act": "letter"}, ["mother", "I've put *look before you hit anybody*. It's what I always used to say."]],
+			"no": [["mother", "Yes. I expect that you're right."], ["*", "She lays the table for two anyway. She sits down between the places."], {"act": "no"}]}}],
+	"ends": {
+		"supper": {"thought": "They do now. Those were his boots.", "honour": 3, "mood_here": 0.08, "news": "The {host} and the {host2} have been looking at each other for two days near {place}. Neither of them seems to want to go first.", "war": [{"for": "holder", "turn": {"linger": 5}}, {"for": "holder", "turn": {"truce": 5}}, {"turn": {"mood": 0.02}, "hush": true}]},
+		"letter": {"thought": "There is ham. It said which gate.", "honour": 2, "news": "A good many people in the {host} have been seen looking before they hit anybody.", "war": [{"for": "holder", "turn": {"linger": 3}}, {"turn": {"mood": 0.02}, "hush": true}]},
+		"met": {"thought": "No.", "mood_here": -0.06, "news": "There is a woman at {place} who has laid a table for two.", "war": [{"for": "holder", "turn": {"men": -20}}, {"turn": {"mood": -0.02}, "hush": true}]}}
+}

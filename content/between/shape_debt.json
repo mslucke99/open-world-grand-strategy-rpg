@@ -1,0 +1,18 @@
+{
+	"q": "Does {captain} remember?", "shape": true,
+	"sign": "Somebody at {place} is asking everyone who comes in whether they have seen {captain}, of the {host}. They have walked here on a stick from {where}.",
+	"rumour": "There's somebody at {place}, on a stick. {captain} let them go, after {where}. Could have hanged the lot. Now they've come to *say* something about it.",
+	"days": 22, "alone": "never",
+	"who": {"lame": ["Somebody on a stick", "m 34 beard #5a5248 #3e3428 lean"], "captain": ["{captain}", "f 45 long #4a4a5a #c9bfa4 tuck"]},
+	"steps": [{"at": "edge", "hours": [7, 22], "on": ["lame", "captain@3.4,-1.8"], "set": {"r": 5, "props": [["barrel", -1.6, -1.2]]},
+		"does": {"warn": {"end": "warn"}, "even": {"end": "even"}},
+		"beats": {
+			"in": [["lame", "That's them, by the horses. I've been stood here an hour. I had it all worked out on the way."], {"choose": [{"say": "What have you come to say?", "to": "say"}, {"say": "Go on. I'll come with you.", "to": "say"}], "secs": 24, "silent": "say"}],
+			"say": [["lame", "There's to be an ambush. Of *them*. In the wood, on Fellday. I'm not supposed to know. It's my own cousin that's doing it."], {"wait": 0.8}, ["lame", "If I tell, that's my cousin. If I don't, then I had my life off somebody and I let them ride into it."], {"choose": [{"say": "Tell them which road. Not who.", "to": "warn"}, {"say": "You don't owe anybody your cousin.", "to": "even"}], "secs": 32, "silent": "warn"}],
+			"warn": [["lame", "I'd take the *hill* road, on Fellday. If I was you. For the view."], {"wait": 1.4}, ["captain", "I don't believe that we've met."], ["lame", "No. You were facing the other way. You said, *I can't see anyone in that ditch, can you?*"], {"wait": 1.0}, ["captain", "...And I still can't."], {"act": "warn"}, ["*", "They go by the hill. It is, as it happens, a very good view."]],
+			"even": [["lame", "No. That's what I said to myself. All the way here."], ["*", "He stays there until it is dark, leaning on the stick. Every so often {captain} looks over, trying to think where she has seen him."], {"act": "even"}]}}],
+	"ends": {
+		"warn": {"thought": "She could not see anyone in the ditch. She still can't.", "honour": 2, "news": "The {host} went by the hill road on Fellday, for the view. There were forty people in a wood who got extremely wet.", "war": [{"for": "holder", "turn": {"men": 60}}, {"turn": {"truce": 4}, "hush": true}]},
+		"even": {"thought": "She nearly did.", "honour": -1, "news": "The {host} were ambushed in a wood. Somebody on a stick was seen going round it afterwards, looking at faces.", "war": [{"for": "holder", "turn": {"men": -80}}]},
+		"never": {"thought": "They never met.", "news": "There was a man on a stick at {place}, looking for somebody from the {host}. He has gone home.", "war": [{"for": "holder", "turn": {"men": -30}}]}}
+}

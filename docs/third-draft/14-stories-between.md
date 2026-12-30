@@ -146,6 +146,10 @@ Most of the country is this size. Each is a few minutes and nobody asks you to d
 
 A shape is filled by the same rules as any role: real people first, and [understudies](07-people.md#roles-and-understudies). It always ends inside a month, with or without you.
 
+**As it was built.** All twelve are in. `src/sim/shapes.gd` says what to look for, and `content/between/shape_*.json` says what happens. At most two are going on at once, there are five days between one and the next, and nobody sees the same shape twice within sixty days. In four wars of forty days each, ten of them could have been told on most mornings. The other two wait for you: one needs something that you have done, and one needs an order that has fallen out with itself.
+
+The twenty small ones for the first slice are in `content/small.json`. Each stands in one place in every world, is seen once, and leaves nothing in the journal.
+
 ## In the capitals
 
 In the last round you said that the war and the role-playing are still too far apart, above all in the big cities. Here is the rule that I would follow from now on.

@@ -240,6 +240,50 @@ func _prop(b: MB, x: Array) -> void: # ["barrel", x, z, turn]
 			for k in 5: b.box(p + Vector3(sin(k * 1.3) * 1.5, 1.4, cos(k * 1.3) * 1.5), Vector3(0.6, 0.4 + (k % 3) * 0.25, 0.5), Color("#97938a"), Vector3(0, k * 1.3, 0))
 			for k in 8: b.cyl(p + Vector3(sin(k * PI / 4) * 0.5, 1.3, cos(k * PI / 4) * 0.5), 0.03, 0.03, 0.9, Color("#5b5e63"), 4, Vector3(cos(k * PI / 4) * 0.25, 0, -sin(k * PI / 4) * 0.25))
 			for k in 6: b.box(p + Vector3(0, 1.45 + k * 0.10, 0), Vector3(0.75, 0.10, 0.12), Color("#7a5a38"), Vector3(0, k * 1.1, 0))
+		"anvil":
+			b.cyl(p, 0.30, 0.34, 0.55, Color("#5a4230"), 9)
+			b.box(p + Vector3.UP * 0.68, Vector3(0.62, 0.20, 0.24), Color("#4b4e52"), Vector3(0, y, 0))
+			b.box(p + Vector3.UP * 0.58, Vector3(0.26, 0.14, 0.18), Color("#43464a"), Vector3(0, y, 0))
+		"wreath":
+			for k in 9: b.ball(p + Vector3(sin(k * TAU / 9) * 0.34, 0.10, cos(k * TAU / 9) * 0.34), 0.12, [Color("#4e7040"), Color("#5d7f45"), Color("#c9b45a")][k % 3], 0.8, 6)
+		"basketwork": # with eggs in it
+			b.cyl(p, 0.24, 0.32, 0.30, Color("#a5824a"), 10)
+			for k in 7: b.ball(p + Vector3(sin(k * 2.4) * 0.05 * k * 0.6, 0.31, cos(k * 2.4) * 0.05 * k * 0.6), 0.06, Color("#efe6d2") if x[1] < 0.0 else Color("#c99f72"), 1.2, 6)
+		"duck":
+			b.ball(p + Vector3.UP * 0.20, 0.17, Color("#e8e4d8"), 0.8, 8)
+			b.ball(p + Basis(Vector3.UP, y) * Vector3(0, 0.40, 0.14), 0.085, Color("#3d6b4a"), 1.0, 8)
+			b.box(p + Basis(Vector3.UP, y) * Vector3(0, 0.39, 0.25), Vector3(0.07, 0.03, 0.11), Color("#d99a3a"), Vector3(0, y, 0))
+			b.cyl(p + Vector3(0.05, 0, 0), 0.014, 0.014, 0.12, Color("#d99a3a"), 4)
+		"stone": b.ball(p + Vector3.UP * 0.14, 0.42, Color("#8f8c84"), 0.6, 7)
+		"perch": # a tree with one good branch
+			b.cyl(p + Basis(Vector3.UP, y) * Vector3(0, 0, -0.55), 0.28, 0.20, 4.8, Color("#5f4934"), 8)
+			b.cyl(p + Basis(Vector3.UP, y) * Vector3(-0.9, 2.12, 0.0), 0.10, 0.10, 0.24, Color("#5f4934"), 6)
+			b.box(p + Vector3.UP * 2.14, Vector3(2.0, 0.18, 0.26), Color("#66503a"), Vector3(0, y, 0))
+			for k in 6: b.ball(p + Vector3(sin(k * 1.1) * 1.0, 5.4 + (k % 3) * 0.5, cos(k * 1.1) * 1.0 - 0.4), 1.05, Color("#4f7a3c").lightened((k % 3) * 0.05), 0.85, 7)
+		"easel": # and what is on it
+			var t := Basis(Vector3.UP, y)
+			for s: float in [-0.5, 0.5]: b.cyl(p + t * Vector3(s, 0, 0), 0.03, 0.03, 1.9, Dressing.WOOD, 5)
+			b.box(p + t * Vector3(0, 1.25, 0.05), Vector3(1.3, 1.0, 0.05), Color("#26384a"), Vector3(0, y, 0))
+			b.box(p + t * Vector3(0, 0.92, 0.08), Vector3(1.24, 0.32, 0.03), Color("#e8edf0"), Vector3(0, y, 0))
+			b.box(p + t * Vector3(0, 1.22, 0.10), Vector3(0.44, 0.22, 0.03), Color("#f6f4ec"), Vector3(0, y, 0))
+			b.box(p + t * Vector3(0.24, 1.42, 0.10), Vector3(0.12, 0.28, 0.03), Color("#f6f4ec"), Vector3(0, y, -0.3))
+			for s: float in [-0.16, -0.08, 0.10, 0.18]: b.box(p + t * Vector3(s, 1.04, 0.10), Vector3(0.035, 0.22, 0.03), Color("#f6f4ec"), Vector3(0, y, 0))
+			for s: float in [0.24, 0.36]: b.box(p + t * Vector3(s, 1.62, 0.10), Vector3(0.025, 0.18, 0.03), Color("#c9b48a"), Vector3(0, y, 0.4 if s < 0.3 else -0.5))
+		"pole": # across a path
+			var t := Basis(Vector3.UP, y)
+			for s: float in [-1.5, 1.5]: b.cyl(p + t * Vector3(s, 0, 0), 0.06, 0.05, 1.0, Dressing.WOOD, 6)
+			for k in 6: b.box(p + t * Vector3((k - 2.5) * 0.52, 0.92, 0), Vector3(0.52, 0.08, 0.08), Color("#c9463a") if k % 2 else Color("#efe9da"), Vector3(0, y, 0))
+		"scarecrow":
+			var t := Basis(Vector3.UP, y)
+			b.cyl(p, 0.05, 0.05, 1.9, Dressing.WOOD, 5)
+			b.box(p + t * Vector3(0, 1.38, 0), Vector3(1.6, 0.07, 0.07), Dressing.WOOD, Vector3(0, y, 0))
+			b.box(p + t * Vector3(0, 1.10, 0), Vector3(0.52, 0.80, 0.30), Color("#7a2438"), Vector3(0, y, 0))
+			for s: float in [-0.52, 0.52]: b.box(p + t * Vector3(s, 1.38, 0), Vector3(0.56, 0.20, 0.22), Color("#7a2438"), Vector3(0, y, 0))
+			for k in 4: b.box(p + t * Vector3(0, 0.86 + k * 0.16, 0.16), Vector3(0.05, 0.05, 0.03), Color("#d6b25a"), Vector3(0, y, 0))
+			b.ball(p + Vector3.UP * 1.78, 0.20, Color("#d8c48a"), 1.1, 8)
+			b.cyl(p + Vector3.UP * 1.90, 0.34, 0.30, 0.04, Color("#b08d4a"), 9)
+			b.cyl(p + Vector3.UP * 1.93, 0.18, 0.12, 0.22, Color("#b08d4a"), 9)
+		"rubble": for k in 11: b.box(p + Vector3(sin(k * 2.4) * 0.12 * k, 0.12 + (0.22 if k < 4 else 0.0), cos(k * 2.4) * 0.10 * k), Vector3(0.42, 0.26, 0.32), Color("#8d8a80").darkened((k % 3) * 0.06), Vector3(0, k * 0.9, 0))
 		"pail":
 			b.cyl(p, 0.17, 0.21, 0.34, Color("#8a8d90"), 10)
 			b.cyl(p + Vector3.UP * 0.31, 0.19, 0.19, 0.03, Color("#f4f1e8"), 10)
@@ -354,7 +398,7 @@ func _some(x: Dictionary, role := "") -> Actor:
 	a.rotation.y = atan2(p.x - to.x, p.z - to.z)
 	a.set_meta("cast", "harrow" if look.get("dress", "") == "host" else id)
 	if x.get("later", false): a.model.visible = false
-	if x.has("up"): a.model.position.y += x.up # they are standing on something
+	a.lift = x.get("up", 0.0) # they are standing on something
 	return a
 func _wanted(x: Dictionary) -> bool: # "if": something that has been done, "not": or has not
 	if x.has("here") and not People.here(f.world, x.here): return false
@@ -536,7 +580,7 @@ func _over(how: String, q: Dictionary) -> void:
 	if how == "cut" and not q.get("once", false): # something interrupted it. It can be begun again
 		said = false
 		return
-	if q.has("btw"): return
+	if q.has("btw"): return Between.passed(f.world, q.btw)
 	if Story.at(f.world, q.id).has("state"): Story.finish(f.world, q.id)
 	if ended.is_valid(): ended.call(how)
 	G.save_soon()

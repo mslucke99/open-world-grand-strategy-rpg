@@ -1,0 +1,19 @@
+{
+	"q": "What do they think I did?", "shape": true,
+	"sign": "Two people at {place} are having an argument about you. They were both near {there} on the day. Neither of them has noticed that you have come in.",
+	"rumour": "There's two at {place} who saw what you did at {there}. One of them wants to put up a *statue*. I'd not go in by the front.",
+	"days": 24, "alone": "tale",
+	"who": {"left": ["Somebody who was on the left", "m 49 straw #6a5a3a #8a7a50 hips"], "right": ["Somebody who was on the right", "f 53 scarf #4a5a5a #d8cdb4 tuck"]},
+	"steps": [{"at": "square", "hours": [9, 24], "on": ["left", "right@2.8,-0.6"], "set": {"r": 4, "stools": [[-0.8, 0.4], [2.6, 0.6]], "props": [["barrel", 0.8, 0.2]]},
+		"does": {"true": {"end": "true"}, "good": {"end": "good"}, "bad": {"end": "bad"}},
+		"beats": {
+			"in": [["left", "I *saw* it. Ten feet tall, and never looked back once."], ["right", "You were behind a *cow*. I saw their face. That was somebody who was frightened to death, and did it anyway, and did it a bit wrong."], {"wait": 0.6}, ["*", "Then they see you. There is a very long pause."], ["left", "...I'd have said that you were taller."], {"choose": [{"say": "She's right. It was a bit wrong.", "to": "true"}, {"say": "Ten feet. In my socks.", "to": "good"}, {"say": "I did it for the money.", "to": "bad"}], "secs": 32, "silent": "true"}],
+			"true": [{"wait": 1.0}, ["right", "*There* you are."], ["left", "Well, that's no good for a *statue*."], ["right", "What would you do? If it was tomorrow?"], ["*", "You tell her. It takes some time. They have moved the barrel, so that you can sit down."], {"act": "true"}],
+			"good": [["left", "I *knew* it!"], ["*", "It will be eleven feet by the autumn. The woman does not say anything. She gives you the sort of look that you give a child who says that he is not tired."], {"act": "good"}],
+			"bad": [["*", "They both look at you. It is wonderful how quickly two people can agree."], {"act": "bad"}]}}],
+	"ends": {
+		"true": {"thought": "About what I did.", "honour": 2, "mood_here": 0.06, "news": "Somebody has been going about, telling people what it was really like at {there}. It is not at all what they had heard. Some of them have joined up.", "war": [{"for": "you", "turn": {"men": 40}}, {"turn": {"mood": 0.01}, "hush": true}]},
+		"good": {"thought": "Ten feet tall. In my socks.", "dread": 2, "news": "It is said that whoever it was at {there} was eleven feet tall, and laughed.", "war": [{"for": "foe", "turn": {"men": -40}}, {"turn": {"mood": 0.01}, "hush": true}]},
+		"bad": {"thought": "That it was for the money. I told them so.", "honour": -1, "dread": 1, "news": "It turns out that somebody was paid for what happened at {there}. Three captains have asked how much.", "war": [{"for": "you", "turn": {"men": 20}}, {"turn": {"mood": -0.02}, "hush": true}]},
+		"tale": {"thought": "Whichever of them told it last.", "news": "There are two stories about what happened at {there}. They have begun to sell tickets.", "war": [{"turn": {"mood": 0.01}}]}}
+}

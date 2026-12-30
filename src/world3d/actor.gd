@@ -674,6 +674,7 @@ var gaze := Vector3.INF     # what they are looking at
 var gazing := false         # at you, because you came near
 var mien := ""              # glad, sad, cross, afraid, wry, tired, shut (asleep)
 var hands := ""             # see _busy
+var lift := 0.0           # they are standing on something, or up it
 var _blink := randf_range(1.0, 5.0)
 var _brow := Vector3.ZERO   # left, right, height
 var _lid := 0.0
@@ -750,13 +751,13 @@ func _busy(t: float) -> void: # [right arm forward, right arm in, left arm forwa
 	ar.rotation = Vector3(lerpf(ar.rotation.x, a[0], 0.2), 0, lerpf(ar.rotation.z, -a[1], 0.2)) # each arm turns in towards the middle
 	al.rotation = Vector3(lerpf(al.rotation.x, a[2], 0.2), 0, lerpf(al.rotation.z, a[3], 0.2))
 	if sit > 0.0:
-		model.position.y = -0.36 if hands != "seat" else -0.10
+		model.position.y = (-0.36 if hands != "seat" else -0.10) + lift
 		for k in ["leg_l", "leg_r"]: model.get_node(k).rotation.x = 1.42 if hands != "seat" else 1.02
 	model.rotation.x = -lean if sit > 0.0 else 0.0
 	model.rotation.z = lean if hands == "lean" else 0.0
 	if hands == "lie": # on their side, with an arm under their head
 		model.rotation.z = -PI / 2.0
-		model.position.y = 0.27
+		model.position.y = 0.27 + lift
 		model.get_node("leg_l").rotation.x = 0.55
 		model.get_node("leg_r").rotation.x = 0.30
 
@@ -798,7 +799,7 @@ func animate(dt: float) -> void:
 				al.rotation.x = 2.4 + a
 				ar.rotation.x = 2.4 - a
 		elif not mounted and not is_player: model.rotation.y = 0.0
-	model.position.y = absf(sin(_phase)) * minf(moving * 0.008, 0.07)
+	model.position.y = absf(sin(_phase)) * minf(moving * 0.008, 0.07) + lift
 	if near_by or is_player and hands != "": _manner(dt)
 	if mounted:
 		horse.position.y = Models.pose_horse(horse, _phase * 0.8, moving)

@@ -1,0 +1,20 @@
+{
+	"q": "Who put {captain} in charge of that?", "shape": true,
+	"sign": "Eight soldiers of the {realm} are sitting on a wall at {place}, not saying anything. They have just met their new commander.",
+	"rumour": "The {host} have got a new captain. I had some of them in here. They didn't *say* anything. They asked if we had anything stronger.",
+	"days": 22, "alone": "stays",
+	"who": {"sergeant": ["A sergeant of the {realm}", "f 41 kettle #5a4a4a #30343a tuck"], "captain": ["{captain}", "m 27 short #3a4a6a #c9bfa4 write"]},
+	"steps": [{"at": "edge", "hours": [7, 22], "on": ["sergeant", "captain@3.8,-2.2"], "set": {"r": 5, "crowd": [{"n": 5, "row": [-1.6, -1.8, -0.9, 0.0], "side": 0, "dress": "ours", "hands": ["sit", "tuck", "sit"]}], "props": [["desk", 3.8, -1.2]]},
+		"does": {"teach": {"end": "teach"}, "tell": {"end": "tell"}, "swap": {"end": "swap"}},
+		"beats": {
+			"in": [["sergeant", "He's drawn us a *diagram*."], ["*", "You look at it. It is a beautiful diagram. All of the arrows are the same length. The river is not on it."], {"choose": [{"say": "Has he ever done this before?", "to": "before"}, {"say": "Where is he?", "to": "before"}], "secs": 24, "silent": "before"}],
+			"before": [["sergeant", "He did *bridges*. He's meant to be a wonder with a bridge. Somebody at a desk had a list of names, and a list of hosts, and drew a line."], {"wait": 0.8}, ["captain", "I can hear you. It's all right. I'd say the same. I asked them if they were sure, and they said that there was a form for that, and it takes two months."], {"choose": [{"say": "Ask her. Out loud. In front of them.", "to": "teach"}, {"say": "Tell them in the capital that you're no good.", "to": "swap"}, {"say": "Who else knows that he can't do it?", "to": "tell"}], "secs": 32, "silent": "teach"}],
+			"teach": [["captain", "Sergeant. What have I left out?"], {"wait": 1.2}, ["sergeant", "...The river, sir."], ["*", "Eight people get off a wall. Somebody finds a stick. By dark there is a much worse diagram, in the dirt, and all of them are standing in it, arguing."], {"act": "teach"}, ["captain", "Could we *bridge* it?"], ["sergeant", "...Well, *you* could."]],
+			"swap": [["captain", "I shall be sent somewhere with a desk."], ["*", "He thinks about it. It is like watching somebody put down a piano."], ["captain", "There's a crossing in the south that has wanted doing for *years*."], {"act": "swap"}],
+			"tell": [["sergeant", "Nobody. Why?"], ["*", "She has got off the wall. You have said it in the wrong voice."], {"act": "tell"}]}}],
+	"ends": {
+		"teach": {"thought": "Somebody with two lists. He is learning.", "honour": 2, "news": "The {host} have a new way of deciding things. It involves a stick.", "war": [{"for": "holder", "turn": {"men": 80}}]},
+		"swap": {"thought": "Somebody with two lists. He is building a bridge now.", "honour": 1, "news": "{captain} has asked to be sent somewhere else, and has been. The {host} have been promised somebody who has seen a river.", "war": [{"for": "holder", "turn": {"trade": 0.15}}, {"for": "holder", "turn": {"vote": 6, "kind": "defend"}, "hush": true}]},
+		"tell": {"thought": "I asked the wrong question.", "honour": -3, "news": "It is known on the other side that the {host} are commanded by a man who does bridges.", "war": [{"for": "foe", "turn": {"men": 60}}, {"for": "holder", "turn": {"men": -30}, "hush": true}]},
+		"stays": {"thought": "Somebody with two lists.", "news": "The {host} went where the diagram said. There was a river there.", "war": [{"for": "holder", "turn": {"men": -60}}]}}
+}

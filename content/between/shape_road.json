@@ -1,0 +1,19 @@
+{
+	"q": "How far would they go?", "shape": true,
+	"sign": "A company of the {realm} has stopped at {place}. All of them come from {village}, and {village} is behind the enemy's lines. They are not deserting. They are only standing on the end of the road, looking down it.",
+	"rumour": "You know the {host}? There's a whole company of them from {village}. It's harvest there. You can't talk to them. They keep looking at the *sky*.",
+	"days": 20, "alone": "went",
+	"who": {"woman": ["A soldier from {village}", "f 28 short #5a4a4a #30343a tuck"], "captain": ["{captain}", "m 44 beard #4a4a5a #c9bfa4 hips"]},
+	"steps": [{"at": "road", "hours": [6, 22], "on": ["woman", "captain@3.4,-1.2"], "set": {"r": 6, "crowd": [{"n": 9, "row": [-2.4, -2.4, 0.75, -0.1], "side": 0, "dress": "ours", "hands": ["tuck", "hips", ""]}]},
+		"does": {"leave": {"end": "leave"}, "hold": {"end": "hold"}, "raid": {"end": "raid"}},
+		"beats": {
+			"in": [["woman", "You can smell it. When it's this way round. That's *barley*, that is."], ["captain", "It's four days. There are two armies in the way."], ["woman", "I know, sir. We're only looking."], {"wait": 0.8}, ["*", "The captain comes from {village} too. He has gone and stood at the end of the row."], {"choose": [{"say": "Let them go. A week. They'd come back.", "to": "leave"}, {"say": "Then take the road. All of you. That's what an army is *for*.", "to": "raid"}, {"say": "There's barley here as well. And nobody to cut it.", "to": "hold"}], "secs": 34, "silent": "hold"}],
+			"leave": [["captain", "I can't give leave to go through the enemy."], ["woman", "They're from somewhere as well, sir."], {"wait": 1.2}, ["captain", "...In your shirts. No steel. If anybody asks you, then you are *reapers*."], {"act": "leave"}, ["*", "Sixty people go down a road in their shirts. Two armies watch them pass. It is a big field, and the other side has sent some down as well, for the same reason."]],
+			"raid": [["captain", "*Hah*."], ["*", "He does not shout. He only gets his boots off the wall and starts walking, and they fall in behind him, and the pace is not one that you would find in any manual."], {"act": "raid"}],
+			"hold": [["*", "They look at you, and then at the field. It is not the right barley. It is not the right *hill*."], ["woman", "Whose is it?"], ["captain", "Somebody's who's stood on the end of some other road, I dare say."], {"act": "hold"}, ["*", "It is all in by dark. They have done it the way that they do it at {village}, with the stooks the wrong way round. Whoever owns it is going to be very puzzled."]]}}],
+	"ends": {
+		"leave": {"thought": "Four days, in their shirts. All but one came back.", "honour": 2, "news": "Sixty reapers have been to {village} and got the barley in, and gone away again. It is said that some of them saluted.", "war": [{"for": "holder", "turn": {"men": 60}}, {"for": "holder", "turn": {"truce": 5}, "hush": true}]},
+		"raid": {"thought": "All the way.", "dread": 1, "news": "A company of the {host} has gone home to {village}, through whatever was in the way.", "war": [{"for": "holder", "turn": {"vote": 16, "kind": "attack"}}, {"for": "holder", "turn": {"men": 30}}]},
+		"hold": {"thought": "As far as the next field.", "honour": 2, "mood_here": 0.1, "news": "Somebody has got the barley in at {place}. The stooks are the wrong way round.", "war": [{"turn": {"food": 100}}]},
+		"went": {"thought": "I did not see.", "news": "A company from {village} has gone from the {host} in the night. They left their helmets in a row on the end of a road.", "war": [{"for": "holder", "turn": {"men": -90}}]}}
+}

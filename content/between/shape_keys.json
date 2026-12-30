@@ -1,0 +1,18 @@
+{
+	"q": "Who has the other key?", "shape": true,
+	"sign": "The grain house at {place} has two locks. There are two people sitting in front of it, back to back. Each of them has one key, and they are not speaking.",
+	"rumour": "They can't get the grain house open at {place}. It takes two keys. The two that have them are both of {order}, and there's been a *falling out*.",
+	"days": 16, "alone": "axe",
+	"who": {"agnes": ["Agnes Holm", "f 55 scarf #4a4a5a #8a8476 sit"], "rolf": ["Rolf Dane", "m 58 beard #5a4a3a #8a8476 sit"]},
+	"steps": [{"at": "lane", "hours": [6, 22], "on": ["agnes@-0.2,-1.0", "rolf@2.2,-1.0"], "set": {"r": 5, "props": [["sacks", -2.4, -1.8], ["barrel", 4.0, -1.6]]},
+		"does": {"both": {"end": "both"}, "steal": {"end": "steal"}},
+		"beats": {
+			"in": [["agnes", "Tell him that there are people waiting for bread."], ["rolf", "Tell her that I can *count*."], {"choose": [{"say": "What is it about?", "to": "about"}, {"say": "You're in the same order.", "to": "about"}], "secs": 24, "silent": "about"}],
+			"about": [["rolf", "She thinks that we ought to do one thing, and I think that we ought to do the other. It's the whole order. It's in every town. You'll have heard."], ["agnes", "It was made with two locks so that no one of us could ever do something *stupid* by himself."], {"wait": 0.8}, ["*", "It occurs to both of them at the same moment that it also works the other way."], {"choose": [{"say": "Swap keys.", "to": "swap"}, {"say": "(Wait until they are asleep.)", "to": "steal", "aloud": false}], "secs": 30, "silent": "swap"}],
+			"swap": [["agnes", "What would *that* do?"], ["rolf", "Nothing. It'd be just the same. We'd still have to..."], {"wait": 1.2}, ["*", "He holds it out over his shoulder. She takes it. Hers is still warm."], ["*", "They sit there for a while, each with the other one's key. Then they get up, because it is a silly thing to be holding, and it only fits in the one place."], {"act": "both"}],
+			"steal": [["*", "They fall asleep at about three, leaning on each other. You have never felt so much like a thief. It opens. There is bread by six."], {"act": "steal"}, ["*", "They wake up, and look at the door, and then at each other. Each of them thinks that it was the other one. Neither of them has ever forgiven it."]]}}],
+	"ends": {
+		"both": {"thought": "The other one. They swapped.", "honour": 2, "mood_here": 0.08, "news": "The two keepers at {place} are speaking. Mostly it is about whose turn it is.", "war": [{"turn": {"food": 60}}, {"turn": {"garrison": 30}, "hush": true}]},
+		"steal": {"thought": "I had, for about a minute.", "honour": -2, "news": "Somebody opened the grain house at {place} in the night. There is bread. There are not going to be two keepers.", "war": [{"turn": {"food": 60}}, {"turn": {"mood": -0.03}, "hush": true}]},
+		"axe": {"thought": "Nobody needed it. They used an axe.", "mood_here": -0.06, "news": "They have taken an axe to the grain house at {place}. It does not have any locks now.", "war": [{"turn": {"food": -30}}]}}
+}

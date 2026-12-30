@@ -4286,6 +4286,36 @@ func manners() -> void: # each way of building turns up in some world, one to a 
 	for k in Manner.ALL: assert(Manner.says(k).length() > 40)
 	print("manners ok")
 
+const SHAPED := {"town": "Harl", "taker": "Drakhan", "lost": "Sarn", "captain": "Edda Holm", "host": "First Host", "host2": "Second Host", "realm": "Sarn", "realm2": "Ulvar", "order": "the Hushed", "holder_adj": "Sarn", "ours": "Ulvar", "days": "nine", "where": "Harl", "village": "Oston",
+	"hosts": "three", "there": "Harl", "hamlet": "Nether Oston", "left": "40"}
+func shapes() -> void: # the war writes stories by itself, and every shape of them turns up in one war or another
+	var got := {}
+	for s in [4242, 77, 19, 8]:
+		var w := World.create(s, 0, 1, false, 10 if s != 8 else 3)
+		w.land.bake(w)
+		Tale.begin(w)
+		var many := 0
+		for d in 40:
+			w.advance(24.0)
+			w.s["shape_next"] = 0.0
+			for k in Shapes.ALL:
+				var x := Shapes.seen(w, k)
+				if x.is_empty(): continue
+				got[k] = got.get(k, 0) + 1
+				assert(Between.calm(w.s.setts[x.sid]) and x.called.values().all(func(v): return String(v) != ""), k)
+				var was: Dictionary = w.s.between.get("shape_" + k, {}).duplicate()
+				Shapes.cast(w, k, x)
+				assert(not "{" in Between.ask(w, "shape_" + k) and Between.thought_ok(w, "shape_" + k), k)
+				if was.is_empty(): w.s.between.erase("shape_" + k)
+				else: w.s.between["shape_" + k] = was
+			many = maxi(many, Shapes.ALL.filter(func(k): return w.s.between.get("shape_" + k, {}).get("state", "done") != "done").size())
+		print("  %d: %d at once, %s" % [s, many, Shapes.ALL.filter(func(k): return w.s.between.has("shape_" + k))])
+		assert(many > 0 and many <= Shapes.AT_ONCE)
+	print("  days on which it could have been told: ", got)
+	var never := Shapes.ALL.filter(func(k): return not got.has(k) and not k in ["witness", "keys"]) # the one wants you, and the other an order that has fallen out with itself
+	assert(never.is_empty(), "nobody ever saw %s" % [never])
+	print("shapes ok")
+
 func between() -> void: # what the counties have going on: every story hangs together, finds a place, can be ended every way it says, and moves something on the map
 	var bad := Between.faults()
 	for b in bad: print("  ", b)
@@ -4296,10 +4326,16 @@ func between() -> void: # what the counties have going on: every story hangs tog
 		w.land.bake(w)
 		Tale.begin(w)
 		var some := Between.settle(w)
-		print("  %d: %d of %d have a place" % [s, some.size(), Between.all().size()])
-		assert(some.size() >= Between.all().size() * 0.8, "too many are nowhere: %s" % [w.s.get("between_none", {}).keys()])
+		var hoped := Between.all().filter(func(q): return not q.has("shape")).size()
+		print("  %d: %d of %d have a place" % [s, some.size(), hoped])
+		assert(some.size() >= hoped * 0.8, "too many are nowhere: %s" % [w.s.get("between_none", {}).keys()])
+		for q in Between.all(): # and as if the war had just made one of each shape
+			if q.has("shape"): Shapes.cast(w, q.id.trim_prefix("shape_"), {"sid": absi(hash([s, q.id])) % w.s.setts.size(), "other": 1, "called": SHAPED})
 		for id in some:
 			var q := Between.entry(id)
+			if q.has("small"): # no question, no end. It has somewhere to be, and that is all
+				assert(Between.spot(w, id) != Vector2.ZERO and not "{" in str(Between.names(w, id).values()), id)
+				continue
 			assert(Between.ask(w, id).find("{") < 0 and Between.thought_ok(w, id), id)
 			for i in q.steps.size():
 				w.s.between[id].step = i
@@ -4311,6 +4347,7 @@ func between() -> void: # what the counties have going on: every story hangs tog
 			w.land.bake(w)
 			for id in w.s.between:
 				var q := Between.entry(id)
+				if q.has("small"): continue
 				var end: String = q.ends.keys()[mini(k, q.ends.size() - 1)]
 				var was := [w.s.armies.reduce(func(a, x): return a + x.men, 0.0), w.s.setts.reduce(func(a, x): return a + x.garrison + x.food * 0.01 + x.get("mood", 0.5) + x.trade, 0.0), w.s.petitions.size(), w.s.truces.size(), w.s.get("slow", []).size(), w.s.version, w.s.get("miss", -1.0), w.s.armies.map(func(a): return a.until), Sleep.of(w, 0)]
 				var got := Between.finish(w, id, end)

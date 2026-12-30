@@ -1065,7 +1065,25 @@ func story() -> void: # something that a county has going on: story-spoon+both. 
 	await pt.wait(0.5)
 	var f: Node3D = G.field
 	var w: World = G.world
-	assert(Between.settle(w).has(id), "It is nowhere in this country: %s" % [w.s.get("between_none", {}).keys()])
+	Between.settle(w)
+	if id.begins_with("shape_"): # the war has to write it first
+		var got := {}
+		for d in 40:
+			got = Shapes.seen(w, id.trim_prefix("shape_"))
+			if not got.is_empty(): break
+			w.advance(24.0)
+		assert(not got.is_empty(), "The war did not write one")
+		Shapes.cast(w, id.trim_prefix("shape_"), got)
+		f.after_time_skip()
+	assert(w.s.between.has(id), "It is nowhere in this country: %s" % [w.s.get("between_none", {}).keys()])
+	if id.begins_with("small_"):
+		var x := Between.step(w, id)
+		if x.has("hours"): w.advance(fposmod(x.hours[0] + 0.7 - w.s.hour, 24.0))
+		f.after_time_skip()
+		await _see({"id": "btw_%s0" % id, "script": Between.script(id, 0)}, {"pos": Between.spot(w, id)}, want)
+		assert(Between.rec(w, id).state == "done" and Between.open(w).is_empty())
+		print("it ended like this: it was only a small one")
+		return
 	print("%s, at %s: %s" % [id, w.s.setts[Between.rec(w, id).sid].name, Between.ask(w, id)])
 	for n in 5:
 		var r := Between.rec(w, id)

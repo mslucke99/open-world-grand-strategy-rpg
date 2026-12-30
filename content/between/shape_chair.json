@@ -1,0 +1,19 @@
+{
+	"q": "Who is running {place}, then?", "shape": true,
+	"sign": "Everything at {place} is working perfectly. The bins are done. The gate opens at six. The {holder_adj} have sent three letters to ask who is in charge, and nobody has written back.",
+	"rumour": "The old reeve went when the {holder_adj} came in, at {place}. They never put in another. It's never been so well *run*. It's giving people the creeps.",
+	"days": 22, "alone": "found",
+	"who": {"boy": ["Whoever answers the door", "f 14 braid #6a5a4a #d8cdb4 x0.84 hold"], "officer": ["A {holder_adj} officer", "m 40 short #4a4a55 #c9bfa4 write"]},
+	"steps": [{"at": "square", "hours": [7, 21], "on": ["boy", "officer@3.0,-1.0"], "set": {"r": 4, "props": [["desk", 0.7, 0.5]]},
+		"does": {"keep": {"end": "keep"}, "paid": {"end": "paid"}, "told": {"end": "found"}},
+		"beats": {
+			"in": [["boy", "The reeve's very busy. The reeve says, is it about the drains?"], ["officer", "I should like to see him."], ["boy", "The reeve says, would next Crestday do?"], {"choose": [{"say": "(Look at her hands.)", "to": "hands", "aloud": false}, {"say": "How long has the reeve been busy?", "to": "hands"}], "secs": 24, "silent": "hands"}],
+			"hands": [["*", "She has got ink up to both elbows. Through the door behind her there is a chair with a cushion on it, so that somebody can reach the desk."], {"wait": 0.8}, ["boy", "*(very quietly)* I used to do his letters. He *went*."], ["boy", "And then somebody came about the bread, and there was only me. And you can't just say to people that there isn't any."], {"choose": [{"say": "The reeve will see him on Crestday.", "to": "keep"}, {"say": "Officer. This is your reeve. Pay her.", "to": "paid"}, {"say": "She's fourteen. There isn't a reeve.", "to": "told"}], "secs": 32, "silent": "keep"}],
+			"keep": [["officer", "Crestday. Very well. Is he... a *difficult* man?"], ["boy", "He can be."], {"act": "keep"}, ["*", "When he has gone she lets out her breath. Then she looks in the book, and goes to see about the drains."]],
+			"paid": [["officer", "I beg your pardon?"], ["*", "She shows him the book. He turns over a page, and then another."], ["*", "It is the only set of accounts that he has seen since the spring in which both sides come to the same number."], {"wait": 1.0}, ["officer", "What does one usually *pay* a..."], ["boy", "Eleven a week. And he had a goose."], {"act": "paid"}],
+			"told": [["officer", "Good *heavens*."], ["*", "There is a proper reeve by the end of the week. He has a chain. The gate opens at ten past seven, or thereabouts."], {"act": "told"}]}}],
+	"ends": {
+		"keep": {"thought": "The reeve. He is very busy.", "honour": 1, "mood_here": 0.08, "news": "Nobody has yet seen the reeve of {place}. He is generally agreed to be the best that they ever had.", "war": [{"turn": {"food": 60}}, {"turn": {"garrison": 20}, "hush": true}]},
+		"paid": {"thought": "Somebody with ink up to her elbows. She gets a goose.", "honour": 2, "mood_here": 0.14, "news": "There is a new reeve at {place}. She has asked for a higher chair.", "war": [{"turn": {"food": 60}}, {"turn": {"trade": 0.15}}, {"turn": {"mood": 0.02}, "hush": true}]},
+		"found": {"thought": "Nobody, as it turned out. She was fourteen.", "mood_here": -0.1, "news": "There is a proper reeve at {place}. The bins have not been done.", "war": [{"turn": {"food": -40}}]}}
+}

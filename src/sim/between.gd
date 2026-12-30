@@ -13,7 +13,14 @@ static func all() -> Array: # as written, with their names on
 			var q: Dictionary = Content.file(x).duplicate()
 			q["id"] = x.get_file()
 			_all.append(q)
+		var few: Dictionary = Content.file("small")
+		for k in few: # a few minutes each, and nobody asks you to do anything
+			var q: Dictionary = few[k].duplicate()
+			var x := {"at": q.get("at", "square"), "beats": q.beats, "set": q.get("set", {}), "does": q.get("does", {})}
+			for a in ["hours", "on", "near"]: if q.has(a): x[a] = q[a]
+			_all.append({"id": "small_" + k, "small": true, "where": q.where, "who": {} if q.who.has("*") else q.who, "steps": [x], "ends": {}})
 	return _all
+static func _small(id: String) -> bool: return id.begins_with("small_")
 static func entry(id: String) -> Dictionary:
 	for q in all(): if q.id == id: return q
 	return {}
@@ -28,12 +35,17 @@ static func settle(w: World) -> Dictionary:
 	var counties := {}
 	for id in out:
 		used[out[id].sid] = true
-		counties[w.s.setts[out[id].sid].county] = true
+		if not _small(id): counties[w.s.setts[out[id].sid].county] = true
 	for q in all():
-		if out.has(q.id) or w.s.get("between_none", {}).has(q.id): continue
+		if q.has("shape") or out.has(q.id) or w.s.get("between_none", {}).has(q.id): continue # the war finds its own places
 		var some := _fit(w, q.where, used)
 		if some.is_empty(): # there is no such place in this country
 			w.s.get_or_add("between_none", {})[q.id] = true
+			continue
+		if q.has("small"):
+			var t: Dictionary = some[absi(hash([w.s.seed, q.id])) % some.size()]
+			used[t.id] = true
+			out[q.id] = {"sid": t.id, "state": "quiet", "step": 0, "next": 0.0, "h": w.s.hour, "notes": []}
 			continue
 		if not q.where.get("capital", false):
 			var fresh := some.filter(func(t): return not counties.has(t.county))
@@ -94,7 +106,7 @@ static func arrive(w: World, sid: int) -> String: # you walk in, and there is so
 	if not on(w): return ""
 	for id in settle(w):
 		var r: Dictionary = w.s.between[id]
-		if r.sid != sid or r.state != "quiet" or not calm(w.s.setts[sid]) or not _due(w, entry(id)): continue
+		if _small(id) or r.sid != sid or r.state != "quiet" or not calm(w.s.setts[sid]) or not _due(w, entry(id)): continue
 		return ask(w, id)
 	return ""
 static func _due(w: World, q: Dictionary) -> bool: return not q.has("from") # a realm's day keeps its own time
@@ -123,6 +135,8 @@ static func names(w: World, id: String) -> Dictionary:
 	var foes: Array = w.s.nations.filter(func(n): return n.id != t.owner and w.at_war(n.id, t.owner) and not n.has("fallen"))
 	var out := {"place": t.name, "other": o.name, "county": w.s.counties[t.county].name, "holder": w.nation(t.owner).name, "adj": w.nation(t.owner).adj, "home": w.nation(t.home).name, "home_adj": w.nation(t.home).adj, "leader": Crowns.leader(w, t.home), "other_adj": w.nation(o.home).adj, "other_realm": w.nation(o.home).name,
 		"foe": foes[0].name if not foes.is_empty() else "whoever is next", "foe_adj": foes[0].adj if not foes.is_empty() else "enemy", "keeper": t.keeper, "reeve": t.reeve, "year": str(Almanac.FIRST + Almanac.year(w))}
+	if _small(id) and not w.links[t.id].is_empty(): out["other"] = w.s.setts[w.links[t.id][0]].name
+	out.merge(r.get("called", {}), true)
 	return out
 
 # ---------------------------------------------------------------- the scene that is waiting, as Occasion likes them
@@ -130,6 +144,7 @@ static func step(w: World, id: String) -> Dictionary: return entry(id).steps[min
 static func spot(w: World, id: String) -> Vector2:
 	var x := step(w, id)
 	var r := rec(w, id)
+	if r.has("pos"): return r.pos
 	var t: Dictionary = w.s.setts[r.get("other", r.sid) if x.get("in", "") == "other" else r.sid]
 	var out := Vector2.from_angle(absi(hash([w.s.seed, id, int(x.get("spot", r.step))])) % 628 / 100.0) # "spot": where an earlier step was
 	var rad := World.radius(t)
@@ -150,7 +165,7 @@ static func spot(w: World, id: String) -> Vector2:
 	return t.pos
 static func ready(w: World, id: String) -> bool:
 	var r := rec(w, id)
-	if r.get("state", "") != "asked" or w.s.hour < r.next: return false
+	if r.get("state", "") != ("quiet" if _small(id) else "asked") or w.s.hour < r.next: return false
 	var x := step(w, id)
 	if not calm(w.s.setts[r.get("other", r.sid) if x.get("in", "") == "other" else r.sid]): return false
 	if x.has("hours"):
@@ -159,14 +174,15 @@ static func ready(w: World, id: String) -> bool:
 	return true
 static func near(w: World, me: Vector2) -> Array: # [{id, btw, script, at}] for whatever is waiting within sight
 	var out := []
-	for id in open(w):
+	if not on(w): return out
+	for id in settle(w):
 		if not ready(w, id): continue
 		var p := spot(w, id)
 		if p.distance_to(me) > 240.0: continue
 		out.append({"id": "btw_" + id, "btw": id, "scene": "btw_" + id, "at": "btw", "pos": p, "sid": rec(w, id).sid, "script": script(id, rec(w, id).step)})
 	out.sort_custom(func(a, b): # a realm has only the one day, and whatever else the square is used for can wait
-		var x := [0 if entry(a.btw).has("from") else 1, a.pos.distance_to(me)]
-		var y := [0 if entry(b.btw).has("from") else 1, b.pos.distance_to(me)]
+		var x := [0 if entry(a.btw).has("from") else 2 if _small(a.btw) else 1, a.pos.distance_to(me)]
+		var y := [0 if entry(b.btw).has("from") else 2 if _small(b.btw) else 1, b.pos.distance_to(me)]
 		return x < y if x[0] == y[0] else x[0] < y[0])
 	return out
 static var _scripts := {}
@@ -206,12 +222,20 @@ static func looks(s: String) -> Dictionary: # "f 61 scarf #6d5a52 hips" is someb
 		elif k in HANDS: out["hands"] = k
 		elif k.begins_with("x"): out.look["size"] = float(k.substr(1))
 		elif k in ["later", "mounted"]: out[k] = true
+		elif k.begins_with("^"): out["up"] = float(k.substr(1)) # standing on something, or up it
 		else: out.look["dress"] = k
 		if k.begins_with("#"): out["_"] = true
 	out.erase("_")
 	return out
 
 # ---------------------------------------------------------------- and what comes of it
+static func passed(w: World, id: String) -> void: # you have seen that one. There is only one of each
+	if not _small(id): return
+	var r := rec(w, id)
+	r["state"] = "done"
+	r["h"] = w.s.hour
+	r["moved"] = true
+	Tale.mark(w, id)
 static func on_to(w: World, id: String, what: Variant = true) -> void: # the next scene of it, or the one with that number
 	var r := rec(w, id)
 	r["step"] = int(what) if what is float or what is int else r.step + 1
@@ -257,7 +281,9 @@ static func thought(w: World, id: String) -> String: # what you wrote when you c
 
 static func dawn(w: World) -> void: # it would go on without you
 	if not on(w): return
+	Shapes.dawn(w)
 	for id in settle(w):
+		if _small(id): continue
 		var r: Dictionary = w.s.between[id]
 		var q := entry(id)
 		if q.is_empty(): continue
@@ -267,7 +293,7 @@ static func dawn(w: World) -> void: # it would go on without you
 		if q.has("from"):
 			_realm_day(w, id, q, r)
 			continue
-		if r.state == "asked" and w.s.hour > r.h + q.get("days", 40) * 24.0 and not Story.patient(w):
+		if (r.state == "asked" or r.state == "quiet" and q.has("shape")) and w.s.hour > r.h + q.get("days", 40) * 24.0 and (q.has("shape") or not Story.patient(w)):
 			finish(w, id, q.alone, false)
 		if r.state == "done" and q.has("again") and w.s.hour > r.h + q.again * 24.0: # a door is there again next season
 			r["state"] = "quiet"
@@ -291,7 +317,10 @@ static func left(w: World, id: String) -> float: # days, before it goes on witho
 static func faults() -> Array: # for the test
 	var out := []
 	for q in all():
-		for k in ["q", "where", "sign", "who", "steps", "ends", "alone"]: if not q.has(k): out.append("%s has no %s" % [q.id, k])
+		if q.has("small"):
+			out.append_array(Telling.faults(q.id, script(q.id, 0)))
+			continue
+		for k in ["q", "shape" if q.id.begins_with("shape_") else "where", "sign", "who", "steps", "ends", "alone"]: if not q.has(k): out.append("%s has no %s" % [q.id, k])
 		if not q.ends.has(q.get("alone", "")): out.append("%s: it cannot end like %s by itself" % [q.id, q.get("alone", "")])
 		var ended := {q.get("alone", ""): true}
 		for i in q.steps.size():

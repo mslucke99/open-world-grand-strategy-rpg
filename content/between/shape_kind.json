@@ -1,0 +1,19 @@
+{
+	"q": "What will happen to the ones who helped?", "shape": true,
+	"sign": "The {holder_adj} have held {place} for {days} days, and they have mended the well. A {ours} army is coming to rescue everybody. A good many people have stopped saying good morning to the well.",
+	"rumour": "They've been *decent*, the {holder_adj}, at {place}. That's what's so awful. Ours are on their way back, and there's people there who've been decent *too*.",
+	"days": 14, "alone": "list",
+	"who": {"baker": ["A baker", "f 48 scarf #6a5a4a #d8cdb4 wring"], "corporal": ["A {holder_adj} corporal", "m 25 kettle #4a4a55 #30343a hold"], "neighbour": ["A neighbour", "m 60 straw #5a5248 #8a7a50 write"]},
+	"steps": [{"at": "square", "hours": [6, 22], "on": ["baker", "corporal@3.2,-0.6", "neighbour@-2.0,-1.6"], "set": {"r": 5, "props": [["sacks", 4.4, -1.8]]},
+		"does": {"burn": {"end": "burn"}, "go": {"end": "go"}, "list": {"end": "list"}},
+		"beats": {
+			"in": [["baker", "I sold him a loaf. That's all. And then he carried my flour. And then my mother was ill and he sat up with her."], ["corporal", "She taught me *cribbage*."], {"wait": 0.6}, ["*", "The neighbour is writing something down. When he sees you looking he puts his arm round it."], {"choose": [{"say": "What's that?", "to": "what"}], "secs": 22, "silent": "what"}],
+			"what": [["neighbour", "It's for when our lot come. They'll want to know who. I'm not saying that there's anything *wrong* with it. I'm only putting the names."], ["baker", "You had two loaves of him yourself, Martin."], ["neighbour", "I'm on it. I put myself *first*."], {"wait": 1.0}, ["*", "He shows you. He is."], {"choose": [{"say": "Put everybody on it. All of them. Then see who wants to read it.", "to": "all"}, {"say": "Corporal, get her out of here before they come.", "to": "go"}, {"say": "Somebody has to keep a list.", "to": "list"}], "secs": 32, "silent": "all"}],
+			"all": [["*", "It takes the whole evening. They queue up. \"I lent him a ladder.\" \"I said that it was cold.\" \"I *waved*.\" It is four hundred and eleven names. It is everybody."], ["neighbour", "Well, that's no use to anyone."], ["*", "He seems to have been holding his breath for a fortnight. He puts it in the baker's oven himself."], {"act": "burn"}],
+			"go": [["corporal", "I've got a mother. She'd *love* you. She can't play cribbage either."], ["baker", "And who'll do the bread?"], ["*", "But she has already taken her apron off. She folds it, and puts it on the counter, and turns the sign round."], {"act": "go"}],
+			"list": [["neighbour", "Yes. That's what I thought."], ["*", "He does not look as if he had wanted you to say it."], {"act": "list"}]}}],
+	"ends": {
+		"burn": {"thought": "Nothing. There were four hundred and eleven of them.", "honour": 3, "mood_here": 0.12, "news": "Whoever holds {place} next will not find out who was kind to whom. Everybody was.", "war": [{"turn": {"mood": 0.04}}, {"turn": {"truce": 6}, "hush": true}]},
+		"go": {"thought": "One of them is learning cribbage from his mother.", "honour": 1, "mood_here": -0.04, "news": "The bakery at {place} is shut. There is an apron on the counter.", "war": [{"turn": {"garrison": -30}}]},
+		"list": {"thought": "There was a list.", "honour": -3, "mood_here": -0.18, "news": "There is a list of names at {place}. Both sides have asked to see it.", "war": [{"turn": {"mood": -0.06}}, {"for": "home", "turn": {"men": -20}, "hush": true}]}}
+}

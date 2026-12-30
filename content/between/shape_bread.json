@@ -1,0 +1,19 @@
+{
+	"q": "Where are the other sixty sacks?", "shape": true,
+	"sign": "They have counted the stores at {place} three times. There ought to be sixty more sacks than there are. Everybody is being very careful not to look at anybody.",
+	"rumour": "There's sixty sacks gone from the store at {place}. Not a lock broken. They've counted it three times, and the third time there were *fewer*.",
+	"days": 20, "alone": "hanged",
+	"who": {"store": ["The storekeeper", "f 52 scarf #5a5a4a #8a7a50 count"], "guard": ["A sergeant of the watch", "m 37 kettle #4a4a4a #30343a hips"]},
+	"steps": [{"at": "lane", "hours": [6, 22], "on": ["store", "guard@3.0,-1.0"], "set": {"r": 5, "props": [["sacks", -1.6, -1.4], ["sacks", 1.6, -2.4], ["crate", 4.2, -1.8]]},
+		"does": {"quiet": {"end": "quiet"}, "said": {"end": "said"}},
+		"beats": {
+			"in": [["guard", "It's somebody with a key. That's you, and that's me. And I know that it's not me."], ["store", "Well, there we are, then."], {"choose": [{"say": "Can I see the store?", "to": "see"}, {"say": "Who's been eating better than they should?", "to": "eat"}], "secs": 24, "silent": "see"}],
+			"eat": [["guard", "Nobody! That's what's so *odd*. Everybody looks dreadful."], {"to": "see"}],
+			"see": [["*", "It is quite dark. You walk along the rows with your hand on them. At the end the sacks feel different. They are the right shape. They are full of *leaves*."], {"wait": 1.0}, ["*", "Behind them, low down, there is a hole in the wall, about as big as a child. On the other side of it is the yard of the fever house."], ["store", "There's ninety in there. They're not on the list. They came over the hill in the spring, and the list was *shut*. I asked. I asked in *writing*."], {"choose": [{"say": "I didn't see a hole.", "to": "quiet"}, {"say": "Put them on the list. I'll stand next to you while you say it.", "to": "said"}], "secs": 32, "silent": "quiet"}],
+			"quiet": [["guard", "Find anything?"], {"wait": 1.0}, ["*", "He is looking at your knees. They have got leaves on them. He looks for some time."], ["guard", "*Rats*, I expect. Sixty sacks. It'd be big ones."], {"act": "quiet"}, ["store", "He has been leaving his own bread by that hole since Reachday. He thinks that I don't know."]],
+			"said": [["*", "She says it to the whole square, with her hands folded. It is not a long speech. \"There are ninety of them,\" she says, \"and that is where it went.\""], {"wait": 1.6}, ["*", "Nobody speaks. Then a man at the back says that he makes it a quarter of a loaf each, if they all go short, and has anybody a pencil?"], {"act": "said"}]}}],
+	"ends": {
+		"quiet": {"thought": "Rats. It would be big ones.", "honour": 1, "mood_here": 0.04, "news": "There is a plague of rats at {place}. They have taken sixty sacks. The watch has been told to leave some out for them.", "war": [{"turn": {"food": -20}}, {"turn": {"garrison": 40}}]},
+		"said": {"thought": "Next door. They are on the list now.", "honour": 3, "mood_here": 0.12, "news": "Everyone at {place} is on a quarter less bread, and it was their own idea. There are ninety new names on the list.", "war": [{"turn": {"garrison": 60}}, {"turn": {"mood": 0.03}, "hush": true}]},
+		"hanged": {"thought": "I never found out. Somebody was blamed.", "mood_here": -0.12, "news": "The storekeeper at {place} has been dismissed. A hole has been mended. It is very quiet in the fever house.", "war": [{"turn": {"mood": -0.05}}, {"turn": {"food": 20}, "hush": true}]}}
+}

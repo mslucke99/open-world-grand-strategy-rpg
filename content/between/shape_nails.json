@@ -1,0 +1,20 @@
+{
+	"q": "Why is everybody buying nails?", "shape": true,
+	"sign": "A horseshoe nail at {place} costs what a horse did last week. There are three quartermasters in the smithy, from three armies, being terribly polite.",
+	"rumour": "Have you got any nails? No, I'm *serious*. There's {hosts} hosts in the county and one smith. A man at {place} has just swapped a cow for a bucket of them.",
+	"days": 16, "alone": "gone",
+	"who": {"smith": ["The smith at {place}", "f 45 short #59443a #3e3428 hammer"], "first": ["A quartermaster", "m 50 bald #5a4a5a #c9bfa4 count"], "second": ["Another quartermaster", "f 36 cap #4a5a5a #c9bfa4 hold"]},
+	"steps": [{"at": "lane", "hours": [6, 22], "on": ["smith", "first@3.0,-0.6", "second@-1.8,-1.0"], "set": {"r": 5, "props": [["anvil", 0.7, 0.5], ["barrel", 4.4, -1.4]], "fires": [[2.0, -2.4, 0.6]]},
+		"does": {"fair": {"end": "fair"}, "ours": {"end": "ours"}, "none": {"end": "none"}},
+		"beats": {
+			"in": [["first", "Forty for the bucket."], ["second", "Fifty. And a ham."], ["smith", "It's a bucket of *nails*."], {"choose": [{"say": "What do you all want them for?", "to": "why"}], "secs": 22, "silent": "why"}],
+			"why": [["first", "It's been wet. They come off in the mud. An army without shoes on it goes about as fast as a cow."], ["second", "Whoever has the bucket goes on Crestday. Whoever hasn't got it *doesn't*."], {"wait": 0.8}, ["smith", "I can do one bucket by then. I've the one arm that's any good. You've a face like somebody who's got an opinion."], {"choose": [{"say": "A third each. Nobody goes far, and nobody is caught standing.", "to": "fair"}, {"say": "Sell it to me. (120 gold)", "to": "ours"}, {"say": "Drop it down the well.", "to": "none"}], "secs": 32, "silent": "fair"}],
+			"fair": [["smith", "I can count to three."], ["*", "She does it nail by nail, out loud. It takes an hour and a half. There is one over. All of them look at it. She puts it in her apron."], {"act": "fair"}],
+			"ours": [["*", "It is remarkably heavy. The two quartermasters watch you carry it the whole length of the lane, as people watch a ship go down."], {"act": "ours"}],
+			"none": [["*", "It makes a noise that goes on for longer than you would think. Nobody speaks."], ["smith", "D'you know, I believe that I'll have a *week off*."], {"act": "none"}]}}],
+	"ends": {
+		"fair": {"thought": "The mud. They got a third each.", "honour": 1, "news": "Three armies near {place} have set off at the same moment, quite slowly.", "war": [{"turn": {"trade": 0.15}}, {"turn": {"slow": 6, "k": 0.85}}]},
+		"ours": {"thought": "The mud. I have got them all now.", "gold": -120, "news": "There is not a nail to be had in the county of {county}. One host has gone past at a trot.", "war": [{"for": "you", "turn": {"men": 60}}, {"turn": {"slow": 10, "k": 0.65}}]},
+		"none": {"thought": "The mud. They are down the well.", "news": "The water at {place} is said to be very good for the blood. There are {hosts} hosts standing about in the county, looking at their horses' feet.", "war": [{"turn": {"slow": 14, "k": 0.5}}]},
+		"gone": {"thought": "One of them got the bucket.", "news": "Somebody bought all the nails at {place}. An army has got away on dry feet.", "war": [{"for": "foe", "turn": {"men": 50}}]}}
+}

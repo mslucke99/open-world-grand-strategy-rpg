@@ -1,0 +1,20 @@
+{
+	"q": "What is she waiting for?", "shape": true,
+	"sign": "Everyone has left {hamlet}, near {place}. They say it at the gate, quite cheerfully, and then they say: well, not *everyone*.",
+	"rumour": "They've all gone from {hamlet}. All but the one. She's got a lamp in the window. There isn't a soul for it to be *for*.",
+	"days": 22, "alone": "still",
+	"who": {"edda": ["Edda Marsh", "f 69 scarf #5a5a5a #8a8476 sit"]},
+	"steps": [{"at": "far", "on": ["edda"], "set": {"r": 4, "stools": [[0.7, -0.4]], "props": [["barrel", -1.4, -1.2], ["bundle", 1.9, -0.8]], "lamps": [[-0.6, 0.0, 0.9]]},
+		"does": {"cow": {"end": "stay"}, "come": {"end": "come"}},
+		"beats": {
+			"in": [["edda", "You'll have come to tell me to go. That's four, this week. The last one had a *drum*."], {"choose": [{"say": "No. I only saw the lamp.", "to": "lamp"}, {"say": "Aren't you frightened?", "to": "fright"}], "secs": 28, "silent": "lamp"}],
+			"fright": [["edda", "Of what? They'd come in, and have a look round, and see me. *I'd* be frightened."], {"to": "lamp"}],
+			"lamp": [["edda", "They went off so quick. It was all *carts*."], ["edda", "And I thought, somebody's going to get as far as the hill, and think: I never shut the hens in. And come back. And it'd be dark."], {"wait": 1.2}, ["edda", "I shut the hens in. I just thought that they'd like to be able to *see* that it was all right."], {"choose": [{"say": "I'll go after them, and tell them that the hens are in.", "to": "cow"}, {"say": "(Sit down. Wait a while with her.)", "to": "sit", "aloud": false}, {"say": "It isn't safe. I'll carry the lamp.", "to": "come"}], "secs": 36, "silent": "sit"}],
+			"sit": [["*", "It gets dark. The lamp makes a small yellow room, with no walls. An owl goes over it, and thinks better of it."], {"wait": 2.0}, ["*", "Late on, somebody is standing in the lane. It is a man with a bundle, and he has been running. He looks at the hen house. He looks at the lamp."], ["*", "\"I couldn't *sleep*,\" he says."], {"to": "cow"}],
+			"cow": [["edda", "There you are. You've let your tea get cold."], {"act": "cow"}, ["*", "By the end of the week there are nine lamps. You can see them from the hill. It is not that it is any safer. It is only that they can all see that it is all right."]],
+			"come": [["*", "She lets you carry it. She turns round at the last bend. From here you would not have been able to see it anyway, she says. It must have been the angle."], {"act": "come"}, ["*", "In the morning there is somebody asking at {place}. He ran back in the night, about some hens. He could not find the house."]]}}],
+	"ends": {
+		"stay": {"thought": "For somebody to remember the hens.", "honour": 2, "sleep_here": 0.1, "news": "There are people living at {hamlet} again. It is no safer than it was. There is a lamp in every window.", "war": [{"turn": {"food": 60}}, {"turn": {"mood": 0.02}, "hush": true}]},
+		"come": {"thought": "For somebody who came the night after.", "mood_here": -0.02, "news": "Nobody at all lives at {hamlet}.", "war": [{"turn": {"mood": -0.02}}]},
+		"still": {"thought": "I did not stop to ask.", "news": "It is dark at {hamlet}. There was a lamp there. Somebody ran out of oil.", "war": [{"turn": {"mood": -0.02}}]}}
+}
