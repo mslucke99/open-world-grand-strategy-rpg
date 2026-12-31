@@ -7,6 +7,8 @@ static func assets() -> void:
 	print("audio synthesis complete, checking imported candidates")
 	var classic := Tones.made.duplicate()
 	var sources := Tones.sources.duplicate()
+	for cue: String in Tones.FIELD_RECORDINGS:
+		assert(Tones.sources[cue] == Tones.FIELD_RECORDINGS[cue])
 	assert(Tones.sources.wind == "synthesized")
 	assert(Tones.sources.rain == Tones.FIELD_RECORDINGS.rain)
 	assert(Tones.pitch("cascade") == 0.69)
@@ -215,6 +217,38 @@ static func walking(t: Node, map_seed: int) -> void:
 			last = Sfx._last_take[key]
 	record.set_recording_active(false)
 	if t.out != "": record.get_recording().save_to_wav(t.out.path_join("walking-%d-%s.wav" % [map_seed, "candidate" if "--audio-candidates" in OS.get_cmdline_user_args() else "current"]))
-	AudioServer.remove_bus_effect(0, effect_index)
 	Sfx.ambience = saved_ambience
+	if "--field-mix" in OS.get_cmdline_user_args() and t.out != "":
+		var town: Dictionary = f.world.s.setts.filter(func(q): return q.type > 0)[0]
+		f.world.s.hour = 11.0
+		f.place_player(town.pos + Vector2(0, 12))
+		await t.wait(1.5)
+		record.set_recording_active(true)
+		await t.wait(2.0)
+		var probe := Soundscape.new(f)
+		var cart := Node3D.new()
+		cart.position = p.position + Vector3(3, 0, 0)
+		cart.set_meta("gone", 0.0)
+		probe._wagon_sound(0.1, {1: cart})
+		assert(probe._want.cart == 0.0)
+		cart.set_meta("gone", 0.3)
+		probe._wagon_sound(0.1, {1: cart})
+		assert(probe._want.cart > 0.0)
+		var wheel: AudioStreamPlayer3D = probe._loops.cart
+		wheel.volume_db = linear_to_db(probe._want.cart * Sfx.volume * Sfx.ambience)
+		wheel.play()
+		await t.wait(3.0)
+		probe._wagon_sound(0.1, {1: cart})
+		assert(probe._want.cart == 0.0)
+		wheel.queue_free()
+		cart.free()
+		for cue in ["swing", "hit", "clang", "hurt", "step_snow", "step_water", "hoof_stone"]:
+			Sfx.play(cue)
+			await t.wait(0.6)
+		for bird in ["finch", "lark", "thrush"]:
+			f.soundscape.call_out(bird, p.position + Vector3(2, 2, 0))
+			await t.wait(1.7)
+		record.set_recording_active(false)
+		record.get_recording().save_to_wav(t.out.path_join("field.wav"))
+	AudioServer.remove_bus_effect(0, effect_index)
 	print("walking audio ok on seed %d, gait contacts, idle, blocked, airborne, mounted, bridge surface and variation checks" % map_seed)

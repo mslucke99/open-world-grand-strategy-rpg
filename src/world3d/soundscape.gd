@@ -22,7 +22,7 @@ var _cover := 0.0
 var _want_cover := 0.0
 var _filter: AudioEffectLowPassFilter
 const OUTSIDE := &"Outdoor Ambience"
-const PLACED := ["river", "cascade", "fire"] # these come from somewhere
+const PLACED := ["river", "cascade", "fire", "cart"] # these come from somewhere
 const MAX_CALLS := 16
 
 func _init(field: Node3D) -> void:
@@ -50,6 +50,7 @@ func tick(dt: float) -> void:
 		_loops.cascade.position = _loops.cascade.position.lerp(_falls_spot, 1.0 - exp(-dt * 5.0))
 	if _loops.has("fire"):
 		_loops.fire.position = _loops.fire.position.lerp(_fire_spot, 1.0 - exp(-dt * 5.0))
+	_wagon_sound(dt, f._wagons)
 	_update_calls()
 	for nm: String in _retiring.keys():
 		var old: Dictionary = _retiring[nm]
@@ -292,14 +293,37 @@ func _bells(dt: float, me: Vector3, hour: int) -> void:
 	for sid in f.towns:
 		if f.world.s.setts[sid].type > 0 and f.towns[sid].position.distance_to(me) < 420.0: call_out("bell", f.towns[sid].position + Vector3.UP * 16.0, 0.8, 500.0)
 
+# Use actual wheel travel. Only the nearest moving wagon gets a voice.
+func _wagon_sound(dt: float, wagons: Dictionary) -> void:
+	_want.cart = 0.0
+	if f.dungeon or dt <= 0.0: return
+	var nearest := 55.0
+	var source: Node3D
+	for wagon: Node3D in wagons.values():
+		var gone: float = wagon.get_meta("gone")
+		var travel: float = gone - wagon.get_meta("last_audio_distance", gone)
+		wagon.set_meta("last_audio_distance", gone)
+		var distance := wagon.position.distance_to(f.player.position)
+		if travel < dt * 0.12 or distance >= nearest: continue
+		nearest = distance
+		source = wagon
+		_want.cart = 0.36 * smoothstep(0.1, 1.6, travel / dt) * (1.0 - smoothstep(28.0, 55.0, nearest))
+	if source and _want.cart > 0.004:
+		_place("cart", source.position)
+		_loops.cart.position = source.position
+
 func _hooves(dt: float) -> void:
 	var going := Vector2(f.player.vel.x, f.player.vel.z).length()
 	if going < 1.0 or f.player.airborne: return
 	_hoof -= dt * (1.3 + going * 0.30)
 	if _hoof > 0.0: return
-	_hoof = 1.0 if _rng.randf() < 0.5 else 0.55
+	_hoof += 0.86 if going < 6.0 else 0.73
 	var under := footing(f.player.position)
-	Sfx.play("step_water" if under == "water" else "step_snow" if under == "snow" else "hoof_stone" if under in ["stone", "wood"] else "hoof")
+	Sfx.play("hoof", 0.0, 0.52 if under == "stone" else 0.85)
+	if under in ["snow", "water", "wood"]:
+		Sfx.play("step_" + under, 0.0, 0.6)
+	else:
+		Sfx.play("hoof_stone", 0.0, 0.92 if under == "stone" else 0.29)
 
 ## The current procedural walk has one contact per half cycle. Use real displacement so a blocked step stays quiet.
 func footstep(from: Vector3, previous_phase: float, dt: float) -> void:

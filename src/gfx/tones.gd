@@ -1,8 +1,13 @@
 class_name Tones extends RefCounted
 ## Recorded and synthesized sounds of the country. The synthetic version is always available.
 const RATE := 22050
-const LOOPS := ["wind", "rain", "river", "cascade", "surf", "crickets", "bustle", "fire", "deep", "fray"]
-const FIELD_RECORDINGS := {"river": "res://assets/audio/flowing-water-loop.wav", "rain": "res://assets/audio/rain-loop.wav"}
+const LOOPS := ["wind", "rain", "river", "cascade", "surf", "crickets", "bustle", "fire", "deep", "fray", "cart"]
+const FIELD_RECORDINGS := {
+	"bustle": "res://assets/audio/field/market.wav", "cart": "res://assets/audio/field/cart.wav",
+	"lark": "res://assets/audio/field/lark.wav", "thrush": "res://assets/audio/field/thrush.wav",
+	"finch": "res://assets/audio/field/finch.wav", "hoof_stone": "res://assets/audio/field/hoof.wav",
+	"step_snow": "res://assets/audio/field/snow.wav", "step_water": "res://assets/audio/field/splash.wav",
+	"river": "res://assets/audio/flowing-water-loop.wav", "rain": "res://assets/audio/rain-loop.wav"}
 const CANDIDATE_RECORDINGS := {"wind": "res://assets/audio/candidates/upland-wind-loop.wav", "cascade": "res://assets/audio/candidates/waterfall-loop.wav", "fire": "res://assets/audio/candidates/wood-fire-loop.wav"}
 const BOOT_STEPS := {
 	"step_grass": ["res://assets/audio/candidates/step-grass-1.wav", "res://assets/audio/candidates/step-grass-2.wav", "res://assets/audio/candidates/step-grass-3.wav"],
@@ -134,6 +139,7 @@ static func _all() -> void:
 	out.step_water = _tread(r, 0.30, 2100.0, 11.0, 420.0, 0.12, 0.42)
 	out.hoof = _tread(r, 0.14, 700.0, 28.0, 82.0, 0.80, 0.55)
 	out.hoof_stone = _tread(r, 0.12, 2900.0, 45.0, 610.0, 0.75, 0.42)
+	out.cart = out.deep # low rolling noise if the recording is missing
 	_raw = out
 
 static func _k(hz: float) -> float: return 1.0 - exp(-TAU * hz / RATE)

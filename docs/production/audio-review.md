@@ -6,6 +6,12 @@ The first pass covers the existing audio system, with walking as the first playe
 
 The Sound connector has responded to a history lookup and generated the trial recordings. Their WAVs and matching source continuations have been saved locally. Godot audio editing and scripted checks work. Audacity 4's executable is present. Its GUI and automation interface have not been exercised. FFmpeg and ffprobe were absent from the command path during this review. Python bundled with Blender was sufficient to prepare the WAVs. No extra connector is needed for this pass. [FFmpeg's download page](https://ffmpeg.org/download.html) links ready-made Windows builds for future conversion and loudness batches.
 
+## Follow-up mix
+
+The game now uses separate steel, damage and padded impact envelopes. The new market, snow, puddle, hoof, wheel and bird recordings are listed in [the credits](../../assets/audio/CREDITS.md). Earlier findings below describe the baseline. The desk now has 51 cues.
+
+The seed 77 field mix captured a town at 11 am with a staged wagon and triggered effects. The rattle sat behind the impacts, steel rang briefly and water had a clear droplet tail. Snow sounded soft and compact. The birds were deliberately called close at full gain for inspection. Ordinary distant calls use lower gain. This check does not cover a siege or a full caravan journey.
+
 ## S2 listening pass
 
 I listened to short, peak-adjusted previews of all 50 Godot cues, the nine boot takes and excerpts of the three ambient trials. These previews help compare texture. They do not represent relative game levels. I also listened to seed 77 movement captures with ambience turned down by the test. The old grass sound repeated like a sharp pop. The new contacts have a soft scuff that stays audible at a walk and clears enough space for the next impact at a sprint. Stone has a short, hard tap and wood a lower, hollow knock. Those three surfaces now use the recordings, with no immediate repeats. An incomplete set falls back to synthesis for that surface alone.

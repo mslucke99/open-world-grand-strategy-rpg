@@ -2,7 +2,7 @@
 
 [Audio review and remaining work](../../docs/production/audio-review.md) · [Production tasks](../../docs/production/sound.md) · [Credits](../../assets/audio/CREDITS.md)
 
-Double-click `review-audio.bat` in the project root to open the listening desk. Choose among the 50 existing cues, compare current and candidate versions, and save local notes. Grass, stone and wood now cycle through three recorded takes by default. Choose Original boots to compare the synthesized sound. The desk uses a separate review level and does not start a campaign or save game preferences. Notes go to ignored `builds/audio-review/feedback.jsonl`, including the selected source and take.
+Double-click `review-audio.bat` in the project root to open the listening desk. Choose among the 51 existing cues, compare current and candidate versions, and save local notes. Grass, stone and wood now cycle through three recorded takes by default. Choose Original boots to compare the synthesized sound. The desk uses a separate review level and does not start a campaign or save game preferences. Notes go to ignored `builds/audio-review/feedback.jsonl`, including the selected source and take.
 
 For the alternate wind, waterfall and fire in the actual game, run the following from the project root.
 
@@ -11,6 +11,8 @@ For the alternate wind, waterfall and fire in the actual game, run the following
 ```
 
 Without that flag, the current recorded or synthesized sounds remain selected. Animation contact timing and environmental transition fixes apply in both cases.
+
+Add `--field-mix` to the walking test with an output directory to capture field.wav. It places the listener in town, exercises a moving and stopped wagon fixture, plays combat and surface cues and calls three birds through the positional sound system.
 
 `prepare.py` needs Python 3 and its standard library. The Python executable bundled with Blender can run it if a separate Python installation is unavailable. It accepts PCM16 masters, averages channels to mono, removes DC, optionally applies a first-order high-pass filter, and keeps the original sample rate. Loops receive an equal-power boundary overlap. One-shot effects keep twelve milliseconds before the first sample reaching ten percent of the peak and receive short start and end fades. Gain is limited by both the requested RMS level and the peak ceiling. Very dynamic material may remain quieter than the target RMS. The script reopens the export and measures its decoded samples.
 
