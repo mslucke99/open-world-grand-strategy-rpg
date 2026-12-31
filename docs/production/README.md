@@ -16,6 +16,7 @@ This is a queue of proposed work. The [workboard](../WORKBOARD.md) records owner
 ## What already exists
 
 - Both drafts have procedural buildings, seasonal surfaces, working water, a location-aware soundscape with two field recordings and [local playtest reports](../../tools/playtest/README.md).
+- The [environmental audio review](audio-review.md) tracks all existing cue families, a local comparison desk and the first optional recording candidates. Walking contact timing and nearby source transitions have an implementation and tests. Listening approval is still open.
 - On `third-draft` at `61fa40b`, Blender scripts already build five props and Berta. Read `tools/blender/README.md` there. The props join existing meshes. Berta still moves on the original joints. The other agent claimed this work, so check for newer results before touching it.
 - The third draft also has a text conversation system. **Voice production is undecided.** All dialogue remains playable without speech. The proposed comparison includes modern synthesis both during production and during play.
 

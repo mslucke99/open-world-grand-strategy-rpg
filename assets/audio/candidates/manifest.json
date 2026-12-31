@@ -1,0 +1,497 @@
+{
+  "provider": "Sound",
+  "date": "2026-12-31",
+  "status": "Awaiting listening review. Optional candidates, current game recordings remain the default.",
+  "source_masters": "Original WAVs and matching continuations retained in the local ignored audio work folder.",
+  "assets": [
+    {
+      "cue": "wind",
+      "file": "upland-wind-loop.wav",
+      "prompt": "Natural outdoor field recording perspective on an exposed grassy upland hillside. Only irregular soft wind moving through short grass and occasional stronger broad gusts of air. Smooth warm airy detail with restrained low frequencies, no whistling tone, no microphone wind distortion, no birds, voices, footsteps, machinery, water or music. Continuous quiet diffuse ambience, very gradual changes, suitable as a seamless game ambience loop with a matching beginning and end.",
+      "source_sha256": "dc2aa258294f3d4fa30c77e472c2182221f171d795cdcf2d121ed70b52d62b31",
+      "input_channels": 2,
+      "before": {
+        "seconds": 26,
+        "rate": 48000,
+        "peak_db": -29.125306346566937,
+        "rms_db": -50.96604503100935,
+        "crest_db": 21.840738684442414,
+        "dc": 0.00010949180065057217,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.01300048828125
+      },
+      "after": {
+        "seconds": 25,
+        "rate": 48000,
+        "peak_db": -6.000477743319013,
+        "rms_db": -29.071238503248505,
+        "crest_db": 23.07076075992949,
+        "dc": 1.0589599609375e-7,
+        "clipped": 0,
+        "boundary_jump": 0.00384521484375,
+        "largest_sample_jump": 0.201171875
+      },
+      "gain_db": 23.806996283689436,
+      "edits": {
+        "overlap": 1,
+        "rms": -26,
+        "peak": -6,
+        "highpass": 55
+      },
+      "sha256": "251af2d555865e7ef65ea4ad72fcd6508566da16c502be5abc36459b13ccc2ee"
+    },
+    {
+      "cue": "cascade",
+      "file": "waterfall-loop.wav",
+      "prompt": "Natural field recording from a few metres beside the plunge pool of a small rocky highland waterfall. A steady broad cascade splashes onto rocks and into the pool, with lively close irregular droplets and churning foamy water under a gentle deeper wash. Rich realistic water texture, no tonal ringing or overpowering bass, no birds, people, voices, wind noise or music. Consistent medium intensity through the entire recording, seamlessly matching beginning and end for a looping environmental sound in a game.",
+      "source_sha256": "3eccacf9c9c5c1a316e6d930e9118ada9210fe6020922e7ad29d87204d0d88e9",
+      "input_channels": 2,
+      "before": {
+        "seconds": 26,
+        "rate": 48000,
+        "peak_db": -15.361539489419187,
+        "rms_db": -31.408944547315713,
+        "crest_db": 16.047405057896526,
+        "dc": 0.000022141529963566707,
+        "clipped": 0,
+        "boundary_jump": 0.037078857421875,
+        "largest_sample_jump": 0.2322845458984375
+      },
+      "after": {
+        "seconds": 25,
+        "rate": 48000,
+        "peak_db": -6.930803116747143,
+        "rms_db": -23.00026532731547,
+        "crest_db": 16.06946221056833,
+        "dc": -3.346761067708333e-8,
+        "clipped": 0,
+        "boundary_jump": 0.0220947265625,
+        "largest_sample_jump": 0.610321044921875
+      },
+      "gain_db": 8.406499876080765,
+      "edits": {
+        "overlap": 1,
+        "rms": -23,
+        "peak": -6,
+        "highpass": 35
+      },
+      "sha256": "729692ea37b36e18e38d3b483b1490e68e71286121be973821d70719e4b70384"
+    },
+    {
+      "cue": "fire",
+      "file": "wood-fire-loop.wav",
+      "prompt": "Close natural recording of a modest dry wood campfire. A low warm soft bed of burning wood and irregular delicate crackling, several small dry twigs popping softly across the recording. Intimate realistic wood detail, subtle low frequencies, no roaring furnace or explosive sounds, no people, voices, wind, birds, footsteps or music. Continuous steady small fire with quiet detail, seamless environmental loop with matching start and end.",
+      "source_sha256": "48422d078c543d85bfc0f06bdc0cfedfabaeec733651c1a1c84cbbc7a9a48c23",
+      "input_channels": 2,
+      "before": {
+        "seconds": 26,
+        "rate": 48000,
+        "peak_db": -8.319529578910986,
+        "rms_db": -52.39083107521,
+        "crest_db": 44.071301496299014,
+        "dc": 0.00018328361022166716,
+        "clipped": 0,
+        "boundary_jump": 0.001068115234375,
+        "largest_sample_jump": 0.3828277587890625
+      },
+      "after": {
+        "seconds": 25,
+        "rate": 48000,
+        "peak_db": -8.000117030469568,
+        "rms_db": -52.167829979035005,
+        "crest_db": 44.16771294856544,
+        "dc": -1.57928466796875e-8,
+        "clipped": 0,
+        "boundary_jump": 0.00006103515625,
+        "largest_sample_jump": 0.396240234375
+      },
+      "gain_db": 0.31211931477619603,
+      "edits": {
+        "overlap": 1,
+        "rms": -29,
+        "peak": -8,
+        "highpass": 40
+      },
+      "sha256": "a474175dfd8596fc2815970ff8ccca099d8ad62cbd9235ef8a85a8b37db15824"
+    },
+    {
+      "cue": "step_grass",
+      "take": 1,
+      "file": "step-grass-1.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on firm earth with short grass, a soft earthy heel thud followed immediately by light dry grass and grit scuff. Just one human footfall, a relaxed left foot contact. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "7c56d7d73749bcc861aecac7973a7cd8f62a84c2c7f80c9f99437fe503fc2552",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -5.788090557639807,
+        "rms_db": -32.00550785731592,
+        "crest_db": 26.217417299676114,
+        "dc": 0.00014719786467375578,
+        "onset_10pct_seconds": 0.059708333333333335,
+        "clipped": 0,
+        "boundary_jump": 0.0000152587890625,
+        "largest_sample_jump": 0.0599517822265625
+      },
+      "after": {
+        "seconds": 0.8523125,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -36.14561752668047,
+        "crest_db": 26.145490586508156,
+        "dc": -1.2904942474212313e-7,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.037109375
+      },
+      "gain_db": -4.142086637998409,
+      "trim_start_seconds": 0.0476875,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "e1402727485ea403c68be5853a9208438e12db55d26990ad6a28202b28780e3a"
+    },
+    {
+      "cue": "step_grass",
+      "take": 2,
+      "file": "step-grass-2.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on firm earth with short grass, a soft earthy heel thud followed immediately by light dry grass and grit scuff. Just one human footfall, a slightly softer right foot contact. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "6efea064008b5fd8329cfcad827a169b9fb0c63ecd3887bd44a159eb487dab27",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -6.525932639956565,
+        "rms_db": -33.22306157025813,
+        "crest_db": 26.697128930301567,
+        "dc": 0.0004195425245496962,
+        "onset_10pct_seconds": 0.07960416666666667,
+        "clipped": 0,
+        "boundary_jump": 0.0000152587890625,
+        "largest_sample_jump": 0.085418701171875
+      },
+      "after": {
+        "seconds": 0.8323958333333333,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -36.534828438142824,
+        "crest_db": 26.534701497970513,
+        "dc": -2.711485479758478e-7,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.0592041015625
+      },
+      "gain_db": -3.0076888973657456,
+      "trim_start_seconds": 0.06760416666666667,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "ff3d20a46adf78e3d7f23638532db7a4dfe11f39b3ea8fa706dcca19a2bcd599"
+    },
+    {
+      "cue": "step_grass",
+      "take": 3,
+      "file": "step-grass-3.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on firm earth with short grass, a soft earthy heel thud followed immediately by light dry grass and grit scuff. Just one human footfall, a left foot contact with a little sole drag. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "d8286f1dc91babfd152242abc30a4e616893786a1eff477b04186139325f27b1",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -12.307667311684643,
+        "rms_db": -40.98038612859024,
+        "crest_db": 28.672718816905597,
+        "dc": 0.0002562996193214699,
+        "onset_10pct_seconds": 0.07285416666666666,
+        "clipped": 0,
+        "boundary_jump": 0.0000152587890625,
+        "largest_sample_jump": 0.09527587890625
+      },
+      "after": {
+        "seconds": 0.8392083333333333,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -38.649821902770285,
+        "crest_db": 28.649694962597973,
+        "dc": 0.000007744928284888411,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.12396240234375
+      },
+      "gain_db": 2.3634323050306842,
+      "trim_start_seconds": 0.06079166666666667,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "4ad6817d1ab4fb267cb6bda28b5c0a0c26da1095292d028ae4198d80a9492c9e"
+    },
+    {
+      "cue": "step_stone",
+      "take": 1,
+      "file": "step-stone-1.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on a rough stone paving slab, a restrained solid leather sole heel tap and brief irregular grit scrape. Just one human footfall, a relaxed left foot contact. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "3bb6dfd74fb1db8ade8bcfd559963343faed376b83e3671a35bad4faf414d975",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -10.879306819454946,
+        "rms_db": -39.23840470657368,
+        "crest_db": 28.359097887118736,
+        "dc": 0.00015295770433213976,
+        "onset_10pct_seconds": 0.15870833333333334,
+        "clipped": 0,
+        "boundary_jump": 0.000091552734375,
+        "largest_sample_jump": 0.0557098388671875
+      },
+      "after": {
+        "seconds": 0.7532916666666667,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -37.75525499220332,
+        "crest_db": 27.755128052031008,
+        "dc": -1.097208129943581e-8,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.061187744140625
+      },
+      "gain_db": 0.8233430406303786,
+      "trim_start_seconds": 0.14670833333333333,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "92373f49fb8ce2ab623bd8c501b81aceb6a4ea5d30467da307fae7a3f4c47f5e"
+    },
+    {
+      "cue": "step_stone",
+      "take": 2,
+      "file": "step-stone-2.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on a rough stone paving slab, a restrained solid leather sole heel tap and brief irregular grit scrape. Just one human footfall, a slightly softer right foot contact. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "0d0e2cf2f67dc7834cae4e57115838ebd2d3188032f875ac45569121e578726c",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -9.71888819066282,
+        "rms_db": -38.05625121351437,
+        "crest_db": 28.33736302285155,
+        "dc": 0.00007135956375687211,
+        "onset_10pct_seconds": 0.23391666666666666,
+        "clipped": 0,
+        "boundary_jump": 0.0000762939453125,
+        "largest_sample_jump": 0.0965728759765625
+      },
+      "after": {
+        "seconds": 0.6780833333333334,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -37.269153952513335,
+        "crest_db": 27.269027012341024,
+        "dc": -5.231906290325059e-7,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.094512939453125
+      },
+      "gain_db": -0.1758120201808973,
+      "trim_start_seconds": 0.22191666666666668,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "c2827bbbe6ab98bd076a5b0d03ff47d1bbe72d4a6c9bf7a5163700f927a78781"
+    },
+    {
+      "cue": "step_stone",
+      "take": 3,
+      "file": "step-stone-3.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on a rough stone paving slab, a restrained solid leather sole heel tap and brief irregular grit scrape. Just one human footfall, a left foot contact with a little sole drag. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "453370680fb8103481be27045949eec6a0a122f98960e1f04c1dddb5ca93ac69",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -4.705401565377137,
+        "rms_db": -33.77635700345586,
+        "crest_db": 29.07095543807872,
+        "dc": 0.00008441925048828125,
+        "onset_10pct_seconds": 0.11870833333333333,
+        "clipped": 0,
+        "boundary_jump": 0.00006103515625,
+        "largest_sample_jump": 0.275299072265625
+      },
+      "after": {
+        "seconds": 0.7932916666666666,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -39.1072600993855,
+        "crest_db": 29.107133159213188,
+        "dc": -0.0000014570344301499553,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.1470947265625
+      },
+      "gain_db": -5.352382409669863,
+      "trim_start_seconds": 0.10670833333333334,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "73781ffde8c3acfce7d620d18395e29e069e50a44706030e10a742f7ba3c54fd"
+    },
+    {
+      "cue": "step_wood",
+      "take": 1,
+      "file": "step-wood-1.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on a thick weathered wooden plank, a warm short hollow heel thud and subtle creak with the weight settling. Just one human footfall, a relaxed left foot contact. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "2a578cfda3317e2e86ffb4e6b96280e35f4fe482b24e8e35065f8e9e2af783fe",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -5.522258207648816,
+        "rms_db": -27.57818158452241,
+        "crest_db": 22.055923376873594,
+        "dc": 0.000228526857164171,
+        "onset_10pct_seconds": 0.2196875,
+        "clipped": 0,
+        "boundary_jump": 0.00006103515625,
+        "largest_sample_jump": 0.0736846923828125
+      },
+      "after": {
+        "seconds": 0.69225,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -32.488464958098085,
+        "crest_db": 22.488338017925773,
+        "dc": -3.232872125917901e-7,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.039581298828125
+      },
+      "gain_db": -5.403439766162126,
+      "trim_start_seconds": 0.20775,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "5d5e6b0faf32b55242d938e3c345c4c866188101230e5fd27ce9ac1cda8e782f"
+    },
+    {
+      "cue": "step_wood",
+      "take": 2,
+      "file": "step-wood-2.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on a thick weathered wooden plank, a warm short hollow heel thud and subtle creak with the weight settling. Just one human footfall, a slightly softer right foot contact. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "a173c064e7e44454e834bfd235dc509953af8666300b3bc9902ae40e6f00cf3c",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -6.370007879714414,
+        "rms_db": -32.161632308720506,
+        "crest_db": 25.79162442900609,
+        "dc": 0.00024329679983633537,
+        "onset_10pct_seconds": 0.26235416666666667,
+        "clipped": 0,
+        "boundary_jump": 0.00006103515625,
+        "largest_sample_jump": 0.080718994140625
+      },
+      "after": {
+        "seconds": 0.6496666666666666,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -34.14832174581394,
+        "crest_db": 24.148194805641626,
+        "dc": 0.0000015804864248292394,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.05755615234375
+      },
+      "gain_db": -2.842120668200769,
+      "trim_start_seconds": 0.25033333333333335,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "fa7f052f1057ec5472074cbf410116b0a540fa0f0aa1e395c02525cf89f90905"
+    },
+    {
+      "cue": "step_wood",
+      "take": 3,
+      "file": "step-wood-3.wav",
+      "prompt": "One single close dry foley contact of a traveller's leather boot landing on a thick weathered wooden plank, a warm short hollow heel thud and subtle creak with the weight settling. Just one human footfall, a left foot contact with a little sole drag. The contact begins within the first 0.12 seconds and decays naturally before 0.8 seconds. Realistic game sound effect, no rhythmic sequence, no second step, no bouncing ball, no electronic tone, no speech, no other ambience, no music. Isolated in a quiet dry space with no added reverb.",
+      "source_sha256": "94a75b17cbc75a86fe0b5b54f2d3e7412dc959d9a9ab611255213c76c40aca62",
+      "input_channels": 2,
+      "before": {
+        "seconds": 0.9,
+        "rate": 48000,
+        "peak_db": -6.704760252215532,
+        "rms_db": -30.543870703206686,
+        "crest_db": 23.839110450991154,
+        "dc": 0.0002053868329083478,
+        "onset_10pct_seconds": 0.15695833333333334,
+        "clipped": 0,
+        "boundary_jump": 0.00006103515625,
+        "largest_sample_jump": 0.0616455078125
+      },
+      "after": {
+        "seconds": 0.7550416666666667,
+        "rate": 48000,
+        "peak_db": -10.000126940172311,
+        "rms_db": -33.07342240766844,
+        "crest_db": 23.073295467496127,
+        "dc": -2.0377611352160477e-7,
+        "onset_10pct_seconds": 0.012,
+        "clipped": 0,
+        "boundary_jump": 0,
+        "largest_sample_jump": 0.0430908203125
+      },
+      "gain_db": -3.012452416010074,
+      "trim_start_seconds": 0.14495833333333333,
+      "edits": {
+        "overlap": 0,
+        "rms": -23,
+        "peak": -10,
+        "highpass": 45,
+        "loop": false
+      },
+      "sha256": "2384f0a0755a33ecede87ee6dc3073399aa06510288d904c697723cd86a6f76f"
+    }
+  ]
+}

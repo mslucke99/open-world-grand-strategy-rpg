@@ -4,6 +4,9 @@ var f: Node3D
 var level := {}              # name -> how loud it is now, before the player's own volume
 var heard: Array = []        # the last few single sounds, for the tests
 var _loops := {}             # name -> AudioStreamPlayer or AudioStreamPlayer3D
+var _retiring := {}          # one fading previous source per placed loop
+var _calls: Array[AudioStreamPlayer3D] = []
+var _rng := RandomNumberGenerator.new()
 var _want := {}
 var _wait := 0.0
 var _next := 3.0             # seconds until the next bird
@@ -14,17 +17,22 @@ var _hour := -1
 var _hoof := 0.0
 var _river_spot := Vector3.ZERO
 var _falls_spot := Vector3.ZERO
+var _fire_spot := Vector3.ZERO
 var _cover := 0.0
 var _want_cover := 0.0
 var _filter: AudioEffectLowPassFilter
 const OUTSIDE := &"Outdoor Ambience"
 const PLACED := ["river", "cascade", "fire"] # these come from somewhere
+const MAX_CALLS := 16
 
-func _init(field: Node3D) -> void: f = field
+func _init(field: Node3D) -> void:
+	f = field
+	_rng.randomize()
 
 func shift(d: Vector3) -> void:
 	if _loops.has("river"): _river_spot += d
 	if _loops.has("cascade"): _falls_spot += d
+	if _loops.has("fire"): _fire_spot += d
 
 func tick(dt: float) -> void:
 	if DisplayServer.get_name() == "headless": return
@@ -40,6 +48,18 @@ func tick(dt: float) -> void:
 		_loops.river.position = _loops.river.position.lerp(_river_spot, 1.0 - exp(-dt * 5.0))
 	if _loops.has("cascade"):
 		_loops.cascade.position = _loops.cascade.position.lerp(_falls_spot, 1.0 - exp(-dt * 5.0))
+	if _loops.has("fire"):
+		_loops.fire.position = _loops.fire.position.lerp(_fire_spot, 1.0 - exp(-dt * 5.0))
+	_update_calls()
+	for nm: String in _retiring.keys():
+		var old: Dictionary = _retiring[nm]
+		old.level = move_toward(old.level, 0.0, dt * 0.55)
+		var gain: float = old.level * Sfx.volume * Sfx.ambience
+		if gain < 0.004:
+			old.player.stop()
+			old.player.queue_free()
+			_retiring.erase(nm)
+		else: old.player.volume_db = linear_to_db(gain)
 	_cover = move_toward(_cover, _want_cover, dt * 4.0)
 	_filter.cutoff_hz = lerpf(20500.0, 1100.0, _cover)
 	for nm: String in _want:
@@ -52,7 +72,7 @@ func tick(dt: float) -> void:
 			continue
 		if p == null: p = _loop(nm)
 		p.volume_db = linear_to_db(gain)
-		if not p.playing: p.play(randf() * p.stream.get_length())
+		if not p.playing: p.play(_rng.randf() * p.stream.get_length())
 	_voices(dt)
 	if f.player.mounted: _hooves(dt)
 
@@ -64,12 +84,28 @@ func _loop(nm: String) -> Node:
 	if nm == "cascade":
 		p.unit_size = 11.0
 		p.max_distance = 105.0
-		p.pitch_scale = 0.69
-	p.stream = Tones.made[{"cascade": "river", "tavern": "bustle"}.get(nm, nm)]
+		p.pitch_scale = Tones.pitch(nm)
+	p.stream = Tones.made[{"tavern": "bustle"}.get(nm, nm)]
 	if nm not in ["deep", "fire", "tavern"]: p.bus = OUTSIDE
 	f.add_child(p)
 	_loops[nm] = p
 	return p
+
+## A distant replacement fades in at its real position. It never sweeps through the intervening country.
+func _place(nm: String, at: Vector3) -> void:
+	var p: Node = _loops.get(nm)
+	if p != null and p.playing and p.position.distance_squared_to(at) > 24.0 ** 2 and level.get(nm, 0.0) > 0.004:
+		if _retiring.has(nm):
+			_retiring[nm].player.stop()
+			_retiring[nm].player.queue_free()
+		_retiring[nm] = {"player": p, "level": level[nm]}
+		_loops.erase(nm)
+		level[nm] = 0.0
+		p = null
+	if p == null:
+		p = _loop(nm)
+		p.position = at
+	elif not p.playing: p.position = at
 
 func _set_up_filter() -> void:
 	var index := AudioServer.get_bus_index(OUTSIDE)
@@ -77,10 +113,13 @@ func _set_up_filter() -> void:
 		AudioServer.add_bus()
 		index = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(index, OUTSIDE)
-		_filter = AudioEffectLowPassFilter.new()
-		AudioServer.add_bus_effect(index, _filter)
-	else:
-		_filter = AudioServer.get_bus_effect(index, 0) as AudioEffectLowPassFilter
+	for i in AudioServer.get_bus_effect_count(index):
+		var effect := AudioServer.get_bus_effect(index, i)
+		if effect is AudioEffectLowPassFilter:
+			_filter = effect
+			return
+	_filter = AudioEffectLowPassFilter.new()
+	AudioServer.add_bus_effect(index, _filter)
 
 func _listen() -> void:
 	for nm: String in Tones.LOOPS: _want[nm] = 0.0
@@ -136,15 +175,15 @@ func _water(me: Vector3, at: Vector2, out: float) -> void:
 		var offset := at - center
 		var spot := center + offset.limit_length(river.width)
 		var water_level: float = river.level + f.world.s.water[river.river] * Land.RISE
-		_want.river = 0.75 * out
+		_want.river = 0.75 * out * (1.0 - smoothstep(40.0, 60.0, at.distance_to(spot)))
 		_river_spot = f.scene(spot, water_level)
-		if not _loops.has("river"): _loop("river").position = _river_spot
+		_place("river", _river_spot)
 	if Country.frozen(f.world): return
 	var falls: Dictionary = f.waterfalls.nearest(at, 100.0)
 	if falls.is_empty(): return
-	_want.cascade = (0.26 + f.world.s.water[falls.river] * 0.22) * out
+	_want.cascade = (0.26 + f.world.s.water[falls.river] * 0.22) * out * (1.0 - smoothstep(70.0, 100.0, at.distance_to(falls.pos)))
 	_falls_spot = f.scene(falls.pos, falls.height + f.world.s.water[falls.river] * Land.RISE)
-	if not _loops.has("cascade"): _loop("cascade").position = _falls_spot
+	_place("cascade", _falls_spot)
 
 func _fires(me: Vector3) -> void:
 	var best := 400.0
@@ -156,15 +195,19 @@ func _fires(me: Vector3) -> void:
 			best = d
 			spot = n.global_position
 	if best < 400.0:
-		_want.fire = 0.55
-		var p: Node = _loops.get("fire")
-		if p == null: p = _loop("fire")
-		p.position = spot
+		_want.fire = 0.55 * (1.0 - smoothstep(12.0, 20.0, sqrt(best)))
+		_fire_spot = spot
+		_place("fire", spot)
 
 ## One sound from one place.
 func call_out(nm: String, at: Vector3, loud := 1.0, reach := 120.0) -> void:
 	var gain := loud * Sfx.volume * Sfx.ambience
-	if gain < 0.004 or not Tones.made.has(nm): return
+	if gain < 0.004 or not Tones.made.has(nm) or reach <= 0.0 or at.distance_squared_to(f.player.position) > reach * reach: return
+	_update_calls()
+	if _calls.size() >= MAX_CALLS:
+		var oldest := _calls.pop_front() as AudioStreamPlayer3D
+		oldest.stop()
+		oldest.queue_free()
 	heard.append(nm)
 	if heard.size() > 60: heard.pop_front()
 	var p := AudioStreamPlayer3D.new()
@@ -172,27 +215,42 @@ func call_out(nm: String, at: Vector3, loud := 1.0, reach := 120.0) -> void:
 	p.position = at
 	p.unit_size = 12.0
 	p.max_distance = reach
-	p.pitch_scale = randf_range(0.93, 1.07) if nm != "bell" else 1.0
+	p.pitch_scale = _rng.randf_range(0.93, 1.07) if nm != "bell" else 1.0
 	p.volume_db = linear_to_db(gain)
+	p.set_meta("gain", loud)
 	if nm != "drip": p.bus = OUTSIDE
 	p.finished.connect(p.queue_free)
 	f.add_child(p)
+	_calls.append(p)
 	p.play()
+
+func _update_calls() -> void:
+	var active: Array[AudioStreamPlayer3D] = []
+	for p in _calls:
+		if not is_instance_valid(p) or p.is_queued_for_deletion(): continue
+		var gain: float = p.get_meta("gain") * Sfx.volume * Sfx.ambience
+		if gain < 0.004 or not p.playing:
+			p.stop()
+			p.queue_free()
+			continue
+		p.volume_db = linear_to_db(gain)
+		active.append(p)
+	_calls = active
 
 func _voices(dt: float) -> void:
 	var me: Vector3 = f.player.position
 	_next -= dt
 	if f.dungeon:
 		if _next <= 0.0 and not f.dungeon.indoors:
-			_next = randf_range(1.5, 6.0)
-			call_out("drip", me + Vector3(randf_range(-12, 12), 2, randf_range(-12, 12)), 0.4, 50.0)
+			_next = _rng.randf_range(1.5, 6.0)
+			call_out("drip", me + Vector3(_rng.randf_range(-12, 12), 2, _rng.randf_range(-12, 12)), 0.4, 50.0)
 		return
 	var w: World = f.world
 	var hour := fmod(w.s.hour, 24.0)
 	_bells(dt, me, int(hour))
 	_tink -= dt
 	if _tink <= 0.0:
-		_tink = randf_range(0.42, 0.55) if randf() < 0.8 else randf_range(3.0, 8.0) # a few blows, then the iron goes back in the fire
+		_tink = _rng.randf_range(0.42, 0.55) if _rng.randf() < 0.8 else _rng.randf_range(3.0, 8.0) # a few blows, then the iron goes back in the fire
 		if hour > 8.0 and hour < 17.5 and not f.live:
 			for sid in f.towns:
 				if w.s.setts[sid].type > 0 and f.towns[sid].position.distance_to(me) < 110.0: call_out("anvil", f.towns[sid].position + Vector3(14, 1, -9), 0.22, 90.0)
@@ -202,25 +260,25 @@ func _voices(dt: float) -> void:
 	var year := Country.day(w) / Country.YEAR
 	var sky: int = w.logistics.weather()
 	var cold: bool = Flora.season(year).snow > 0.4
-	_next = randf_range(4.0, 11.0) if not (hour > 4.5 and hour < 8.0) else randf_range(1.2, 4.0) # they are loudest at first light
+	_next = _rng.randf_range(4.0, 11.0) if not (hour > 4.5 and hour < 8.0) else _rng.randf_range(1.2, 4.0) # they are loudest at first light
 	if sky == 3 or f.live or f.in_danger or f.in_room(me): return
 	var by_day := hour > 4.8 and hour < 19.5
 	var who := ""
 	match biome:
 		Land.Biome.COAST, Land.Biome.WATER: who = "gull" if by_day else ""
-		Land.Biome.HIGHLAND, Land.Biome.SNOW: who = "crow" if by_day and randf() < 0.4 else ""
-		Land.Biome.MOOR: who = ("crow" if cold or randf() < 0.3 else "lark") if by_day else ""
-		Land.Biome.WOODLAND: who = ("crow" if cold else ["thrush", "finch", "cuckoo", "finch"].pick_random()) if by_day else "owl"
-		_: who = ("crow" if cold else ["lark", "finch", "thrush"].pick_random()) if by_day else ("owl" if randf() < 0.3 else "")
+		Land.Biome.HIGHLAND, Land.Biome.SNOW: who = "crow" if by_day and _rng.randf() < 0.4 else ""
+		Land.Biome.MOOR: who = ("crow" if cold or _rng.randf() < 0.3 else "lark") if by_day else ""
+		Land.Biome.WOODLAND: who = ("crow" if cold else ["thrush", "finch", "cuckoo", "finch"][_rng.randi_range(0, 3)]) if by_day else "owl"
+		_: who = ("crow" if cold else ["lark", "finch", "thrush"][_rng.randi_range(0, 2)]) if by_day else ("owl" if _rng.randf() < 0.3 else "")
 	if who == "cuckoo" and (year < 0.02 or year > 0.45): who = "thrush"
 	var field_: Vector3 = f.sparks.fallen(me) if by_day else Vector3.INF
 	if field_ != Vector3.INF:
-		_next = randf_range(1.5, 4.0)
-		call_out("crow", field_ + Vector3(randf_range(-20, 20), 12, randf_range(-20, 20)), 0.4)
+		_next = _rng.randf_range(1.5, 4.0)
+		call_out("crow", field_ + Vector3(_rng.randf_range(-20, 20), 12, _rng.randf_range(-20, 20)), 0.4)
 		return
-	if who == "" or (cold and randf() < 0.5) or (sky == 1 and randf() < 0.75): return
-	var dir := Vector2.from_angle(randf() * TAU) * randf_range(12.0, 42.0)
-	call_out(who, me + Vector3(dir.x, randf_range(5.0, 14.0), dir.y), {"owl": 0.5, "crow": 0.35, "gull": 0.4, "cuckoo": 0.4}.get(who, 0.26))
+	if who == "" or (cold and _rng.randf() < 0.5) or (sky == 1 and _rng.randf() < 0.75): return
+	var dir := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(12.0, 42.0)
+	call_out(who, me + Vector3(dir.x, _rng.randf_range(5.0, 14.0), dir.y), {"owl": 0.5, "crow": 0.35, "gull": 0.4, "cuckoo": 0.4}.get(who, 0.26))
 
 func _bells(dt: float, me: Vector3, hour: int) -> void:
 	if hour != _hour:
@@ -239,9 +297,23 @@ func _hooves(dt: float) -> void:
 	if going < 1.0 or f.player.airborne: return
 	_hoof -= dt * (1.3 + going * 0.30)
 	if _hoof > 0.0: return
-	_hoof = 1.0 if randf() < 0.5 else 0.55
+	_hoof = 1.0 if _rng.randf() < 0.5 else 0.55
 	var under := footing(f.player.position)
 	Sfx.play("step_water" if under == "water" else "step_snow" if under == "snow" else "hoof_stone" if under in ["stone", "wood"] else "hoof")
+
+## The current procedural walk has one contact per half cycle. Use real displacement so a blocked step stays quiet.
+func footstep(from: Vector3, previous_phase: float, dt: float) -> void:
+	var p: Player = f.player
+	if dt <= 0.0 or p.mounted or p.airborne or p.dodge_t > 0.0: return
+	var distance := Vector2(p.position.x - from.x, p.position.z - from.z).length()
+	var speed := distance / dt
+	if speed < 0.2 or speed > 30.0 or distance > 3.0: return
+	if floori(p._phase / PI) <= floori(previous_phase / PI): return
+	var cue := "step_" + footing(p.position)
+	var gain := lerpf(0.42, 0.85, smoothstep(1.2, 8.0, speed))
+	Sfx.play(cue, 0.0, gain)
+	heard.append(cue)
+	if heard.size() > 60: heard.pop_front()
 
 func footing(p: Vector3) -> String:
 	if f.dungeon: return "wood" if f.dungeon.indoors and f.dungeon.isle(p) != HousePlan.CELLAR else "stone"

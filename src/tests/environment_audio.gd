@@ -1,0 +1,213 @@
+class_name EnvironmentAudio extends RefCounted
+## Signal and world checks. Listening judgments belong in the review desk's notes.
+
+static func assets() -> void:
+	Tones.begin()
+	Tones.finish()
+	print("audio synthesis complete, checking imported candidates")
+	var classic := Tones.made.duplicate()
+	var sources := Tones.sources.duplicate()
+	assert(Tones.sources.wind == "synthesized")
+	assert(Tones.sources.rain == Tones.FIELD_RECORDINGS.rain)
+	assert(Tones.pitch("cascade") == 0.69)
+	for key: String in Tones.LOOPS:
+		assert(Tones.made[key].loop_mode == AudioStreamWAV.LOOP_FORWARD)
+	var wind: AudioStreamWAV = Tones.made.wind
+	Tones.apply_recordings({"wind": "res://assets/audio/absent-test-recording.wav", "river": "res://src/gfx/tones.gd"})
+	assert(Tones.made.wind == wind and Tones.made.river == classic.river)
+	assert(Tones.fallback.size() == 2, "Missing or incompatible recordings must leave the working sound intact")
+	Tones.fallback.clear()
+	Tones.apply_candidates()
+	assert(Tones.fallback.is_empty())
+	assert(Tones.pitch("cascade") == 1.0)
+	for key: String in Tones.CANDIDATE_RECORDINGS:
+		var path: String = Tones.CANDIDATE_RECORDINGS[key]
+		assert(Tones.sources[key] == path)
+		var clip: AudioStreamWAV = Tones.made[key]
+		assert(clip.mix_rate == 48000 and not clip.stereo and clip.format == AudioStreamWAV.FORMAT_16_BITS)
+		assert(is_equal_approx(clip.get_length(), 25.0))
+		assert(clip.loop_end == clip.data.size() / 2 and clip.loop_begin == 0)
+		var imported: AudioStreamWAV = load(path)
+		assert(imported.loop_mode == AudioStreamWAV.LOOP_DISABLED, "The shared imported resource must stay unchanged")
+		var peak := 0.0
+		var energy := 0.0
+		var data: PackedByteArray = clip.data
+		for i in data.size() / 2:
+			var sample := data.decode_s16(i * 2) / 32768.0
+			peak = maxf(peak, absf(sample))
+			energy += sample * sample
+		assert(peak <= 0.502 and energy > 0.0)
+		print("candidate %s %.1fs at %d Hz peak %.2f RMS %.5f" % [key, clip.get_length(), clip.mix_rate, peak, sqrt(energy / (data.size() / 2))])
+	for key: String in Tones.CANDIDATE_STEPS:
+		assert(Tones.variants[key].size() == 3)
+		for clip: AudioStreamWAV in Tones.variants[key]:
+			assert(clip.format == AudioStreamWAV.FORMAT_16_BITS and not clip.stereo and clip.mix_rate == 48000)
+			assert(clip.loop_mode == AudioStreamWAV.LOOP_DISABLED and clip.get_length() > 0.05 and clip.get_length() <= 0.9)
+		print("candidate %s has three distinct footstep files" % key)
+	Tones.made = classic
+	Tones.sources = sources
+	Tones.variants.clear()
+	print("audio assets ok, originals retained, candidates actually loaded, invalid assets kept working fallbacks")
+
+static func world(t: Node, map_seed: int) -> void:
+	assert(DisplayServer.get_name() != "headless", "Use a renderer so the real soundscape ticks")
+	Tones.begin()
+	while not Tones.ready(): await t.wait(0.05)
+	G.new_game(map_seed, 0, 1, "ranger", "Audio test")
+	var f := G.field
+	var w := G.world
+	for army in w.s.armies: w._idle(army, 900.0)
+	w.s.hour = 26.0 * 24.0 + 12.0
+	await t.wait(0.4)
+	var sc: Soundscape = f.soundscape
+	assert(not f.waterfalls.drops.is_empty())
+	var drop: Dictionary = f.waterfalls.drops[0]
+	f.place_player(drop.pos + drop.across * (drop.width + 4.0))
+	f.player.set_physics_process(false)
+	await t.wait(0.8)
+	sc._listen()
+	assert(sc._want.cascade > 0.0 and sc._loops.has("cascade"))
+	print("seed %d waterfall %s, %d real drops, source %s" % [map_seed, drop.pos, f.waterfalls.drops.size(), Tones.sources.cascade])
+	# Keep one generated drop for a controlled comparison at its range boundary.
+	var drops: Array = f.waterfalls.drops
+	f.waterfalls.drops = [drop]
+	var near: Vector2 = drop.pos + drop.across * 70.0
+	sc._want.cascade = 0.0
+	sc._water(f.at(near), near, 1.0)
+	var near_gain: float = sc._want.cascade
+	var far: Vector2 = drop.pos + drop.across * 98.0
+	sc._want.cascade = 0.0
+	sc._water(f.at(far), far, 1.0)
+	assert(near_gain > 0.0 and sc._want.cascade < near_gain * 0.03)
+	w.s.hour = 84.0 * 24.0
+	sc._want.river = 0.0
+	sc._want.cascade = 0.0
+	sc._water(f.at(near), near, 1.0)
+	assert(sc._want.river == 0.0 and sc._want.cascade == 0.0)
+	f.waterfalls.drops = drops
+	w.s.hour = 26.0 * 24.0 + 12.0
+	# A source handoff has two fixed positions and a bounded crossfade.
+	var first: Vector3 = f.player.position + Vector3(3, 0, 0)
+	sc._place("river", first)
+	var old: AudioStreamPlayer3D = sc._loops.river
+	old.position = first
+	old.play()
+	sc.level.river = 0.4
+	var next := first + Vector3(45, 0, 0)
+	sc._river_spot = next
+	sc._place("river", next)
+	assert(sc._retiring.river.player == old)
+	assert(sc._loops.river != old and sc._loops.river.position == next and old.position == first)
+	var offset_before: Vector3 = old.position - f.player.position
+	f._recentre(f.flat(f.player.position) + Vector2(320, 160))
+	assert((old.position - f.player.position).is_equal_approx(offset_before))
+	assert(sc._loops.river.position.is_equal_approx(sc._river_spot))
+	await t.wait(1.2)
+	assert(not sc._retiring.has("river"))
+	# Inaudible cues allocate no player, bursts are bounded, and their randomness is separate.
+	sc._update_calls()
+	var count := sc._calls.size()
+	sc.call_out("bell", f.player.position + Vector3(1000, 0, 0), 1.0, 20.0)
+	assert(sc._calls.size() == count)
+	seed(18345)
+	var expected := randf()
+	seed(18345)
+	for i in 40: sc.call_out("crow", f.player.position + Vector3(1, 1, 0), 0.05)
+	assert(randf() == expected)
+	assert(sc._calls.size() <= Soundscape.MAX_CALLS)
+	var active_calls := sc._calls.duplicate()
+	var old_ambience := Sfx.ambience
+	Sfx.ambience = 0.0
+	sc.tick(0.05)
+	assert(sc._calls.all(func(p): return not p.playing))
+	await t.get_tree().process_frame
+	assert(active_calls.all(func(p): return not is_instance_valid(p)), "Muted one-shots must release their nodes")
+	Sfx.ambience = old_ambience
+	# Other effects can precede the shelter filter on an already existing bus.
+	var bus := AudioServer.get_bus_index(Soundscape.OUTSIDE)
+	AudioServer.add_bus_effect(bus, AudioEffectEQ6.new(), 0)
+	var temporary := Soundscape.new(f)
+	temporary._set_up_filter()
+	assert(temporary._filter == sc._filter)
+	AudioServer.remove_bus_effect(bus, 0)
+	assert(sc._loops.size() <= Tones.LOOPS.size() + 1 and sc._retiring.size() <= Soundscape.PLACED.size())
+	print("environment audio ok on seed %d, range fade, freeze, handoff, origin shift, mute and call budget" % map_seed)
+
+static func walking(t: Node, map_seed: int) -> void:
+	G.new_game(map_seed, 0, 1, "ranger", "Walking audio test")
+	var f := G.field
+	var p: Player = f.player
+	for army in f.world.s.armies: f.world._idle(army, 900.0)
+	while not Tones.ready():
+		Tones.begin()
+		await t.wait(0.05)
+	# Find a clear straight run in this generated map, including the actual collision checks.
+	var home: Vector2 = f.flat(p.position)
+	var start := Vector2.INF
+	var direction := Vector2.ZERO
+	for i in 64:
+		var dir := Vector2.from_angle(i * TAU / 64)
+		var candidate: Vector2 = home + dir * 85.0
+		var clear := true
+		for k in range(0, 31, 2):
+			var at: Vector3 = f.at(candidate + dir * k)
+			if f.in_water(at) or f.resolve(at, p.radius).distance_to(at) > 0.1 or absf(at.y - f.at(candidate).y) > 2.0:
+				clear = false
+				break
+		if clear:
+			start = candidate
+			direction = dir
+			break
+	assert(start != Vector2.INF, "A generated map needs one clear thirty metre run")
+	var saved_ambience := Sfx.ambience
+	Sfx.ambience = 0.0
+	var record := AudioEffectRecord.new()
+	record.format = AudioStreamWAV.FORMAT_16_BITS
+	AudioServer.add_bus_effect(0, record)
+	var effect_index := AudioServer.get_bus_effect_count(0) - 1
+	record.set_recording_active(true)
+	var counts := []
+	for gait in ["walk", "run", "sprint"]:
+		f.place_player(start)
+		p.yaw = atan2(-direction.x, -direction.y)
+		p.walking = gait == "walk"
+		p._phase = 0.0
+		p.script_input = {"forward": true, "sprint": gait == "sprint"}
+		f.soundscape.heard.clear()
+		await t.wait(2.4)
+		var steps: Array = f.soundscape.heard.filter(func(x): return x.begins_with("step_"))
+		var distance: float = f.flat(p.position).distance_to(start)
+		assert(distance > 2.5 and steps.size() == floori(p._phase / PI))
+		counts.append(steps.size())
+		print("%s moved %.1fm, heard %d contacts, phase expected %d" % [gait, distance, steps.size(), floori(p._phase / PI)])
+		p.script_input = {"forward": false}
+		await t.wait(0.8)
+		f.soundscape.heard.clear()
+		await t.wait(0.6)
+		assert(f.soundscape.heard.filter(func(x): return x.begins_with("step_")).is_empty())
+	assert(counts[0] < counts[1] and counts[1] < counts[2])
+	# Zero displacement, airborne motion and riding cannot make boot contacts.
+	f.soundscape.heard.clear()
+	for i in 8: f.soundscape.footstep(p.position, p._phase - PI, 1.0 / 60)
+	p.airborne = true
+	f.soundscape.footstep(p.position - Vector3(0.1, 0, 0), p._phase - PI, 1.0 / 60)
+	p.airborne = false
+	p.set_mounted(true)
+	f.soundscape.footstep(p.position - Vector3(0.1, 0, 0), p._phase - PI, 1.0 / 60)
+	assert(f.soundscape.heard.is_empty())
+	p.set_mounted(false)
+	p.script_input = {"forward": false}
+	if not f.land.bridges.is_empty():
+		var bridge: Dictionary = f.land.bridges[0]
+		assert(f.soundscape.footing(f.scene(bridge.pos, bridge.height)) == "wood")
+	if "--audio-candidates" in OS.get_cmdline_user_args():
+		var last := -1
+		for i in 12:
+			Sfx.play("step_grass", 0.0, 0.3)
+			assert(Sfx._last_take.step_grass != last)
+			last = Sfx._last_take.step_grass
+	record.set_recording_active(false)
+	if t.out != "": record.get_recording().save_to_wav(t.out.path_join("walking-%d-%s.wav" % [map_seed, "candidate" if Tones.variants.has("step_grass") else "current"]))
+	AudioServer.remove_bus_effect(0, effect_index)
+	Sfx.ambience = saved_ambience
+	print("walking audio ok on seed %d, gait contacts, idle, blocked, airborne, mounted, bridge surface and variation checks" % map_seed)

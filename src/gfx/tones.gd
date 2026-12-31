@@ -1,9 +1,17 @@
 class_name Tones extends RefCounted
-## The sounds of the country, worked out from noise and sines. Made once, away from the main thread, then kept.
+## Recorded and synthesized sounds of the country. The synthetic version is always available.
 const RATE := 22050
-const LOOPS := ["wind", "rain", "river", "surf", "crickets", "bustle", "fire", "deep", "fray"]
+const LOOPS := ["wind", "rain", "river", "cascade", "surf", "crickets", "bustle", "fire", "deep", "fray"]
 const FIELD_RECORDINGS := {"river": "res://assets/audio/flowing-water-loop.wav", "rain": "res://assets/audio/rain-loop.wav"}
+const CANDIDATE_RECORDINGS := {"wind": "res://assets/audio/candidates/upland-wind-loop.wav", "cascade": "res://assets/audio/candidates/waterfall-loop.wav", "fire": "res://assets/audio/candidates/wood-fire-loop.wav"}
+const CANDIDATE_STEPS := {
+	"step_grass": ["res://assets/audio/candidates/step-grass-1.wav", "res://assets/audio/candidates/step-grass-2.wav", "res://assets/audio/candidates/step-grass-3.wav"],
+	"step_stone": ["res://assets/audio/candidates/step-stone-1.wav", "res://assets/audio/candidates/step-stone-2.wav", "res://assets/audio/candidates/step-stone-3.wav"],
+	"step_wood": ["res://assets/audio/candidates/step-wood-1.wav", "res://assets/audio/candidates/step-wood-2.wav", "res://assets/audio/candidates/step-wood-3.wav"]}
 static var made := {}        # name -> AudioStreamWAV
+static var sources := {}     # name -> resource path or synthesized
+static var fallback := {}    # rejected recording paths, for diagnostics
+static var variants := {}    # cue -> optional takes in the selected profile
 static var _raw := {}
 static var _task := -1
 
@@ -20,16 +28,58 @@ static func finish() -> void: # waits for the work if it is still going
 	if _task < 0: return
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
-	for k: String in _raw: made[k] = _wav(_raw[k], k in LOOPS)
-	for k in FIELD_RECORDINGS:
-		var path: String = FIELD_RECORDINGS[k]
-		if not ResourceLoader.exists(path): continue
-		var clip := ResourceLoader.load(path) as AudioStreamWAV
-		if clip == null or clip.format != AudioStreamWAV.FORMAT_16_BITS or clip.stereo: continue
-		clip.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		clip.loop_end = clip.data.size() / 2 # the field loops are mono PCM16
-		made[k] = clip
+	for k: String in _raw:
+		made[k] = _wav(_raw[k], k in LOOPS)
+		sources[k] = "synthesized"
+	apply_recordings(FIELD_RECORDINGS)
+	# Until a dedicated waterfall passes listening review, preserve the existing slowed river.
+	made.cascade = made.river
+	sources.cascade = sources.river
+	if "--audio-candidates" in OS.get_cmdline_user_args(): apply_candidates()
 	_raw = {}
+
+static func apply_candidates() -> void:
+	apply_recordings(CANDIDATE_RECORDINGS)
+	for key: String in CANDIDATE_STEPS:
+		var takes: Array[AudioStreamWAV] = []
+		for path: String in CANDIDATE_STEPS[key]:
+			var clip := recording(path, false)
+			if clip != null: takes.append(clip)
+		if takes.size() != CANDIDATE_STEPS[key].size():
+			fallback[key] = "incomplete footstep set"
+			continue
+		variants[key] = takes
+		made[key] = takes[0]
+		sources[key] = CANDIDATE_STEPS[key][0]
+		fallback.erase(key)
+
+static func apply_recordings(paths: Dictionary) -> void:
+	for k: String in paths:
+		if not made.has(k): continue
+		var path: String = paths[k]
+		var clip := recording(path, k in LOOPS)
+		if clip == null:
+			fallback[k] = path
+			continue
+		made[k] = clip
+		sources[k] = path
+		fallback.erase(k)
+
+static func recording(path: String, loop: bool) -> AudioStreamWAV:
+	if not ResourceLoader.exists(path): return null
+	var loaded := ResourceLoader.load(path)
+	if not loaded is AudioStreamWAV: return null
+	var clip := loaded as AudioStreamWAV
+	if clip.format != AudioStreamWAV.FORMAT_16_BITS or clip.stereo or clip.mix_rate <= 0 or clip.data.is_empty() or clip.data.size() % 2 != 0: return null
+	# Never change a shared imported resource's loop settings.
+	clip = clip.duplicate() as AudioStreamWAV
+	clip.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
+	clip.loop_begin = 0
+	clip.loop_end = clip.data.size() / 2
+	return clip
+
+static func pitch(nm: String) -> float:
+	return 0.69 if nm == "cascade" and sources.get(nm) == sources.get("river") else 1.0
 
 static func _wav(x: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
 	var data := PackedByteArray()
