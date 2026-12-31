@@ -203,7 +203,7 @@ The order above was followed, but with our own parts instead of borrowed ones. E
 
 Nothing moves differently. Each set hangs on the joints that were there, so no walk, blow or gallop was rewritten.
 
-What these five sets cost, with them and without, on one computer, the two taken in turns:
+What these five sets cost at Balanced graphics, with them and without, on one computer, the two taken in turns:
 
 | Where | Pictures a second, with | without |
 |---|---|---|
