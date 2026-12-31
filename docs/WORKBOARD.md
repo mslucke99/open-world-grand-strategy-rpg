@@ -69,6 +69,8 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`third-draft`) | Models made in Blender and loaded as parts, starting with a few things in a room and one named person. [Chapter 27 of the third draft](third-draft/README.md) | new `tools/blender/`, `assets/parts/`, `src/gfx/parts.gd`; small hooks in `src/gfx/dressing.gd`, `src/world3d/cast.gd`, and for a low/high detail setting `src/core/prefs.gd`, `src/ui/ui.gd`, `src/tests/tests.gd`; on that branch only | in progress |
 | Codex (`bonus/delves`) | Writing only. [Shared production plan](production/README.md) and [voice trial](production/voices.md) | `docs/production/`, `docs/design/19-voices-and-sound.md` and this board | Plan joined. The individual jobs remain open subject to current claims. |
 
+| Codex (`bonus/delves`) | S1 and the water, wind and fire portion of S3. Audit the installed audio tools, prepare traceable ambience, and improve loop loading and nearby transitions | `assets/audio/`, `src/gfx/tones.gd`, `src/world3d/soundscape.gd`, new `tools/audio/` and isolated audio tests, `docs/production/sound.md` | in progress |
+
 ## Free to take
 
 The order I would take these in is in [23](design/23-the-rest.md).
