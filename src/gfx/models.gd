@@ -34,7 +34,8 @@ static func dress(root: Node3D, look: String, cloth: Color, accent: Color, outfi
 	var key := [look, cloth.to_rgba32(), accent.to_rgba32(), outfit, variant, bow, charm, Look.level]
 	if not _people.has(key):
 		if _people.size() >= 384: _people.erase(_people.keys()[0])
-		if look in ["wolf", "spider"]: _people[key] = _beast(look, cloth)
+		if look in ["wolf", "spider", "bones", "wraith", "troll"] and not Parts.file("beasts").is_empty(): _people[key] = Figures.monster(look, cloth, accent, variant)
+		elif look in ["wolf", "spider"]: _people[key] = _beast(look, cloth)
 		elif look == "bones": _people[key] = _bones(accent, variant)
 		elif look == "wraith": _people[key] = _wraith(cloth)
 		elif look == "troll": _people[key] = _troll(cloth)

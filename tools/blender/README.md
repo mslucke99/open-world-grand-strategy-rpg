@@ -86,6 +86,12 @@ drawings in `Models._human` and `Carved`, which Light graphics still use. A new 
 A name ending in 0, 1 or 2 is that grade of gear; a thing without a number looks the same at every grade. `-- arms`
 lays them all out.
 
+## What they fight
+
+`beasts.py` makes the wolf, cave spider, skeleton, wraith and troll into `assets/parts/fine/beasts.glb`, on the joints the
+code drawings have. `Figures.monster` puts them together and draws their glowing eyes and hands, so a head that moves
+needs its lights moved too. `-- beasts` lines them up; add `back` or `old`.
+
 ## Soft shading
 
 `kit.py` darkens each corner of a part by how much of its own piece stands close over it, and writes that as vertex colour.

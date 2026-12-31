@@ -139,6 +139,67 @@ static func held(m: MB, what: String, accent: Color, grade := 0, at := Vector3(0
 	return Parts.add(m, "arms", Transform3D(Basis.IDENTITY, at), {"trim": accent, "wood": Models.WOOD, "steel": Models.STEEL,
 		"leather": Models.LEATHER, "brass": Models.BRASS, "linen": Models.LINEN}, named)
 
+## The things that are fought, in the shape Models._beast, _bones, _wraith and _troll give them, from
+## assets/parts/fine/beasts.glb (tools/blender/beasts.py). Their lights are drawn here, where the heads are.
+static func monster(look: String, col: Color, accent: Color, variant: int) -> Dictionary:
+	var made := func(what: String, paint: Dictionary, m := MB.new()) -> ArrayMesh:
+		Parts.add(m, "beasts", Transform3D.IDENTITY, paint, what)
+		return m.mesh()
+	var m := MB.new()
+	match look:
+		"wolf":
+			var paint := {"coat": col, "hair": col.darkened(0.45), "linen": col.lerp(Color(0.72, 0.68, 0.62), 0.42), "dye": Color(0.55, 0.18, 0.16)}
+			var eyes := m.surface(Deeps.glowing(Color(1.0, 0.78, 0.25), 1.6))
+			for s in [-1, 1]: eyes.ball(Vector3(0.068 * s, 1.108, -0.872), 0.018, Color.WHITE, 0.8, 6)
+			var fore: ArrayMesh = made.call("wolffore", paint)
+			var hind: ArrayMesh = made.call("wolfhind", paint)
+			return {"body": [made.call("wolf", paint, m), Vector3.ZERO], "tail": [made.call("wolftail", paint), Vector3(0, 0.80, 0.58)],
+				"leg_l": [fore, Vector3(-0.125, 0.62, -0.38)], "leg_r": [fore, Vector3(0.125, 0.62, -0.38)],
+				"hind_l": [hind, Vector3(-0.115, 0.62, 0.44)], "hind_r": [hind, Vector3(0.115, 0.62, 0.44)]}
+		"spider":
+			var paint := {"coat": col, "dye": Color(0.62, 0.20, 0.14)}
+			var eyes := m.surface(Deeps.glowing(Color(1.0, 0.16, 0.08), 1.6))
+			for s in [-1, 1]: eyes.ball(Vector3(0.065 * s, 0.548, -0.488), 0.045, Color.WHITE, 1.0, 8).ball(Vector3(0.150 * s, 0.556, -0.418), 0.030, Color.WHITE, 1.0, 6)
+			return {"body": [made.call("spider", paint, m), Vector3.ZERO],
+				"leg_l": [made.call("spiderlegs0", paint), Vector3(0, 0.40, 0)], "leg_r": [made.call("spiderlegs1", paint), Vector3(0, 0.40, 0)]}
+		"bones":
+			var paint := {"bone": Color(0.80, 0.76, 0.62), "coat": accent.darkened(0.45).lerp(Color(0.25, 0.23, 0.19), 0.5), "leather": Models.LEATHER, "steel": Models.STEEL}
+			var eyes := m.surface(Deeps.glowing(Color(0.45, 0.95, 0.70), 1.8))
+			for s in [-1, 1]: eyes.ball(Vector3(0.047 * s, 1.662, -0.116), 0.011, Color.WHITE, 1.0, 6)
+			Parts.add(m, "beasts", Transform3D.IDENTITY, paint, "skeleton")
+			if variant % 2 == 0: Parts.add(m, "beasts", Transform3D.IDENTITY, paint, "cap")
+			var leg: ArrayMesh = made.call("boneleg", paint)
+			var armed := MB.new()
+			Models.weapon(armed, "sword", Color(0.45, 0.33, 0.24))
+			return {"body": [m.mesh(), Vector3.ZERO], "leg_l": [leg, Vector3(-0.115, 0.80, 0)], "leg_r": [leg, Vector3(0.115, 0.80, 0)],
+				"arm_l": [made.call("bonearm", paint), Vector3(-0.304, 1.403, 0)], "arm_r": [made.call("bonearm", paint, armed), Vector3(0.304, 1.403, 0)]}
+		"wraith":
+			var paint := {"coat": col, "steel": Models.STEEL}
+			var cold := m.surface(Deeps.glowing(Color(0.45, 0.92, 1.0), 2.2))
+			for s in [-1, 1]: cold.ball(Vector3(0.045 * s, 1.655, -0.104), 0.018, Color.WHITE, 0.7, 8)
+			var arm := MB.new()
+			var hand := arm.surface(Deeps.glowing(Color(0.45, 0.92, 1.0), 1.1))
+			for k in 4: # long fingers, two joints and a nail
+				var x := (k - 1.5) * 0.026
+				Models._rod(hand, Vector3(x, -0.56, -0.01), Vector3(x * 1.5, -0.67, -0.04), 0.014, 0.010, Color.WHITE, 5)
+				Models._rod(hand, Vector3(x * 1.5, -0.67, -0.04), Vector3(x * 1.7, -0.76 - 0.02 * (k % 2), -0.09), 0.010, 0.002, Color.WHITE, 5)
+			Models._rod(hand, Vector3(-0.045, -0.57, -0.01), Vector3(-0.085, -0.66, -0.07), 0.014, 0.003, Color.WHITE, 5)
+			var sleeve: ArrayMesh = made.call("shroudarm", paint, arm)
+			var trail: ArrayMesh = made.call("wisp", paint)
+			return {"body": [made.call("wraith", paint, m), Vector3.ZERO], "leg_l": [trail, Vector3(-0.10, 0.80, 0.04)], "leg_r": [trail, Vector3(0.10, 0.80, 0.04)],
+				"arm_l": [sleeve, Vector3(-0.304, 1.403, 0)], "arm_r": [sleeve, Vector3(0.304, 1.403, 0)]}
+		"troll":
+			var paint := {"skin": Color(0.45, 0.50, 0.36), "blush": Color(0.60, 0.60, 0.44), "iris": Color(0.30, 0.42, 0.17), "bone": Color(0.86, 0.82, 0.68),
+				"hair": Color(0.22, 0.20, 0.14), "coat": col, "leather": Models.LEATHER, "steel": Models.STEEL}
+			var eyes := m.surface(Deeps.glowing(Color(1.0, 0.70, 0.20), 1.4))
+			for s in [-1, 1]: eyes.ball(Vector3(0.066 * s, 1.500, -0.380), 0.018, Color.WHITE, 0.8, 6)
+			var leg: ArrayMesh = made.call("trollleg", paint)
+			var armed := MB.new()
+			Models.weapon(armed, "club", col)
+			return {"body": [made.call("troll", paint, m), Vector3.ZERO], "leg_l": [leg, Vector3(-0.17, 0.80, 0)], "leg_r": [leg, Vector3(0.17, 0.80, 0)],
+				"arm_l": [made.call("trollarm", paint), Vector3(-0.41, 1.34, 0)], "arm_r": [made.call("trollarm", paint, armed), Vector3(0.41, 1.34, 0)]}
+	return {}
+
 ## The pieces of Models._horse, in the same shape, from assets/parts/fine/horse.glb (tools/blender/horse.py).
 static func horse(coat: Color, accent: Color, war: bool, variant: int) -> Dictionary:
 	var paint := {"coat": coat, "hair": coat.darkened(0.63), "hose": Models.LINEN.darkened(0.21) if variant == 1 else coat.darkened(0.4), "trim": accent,

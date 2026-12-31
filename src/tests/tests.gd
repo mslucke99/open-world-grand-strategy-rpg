@@ -3201,6 +3201,22 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 	assert(plain_sword != Models.equipment("sword", Color.RED, 1), "the setting is part of what is kept")
 	for what in ["sword", "dagger", "axe", "hatchet", "club", "spear", "lance", "bow", "staff", "shield", "tome"]:
 		for grade in 3: assert(Models.equipment(what, Color.RED, grade).get_surface_count() > 0, "no %s at grade %d" % [what, grade])
+	Look.level = 0 # and what they fight
+	assert(Parts.file("beasts").is_empty())
+	var plain_wolf := Models.person("wolf", Color.DIM_GRAY, Color.RED)
+	Look.level = 2
+	var beasts := Parts.file("beasts")
+	for name in ["wolf", "wolffore", "wolfhind", "wolftail", "spider", "spiderlegs0", "spiderlegs1", "skeleton", "cap", "boneleg", "bonearm",
+			"wraith", "wisp", "shroudarm", "troll", "trollleg", "trollarm"]: assert(beasts.has(name), "nobody modelled %s" % name)
+	for name: String in beasts:
+		for surface: Dictionary in beasts[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	var joints := {"wolf": ["body", "tail", "leg_l", "leg_r", "hind_l", "hind_r"], "spider": ["body", "leg_l", "leg_r"]}
+	for look in ["wolf", "spider", "bones", "wraith", "troll"]:
+		var thing := Models.person(look, Color.DIM_GRAY, Color.RED)
+		for part: String in joints.get(look, ["body", "leg_l", "leg_r", "arm_l", "arm_r"]): assert(thing.get_node(part).mesh.get_surface_count() > 0, "%s has no %s" % [look, part])
+		if look == "wolf": assert(thing.get_node("body").mesh != plain_wolf.get_node("body").mesh)
+		thing.free()
+	plain_wolf.free()
 	Look.level = was
 	Look.level = 2 # on a figure with a carved face, the brows that move are hers
 	var her := Models.person("civ", Color.WHITE, Color.WHITE, "wool")
