@@ -69,21 +69,65 @@ def head():
     return p
 
 
+# Where her hair stops behind: (how far round, how many rings up from the jaw). 5 is the side of her head, 9 the middle of
+# the back. High over the ear, then down behind it to a soft point where it is gathered into the plait.
+NAPE = [(5.0, 8.3), (6.0, 7.6), (7.0, 4.7), (8.0, 3.4), (9.0, 2.3)]
+
+
+def _edge(u):
+    for (u0, v0), (u1, v1) in zip(NAPE, NAPE[1:]):
+        if u <= u1:
+            return v0 + (v1 - v0) * max(u - u0, 0.0) / (u1 - u0)
+    return NAPE[-1][1]
+
+
+def _on(grid, s, u, v):
+    """The point of her head that far round and that far up, on side s. u and v need not fall on the grid."""
+    x, y = min(u * COLS, len(grid[0]) - 1.001), min(v * ROWS, len(grid) - 1.001)
+    k, i = int(x), int(y)
+    low = add(mul(grid[i][k], 1 - (x - k)), mul(grid[i][k + 1], x - k))
+    high = add(mul(grid[i + 1][k], 1 - (x - k)), mul(grid[i + 1][k + 1], x - k))
+    q = add(mul(low, 1 - (y - i)), mul(high, y - i))
+    return (q[0] * s, q[1], q[2])
+
+
 def hair(p, grid):
     centre = (0.0, 0.19, 0.0)
 
-    def lift(q):
+    def lift(q, far=0.012):
         out = (q[0] - centre[0], q[1] - centre[1], q[2] - centre[2])
-        return add(q, mul(out, 0.012 / math.sqrt(sum(v * v for v in out))))
+        return add(q, mul(out, far / math.sqrt(sum(v * v for v in out))))
+
+    def lock(q):
+        p.quad(*q, "hair~%d" % [0, 1, 0, -1, 0, 1][int(abs(q[0][0]) * 130 + abs(q[0][2]) * 70) % 6], berta._inside(berta._mid(*q)))
 
     for s in (1, -1):
+        # the front and temples, as the plain set has them
         for a, b, c, d, i, j in _quads(grid, s):
-            behind = j >= 6 and i >= 4
-            above = j == 5 and i >= 8                  # over the ear, and no bald patch there
-            over = i >= 14 or (i == 13 and j >= 3)
-            if behind or above or over:
-                q = (lift(a), lift(b), lift(c), lift(d))
-                p.quad(*q, "hair~%d" % [0, 1, 0, -1, 0, 1][(j * 2 + int(q[0][2] * 90)) % 6], berta._inside(berta._mid(*q)))
+            if j < 5 and (i >= 14 or (i == 13 and j >= 3)):
+                lock((lift(a), lift(b), lift(c), lift(d)))
+        # the back, cut to the line of the nape: it lies down to the skin where it ends
+        for k in range(5 * COLS, len(grid[0]) - 1):
+            u0, u1 = k / COLS, (k + 1) / COLS
+            e0, e1 = _edge(u0), _edge(u1)
+            for i in range(1, len(grid)):
+                va, vb = max((i - 1) / ROWS, e0), max((i - 1) / ROWS, e1)
+                vd, vc = max(i / ROWS, e0), max(i / ROWS, e1)
+                if vd <= va and vc <= vb:
+                    continue
+                q = [lift(_on(grid, s, u, v), 0.004 + 0.008 * min(v - e, 1.0)) for u, v, e in ((u0, va, e0), (u1, vb, e1), (u1, vc, e1), (u0, vd, e0))]
+                if vd <= va:
+                    p.tri(q[0], q[1], q[2], "hair", berta._inside(berta._mid(*q)))
+                elif vc <= vb:
+                    p.tri(q[0], q[1], q[3], "hair", berta._inside(berta._mid(*q)))
+                else:
+                    lock(tuple(q))
+        # strands drawn back and down into the plait
+        for n, way in enumerate([[(5.2, 10.2), (6.4, 8.8), (7.8, 6.4), (8.85, 4.3)], [(6.0, 11.8), (7.0, 9.8), (8.0, 6.8), (8.9, 4.5)],
+                                 [(5.7, 8.7), (6.8, 7.0), (7.9, 5.0), (8.9, 3.7)], [(7.6, 4.3), (8.3, 3.8), (8.95, 3.6)],
+                                 [(7.6, 12.6), (8.3, 9.6), (8.9, 6.0)]]):
+            path = [lift(_on(grid, s, u, v), 0.0135) for u, v in way]
+            p.tube(path, [0.0022] + [0.0062] * (len(path) - 2) + [0.0036], "hair~%d" % (1 if n % 2 else -1), 5)
         top = [(x * s, y, z) for x, y, z in grid[-1]]
         for k in range(len(top) - 1):
             p.tri(lift(top[k]), lift(top[k + 1]), (0, .352, .004), "hair", (0, .2, 0))
