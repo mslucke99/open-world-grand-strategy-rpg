@@ -3,6 +3,7 @@ class_name Wares extends RefCounted
 const DYES := [Color(0.62, 0.24, 0.20), Color(0.26, 0.40, 0.55), Color(0.76, 0.62, 0.32), Color(0.32, 0.46, 0.30), Color(0.48, 0.30, 0.45)]
 
 static func bottle(b: MB, p: Vector3, col: Color, s := 1.0) -> void:
+	if Parts.piece(b, "bottle", p, fposmod(p.x * 9.1 + p.z * 6.7, TAU), {"glass": col, "dye": col}, s): return
 	b.cyl(p, 0.065 * s, 0.075 * s, 0.17 * s, col, 7).cyl(p + Vector3.UP * 0.17 * s, 0.075 * s, 0.024 * s, 0.06 * s, col, 7)
 	b.cyl(p + Vector3.UP * 0.23 * s, 0.024 * s, 0.028 * s, 0.08 * s, col.lightened(0.1), 6).cyl(p + Vector3.UP * 0.30 * s, 0.02 * s, 0.02 * s, 0.035 * s, Color(0.66, 0.50, 0.32), 5)
 
@@ -43,10 +44,12 @@ static func shield(b: MB, p: Vector3, yaw: float, col: Color, mark: Color, s := 
 	b.ball(p + bs * Vector3(0, 0, 0.09), s * 0.24, Color(0.72, 0.74, 0.77), 1.0, 7)
 
 static func mug(b: MB, p: Vector3) -> void:
+	if Parts.piece(b, "mug", p, fposmod(p.x * 7.7 + p.z * 4.3, TAU)): return
 	b.cyl(p, 0.065, 0.06, 0.15, Color(0.56, 0.40, 0.24), 8).cyl(p + Vector3.UP * 0.14, 0.055, 0.045, 0.035, Color(0.93, 0.88, 0.76), 8)
 	b.box(p + Vector3(0.09, 0.075, 0), Vector3(0.05, 0.09, 0.02), Color(0.45, 0.31, 0.18))
 
 static func meal(b: MB, p: Vector3, k: int) -> void:
+	if Parts.piece(b, "meal%d" % (k % 3), p, fposmod(p.x * 5.9 + p.z * 8.1, TAU), {"dye": Color(0.46, 0.20, 0.34)}): return
 	b.cyl(p, 0.15, 0.17, 0.025, Color(0.70, 0.62, 0.50), 10)
 	match k % 3:
 		0: b.ball(p + Vector3.UP * 0.07, 0.11, Color(0.72, 0.47, 0.24), 0.65, 7)
@@ -58,10 +61,15 @@ static func meal(b: MB, p: Vector3, k: int) -> void:
 			Flora.limb(b, p + Vector3(0.05, 0.08, 0), p + Vector3(0.2, 0.12, 0.02), 0.025, 0.02, Color(0.88, 0.83, 0.72), 5)
 
 static func candle(b: MB, p: Vector3) -> void:
-	b.cyl(p, 0.07, 0.05, 0.03, Color(0.42, 0.36, 0.26), 7).cyl(p + Vector3.UP * 0.03, 0.028, 0.024, 0.14, Color(0.90, 0.84, 0.70), 6)
+	if not Parts.piece(b, "candle", p, fposmod(p.x * 3.3 + p.z * 9.9, TAU)):
+		b.cyl(p, 0.07, 0.05, 0.03, Color(0.42, 0.36, 0.26), 7).cyl(p + Vector3.UP * 0.03, 0.028, 0.024, 0.14, Color(0.90, 0.84, 0.70), 6)
 	b.surface(Deeps.glowing(Color(1.0, 0.66, 0.24), 3.0)).cyl(p + Vector3.UP * 0.17, 0.016, 0.0, 0.07, Color.WHITE, 5)
 
+static func lantern(b: MB, p: Vector3, yaw: float) -> void: # about its foot. Only the detailed set has one; it is extra, so there is nothing to draw without it
+	if Parts.piece(b, "lantern", p, yaw): b.surface(Deeps.glowing(Color(1.0, 0.66, 0.24), 2.2)).cyl(p + Vector3.UP * 0.095, 0.014, 0.0, 0.06, Color.WHITE, 5)
+
 static func keg(b: MB, p: Vector3, yaw: float, s := 1.0) -> void: # on its side, its tap towards yaw
+	if Parts.piece(b, "keg", p, yaw, {}, s): return
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(PI / 2, yaw, 0)
 	var wood := Color(0.47, 0.31, 0.18)
@@ -82,7 +90,7 @@ static func rug(b: MB, p: Vector3, yaw: float, w: float, d: float, col: Color, m
 
 static func table(b: MB, p: Vector3, r: RandomNumberGenerator) -> void: # laid, with stools about it
 	var oak := Color(0.55, 0.38, 0.22)
-	b.cyl(p, 0.34, 0.26, 0.10, Dressing.WOOD, 8).cyl(p + Vector3.UP * 0.1, 0.12, 0.10, 0.75, Dressing.WOOD, 8).cyl(p + Vector3.UP * 0.84, 0.80, 0.80, 0.08, oak, 16).cyl(p + Vector3.UP * 0.80, 0.74, 0.78, 0.05, oak.darkened(0.2), 16)
+	if not Parts.piece(b, "table", p, fposmod(p.x * 2.3 + p.z * 1.7, TAU), {"wood": oak}): b.cyl(p, 0.34, 0.26, 0.10, Dressing.WOOD, 8).cyl(p + Vector3.UP * 0.1, 0.12, 0.10, 0.75, Dressing.WOOD, 8).cyl(p + Vector3.UP * 0.84, 0.80, 0.80, 0.08, oak, 16).cyl(p + Vector3.UP * 0.80, 0.74, 0.78, 0.05, oak.darkened(0.2), 16)
 	candle(b, p + Vector3.UP * 0.92)
 	for i in 3:
 		var a := i * 2.1
@@ -97,6 +105,7 @@ static func table(b: MB, p: Vector3, r: RandomNumberGenerator) -> void: # laid, 
 static func hearth(b: MB, p: Vector3, yaw: float) -> Vector3: # against a wall, facing yaw. Returns where the fire is
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)
+	Parts.piece(b, "irons", p + bs * Vector3(-0.92, 0.16, 0.62), yaw) # the fire irons, on the hearthstone
 	var rock := b.surface(RegionalArt.material(RegionalArt.Surface.STONE, false), 1.6)
 	var c := Color(0.66, 0.63, 0.57)
 	for s in [-1, 1]: rock.box(p + bs * Vector3(s * 0.88, 0.75, 0), Vector3(0.42, 1.5, 0.85), c, turn)

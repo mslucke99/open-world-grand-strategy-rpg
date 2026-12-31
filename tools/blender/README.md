@@ -51,7 +51,16 @@ To see the two side by side in the game's own painter (plain on the left), with 
 godot --path . -s tools/blender/look.gd -- props
 ```
 
-`berta`, `face`, `turn`, `heads` and `swing` work in place of `props`. The picture goes to `builds/blender/`.
+`berta`, `face`, `turn`, `heads`, `swing`, `inn`, `rooms` and `wares` work in place of `props`. The picture goes to `builds/blender/`.
+
+## The household set
+
+`furniture.py` makes the furniture of a house and what stands on it, into `assets/parts/fine/room.glb`. It has no plain set:
+Light graphics go on drawing these in code. A piece faces +z, as `Furnish` draws it (the other parts face -z), and takes the
+floor that its entry in `HousePlan.FURNISH` gives it. Place one with `Parts.piece(b, "chest", p, yaw, paint)`.
+
+- A lathed shape faces away from its axis. For the inside of a bowl or a pan use `dish`, or it is see-through from above.
+- `-- inn`, `rooms` and `wares` show the set; add `old` to see the drawings it stands in for.
 
 ## Soft shading
 

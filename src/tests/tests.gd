@@ -3145,6 +3145,19 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 			assert(a.grow(0.04).encloses(b), "%s %s: %s is not within %s" % [name, object, b, a])
 		for object: String in fine:
 			for s: Dictionary in fine[object]: assert(Parts.PAINT.has(s.slot) or s.slot in ["skin", "hair", "coat", "cloak", "trim", "hose", "iris", "lip", "blush", "oak"], "%s: nobody paints %s" % [name, s.slot])
+	Look.level = 0 # the household set is detailed only: Light graphics draw the furniture in code
+	assert(Parts.file("room").is_empty())
+	Look.level = 2
+	var room := Parts.file("room")
+	var floor_taken := {"longtable": Vector2(4.0, 1.5), "chest": Vector2(1.5, 1.0), "bed": Vector2(1.5, 2.5), "bunk": Vector2(1.5, 2.5), "pallet": Vector2(1.0, 2.0),
+		"shelves": Vector2(2.5, 0.5), "desk": Vector2(2.0, 1.0), "bookcase": Vector2(2.0, 0.5), "wardrobe": Vector2(1.5, 0.5), "dresser": Vector2(2.0, 0.5), "counter": Vector2(3.5, 1.0),
+		"workbench": Vector2(3.0, 1.2), "rack": Vector2(2.0, 0.5), "clock": Vector2(0.5, 0.5), "strongbox": Vector2(1.0, 1.0), "washstand": Vector2(1.0, 0.5)}
+	for name in floor_taken.keys() + ["table", "chair", "mug", "bottle", "candle", "meal0", "meal1", "meal2", "keg", "irons", "lantern", "scales", "spear", "plate", "blanket", "throw", "coat"]:
+		assert(room.has(name), "the household set has no %s" % name)
+		for surface: Dictionary in room[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+		if floor_taken.has(name): # no wider than the floor it takes, or it stands in a wall or a doorway
+			var size := _around(room[name]).size
+			assert(size.x <= floor_taken[name].x + 0.2 and size.z <= floor_taken[name].y + 0.2, "%s is %s on a floor of %s" % [name, size, floor_taken[name]])
 	Look.level = was
 	Look.level = 2 # on a figure with a carved face, the brows that move are hers
 	var her := Models.person("civ", Color.WHITE, Color.WHITE, "wool")

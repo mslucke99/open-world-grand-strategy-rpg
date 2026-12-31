@@ -7,7 +7,9 @@ const DIR := "res://assets/parts/"
 const STEP := 0.03 # what "wood~1" is lighter than "wood" by
 const PAINT := {"wood": Color(0.47, 0.33, 0.21), "oak": Color(0.55, 0.38, 0.22), "iron": Color(0.25, 0.24, 0.24), "steel": Color(0.54, 0.58, 0.61),
 	"sack": Color(0.70, 0.61, 0.44), "cord": Color(0.45, 0.35, 0.22), "glaze": Color(0.62, 0.36, 0.22), "leather": Color(0.24, 0.15, 0.10),
-	"brass": Color(0.73, 0.53, 0.27), "linen": Color(0.78, 0.73, 0.60), "white": Color(0.93, 0.90, 0.82), "pupil": Color(0.06, 0.05, 0.05), "glint": Color(0.98, 0.97, 0.92)}
+	"brass": Color(0.73, 0.53, 0.27), "linen": Color(0.78, 0.73, 0.60), "white": Color(0.93, 0.90, 0.82), "pupil": Color(0.06, 0.05, 0.05), "glint": Color(0.98, 0.97, 0.92),
+	"dye": Color(0.55, 0.24, 0.20), "straw": Color(0.76, 0.63, 0.34), "glass": Color(0.30, 0.44, 0.34), "wax": Color(0.90, 0.85, 0.70), "bread": Color(0.72, 0.48, 0.24),
+	"crust": Color(0.60, 0.38, 0.18), "cheese": Color(0.90, 0.76, 0.38), "meat": Color(0.55, 0.30, 0.17), "bone": Color(0.88, 0.83, 0.72), "pewter": Color(0.52, 0.53, 0.54)}
 static var on := true # off, everything is drawn the old way: for comparing the two
 static var _kept := {} # file -> {object name -> [{slot, step, v, n, shade, made}]}
 
@@ -95,6 +97,10 @@ static func wear(model: Node3D, name: String, paint: Dictionary) -> bool:
 		var b := MB.new()
 		if add(b, name, Transform3D.IDENTITY, paint, pair[1]): node.mesh = b.mesh()
 	return true
+
+## One thing from the household set (tools/blender/furniture.py), which only the detailed graphics have. It faces +z of yaw, as Furnish draws.
+static func piece(b: MB, what: String, p: Vector3, yaw := 0.0, paint := {}, s := 1.0) -> bool:
+	return add(b, "room", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), p), paint, what)
 
 ## The same, standing at p, turned yaw, and s times the size.
 static func put(b: MB, name: String, p: Vector3, yaw := 0.0, s := 1.0, paint := {}) -> bool:
