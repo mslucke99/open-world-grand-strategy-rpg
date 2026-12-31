@@ -2,15 +2,17 @@
 
 [Audio review and remaining work](../../docs/production/audio-review.md) · [Production tasks](../../docs/production/sound.md) · [Credits](../../assets/audio/CREDITS.md)
 
-Double-click `review-audio.bat` in the project root to open the listening desk. Choose among the 50 existing cues, compare current and candidate versions, and save local notes. Grass, stone and wood candidates cycle through three takes on repeated Play presses. The desk uses a separate review level and does not start a campaign or save game preferences. Notes go to ignored `builds/audio-review/feedback.jsonl`, including the selected source and take.
+Double-click `review-audio.bat` in the project root to open the listening desk. Choose among the 51 existing cues, compare current and candidate versions, and save local notes. Grass, stone and wood now cycle through three recorded takes by default. Choose Original boots to compare the synthesized sound. The desk uses a separate review level and does not start a campaign or save game preferences. Notes go to ignored `builds/audio-review/feedback.jsonl`, including the selected source and take.
 
-For the candidate sounds in the actual game, run the following from the project root.
+For the alternate wind, waterfall and fire in the actual game, run the following from the project root.
 
 ```powershell
 ./play.bat -- --audio-candidates
 ```
 
 Without that flag, the current recorded or synthesized sounds remain selected. Animation contact timing and environmental transition fixes apply in both cases.
+
+Add `--field-mix` to the walking test with an output directory to capture field.wav. It places the listener in town, exercises a moving and stopped wagon fixture, plays combat and surface cues and calls three birds through the positional sound system.
 
 `prepare.py` needs Python 3 and its standard library. The Python executable bundled with Blender can run it if a separate Python installation is unavailable. It accepts PCM16 masters, averages channels to mono, removes DC, optionally applies a first-order high-pass filter, and keeps the original sample rate. Loops receive an equal-power boundary overlap. One-shot effects keep twelve milliseconds before the first sample reaching ten percent of the peak and receive short start and end fades. Gain is limited by both the requested RMS level and the peak ceiling. Very dynamic material may remain quieter than the target RMS. The script reopens the export and measures its decoded samples.
 
@@ -41,7 +43,7 @@ Repeat `audio_transitions` on seeds 319 and 4242. It uses real generated falls a
 
 Always inspect logs for `SCRIPT ERROR`, `ERROR`, `BAD`, assertion failures and timeouts. Godot can return exit code zero even when a scripted check failed. Confirm both the success message and the final `done` line for rendered playtests. The review desk's self-check verifies actual candidate selection as well as stream presence.
 
-Signal checks cannot verify timbre or unwanted content. This session could not listen to the generated audio. Keep all candidates optional until listening notes establish which to adopt. The fire candidate measures roughly -52 dBFS RMS against a -8 dBFS peak and needs special attention as a complete bed. FFmpeg/ffprobe loudness, codec conversion and compressed export checks remain open because those executables were unavailable on the command path. Audacity's GUI and automation have not been tested.
+Signal checks cannot verify timbre or unwanted content. The [S2 listening notes](../../docs/production/audio-review.md) cover all 50 cue previews and seed 77 movement recordings. Only the ambient alternatives remain optional. The fire candidate measures roughly -52 dBFS RMS against a -8 dBFS peak and needs special attention as a complete bed. FFmpeg/ffprobe loudness, codec conversion and compressed export checks remain open because those executables were unavailable on the command path. Audacity's GUI and automation have not been tested.
 
 Checks performed on 2026-12-31 used Godot 4.8 with Compatibility rendering and the Dummy audio driver for the rendered cases. Evidence stays locally under `builds/audio-checks/` and `builds/audio-review/`.
 
@@ -53,4 +55,4 @@ Checks performed on 2026-12-31 used Godot 4.8 with Compatibility rendering and t
 | Generated environment | Seeds 77, 319 and 4242 pass range, freeze, handoff, origin shift, muted cleanup, bounded calls and shelter filter checks. The maps contain 13, 22 and 27 registered waterfall drops respectively. |
 | Actual movement | Current and candidate profiles pass on seed 77. Each records three walk contacts, seven run contacts and eleven sprint contacts matching the animation in the timed test, with idle, blocked, airborne and mounted suppression. Both recorded mixes have no clipped samples and peaks below -13 dBFS. |
 | Existing environment tour | Both profiles pass town day and night, woodland day and night, river, coast, rain, inn threshold, carrion calls and underground checks. The largest observed master peaks are 0.16 linear for the current profile and 0.14 for the candidate profile. |
-| Listening approval and production audio tools | Pending. No subjective approval, Audacity automation check, FFmpeg loudness measurement, headphone comparison or crowded siege audio claim is implied by these tests. |
+| Listening approval and production audio tools | Recorded boots selected after listening. No Audacity automation check, FFmpeg loudness measurement, headphone comparison or crowded siege audio claim is implied by these tests. |

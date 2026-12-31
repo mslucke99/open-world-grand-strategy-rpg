@@ -7,6 +7,8 @@ static func assets() -> void:
 	print("audio synthesis complete, checking imported candidates")
 	var classic := Tones.made.duplicate()
 	var sources := Tones.sources.duplicate()
+	for cue: String in Tones.FIELD_RECORDINGS:
+		assert(Tones.sources[cue] == Tones.FIELD_RECORDINGS[cue])
 	assert(Tones.sources.wind == "synthesized")
 	assert(Tones.sources.rain == Tones.FIELD_RECORDINGS.rain)
 	assert(Tones.pitch("cascade") == 0.69)
@@ -17,6 +19,14 @@ static func assets() -> void:
 	assert(Tones.made.wind == wind and Tones.made.river == classic.river)
 	assert(Tones.fallback.size() == 2, "Missing or incompatible recordings must leave the working sound intact")
 	Tones.fallback.clear()
+	for key: String in Tones.BOOT_STEPS:
+		assert(Tones.variants[key].size() == 3 and Tones.sources[key] == Tones.BOOT_STEPS[key][0])
+	var broken: Array = Tones.BOOT_STEPS.step_grass.duplicate()
+	broken[1] = "res://assets/audio/missing-step.wav"
+	Tones.apply_steps({"step_grass": broken})
+	assert(not Tones.variants.has("step_grass") and Tones.made.step_grass == Tones.synthetic_steps.step_grass)
+	assert(Tones.variants.has("step_wood") and Tones.fallback.has("step_grass"))
+	Tones.apply_steps(Tones.BOOT_STEPS)
 	Tones.apply_candidates()
 	assert(Tones.fallback.is_empty())
 	assert(Tones.pitch("cascade") == 1.0)
@@ -38,7 +48,7 @@ static func assets() -> void:
 			energy += sample * sample
 		assert(peak <= 0.502 and energy > 0.0)
 		print("candidate %s %.1fs at %d Hz peak %.2f RMS %.5f" % [key, clip.get_length(), clip.mix_rate, peak, sqrt(energy / (data.size() / 2))])
-	for key: String in Tones.CANDIDATE_STEPS:
+	for key: String in Tones.BOOT_STEPS:
 		assert(Tones.variants[key].size() == 3)
 		for clip: AudioStreamWAV in Tones.variants[key]:
 			assert(clip.format == AudioStreamWAV.FORMAT_16_BITS and not clip.stereo and clip.mix_rate == 48000)
@@ -46,7 +56,6 @@ static func assets() -> void:
 		print("candidate %s has three distinct footstep files" % key)
 	Tones.made = classic
 	Tones.sources = sources
-	Tones.variants.clear()
 	print("audio assets ok, originals retained, candidates actually loaded, invalid assets kept working fallbacks")
 
 static func world(t: Node, map_seed: int) -> void:
@@ -200,14 +209,46 @@ static func walking(t: Node, map_seed: int) -> void:
 	if not f.land.bridges.is_empty():
 		var bridge: Dictionary = f.land.bridges[0]
 		assert(f.soundscape.footing(f.scene(bridge.pos, bridge.height)) == "wood")
-	if "--audio-candidates" in OS.get_cmdline_user_args():
+	for key: String in Tones.BOOT_STEPS:
 		var last := -1
 		for i in 12:
-			Sfx.play("step_grass", 0.0, 0.3)
-			assert(Sfx._last_take.step_grass != last)
-			last = Sfx._last_take.step_grass
+			Sfx.play(key, 0.0, 0.3)
+			assert(Sfx._last_take[key] != last)
+			last = Sfx._last_take[key]
 	record.set_recording_active(false)
-	if t.out != "": record.get_recording().save_to_wav(t.out.path_join("walking-%d-%s.wav" % [map_seed, "candidate" if Tones.variants.has("step_grass") else "current"]))
-	AudioServer.remove_bus_effect(0, effect_index)
+	if t.out != "": record.get_recording().save_to_wav(t.out.path_join("walking-%d-%s.wav" % [map_seed, "candidate" if "--audio-candidates" in OS.get_cmdline_user_args() else "current"]))
 	Sfx.ambience = saved_ambience
+	if "--field-mix" in OS.get_cmdline_user_args() and t.out != "":
+		var town: Dictionary = f.world.s.setts.filter(func(q): return q.type > 0)[0]
+		f.world.s.hour = 11.0
+		f.place_player(town.pos + Vector2(0, 12))
+		await t.wait(1.5)
+		record.set_recording_active(true)
+		await t.wait(2.0)
+		var probe := Soundscape.new(f)
+		var cart := Node3D.new()
+		cart.position = p.position + Vector3(3, 0, 0)
+		cart.set_meta("gone", 0.0)
+		probe._wagon_sound(0.1, {1: cart})
+		assert(probe._want.cart == 0.0)
+		cart.set_meta("gone", 0.3)
+		probe._wagon_sound(0.1, {1: cart})
+		assert(probe._want.cart > 0.0)
+		var wheel: AudioStreamPlayer3D = probe._loops.cart
+		wheel.volume_db = linear_to_db(probe._want.cart * Sfx.volume * Sfx.ambience)
+		wheel.play()
+		await t.wait(3.0)
+		probe._wagon_sound(0.1, {1: cart})
+		assert(probe._want.cart == 0.0)
+		wheel.queue_free()
+		cart.free()
+		for cue in ["swing", "hit", "clang", "hurt", "step_snow", "step_water", "hoof_stone"]:
+			Sfx.play(cue)
+			await t.wait(0.6)
+		for bird in ["finch", "lark", "thrush"]:
+			f.soundscape.call_out(bird, p.position + Vector3(2, 2, 0))
+			await t.wait(1.7)
+		record.set_recording_active(false)
+		record.get_recording().save_to_wav(t.out.path_join("field.wav"))
+	AudioServer.remove_bus_effect(0, effect_index)
 	print("walking audio ok on seed %d, gait contacts, idle, blocked, airborne, mounted, bridge surface and variation checks" % map_seed)

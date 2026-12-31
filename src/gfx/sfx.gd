@@ -27,6 +27,9 @@ static func setup(owner: Node) -> void:
 		holder.add_child(p)
 		pool.append(p)
 	for k in DEFS:
+		if k in ["hit", "hurt", "clang"]:
+			streams[k] = _impact(k)
+			continue
 		var d: Array = DEFS[k]
 		var n := int(d[0] * 22050)
 		var data := PackedByteArray()
@@ -44,6 +47,29 @@ static func setup(owner: Node) -> void:
 		s.mix_rate = 22050
 		s.data = data
 		streams[k] = s
+
+# A padded strike, a low player damage cue and steel have distinct tails.
+static func _impact(key: String) -> AudioStreamWAV:
+	var steel := key == "clang"
+	var hurt := key == "hurt"
+	var samples := PackedFloat32Array()
+	samples.resize(int(Tones.RATE * (0.58 if steel else 0.36)))
+	var low := 0.0
+	for i in samples.size():
+		var t := float(i) / Tones.RATE
+		var noise := _rng.randf_range(-1, 1)
+		low += (noise - low) * (0.12 if hurt else 0.38)
+		var x := low * exp(-24.0 * t)
+		if steel:
+			x = noise * 0.36 * exp(-105.0 * t)
+			for hz: float in [933.0, 1546.0, 2431.0, 3905.0]:
+				x += 0.095 * sin(TAU * hz * t) * exp(-(8.0 + hz * 0.003) * t)
+		elif hurt:
+			x += 0.42 * sin(TAU * (66.0 * t - 0.55 * exp(-35.0 * t))) * exp(-16.0 * t)
+		else:
+			x += 0.31 * sin(TAU * 132.0 * t) * exp(-32.0 * t) + noise * 0.35 * exp(-98.0 * t)
+		samples[i] = x * minf(1.0, t * 650.0) * 0.68
+	return Tones._wav(samples, false)
 
 static func save_levels() -> void:
 	var saved := ConfigFile.new()
