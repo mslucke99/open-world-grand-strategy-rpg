@@ -7,6 +7,7 @@ const DEFS := {"thunder": [2.8, 58, 26, 0.86, 1.7, 0.95], "swing": [0.16, 500, 1
 static var streams := {}
 static var pool: Array[AudioStreamPlayer] = []
 static var next := 0
+static var _next_volley := 0
 static var volume := 0.8
 static var ambience := 0.85
 static var _rng := RandomNumberGenerator.new()
@@ -15,6 +16,14 @@ const SETTINGS := "user://audio.cfg"
 
 static func setup(owner: Node) -> void:
 	_rng.randomize()
+	# Leave headroom when several close sounds peak on the same audio frame.
+	var limited := false
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) is AudioEffectHardLimiter: limited = true
+	if not limited:
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -1.5
+		AudioServer.add_bus_effect(0, limiter)
 	var saved := ConfigFile.new()
 	if saved.load(SETTINGS) == OK:
 		volume = clampf(saved.get_value("audio", "volume", volume), 0.0, 1.0)
@@ -27,6 +36,9 @@ static func setup(owner: Node) -> void:
 		holder.add_child(p)
 		pool.append(p)
 	for k in DEFS:
+		if k == "bow":
+			streams[k] = _bowstring()
+			continue
 		if k in ["hit", "hurt", "clang"]:
 			streams[k] = _impact(k)
 			continue
@@ -47,6 +59,20 @@ static func setup(owner: Node) -> void:
 		s.mix_rate = 22050
 		s.data = data
 		streams[k] = s
+
+# A short noise burst recirculates along the string, losing treble each pass.
+static func _bowstring() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(Tones.RATE * 0.34))
+	var delay := 113
+	for i in samples.size():
+		if i < delay:
+			samples[i] = _rng.randf_range(-0.30, 0.30) * sin(PI * i / delay)
+		else:
+			samples[i] = 0.473 * (samples[i - delay] + samples[i - delay + 1])
+		var t := float(i) / Tones.RATE
+		samples[i] += 0.035 * _rng.randf_range(-1, 1) * exp(-22.0 * t)
+	return Tones._wav(samples, false)
 
 # A padded strike, a low player damage cue and steel have distinct tails.
 static func _impact(key: String) -> AudioStreamWAV:
@@ -79,6 +105,12 @@ static func save_levels() -> void:
 
 static func play(k: String, dist := 0.0, gain := 1.0) -> void:
 	if dist > 70.0 or pool.is_empty() or volume <= 0.01 or gain <= 0.0: return
+	# The player's own release has zero distance and always gets through.
+	if k == "bow" and dist > 0.0:
+		var now := Time.get_ticks_msec()
+		if now < _next_volley: return
+		_next_volley = now + _rng.randi_range(95, 185)
+		gain *= 0.6
 	var p := pool[next]
 	next = (next + 1) % pool.size()
 	var made: AudioStream = streams.get(k, Tones.made.get(k, streams.step)) # the country's own take a moment to make

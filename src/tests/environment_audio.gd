@@ -14,6 +14,12 @@ static func _save(rec: AudioEffectRecord, path: String) -> void:
 	assert(clip.get_length() > 1.0)
 	var result := clip.save_to_wav(path)
 	assert(result == OK)
+	var data := clip.data
+	var peak := 0
+	for i in range(0, data.size(), 2):
+		peak = maxi(peak, absi(data.decode_s16(i)))
+	print("mix peak dBFS ", linear_to_db(peak / 32768.0))
+	assert(peak > 0 and peak < 32766, "Silent or clipped mix")
 	for i in AudioServer.get_bus_effect_count(0):
 		if AudioServer.get_bus_effect(0, i) == rec:
 			AudioServer.remove_bus_effect(0, i)
