@@ -6,6 +6,14 @@ The first pass covers the existing audio system, with walking as the first playe
 
 The Sound connector has responded to a history lookup and generated the trial recordings. Their WAVs and matching source continuations have been saved locally. Godot audio editing and scripted checks work. Audacity 4's executable is present. Its GUI and automation interface have not been exercised. FFmpeg and ffprobe were absent from the command path during this review. Python bundled with Blender was sufficient to prepare the WAVs. No extra connector is needed for this pass. [FFmpeg's download page](https://ffmpeg.org/download.html) links ready-made Windows builds for future conversion and loudness batches.
 
+## Command, rewards and a complete city siege
+
+The command cue now uses one short low horn call. The level cue uses a lower-pitched silver bell, also heard on victory. The two have independent repeat limits so a reward cannot silence a command. The original synthesized versions remain available automatically if loading fails.
+
+I listened to the entire 426.4-second siege_mix capture from the first horn through the decay of the victory bell. Seed 22 used the knight bot with a 2.5x simulation speed setting. The game reported 355 seconds of battle time, with the siege lines cleared at 124 seconds. Attackers won at the city gate as defenders dropped to 154 of 621. Attackers had 613 of 1,200 left. The city changed from owner 1 to owner 0. The recording peaked at -1.75 dBFS.
+
+The low horn came through clearly at the opening and in quieter stretches. The bell stayed audible against close attacks and the final ring decayed cleanly. A separate rising synthetic tone and frequent sharp impacts still stand out during sustained melee. The shared faith cue used by potions is a candidate for a separate listening test. The capture did not isolate its source.
+
 ## Live caravan and battle captures
 
 The seed 77 trade test follows one entire accelerated bridge route. The first capture buried the running gear under water and wind. Raising the close wheel level and adding surface-dependent horse contacts brought the wagon forward. The latest delivery raised destination food from 15 to 67 and the wheel channel faded to zero. The recording peaked at -11.39 dBFS. This covers a moving escort on one route, with the listener kept beside the cart.

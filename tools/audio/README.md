@@ -19,9 +19,12 @@ For live listening runs use a renderer with the Dummy audio driver and give each
 ```powershell
 & $env:GODOT --path . --rendering-method gl_compatibility --audio-driver Dummy -- --play=caravan_mix --out=builds/road
 & $env:GODOT --path . --rendering-method gl_compatibility --audio-driver Dummy -- --play=battle_mix --out=builds/assault
+& $env:GODOT --path . --rendering-method gl_compatibility --audio-driver Dummy -- --play=siege_mix --out=builds/siege
 ```
 
 Listen to caravan.wav from dispatch across the bridge to delivery. The seed 77 camera follows the shipment and the test advances logistics faster than normal. It checks for wheel sound during travel, food delivered and a silent wheel channel after arrival. The siege test records battle.wav during the opening 32 seconds of a seed 22 city assault. The battle summary can say UNFINISHED because this samples combat rather than waiting for victory. Require the done line and inspect logs for errors.
+
+For the full assault, siege_mix follows the same bot at 2.5 times simulation speed and records the actual master output to siege.wav. It restores normal speed for three seconds after combat. The safety cutoff is 15 wall-clock minutes. Require an attackers won or defenders held summary, a non-silent peak below clipping, the siege resolved message and done siege_mix. A timeout or UNFINISHED is a failed full run.
 
 `prepare.py` needs Python 3 and its standard library. The Python executable bundled with Blender can run it if a separate Python installation is unavailable. It accepts PCM16 masters, averages channels to mono, removes DC, optionally applies a first-order high-pass filter, and keeps the original sample rate. Loops receive an equal-power boundary overlap. One-shot effects keep twelve milliseconds before the first sample reaching ten percent of the peak and receive short start and end fades. Gain is limited by both the requested RMS level and the peak ceiling. Very dynamic material may remain quieter than the target RMS. The script reopens the export and measures its decoded samples.
 

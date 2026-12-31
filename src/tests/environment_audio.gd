@@ -25,7 +25,7 @@ static func _save(rec: AudioEffectRecord, path: String) -> void:
 			AudioServer.remove_bus_effect(0, i)
 			break
 
-static func battle_mix(t: Node) -> void:
+static func battle_mix(t: Node, full := false) -> void:
 	G.new_game(22, 0, 1, "knight", "Battle mix")
 	t.prepare("knight", 12, 3)
 	var city: Dictionary = G.world.s.setts.filter(func(x): return x.owner == 1 and x.type == 2 and x.battle < 0)[0]
@@ -33,8 +33,17 @@ static func battle_mix(t: Node) -> void:
 		Tones.begin()
 		await t.wait(0.1)
 	var rec := _record()
-	await t.besiege(city, 0, 32000)
-	_save(rec, t.out.path_join("battle.wav"))
+	if full:
+		# Speed up simulation only. Godot mixes the actual real-time sound output.
+		Engine.time_scale = 2.5
+	await t.besiege(city, 0, 900000 if full else 32000)
+	if full:
+		Engine.time_scale = 1.0
+		await t.wait(3.0)
+	_save(rec, t.out.path_join("siege.wav" if full else "battle.wav"))
+	if full:
+		assert(city.battle < 0 and G.field.live == null, "The city assault must be resolved")
+		print("siege resolved, city owner ", city.owner)
 
 static func caravan_mix(t: Node) -> void:
 	G.new_game(77, 0, 1, "knight", "Caravan mix")
