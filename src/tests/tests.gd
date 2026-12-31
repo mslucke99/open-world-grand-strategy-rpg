@@ -3182,6 +3182,7 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 	assert(Parts.file("horse").is_empty())
 	Look.level = 2
 	var horses := Parts.file("horse")
+	for name in ["body", "war", "chanfron", "blaze", "bags", "fore", "hind", "tail"]: assert(horses.has(name), "no %s on the horse" % name)
 	for name: String in horses:
 		for surface: Dictionary in horses[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
 	for kind in ["horse", "warhorse"]:

@@ -114,7 +114,7 @@ def head(p):
         ear = [(s * .072, 2.385, -1.140), (s * .098, 2.470, -1.108), (s * .112, 2.555, -1.092)]
         p.tube(ear, [.052, .040, .004], "coat", 7)
         p.tube([(s * .078, 2.400, -1.176), (s * .100, 2.470, -1.138), (s * .108, 2.525, -1.108)], [.022, .018, .003], "coat~-10", 4)
-        p.ball((s * .100, 2.10, -1.20), .082, "coat", 8, (0.6, 1.0, 1.0))  # the round of the jaw
+        p.ball((s * .092, 2.155, -1.215), .078, "coat", 10, (0.55, 1.0, 1.15))  # the round of the jaw
 
 
 def mane(p):
@@ -180,7 +180,7 @@ def bridle(p):
         p.tube([(s * .138, 2.355, -1.170), (s * .148, 2.190, -1.310), (s * .112, 2.040, -1.450), (s * .108, 1.985, -1.497)], .011, "leather", 4)
         p.tube([(s * .112 + math.cos(TAU * k / 10) * 0, 1.975 + math.sin(TAU * k / 10) * .040, -1.505 + math.cos(TAU * k / 10) * .040) for k in range(11)], .008, "brass", 4, caps=False)
         p.ball((s * .150, 2.355, -1.170), .020, "brass", 6, (0.5, 1, 1))
-        p.tube([(s * .122, 1.975, -1.505), (s * .205, 1.80, -1.22), (s * .245, 1.79, -.90), (s * .250, 1.83, -.56), (s * .110, 1.90, -.26)], .010, "leather~1", 4)  # the rein
+        p.tube([(s * .122, 1.975, -1.505), (s * .205, 1.80, -1.22), (s * .245, 1.79, -.90), (s * .215, 1.80, -.56), (s * .045, seat_top(.05) + .150, -.235)], .010, "leather~1", 4)  # the rein, back to the pommel
 
 
 def war():
@@ -189,10 +189,8 @@ def war():
     zs = [-.72, -.60, -.44, -.28, -.08, .14, .32, .46, .60, .72, .82]
     for s in (1, -1):
         for z0, z1 in zip(zs, zs[1:]):
-            if z0 >= -.36 and z1 <= .24:
-                drop = [38, 8, -20]  # under the saddle it starts lower
-            else:
-                drop = [78, 36, -4]
+            # under the saddle it starts lower; the rows below are shared, or the panels part
+            drop = [40 if z0 >= -.36 and z1 <= .24 else 78, 36, -4]
 
             def at(z, deg, k):
                 if k < 3:
