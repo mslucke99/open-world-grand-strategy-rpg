@@ -6,6 +6,14 @@ The first pass covers the existing audio system, with walking as the first playe
 
 The Sound connector has responded to a history lookup and generated the trial recordings. Their WAVs and matching source continuations have been saved locally. Godot audio editing and scripted checks work. Audacity 4's executable is present. Its GUI and automation interface have not been exercised. FFmpeg and ffprobe were absent from the command path during this review. Python bundled with Blender was sufficient to prepare the WAVs. No extra connector is needed for this pass. [FFmpeg's download page](https://ffmpeg.org/download.html) links ready-made Windows builds for future conversion and loudness batches.
 
+## Live caravan and battle captures
+
+The seed 77 trade test follows one entire accelerated bridge route. The first capture buried the running gear under water and wind. Raising the close wheel level and adding surface-dependent horse contacts brought the wagon forward. The latest delivery raised destination food from 15 to 67 and the wheel channel faded to zero. The recording peaked at -11.39 dBFS. This covers a moving escort on one route, with the listener kept beside the cart.
+
+The seed 22 siege test samples the opening of an assault with 1,200 attackers, 621 defenders and up to 60 active fighters. The original recording contained 6,734 near-full-scale PCM samples across both channels. Counting samples at absolute value 32,766 or greater includes peaks as well as possible hard clipping. These are independent live runs, so attack timing and kills vary.
+
+A distant battle recording replaces the synthetic combat loop when available. Direct strikes, nearby fighting, player damage and fleeing soldiers have separate timing limits. A plucked string sound and spacing between distant bow releases reduce volley noise. A master limiter catches coincident peaks at -1.5 dBFS. The final assault capture peaked at -4.59 dBFS with no full-scale samples. The crowd came through between impacts, though the command and level-up tones remained prominent. The [test commands](../../tools/audio/README.md) produce fresh local WAVs for listening.
+
 ## Follow-up mix
 
 The game now uses separate steel, damage and padded impact envelopes. The new market, snow, puddle, hoof, wheel and bird recordings are listed in [the credits](../../assets/audio/CREDITS.md). Earlier findings below describe the baseline. The desk now has 51 cues.

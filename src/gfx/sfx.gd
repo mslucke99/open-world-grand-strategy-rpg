@@ -8,6 +8,8 @@ static var streams := {}
 static var pool: Array[AudioStreamPlayer] = []
 static var next := 0
 static var _next_volley := 0
+static var _next_damage := 0
+static var _next_rout := 0
 static var volume := 0.8
 static var ambience := 0.85
 static var _rng := RandomNumberGenerator.new()
@@ -93,7 +95,7 @@ static func _impact(key: String) -> AudioStreamWAV:
 		elif hurt:
 			x += 0.42 * sin(TAU * (66.0 * t - 0.55 * exp(-35.0 * t))) * exp(-16.0 * t)
 		else:
-			x += 0.31 * sin(TAU * 132.0 * t) * exp(-32.0 * t) + noise * 0.35 * exp(-98.0 * t)
+			x += 0.31 * sin(TAU * 132.0 * t) * exp(-32.0 * t) + noise * 0.16 * exp(-98.0 * t)
 		samples[i] = x * minf(1.0, t * 650.0) * 0.68
 	return Tones._wav(samples, false)
 
@@ -105,6 +107,18 @@ static func save_levels() -> void:
 
 static func play(k: String, dist := 0.0, gain := 1.0) -> void:
 	if dist > 70.0 or pool.is_empty() or volume <= 0.01 or gain <= 0.0: return
+	# Simultaneous incoming attacks share a thump. Distant routs cannot
+	# consume the player's damage cue.
+	if k == "hurt":
+		var now := Time.get_ticks_msec()
+		if dist == 0.0:
+			if now < _next_damage: return
+			_next_damage = now + 185
+			gain *= 0.68
+		else:
+			if now < _next_rout: return
+			_next_rout = now + 270
+			gain *= 0.38
 	# The player's own release has zero distance and always gets through.
 	if k == "bow" and dist > 0.0:
 		var now := Time.get_ticks_msec()

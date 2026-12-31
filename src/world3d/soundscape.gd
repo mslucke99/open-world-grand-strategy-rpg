@@ -332,11 +332,11 @@ func impact(distance: float, by_player: bool) -> void:
 	var now := Time.get_ticks_msec()
 	if by_player:
 		if now < _next_player_hit: return
-		_next_player_hit = now + 55
-		_next_crowd_hit = now + 125
-		Sfx.play("hit", distance, 0.84)
+		_next_player_hit = now + 145
+		_next_crowd_hit = now + 165
+		Sfx.play("hit", distance, 0.72)
 	elif now >= _next_crowd_hit:
-		_next_crowd_hit = now + _rng.randi_range(115, 245)
+		_next_crowd_hit = now + _rng.randi_range(175, 330)
 		Sfx.play("hit", distance, _rng.randf_range(0.24, 0.45))
 
 func _hooves(dt: float) -> void:
