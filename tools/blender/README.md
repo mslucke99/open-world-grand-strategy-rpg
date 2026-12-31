@@ -79,6 +79,13 @@ drawings in `Models._human` and `Carved`, which Light graphics still use. A new 
 `Models.pose_horse` gallops either. A rider sits at the same height on both. Cloth laid on the back goes through
 `bulge`, or the haunches show through it. `-- horses` draws three; `-- horses old` draws the code ones.
 
+## What people hold
+
+`arms.py` makes weapons, shields, the tome, the arrow and the two tools into `assets/parts/fine/arms.glb`.
+`Models.weapon` and its neighbours ask `Figures.held` first. The hand is the origin and a thing held low points along -z.
+A name ending in 0, 1 or 2 is that grade of gear; a thing without a number looks the same at every grade. `-- arms`
+lays them all out.
+
 ## Soft shading
 
 `kit.py` darkens each corner of a part by how much of its own piece stands close over it, and writes that as vertex colour.

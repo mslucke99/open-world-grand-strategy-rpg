@@ -3189,6 +3189,18 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 		var mount := Models.person(kind, Color.SADDLE_BROWN, Color.RED, "", 1)
 		for part in ["body", "tail", "leg_l", "leg_r", "hind_l", "hind_r"]: assert(mount.get_node(part).mesh != null, "%s has no %s" % [kind, part])
 		mount.free()
+	Look.level = 0 # and what they hold
+	assert(Parts.file("arms").is_empty())
+	var plain_sword := Models.equipment("sword", Color.RED, 1)
+	Look.level = 2
+	var held := Parts.file("arms")
+	for name in ["sword0", "sword1", "sword2", "dagger0", "dagger1", "dagger2", "axe0", "axe1", "axe2", "bow0", "bow1", "bow2", "staff0", "staff1", "staff2",
+			"shield0", "shield1", "shield2", "tome0", "tome1", "hatchet", "club", "spear", "lance", "arrow", "hoe", "rod"]: assert(held.has(name), "nobody modelled %s" % name)
+	for name: String in held:
+		for surface: Dictionary in held[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	assert(plain_sword != Models.equipment("sword", Color.RED, 1), "the setting is part of what is kept")
+	for what in ["sword", "dagger", "axe", "hatchet", "club", "spear", "lance", "bow", "staff", "shield", "tome"]:
+		for grade in 3: assert(Models.equipment(what, Color.RED, grade).get_surface_count() > 0, "no %s at grade %d" % [what, grade])
 	Look.level = was
 	Look.level = 2 # on a figure with a carved face, the brows that move are hers
 	var her := Models.person("civ", Color.WHITE, Color.WHITE, "wool")

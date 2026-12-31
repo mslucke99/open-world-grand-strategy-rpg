@@ -73,7 +73,7 @@ func _initialize() -> void:
 					var lift := Basis(Vector3.RIGHT, [0.4, 0.8, 1.5, -0.6][i])
 					place = Transform3D(lift, shoulder + lift * (AT[name] - shoulder))
 				Parts.add(b, "berta", turned * place, PAINT, name.replace("leg_l", "leg").replace("leg_r", "leg"))
-	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close", "horses"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
+	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close", "horses", "arms"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
 		Look.level = 1 if fine else 0
 		if what == "props":
 			for i in PROPS.size():
@@ -111,6 +111,25 @@ func _initialize() -> void:
 				rider.position = Vector3(0, 0.95, 0.05)
 				for side in ["leg_l", "leg_r"]: rider.get_node(side).rotation = Vector3(0.9, 0, -0.35 if side == "leg_l" else 0.35)
 				horse.add_child(rider)
+	if what == "arms":
+		Look.level = 1
+		Parts.on = "old" not in OS.get_cmdline_user_args()
+		var rows := [["sword", "sword", "sword", "dagger", "dagger", "dagger", "axe", "axe", "hatchet", "club", "spear", "lance"],
+			["bow", "bow", "staff", "staff", "staff", "shield", "shield", "shield", "tome", "tome", "arrow"]]
+		var grades := [[0, 1, 2, 0, 1, 2, 0, 2, 0, 0, 0, 0], [0, 2, 0, 1, 2, 0, 1, 2, 0, 1, 0]]
+		for r in 2:
+			for i in rows[r].size():
+				var thing := MeshInstance3D.new()
+				thing.mesh = Models.arrow(Color(0.72, 0.20, 0.18)) if rows[r][i] == "arrow" else Models.equipment(rows[r][i], Color(0.72, 0.20, 0.18) if rows[r][i] != "staff" else Color(0.45, 0.75, 1.0), grades[r][i])
+				thing.rotation = Vector3(0, -PI / 2.0 + 0.3, 0) if rows[r][i] in ["shield", "tome"] else Vector3(PI / 2.0, PI / 2.0, 0)
+				if rows[r][i] == "bow": thing.rotation = Vector3(0, PI / 2.0, 0)
+				if rows[r][i] == "staff": thing.rotation = Vector3(0, PI / 2.0, 0)
+				if rows[r][i] == "tome": thing.rotation = Vector3(-PI / 2.0 + 0.4, 0.4, 0)
+				var box := thing.mesh.get_aabb()
+				var size_ := minf(1.0, 2.2 / maxf(0.01, box.get_longest_axis_size())) # a lance is brought down to fit the sheet
+				thing.scale = Vector3.ONE * size_
+				thing.position = Vector3((rows[r].size() / 2.0 - 0.5 - i) * 0.56, 2.9 - r * 2.35, 0) - thing.transform.basis * box.get_center()
+				root.add_child(thing)
 	root.add_child(b.node())
 	var cam := Camera3D.new()
 	cam.fov = 34
@@ -119,7 +138,7 @@ func _initialize() -> void:
 		"turn": [Vector3(0, 1.35, -6.3), Vector3(0, 0.95, 0)], "heads": [Vector3(0, 1.68, -2.75), Vector3(0, 1.56, 0)],
 		"swing": [Vector3(0, 1.45, -6.3), Vector3(0, 1.05, 0)],
 		"inn": [Vector3(0, 6.2, -9.0), Vector3(0, 0.3, 0.8)], "rooms": [Vector3(0, 7.4, -10.4), Vector3(0, 0.3, 0.7)], "wares": [Vector3(0, 1.55, -1.85), Vector3(0, 0.5, 0.05)],
-		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)], "horses": [Vector3(0, 2.6, -8.2), Vector3(0, 1.25, 0)]}
+		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)], "horses": [Vector3(0, 2.6, -8.2), Vector3(0, 1.25, 0)], "arms": [Vector3(0, 1.75, -6.4), Vector3(0, 1.75, 0)]}
 	cam.look_at_from_position(views[what][0], views[what][1])
 	DirAccess.make_dir_recursive_absolute("res://builds/blender")
 	process_frame.connect(func():

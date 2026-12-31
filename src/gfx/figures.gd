@@ -128,6 +128,17 @@ static func carved(q: Dictionary) -> Dictionary:
 	for s in [-1, 1]: out["brow_l_at" if s < 0 else "brow_r_at"] = Vector3(Carved.EYE.x * s, Carved.EYE.y + 0.033, Carved.EYE.z - 0.010)
 	return out
 
+## Something held, from assets/parts/fine/arms.glb (tools/blender/arms.py), with the hand at `at`. False if there is none
+## modelled, so that Models draws it. Where the better grades have pieces of their own the name carries the number.
+static func held(m: MB, what: String, accent: Color, grade := 0, at := Vector3(0, -0.64, 0)) -> bool:
+	var set_ := Parts.file("arms")
+	if set_.is_empty(): return false
+	var named := what + str(clampi(grade, 0, 2))
+	while not set_.has(named) and named != what: # a tome stops improving before a sword does
+		named = what + str(int(named.right(1)) - 1) if named.right(1) > "0" else what
+	return Parts.add(m, "arms", Transform3D(Basis.IDENTITY, at), {"trim": accent, "wood": Models.WOOD, "steel": Models.STEEL,
+		"leather": Models.LEATHER, "brass": Models.BRASS, "linen": Models.LINEN}, named)
+
 ## The pieces of Models._horse, in the same shape, from assets/parts/fine/horse.glb (tools/blender/horse.py).
 static func horse(coat: Color, accent: Color, war: bool, variant: int) -> Dictionary:
 	var paint := {"coat": coat, "hair": coat.darkened(0.63), "hose": Models.LINEN.darkened(0.21) if variant == 1 else coat.darkened(0.4), "trim": accent,

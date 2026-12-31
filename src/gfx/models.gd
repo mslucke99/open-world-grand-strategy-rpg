@@ -219,7 +219,8 @@ static func _quiver(m: MB, accent: Color) -> void:
 		m.box(p, Vector3(0.043, 0.071, 0.012), LINEN.darkened(i * 0.12), Vector3(0, 0, -0.28))
 
 static func equipment(look: String, accent: Color, grade := 0) -> ArrayMesh:
-	var key := [look, accent.to_rgba32(), grade]
+	Look.ready()
+	var key := [look, accent.to_rgba32(), grade, Look.level]
 	if not _equipment.has(key):
 		var m := MB.new()
 		match look:
@@ -231,6 +232,7 @@ static func equipment(look: String, accent: Color, grade := 0) -> ArrayMesh:
 
 ## Weapons use the hand pivot at y=-0.64 and point along -Z when held low.
 static func weapon(m: MB, look: String, accent: Color, grade := 0) -> void:
+	if Figures.held(m, look, accent, grade): return
 	var h := Vector3(0, -0.64, 0)
 	match look:
 		"sword", "dagger":
@@ -285,6 +287,7 @@ static func _blade(m: MB, base: Vector3, length: float, width: float) -> void:
 
 static func _shield(m: MB, accent: Color, grade: int) -> void:
 	var center := Vector3(-0.14, -0.43, -0.08)
+	if Figures.held(m, "shield", accent, grade, center): return
 	var rows: Array
 	if grade == 0:
 		_loft(m, [[0, -0.04, 0, 0.29, 0.29], [0, 0.01, 0, 0.294, 0.294], [0, 0.042, 0, 0.27, 0.27]], STEEL.darkened(0.27), 12, Vector3(0, 0, PI / 2.0), center)
@@ -300,6 +303,7 @@ static func _shield(m: MB, accent: Color, grade: int) -> void:
 
 static func _tome(m: MB, accent: Color, grade: int) -> void:
 	var p := Vector3(0, -0.67, -0.153)
+	if Figures.held(m, "tome", accent, grade, p): return
 	m.box(p, Vector3(0.252, 0.089, 0.32), LINEN.darkened(0.10))
 	for edge in [-1, 1]:
 		m.box(p + Vector3.UP * 0.054 * edge, Vector3(0.278, 0.025, 0.35), accent.darkened(0.36))
@@ -308,9 +312,13 @@ static func _tome(m: MB, accent: Color, grade: int) -> void:
 	if grade > 0: m.box(p + Vector3.UP * 0.079, Vector3(0.079, 0.018, 0.084), BRASS, Vector3(0, PI / 4.0, 0))
 
 static func arrow(accent: Color) -> ArrayMesh:
-	var key := ["arrow", accent.to_rgba32()]
+	Look.ready()
+	var key := ["arrow", accent.to_rgba32(), Look.level]
 	if not _equipment.has(key):
 		var m := MB.new()
+		if Figures.held(m, "arrow", accent, 0, Vector3.ZERO):
+			_equipment[key] = m.mesh()
+			return _equipment[key]
 		_rod(m, Vector3.BACK * 0.39, Vector3.FORWARD * 0.39, 0.011, 0.009, WOOD.lightened(0.33), 4)
 		_blade(m, Vector3.FORWARD * 0.33, 0.15, 0.031)
 		m.box(Vector3.BACK * 0.29, Vector3(0.021, 0.064, 0.17), accent)
@@ -319,6 +327,7 @@ static func arrow(accent: Color) -> ArrayMesh:
 	return _equipment[key]
 
 static func tool(m: MB, role: String) -> void:
+	if Figures.held(m, "hoe" if role == "farmer" else "rod", Color(0.64, 0.24, 0.12)): return
 	var hand := Vector3(0, -0.64, 0)
 	if role == "farmer":
 		var head := hand + Vector3(0, 0, -1.24)
