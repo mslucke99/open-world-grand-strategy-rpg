@@ -178,6 +178,8 @@ The first try went the other way round: our own parts, made by [scripts that run
 | A face needs smooth skin and even spacing | Hard facets, as on everybody else, made streaks across her cheeks |
 | A script is good at barrels and fair at faces | A face sculpted by hand would be better than this one |
 
+**Later the same day, a detailed set** beside the first one, for Balanced and Rich graphics; Light keeps the first. Barrels went from 844 triangles to about 1,800, Berta from about 6,000 to 19,000, with rounder cloth, lips and brows of her own. In the largest capital of seed 77, seen from above, the game drew 3.1 million triangles in place of 2.1 million, at about the same speed (37 and 39 pictures a second, one measurement each, on one computer). Not measured in a battle. **[exists]**
+
 Still to try: a borrowed skeleton, so that people bend as well as swing, and a borrowed shelf beside ours.
 
 ## Not known yet

@@ -3128,6 +3128,38 @@ func prefs() -> void: # what the settings page keeps, and what it does to the mo
 	DirAccess.remove_absolute(file)
 	print("prefs ok")
 
+func parts() -> void: # the detailed set stands in for the plain one: the same names, the same paint, and no bigger
+	var was := Look.level
+	for name in ["barrel", "crate", "sack", "stool", "pot", "berta"]:
+		Look.level = 0
+		var plain := Parts.file(name)
+		Look.level = 2
+		var fine := Parts.file(name)
+		assert(not plain.is_empty() and not fine.is_empty() and fine != plain, name)
+		for object: String in plain:
+			assert(fine.has(object), "%s has no %s in the detailed set" % [name, object])
+			var a := _around(plain[object])
+			var b := _around(fine[object])
+			assert(a.grow(0.04).encloses(b), "%s %s: %s is not within %s" % [name, object, b, a])
+		for object: String in fine:
+			for s: Dictionary in fine[object]: assert(Parts.PAINT.has(s.slot) or s.slot in ["skin", "hair", "coat", "cloak", "trim", "hose", "iris", "lip", "blush", "oak"], "%s: nobody paints %s" % [name, s.slot])
+	Look.level = was
+	Look.level = 2 # on a figure with a carved face, the brows that move are hers
+	var her := Models.person("civ", Color.WHITE, Color.WHITE, "wool")
+	Carved.on(her, {"hat": "kettle"})
+	var brow: MeshInstance3D = her.get_node("head/brow_l")
+	var before := brow.mesh
+	assert(Parts.wear(her, "berta", {}) and brow.mesh != before)
+	her.free()
+	Look.level = was
+	print("parts ok")
+
+func _around(surfaces: Array) -> AABB:
+	var box := AABB(surfaces[0].v[0], Vector3.ZERO)
+	for s: Dictionary in surfaces:
+		for p: Vector3 in s.v: box = box.expand(p)
+	return box
+
 func guilds() -> void: # two guilds and a street: it settles itself, you can settle it sooner, and what comes of it reaches the war
 	var w := World.create(77, 0, 1)
 	var cities: Array = w.s.setts.filter(func(t): return Guilds.has(t))

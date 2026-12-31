@@ -548,7 +548,7 @@ func _settings_panel() -> void: # from the title and from the pause menu
 		text(q[0], r)
 		for i in q[1].size(): _pick(r, q[1][i], q[2] == i, q[3].bind(i))
 	text("If the years wait for you, a feast that you miss comes round again. The war does not wait.", null, 13)
-	text("Light graphics suit an older machine. Alt and Enter together change between window and full screen at any time.", null, 13)
+	text("Light graphics suit an older machine, and use plainer models in places loaded after you choose it. Alt and Enter together change between window and full screen at any time.", null, 13)
 	button("Back", func():
 		if G.field: open(pause_panel, Vector2(420, 480))
 		else: show_title(), null, false, false)

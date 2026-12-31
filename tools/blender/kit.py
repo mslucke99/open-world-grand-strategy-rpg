@@ -24,6 +24,19 @@ LOOKS = {
 STEP = 0.03
 
 
+def spline(points, cuts=2):
+    """Catmull-Rom through tuples of numbers: the same points, with rounded steps between them."""
+    out = []
+    n = len(points)
+    for i in range(n - 1):
+        a, b, c, d = points[max(i - 1, 0)], points[i], points[i + 1], points[min(i + 2, n - 1)]
+        for k in range(cuts):
+            t = k / cuts
+            out.append(tuple(0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t * t * t) for p, q, r, s in zip(a, b, c, d)))
+    out.append(tuple(points[-1]))
+    return out
+
+
 def add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 def mul(a, k): return (a[0] * k, a[1] * k, a[2] * k)
@@ -48,12 +61,16 @@ def turn(p, rx=0.0, ry=0.0, rz=0.0):
 class Part:
     """One object in the file that is written: a bag of triangles, each with a slot."""
 
+    fine = False  # set while the detailed set is made: rounder, and smooth where cloth or clay would be
+
     def __init__(self, name, seed=1, hewn=0):
         self.name = name
         self.tris = []  # (a, b, c, slot)
         self.soft = set()  # slots whose faces run into one another, up to a crease: skin, mostly
         self.r = random.Random(seed)
         self.hewn = hewn  # facets take the paint a little differently, like something cut with a knife
+        if self.fine:
+            self.soft = {"sack", "glaze", "coat", "cloak", "hose", "leather", "linen", "trim", "steel", "brass"}
 
     def tri(self, a, b, c, slot, inside):
         """Wound so that it faces away from `inside`."""
@@ -79,6 +96,10 @@ class Part:
 
     def loft(self, rows, slot, sides=8, origin=(0, 0, 0), caps=True, phase=0.0, rough=0.0):
         """Rings of (x, y, z, radius across, radius deep), joined. The same shape as Models._loft."""
+        if self.fine:
+            if len(rows) > 2:
+                rows = spline(rows)
+            sides, phase, rough = sides * 2, phase * 2, rough * 0.5
         rings = []
         for x, y, z, rx, rz in rows:
             ring = []
@@ -127,6 +148,12 @@ class Part:
 
     def tube(self, path, radii, slot, sides=6, caps=True):
         """A rope along a path of points, `radii` thick at each."""
+        if self.fine:
+            if isinstance(radii, (list, tuple)):
+                radii = [r[0] for r in spline([(r,) for r in radii])] if len(path) > 2 else radii
+            if len(path) > 2:
+                path = spline(path)
+            sides = min(sides * 2, 12)
         rings = []
         up = (0.0, 0.0, 1.0)
         for i, p in enumerate(path):
@@ -148,6 +175,8 @@ class Part:
             self.fan(rings[-1], path[-1], slot, lerp(path[-1], path[-2], 0.2))
 
     def ball(self, at, radius, slot, seg=6, squash=(1.0, 1.0, 1.0)):
+        if self.fine:
+            seg = seg * 2
         rows = seg // 2 + 1
         def p(i, j):
             th, ph = math.pi * j / rows, math.tau * i / seg

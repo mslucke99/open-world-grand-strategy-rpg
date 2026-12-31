@@ -2,6 +2,7 @@ class_name Parts extends RefCounted
 ## Things modelled in Blender (tools/blender). A part is only shapes with named slots; the paint is chosen here, so one part
 ## can be many barrels. They are appended to an MB, so they share its one mesh and material with everything drawn in code.
 ## Where a file is missing or not yet imported, the answer is false and the caller draws the thing itself.
+## There are two sets: the plain one, and under fine/ a detailed one with the same names, slots and sizes. Light graphics use the plain.
 const DIR := "res://assets/parts/"
 const STEP := 0.03 # what "wood~1" is lighter than "wood" by
 const PAINT := {"wood": Color(0.47, 0.33, 0.21), "oak": Color(0.55, 0.38, 0.22), "iron": Color(0.25, 0.24, 0.24), "steel": Color(0.54, 0.58, 0.61),
@@ -12,8 +13,10 @@ static var _kept := {} # file -> {object name -> [{slot, step, v, n}]}
 
 static func file(name: String) -> Dictionary:
 	if not on: return {}
-	if not _kept.has(name): _kept[name] = _read(DIR + name + ".glb")
-	return _kept[name]
+	var path := DIR + "fine/" + name + ".glb" if Look.level != 0 else DIR + name + ".glb"
+	if not ResourceLoader.exists(path): path = DIR + name + ".glb" # no detailed one yet: the plain one will do
+	if not _kept.has(path): _kept[path] = _read(path)
+	return _kept[path]
 
 static func _read(path: String) -> Dictionary:
 	if not ResourceLoader.exists(path): return {}
@@ -68,7 +71,7 @@ static func add(b: MB, name: String, xf: Transform3D, paint := {}, object := "")
 
 ## Puts a whole person's pieces on a figure made by Models, on the joints that already move: the meshes change and nothing else.
 ## Where the figure has a carved face its lids and brows stay, and so does whatever it is holding.
-const BODY := [["body", "body"], ["head", "head"], ["leg_l", "leg"], ["leg_r", "leg"], ["arm_l", "arm_l"], ["arm_r", "arm_r"], ["arm_l/fore", "fore_l"], ["arm_r/fore", "fore_r"]]
+const BODY := [["body", "body"], ["head", "head"], ["leg_l", "leg"], ["leg_r", "leg"], ["arm_l", "arm_l"], ["arm_r", "arm_r"], ["arm_l/fore", "fore_l"], ["arm_r/fore", "fore_r"], ["head/brow_l", "brow_l"], ["head/brow_r", "brow_r"]] # the brows only in the detailed set
 static func wear(model: Node3D, name: String, paint: Dictionary) -> bool:
 	if file(name).is_empty(): return false
 	for pair: Array in BODY:
