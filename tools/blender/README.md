@@ -99,6 +99,12 @@ flower box and a rowboat, into `assets/parts/fine/outdoor.glb`. Each keeps the s
 `dressing.gd`, so a part placed with the same yaw stands where the drawing did. The game stretches the fence and the woodpile
 to fit, and the rowboat's hull takes the `hull` paint. `-- outdoor` lines them up beside the code drawings (`old` for those alone).
 
+## Siege engines
+
+`siege.py` makes the ram, the counterweight thrower, the mantlet and the awning into `assets/parts/fine/siege.glb`, on the
+shapes of [`sites.gd`](../../src/gfx/sites.gd). The awning takes its cloth colour as the `cloth` paint. `-- siege` lines them up
+beside the code (`old` for the code alone).
+
 ## Soft shading
 
 `kit.py` darkens each corner of a part by how much of its own piece stands close over it, and writes that as vertex colour.

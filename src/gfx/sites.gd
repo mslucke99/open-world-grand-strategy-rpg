@@ -267,6 +267,7 @@ static func lighthouse(b: MB, p: Vector3, tall := 15.0) -> void:
 
 # ---------------------------------------------------------------- the fair
 static func awning(b: MB, p: Vector3, yaw: float, w: float, d: float, col: Color) -> void: # striped, sloping to the front, with a scalloped edge
+	if Parts.add(b, "siege", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(w / 3.8, 1.0, d / 2.6)), p), {"cloth": col}, "awning"): return
 	var bs := Basis(Vector3.UP, yaw)
 	var n := 8
 	for i in n:
@@ -389,6 +390,7 @@ static func belfry(b: MB, p: Vector3, yaw: float, h: float, col: Color) -> void:
 	Dressing.flag(b, p + bs * Vector3(1.6, h * 1.2 + 2.5, 1.4), Vector3(0.94, 0, 0.34), 1.7, 0.8, col, Color(0.90, 0.85, 0.70), true)
 
 static func mantlet(b: MB, p: Vector3, yaw: float) -> void: # a screen of planks to shoot from behind; +z is where the arrows come from
+	if Parts.add(b, "siege", Transform3D(Basis(Vector3.UP, yaw), p), {}, "mantlet"): return
 	var bs := Basis(Vector3.UP, yaw)
 	for i in 5: b.box(p + bs * Vector3((i - 2) * 0.42, 0.95, 0), Vector3(0.40, 1.9 + 0.12 * (i % 2), 0.10), Dressing.WOOD.darkened(0.07 * (i % 3)), Vector3(-0.22, yaw, 0))
 	for y in [0.5, 1.4]: b.box(p + bs * Vector3(0, y, -0.1), Vector3(2.1, 0.13, 0.09), Dressing.WOOD.darkened(0.25), Vector3(-0.22, yaw, 0))
@@ -407,6 +409,7 @@ static func stakes(b: MB, a: Vector3, z: Vector3, lean: Vector3) -> void:
 		Models._rod(b, p + Vector3.DOWN * 0.2, p + lean * 0.95 + Vector3.UP * (1.15 + 0.15 * (i % 3)), 0.07, 0.015, Dressing.WOOD.darkened(0.06 * (i % 3)), 5)
 
 static func ram(b: MB, p: Vector3, yaw: float) -> void: # its head towards -z
+	if Parts.add(b, "siege", Transform3D(Basis(Vector3.UP, yaw), p), {}, "ram"): return
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)
 	wheels(b, p, yaw, 1.55, 2.1, 0.55)
@@ -419,6 +422,7 @@ static func ram(b: MB, p: Vector3, yaw: float) -> void: # its head towards -z
 	for z in [-2.0, 0.0, 2.0]: b.cyl(p + bs * Vector3(0, 1.6, z), 0.025, 0.025, 1.35, Color(0.63, 0.55, 0.40), 4)
 
 static func thrower(b: MB, p: Vector3, yaw: float) -> void: # a counterweight engine; it throws towards -z
+	if Parts.add(b, "siege", Transform3D(Basis(Vector3.UP, yaw), p), {}, "thrower"): return
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)
 	for x in [-1, 1]:

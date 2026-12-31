@@ -3217,6 +3217,13 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 	for name in ["wheel", "cart", "woodpile", "hay", "hives", "trough", "scarecrow", "fence", "flowerbox", "rowboat", "wagon", "canvas"]: assert(outdoor.has(name), "nobody modelled %s" % name)
 	for name: String in outdoor:
 		for surface: Dictionary in outdoor[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	Look.level = 0 # and the siege engines
+	assert(Parts.file("siege").is_empty())
+	Look.level = 2
+	var siege := Parts.file("siege")
+	for name in ["ram", "thrower", "mantlet", "awning"]: assert(siege.has(name), "nobody modelled %s" % name)
+	for name: String in siege:
+		for surface: Dictionary in siege[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
 	var joints := {"wolf": ["body", "tail", "leg_l", "leg_r", "hind_l", "hind_r"], "spider": ["body", "leg_l", "leg_r"]}
 	for look in ["wolf", "spider", "bones", "wraith", "troll"]:
 		var thing := Models.person(look, Color.DIM_GRAY, Color.RED)

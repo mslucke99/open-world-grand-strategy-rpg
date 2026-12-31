@@ -1,7 +1,7 @@
 extends SceneTree
 ## A picture of the plain set beside the detailed one, in the game's own painter. usage (with a window):
 ##   godot --path . -s tools/blender/look.gd -- props|berta|face|turn|heads|swing
-## outdoor shows the things out of doors (add "old" for the code drawings alone). folk and faces line people up (add "back" to turn them round); inn, rooms and wares show the household set; add "old" to see the code drawings instead. usage: -- inn [old]
+## outdoor shows the things out of doors, and siege the engines (add "old" for the code drawings alone). folk and faces line people up (add "back" to turn them round); inn, rooms and wares show the household set; add "old" to see the code drawings instead. usage: -- inn [old]
 ## turn and heads are the detailed one alone, from four sides; swing is the same with her arms out, to see what they pass through.
 const PROPS := ["barrel", "crate", "sack", "stool", "pot"]
 const PAINT := {"skin": Color(0.83, 0.61, 0.47), "hair": Color(0.26, 0.15, 0.11), "coat": Color(0.27, 0.31, 0.37), "cloak": Color(0.38, 0.42, 0.48),
@@ -73,7 +73,7 @@ func _initialize() -> void:
 					var lift := Basis(Vector3.RIGHT, [0.4, 0.8, 1.5, -0.6][i])
 					place = Transform3D(lift, shoulder + lift * (AT[name] - shoulder))
 				Parts.add(b, "berta", turned * place, PAINT, name.replace("leg_l", "leg").replace("leg_r", "leg"))
-	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close", "horses", "arms", "beasts", "outdoor"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
+	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close", "horses", "arms", "beasts", "outdoor", "siege"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
 		Look.level = 1 if fine else 0
 		if what == "props":
 			for i in PROPS.size():
@@ -157,6 +157,13 @@ func _initialize() -> void:
 		Dressing.rowboat(b, Vector3(-2.8, 0, -4.8), 0.0, Color(0.24, 0.43, 0.47))
 		Dressing.wagon(b, Vector3(2.6, 0, -4.4), Vector3.ZERO, cloth, "food")
 		for k in 4: Dressing.wheel(b, Vector3(2.6, 0, -4.4) + Dressing.WHEELS[k], 0.0, 0.62)
+	if what == "siege": # the engines and the awning, in the game's own drawing code
+		Look.level = 1
+		Parts.on = "old" not in OS.get_cmdline_user_args()
+		Sites.ram(b, Vector3(-5.0, 0, 0), 0.0)
+		Sites.thrower(b, Vector3(2.5, 0, 0), 0.0)
+		Sites.mantlet(b, Vector3(-1.0, 0, -5.0), 0.0)
+		Sites.awning(b, Vector3(4.6, 0, -5.0), 0.0, 3.8, 2.6, Color(0.55, 0.24, 0.20))
 	root.add_child(b.node())
 	var cam := Camera3D.new()
 	cam.fov = 34
@@ -165,7 +172,7 @@ func _initialize() -> void:
 		"turn": [Vector3(0, 1.35, -6.3), Vector3(0, 0.95, 0)], "heads": [Vector3(0, 1.68, -2.75), Vector3(0, 1.56, 0)],
 		"swing": [Vector3(0, 1.45, -6.3), Vector3(0, 1.05, 0)],
 		"inn": [Vector3(0, 6.2, -9.0), Vector3(0, 0.3, 0.8)], "rooms": [Vector3(0, 7.4, -10.4), Vector3(0, 0.3, 0.7)], "wares": [Vector3(0, 1.55, -1.85), Vector3(0, 0.5, 0.05)],
-		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)], "horses": [Vector3(0, 2.6, -8.2), Vector3(0, 1.25, 0)], "arms": [Vector3(0, 1.75, -6.4), Vector3(0, 1.75, 0)], "beasts": [Vector3(0, 2.3, -8.0), Vector3(0, 0.95, 0)], "outdoor": [Vector3(0, 11.0, -19.0), Vector3(0, 0.5, -0.6)]}
+		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)], "horses": [Vector3(0, 2.6, -8.2), Vector3(0, 1.25, 0)], "arms": [Vector3(0, 1.75, -6.4), Vector3(0, 1.75, 0)], "beasts": [Vector3(0, 2.3, -8.0), Vector3(0, 0.95, 0)], "outdoor": [Vector3(0, 11.0, -19.0), Vector3(0, 0.5, -0.6)], "siege": [Vector3(0, 11.0, -19.0), Vector3(0, 1.0, -0.6)]}
 	cam.look_at_from_position(views[what][0], views[what][1])
 	DirAccess.make_dir_recursive_absolute("res://builds/blender")
 	process_frame.connect(func():
