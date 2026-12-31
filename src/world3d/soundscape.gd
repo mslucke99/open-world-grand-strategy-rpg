@@ -15,6 +15,7 @@ var _tolls := 0
 var _toll := 0.0
 var _hour := -1
 var _hoof := 0.0
+var _cart_contact := 0.0
 var _river_spot := Vector3.ZERO
 var _falls_spot := Vector3.ZERO
 var _fire_spot := Vector3.ZERO
@@ -82,6 +83,7 @@ func _loop(nm: String) -> Node:
 	if nm in PLACED:
 		p.unit_size = 5.0
 		p.max_distance = 70.0
+	if nm == "cart": p.unit_size = 8.0
 	if nm == "cascade":
 		p.unit_size = 11.0
 		p.max_distance = 105.0
@@ -299,6 +301,7 @@ func _wagon_sound(dt: float, wagons: Dictionary) -> void:
 	if f.dungeon or dt <= 0.0: return
 	var nearest := 55.0
 	var source: Node3D
+	var speed := 0.0
 	for wagon: Node3D in wagons.values():
 		var gone: float = wagon.get_meta("gone")
 		var travel: float = gone - wagon.get_meta("last_audio_distance", gone)
@@ -307,10 +310,18 @@ func _wagon_sound(dt: float, wagons: Dictionary) -> void:
 		if travel < dt * 0.12 or distance >= nearest: continue
 		nearest = distance
 		source = wagon
-		_want.cart = 0.36 * smoothstep(0.1, 1.6, travel / dt) * (1.0 - smoothstep(28.0, 55.0, nearest))
+		speed = travel / dt
+		_want.cart = 0.56 * smoothstep(0.1, 1.4, speed) * (1.0 - smoothstep(28.0, 55.0, nearest))
 	if source and _want.cart > 0.004:
 		_place("cart", source.position)
 		_loops.cart.position = source.position
+		# Follow the draught horse, with a cadence ceiling during accelerated travel.
+		_cart_contact -= dt * minf(speed, 4.0)
+		if _cart_contact <= 0.0 and nearest < 32.0:
+			_cart_contact = 1.12
+			var surface := footing(source.position)
+			var cue := "step_wood" if surface == "wood" else "hoof_stone" if surface == "stone" else "hoof"
+			call_out(cue, source.position - source.basis.z * 2.5, 0.45, 34.0)
 
 func _hooves(dt: float) -> void:
 	var going := Vector2(f.player.vel.x, f.player.vel.z).length()

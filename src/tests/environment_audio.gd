@@ -1,6 +1,71 @@
 class_name EnvironmentAudio extends RefCounted
 ## Signal and world checks. Listening judgments belong in the review desk's notes.
 
+static func _record() -> AudioEffectRecord:
+	var rec := AudioEffectRecord.new()
+	rec.format = AudioStreamWAV.FORMAT_16_BITS
+	AudioServer.add_bus_effect(0, rec)
+	rec.set_recording_active(true)
+	return rec
+
+static func _save(rec: AudioEffectRecord, path: String) -> void:
+	rec.set_recording_active(false)
+	var clip := rec.get_recording()
+	assert(clip.get_length() > 1.0)
+	var result := clip.save_to_wav(path)
+	assert(result == OK)
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) == rec:
+			AudioServer.remove_bus_effect(0, i)
+			break
+
+static func battle_mix(t: Node) -> void:
+	G.new_game(22, 0, 1, "knight", "Battle mix")
+	t.prepare("knight", 12, 3)
+	var city: Dictionary = G.world.s.setts.filter(func(x): return x.owner == 1 and x.type == 2 and x.battle < 0)[0]
+	while not Tones.ready():
+		Tones.begin()
+		await t.wait(0.1)
+	var rec := _record()
+	await t.besiege(city, 0, 32000)
+	_save(rec, t.out.path_join("battle.wav"))
+
+static func caravan_mix(t: Node) -> void:
+	G.new_game(77, 0, 1, "knight", "Caravan mix")
+	var f := G.field
+	var w := G.world
+	for nation in w.s.nations: nation.think = INF
+	for army in w.s.armies: w._idle(army, 500.0)
+	w.s.caravans.clear()
+	var bridge: Dictionary = w.land.bridges.filter(func(q): return w.s.setts[q.edge.x].owner == 0 and w.s.setts[q.edge.y].owner == 0)[0]
+	var farm: Dictionary = w.s.setts[bridge.edge.x]
+	var dest: Dictionary = w.s.setts[bridge.edge.y]
+	farm.food = 115.0
+	dest.food = 15.0
+	f.place_player(farm.pos)
+	while not Tones.ready():
+		Tones.begin()
+		await t.wait(0.1)
+	var rec := _record()
+	var c := w.logistics._send(farm, dest.id, "trade", [farm.id, dest.id])
+	assert(not c.is_empty())
+	var audible := 0
+	# Advance the entire road in small increments while following the actual wagon.
+	var hours: float = farm.pos.distance_to(dest.pos) * Country.toll(w, farm.id, dest.id, true) / (53.65 * w.pace() * w.logistics.road_factor(true))
+	for i in 360:
+		if w.logistics.convoy(c.id).is_empty(): break
+		f.player.position = f.at(c.pos + Vector2(2, 0))
+		f.player.veil = 5.0
+		if f.soundscape.level.get("cart", 0.0) > 0.01: audible += 1
+		if i % 60 == 0: print("road ", i, " progress ", c.progress, " wheels ", f.soundscape.level.get("cart"))
+		w.logistics.move(hours / 300.0, c.pos)
+		await t.wait(0.05)
+	await t.wait(2.0)
+	_save(rec, t.out.path_join("caravan.wav"))
+	print("audible checks ", audible, " food ", dest.food, " arrival level ", f.soundscape.level.get("cart"))
+	assert(w.logistics.convoy(c.id).is_empty() and dest.food > 40.0 and audible > 180)
+	assert(f.soundscape.level.get("cart", 0.0) < 0.01)
+
 static func assets() -> void:
 	Tones.begin()
 	Tones.finish()

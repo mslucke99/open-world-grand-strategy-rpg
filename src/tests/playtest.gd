@@ -10,7 +10,7 @@ func _ready() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
 		if a == "--say": G.toast.connect(func(said, _c = null, _d = null): print("  \"%s\"" % said))
-	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds"] else 75.0
+	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds", "battle_mix", "caravan_mix"] else 75.0
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func(): # long battle runs watch the wall clock themselves
 		print("PLAYTEST TIMEOUT")
 		get_tree().quit(1))
@@ -984,7 +984,7 @@ func hire() -> void:
 			blocks.append(G.raid_block(t.id))
 		print("level %d: company of %d for %d gold, retinue cap %d, in all %d; town %s; city %s" % [lv, company, paid, G.hero.retinue_cap(), size, blocks[0] if blocks[0] else "open", blocks[1] if blocks[1] else "open"])
 
-func besiege(t: Dictionary, me: int) -> void:
+func besiege(t: Dictionary, me: int, duration_ms := 72000) -> void:
 	var hosts: Array = G.world.s.armies.filter(func(x): return x.nation == 1 - t.owner and not x.has("patrol") and x.state != "fight").slice(0, 1 if t.type < 2 else 2)
 	for a in hosts:
 		a.target = t.id
@@ -1010,7 +1010,7 @@ func besiege(t: Dictionary, me: int) -> void:
 	var stages := []
 	var most := 0
 	var men0 := [L.men(0), L.men(1)]
-	while not L.ended and Time.get_ticks_msec() - wall < 72000:
+	while not L.ended and Time.get_ticks_msec() - wall < duration_ms:
 		if me == 2: # watch, unseen and out of the way
 			p.veil = 60.0
 			p.script_input = {"none": true}
@@ -3589,6 +3589,8 @@ func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye
 ## What is heard where. It cannot say whether a sound is a good one, only that the right ones play, that none clips and that no loop clicks as it goes round.
 func audio_transitions() -> void: await EnvironmentAudio.world(self, int(case) if case.is_valid_int() else 77)
 
+func caravan_mix() -> void: await EnvironmentAudio.caravan_mix(self)
+func battle_mix() -> void: await EnvironmentAudio.battle_mix(self)
 func walking_audio() -> void: await EnvironmentAudio.walking(self, int(case) if case.is_valid_int() else 77)
 
 func sounds() -> void:
