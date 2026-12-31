@@ -30,7 +30,8 @@ static func person(look: String, cloth: Color, accent: Color, outfit := "", vari
 
 ## Replace the shared meshes in place so a gear change preserves the current pose and attachments.
 static func dress(root: Node3D, look: String, cloth: Color, accent: Color, outfit: String, variant: int, bow: bool, charm: bool) -> void:
-	var key := [look, cloth.to_rgba32(), accent.to_rgba32(), outfit, variant, bow, charm]
+	Look.ready()
+	var key := [look, cloth.to_rgba32(), accent.to_rgba32(), outfit, variant, bow, charm, Look.level]
 	if not _people.has(key):
 		if _people.size() >= 384: _people.erase(_people.keys()[0])
 		if look in ["wolf", "spider"]: _people[key] = _beast(look, cloth)
@@ -98,6 +99,8 @@ static func _human(look: String, cloth: Color, accent: Color, outfit: String, va
 	var seam := cloth.lightened(0.20)
 	var dark := cloth.darkened(0.36)
 	if look == "civ": dark = [Color(0.30, 0.23, 0.17), Color(0.25, 0.26, 0.28), Color(0.38, 0.32, 0.23), cloth.darkened(0.36)][(variant / 3 + cut) % 4] # hose were seldom cut from the same cloth
+	var sleeve := LINEN.darkened(0.06) if civilian and (variant / 5 + cut) % 2 == 0 else cloth
+	if Figures.there(): return Figures.human(look, cloth, accent, outfit, {"skin": skin, "hair": hair, "cut": cut, "dark": dark, "sleeve": sleeve, "grey": shade == 4}, bow, charm)
 	var body_col := STEEL.darkened(0.24) if plate else cloth
 	_loft(b, [[0, 0.71, 0, 0.23, 0.16], [0, 0.95, 0, 0.20, 0.16], [0, 1.28, 0, 0.28, 0.19], [0, 1.43, 0.01, 0.24, 0.15], [0, 1.51, 0.01, 0.10, 0.092]], body_col)
 	_loft(b, [[0, 0.43 if robes else 0.65, 0.02, 0.27, 0.19], [0, 0.70, 0, 0.26, 0.183], [0, 0.86, 0, 0.23, 0.17]], cloth)
@@ -177,7 +180,6 @@ static func _human(look: String, cloth: Color, accent: Color, outfit: String, va
 	_loft(leg, [[0, -0.64, 0.006, 0.070, 0.073], [0, -0.38, -0.011, 0.088, 0.087], [0, -0.08, 0, 0.106, 0.106], [0, 0.06, 0, 0.106, 0.106]], dark)
 	_loft(leg, [[0, -0.80, -0.06, 0.089, 0.153], [0, -0.73, -0.047, 0.088, 0.147], [0, -0.65, -0.01, 0.077, 0.083], [0, -0.45, 0, 0.089, 0.097]], LEATHER.lightened(0.07))
 	_loft(leg, [[0, -0.51, 0, 0.093, 0.099], [0, -0.45, 0, 0.094, 0.102]], STEEL.darkened(0.17) if plate else WOOD)
-	var sleeve := LINEN.darkened(0.06) if civilian and (variant / 5 + cut) % 2 == 0 else cloth
 	var left := _arm(sleeve, skin, plate, robes)
 	if civilian and cut == Cut.SCARF: # to market and back
 		_loft(left, [[0, -0.98, -0.02, 0.120, 0.150], [0, -0.80, -0.02, 0.160, 0.195]], Color(0.62, 0.47, 0.28), 9)

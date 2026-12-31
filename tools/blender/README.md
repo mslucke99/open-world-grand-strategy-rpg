@@ -51,7 +51,7 @@ To see the two side by side in the game's own painter (plain on the left), with 
 godot --path . -s tools/blender/look.gd -- props
 ```
 
-`berta`, `face`, `turn`, `heads`, `swing`, `inn`, `rooms` and `wares` work in place of `props`. The picture goes to `builds/blender/`.
+`berta`, `face`, `turn`, `heads`, `swing`, `inn`, `rooms`, `wares`, `folk`, `faces` and `close` work in place of `props`. The picture goes to `builds/blender/`.
 
 ## The household set
 
@@ -61,6 +61,17 @@ floor that its entry in `HousePlan.FURNISH` gives it. Place one with `Parts.piec
 
 - A lathed shape faces away from its axis. For the inside of a bowl or a pan use `dish`, or it is see-through from above.
 - `-- inn`, `rooms` and `wares` show the set; add `old` to see the drawings it stands in for.
+
+## Everybody else
+
+`folk.py` makes townspeople, soldiers and the player as garments, limbs, heads, hair and hats, into
+`assets/parts/fine/folk.glb`. [`src/gfx/figures.gd`](../../src/gfx/figures.gd) puts them together by the same rules as the code
+drawings in `Models._human` and `Carved`, which Light graphics still use. A new outfit or haircut wants both.
+
+- Heads are Berta's face, so her lids, brows and kettle hat serve everybody.
+- The face has 15 rings: 11 is the brow, 12 the forehead, 14 the crown. `scalp` and `fringe` count in those.
+- A townsperson is about 4,500 triangles. There can be sixty on screen, so think before adding.
+- `-- folk` and `faces` line people up; add `back`, `old` or `troops`.
 
 ## Soft shading
 

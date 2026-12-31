@@ -3158,6 +3158,26 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 		if floor_taken.has(name): # no wider than the floor it takes, or it stands in a wall or a doorway
 			var size := _around(room[name]).size
 			assert(size.x <= floor_taken[name].x + 0.2 and size.z <= floor_taken[name].y + 0.2, "%s is %s on a floor of %s" % [name, size, floor_taken[name]])
+	Look.level = 0 # and so is everybody else
+	assert(not Figures.there())
+	var plain_man := Models.person("civ", Color.RED, Color.WHITE, "plain")
+	Look.level = 2
+	assert(Figures.there())
+	var folk := Parts.file("folk")
+	for name: String in folk:
+		for surface: Dictionary in folk[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	var made_man := Models.person("civ", Color.RED, Color.WHITE, "plain") # the same order twice: the setting is part of what is kept
+	assert(plain_man.get_node("body").mesh != made_man.get_node("body").mesh)
+	for cut in range(1, 9): # every haircut, on a head near enough for a face and on one that is not
+		for look in ["civ", "militia"]:
+			var man := Models.person(look, Color.RED, Color.WHITE, "field", cut * 20 + 1)
+			for part in ["body", "leg_l", "leg_r", "arm_l", "arm_r"]: assert(man.get_node(part).mesh != null, "%s cut %d has no %s" % [look, cut, part])
+			if look == "civ":
+				Carved.on(man)
+				assert(man.has_node("head/lids") and man.has_node("arm_l/fore"), "no face or elbow, cut %d" % cut)
+			man.free()
+	plain_man.free()
+	made_man.free()
 	Look.level = was
 	Look.level = 2 # on a figure with a carved face, the brows that move are hers
 	var her := Models.person("civ", Color.WHITE, Color.WHITE, "wool")

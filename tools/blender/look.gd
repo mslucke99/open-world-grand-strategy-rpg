@@ -1,7 +1,7 @@
 extends SceneTree
 ## A picture of the plain set beside the detailed one, in the game's own painter. usage (with a window):
 ##   godot --path . -s tools/blender/look.gd -- props|berta|face|turn|heads|swing
-## inn, rooms and wares show the household set; add "old" to see the code drawings instead. usage: -- inn [old]
+## folk and faces line people up (add "back" to turn them round); inn, rooms and wares show the household set; add "old" to see the code drawings instead. usage: -- inn [old]
 ## turn and heads are the detailed one alone, from four sides; swing is the same with her arms out, to see what they pass through.
 const PROPS := ["barrel", "crate", "sack", "stool", "pot"]
 const PAINT := {"skin": Color(0.83, 0.61, 0.47), "hair": Color(0.26, 0.15, 0.11), "coat": Color(0.27, 0.31, 0.37), "cloak": Color(0.38, 0.42, 0.48),
@@ -15,6 +15,9 @@ const ROOMS := {
 	"rooms": [["bed", -4.6, 0.0, 1.5, 2.5], ["bunk", -2.7, 0.2, 1.5, 2.5], ["pallet", -0.9, -0.2, 1.0, 2.0], ["desk", 1.3, -0.3, 2.0, 1.0], ["bench", 4.2, 0.0, 3.0, 1.0],
 		["books", -4.3, 3.6, 2.0, 0.5], ["shelves", -1.8, 3.6, 2.5, 0.5], ["dresser", 0.7, 3.6, 2.0, 0.5], ["wardrobe", 2.7, 3.6, 1.5, 0.5], ["clock", 3.9, 3.6, 0.5, 0.5], ["strongbox", 4.9, 3.4, 1.0, 1.0],
 		["washstand", -4.6, -2.6, 1.0, 0.5], ["rack", -2.4, -2.6, 2.0, 0.5], ["coats", 0.0, -2.6, 1.5, 0.5]]}
+# look, outfit, hair cut (Models.Cut), hat-colour shade, close enough for a face
+const FOLK := [["civ", "plain", 1, 0, true], ["civ", "apron", 4, 3, true], ["civ", "field", 2, 1, true], ["civ", "plain", 6, 2, true], ["civ", "apron", 5, 1, true], ["civ", "field", 8, 0, true], ["civ", "plain", 3, 4, true],
+	["player", "", 1, 1, false], ["spear", "", 2, 0, false], ["knight", "plate", 1, 0, false], ["bow", "field", 1, 2, false], ["dagger", "", 1, 1, false], ["staff", "robe", 4, 3, false], ["militia", "", 2, 1, false]]
 var _n := 0
 
 func _initialize() -> void:
@@ -70,7 +73,7 @@ func _initialize() -> void:
 					var lift := Basis(Vector3.RIGHT, [0.4, 0.8, 1.5, -0.6][i])
 					place = Transform3D(lift, shoulder + lift * (AT[name] - shoulder))
 				Parts.add(b, "berta", turned * place, PAINT, name.replace("leg_l", "leg").replace("leg_r", "leg"))
-	for fine in ([] if what in ["turn", "heads", "swing", "wares"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
+	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
 		Look.level = 1 if fine else 0
 		if what == "props":
 			for i in PROPS.size():
@@ -82,6 +85,19 @@ func _initialize() -> void:
 				var object := name.replace("leg_l", "leg").replace("leg_r", "leg")
 				var open := Basis.from_scale(Vector3(1, 0.05, 1)) if name == "lids" else Basis.IDENTITY
 				Parts.add(b, "berta", Transform3D(open, AT[name] + Vector3(x, 0, 0)), PAINT, object)
+	if what in ["folk", "faces", "close"]:
+		Look.level = 1
+		Parts.on = "old" not in OS.get_cmdline_user_args()
+		var turn := PI if "back" in OS.get_cmdline_user_args() else 0.0 # they face -z, which is towards the camera
+		for i in FOLK.size():
+			var f: Array = FOLK[i]
+			if what != "folk" and f[4] == ("troops" in OS.get_cmdline_user_args()): continue
+			var coat := Color.from_hsv(fposmod(i * 0.29, 1.0), 0.40, 0.55)
+			var man := Models.person(f[0], coat, coat.lightened(0.3) if f[4] else Color(0.66, 0.20, 0.18), f[1], f[3] + f[3] * 4 + f[2] * 20)
+			if f[4]: Carved.on(man)
+			man.rotation.y = turn
+			man.position = Vector3((3 - i % 7) * 0.92, 0, (i / 7) * 1.7) if what == "folk" else Vector3((3 - (i % 7)) * (0.62 if "troops" in OS.get_cmdline_user_args() else 0.40), 0, 0)
+			root.add_child(man)
 	root.add_child(b.node())
 	var cam := Camera3D.new()
 	cam.fov = 34
@@ -89,11 +105,12 @@ func _initialize() -> void:
 	var views := {"props": [Vector3(0, 3.3, -3.9), Vector3(0, 0.15, 0.45)], "berta": [Vector3(0, 1.45, -3.9), Vector3(0, 0.95, 0)], "face": [Vector3(0, 1.66, -1.75), Vector3(0, 1.60, 0)],
 		"turn": [Vector3(0, 1.35, -6.3), Vector3(0, 0.95, 0)], "heads": [Vector3(0, 1.68, -2.75), Vector3(0, 1.56, 0)],
 		"swing": [Vector3(0, 1.45, -6.3), Vector3(0, 1.05, 0)],
-		"inn": [Vector3(0, 6.2, -9.0), Vector3(0, 0.3, 0.8)], "rooms": [Vector3(0, 7.4, -10.4), Vector3(0, 0.3, 0.7)], "wares": [Vector3(0, 1.55, -1.85), Vector3(0, 0.5, 0.05)]}
+		"inn": [Vector3(0, 6.2, -9.0), Vector3(0, 0.3, 0.8)], "rooms": [Vector3(0, 7.4, -10.4), Vector3(0, 0.3, 0.7)], "wares": [Vector3(0, 1.55, -1.85), Vector3(0, 0.5, 0.05)],
+		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)]}
 	cam.look_at_from_position(views[what][0], views[what][1])
 	DirAccess.make_dir_recursive_absolute("res://builds/blender")
 	process_frame.connect(func():
 		_n += 1
 		if _n == 8:
-			root.get_texture().get_image().save_png("res://builds/blender/sets-%s%s.png" % [what, "" if Parts.on else "-old"])
+			root.get_texture().get_image().save_png("res://builds/blender/sets-%s%s.png" % [what, ("" if Parts.on else "-old") + ("-back" if "back" in OS.get_cmdline_user_args() else "") + ("-troops" if "troops" in OS.get_cmdline_user_args() else "")])
 			quit())

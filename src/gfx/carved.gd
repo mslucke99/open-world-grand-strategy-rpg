@@ -11,10 +11,10 @@ static func on(model: Node3D, spec := {}) -> Node3D:
 	if head == null or head.has_node("lids"): return head
 	var as_: Dictionary = head.get_meta("as", {}).duplicate()
 	as_.merge(spec, true)
-	var key := str(as_)
+	var key := str(as_, Look.level)
 	if not _kept.has(key):
 		if _kept.size() >= 96: _kept.erase(_kept.keys()[0])
-		_kept[key] = _make(as_)
+		_kept[key] = Figures.carved(as_) if Figures.there() else _make(as_)
 	var parts: Dictionary = _kept[key]
 	head.mesh = parts.head
 	for k in ["lids", "brow_l", "brow_r"]:
@@ -32,7 +32,9 @@ const ELBOW := Vector3(0, -0.30, 0)
 static func _arm(arm: MeshInstance3D, s: float) -> void: # a shoulder and an elbow, like a jointed doll's. Whatever was in the hand stays in it
 	var q: Dictionary = arm.get_meta("as", {})
 	if q.is_empty() or arm.has_node("fore"): return
-	if not _kept.has(str([q, s])):
+	var key := str([q, s, Look.level])
+	if not _kept.has(key) and Figures.there(): _kept[key] = Figures.jointed(q, s)
+	if not _kept.has(key):
 		var a := MB.new()
 		var b := MB.new()
 		var cloth: Color = q.sleeve
@@ -50,11 +52,11 @@ static func _arm(arm: MeshInstance3D, s: float) -> void: # a shoulder and an elb
 		b.box(Vector3(-s * 0.004, -0.348, -0.012), Vector3(0.040, 0.060, 0.070), skin.darkened(0.05), Vector3(0.34, 0, 0))             # fingers, a little curled
 		b.box(Vector3(-s * 0.030, -0.290, -0.036), Vector3(0.020, 0.058, 0.022), skin.lightened(0.03), Vector3(0.42, 0, s * 0.24))     # and a thumb
 		if q.basket: _basket(b)
-		_kept[str([q, s])] = {"up": a.mesh(), "fore": b.mesh()}
-	arm.mesh = _kept[str([q, s])].up
+		_kept[key] = {"up": a.mesh(), "fore": b.mesh()}
+	arm.mesh = _kept[key].up
 	var f := MeshInstance3D.new()
 	f.name = "fore"
-	f.mesh = _kept[str([q, s])].fore
+	f.mesh = _kept[key].fore
 	f.position = ELBOW
 	f.rotation.x = 0.22
 	for c in arm.get_children():
