@@ -1,5 +1,7 @@
 # Voices and the sound of a living country
 
+**Before committing to a cast**, try the [twelve-cue voice comparison](../production/voices.md). It leaves text-only play, directed recordings and modern synthesis open. The [environmental sound tasks](../production/sound.md) can proceed independently.
+
 Characters can speak without requiring every possible campaign to be recorded in advance. The first production target is a small, authored cast for the opening, followed by common encounters whose words are chosen from the same facts that drive the simulation. Subtitles remain complete and readable at every stage. The text and its consequences are authoritative whether a voice is present or not.
 
 ## A voice belongs to a person

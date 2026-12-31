@@ -13,6 +13,10 @@ Several agents improve the game at once on `second-draft-bonus`. This page says 
 
 Saves need not stay compatible with anything before this branch.
 
+## Production plans
+
+[Start here for art, animation, sound, voices and performance](production/README.md). Claim one task ID and list the files below. The plan is shared. Check the active Blender and third-draft work before taking a related task. From another worktree use `git show second-draft-bonus:docs/production/README.md`.
+
 ## Claimed
 
 | Who | Area | Files | State |
@@ -63,7 +67,7 @@ Saves need not stay compatible with anything before this branch.
 | Claude (`third-draft`) | Staging: getting the game as it is ready for friends. Every test, whatever would trip up somebody who has never seen it, a package that opens with one double-click, and save slots for each playthrough | `tools/playtest/`, new `tools/release/`, new `src/core/saves.gd` and `src/core/prefs.gd`, saving in `src/core/game.gd`, the title and pause menus in `src/ui/ui.gd`, `src/world3d/town.gd` (the hall's sign), small fixes where a test or a first evening shows the need | save slots, settings and the hall sign joined; the package is next, on `third-draft` |
 | Claude (`third-draft`) | **Building the third draft.** In this order: bracelets of vitality, amulets of time and books without end ([chapter 25 there](third-draft/README.md)); a new name for the game; destinies that come and find you; then the stages of `docs/third-draft/20-how-to-build-it.md`. The release waits. Small fixes to the game as it is may still go to `second-draft-bonus`, and I merge them across | new files under `src/sim/`, `src/world3d/` and `content/`; hooks in `world.gd`, `game.gd`, `field.gd`, `ui.gd`, `hero.gd`, `fate.gd`, `destinies.gd`; on that branch only | in progress |
 | Claude (`third-draft`) | Models made in Blender and loaded as parts, starting with a few things in a room and one named person. [Chapter 27 of the third draft](third-draft/README.md) | new `tools/blender/`, `assets/parts/`, `src/gfx/parts.gd`; small hooks in `src/gfx/dressing.gd`, `src/world3d/cast.gd`; on that branch only | in progress |
-| Codex (`bonus/delves`) | Writing only. Shared art, audio, voice trials and testing plan for both drafts | new `docs/production/`, link from `docs/design/19-voices-and-sound.md` and this board | in progress |
+| Codex (`bonus/delves`) | Writing only. [Shared production plan](production/README.md) and [voice trial](production/voices.md) | `docs/production/`, `docs/design/19-voices-and-sound.md` and this board | Plan joined. The individual jobs remain open subject to current claims. |
 
 ## Free to take
 
