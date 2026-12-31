@@ -1684,7 +1684,7 @@ func hit(att: Actor, tgt: Actor, amount: float, skill: String, o := {}) -> float
 	if tgt == player:
 		player.shake = minf(0.2 + amount * 0.02, 0.8)
 		sound("hurt", tgt.position)
-	elif tgt.position.distance_to(player.position) < 30.0: sound("hit", tgt.position)
+	else: soundscape.impact(tgt.position.distance_to(player.position), by_me)
 	sparks.hurt(tgt, skill, amount, crit)
 	if by_me or tgt == player: number(tgt, amount, crit, Color(1, 0.45, 0.4) if tgt == player else DB.COLORS.get(skill, Color.WHITE))
 	if att == null: return amount

@@ -13,8 +13,9 @@ See [the candidate manifest](candidates/manifest.json) for prompts, original WAV
 
 ## Field recordings
 
-The project generated six original effects with OpenAI Sound for these eight game exports. The private WAV and continuation masters stay outside the repository. All field exports use mono PCM16 at 48 kHz, a 40 Hz high-pass and level limiting via tools/audio/prepare.py.
+The project generated seven original effects with OpenAI Sound for these nine game exports. The private WAV and continuation masters stay outside the repository. All field exports use mono PCM16 at 48 kHz, a 40 Hz high-pass and level limiting via tools/audio/prepare.py.
 
+* fray.wav is a distant battle crowd with overlapping cries and shield impacts. An 18-second take uses 1.3 seconds of loop overlap, a -24 dBFS RMS target and a -8 dBFS peak ceiling.
 * market.wav combines three offset or reversed layers of the outdoor market to obscure individual voices. It and cart.wav (wooden wagon wheels, axle and load) use a 650 ms loop overlap.
 * lark.wav, thrush.wav and finch.wav are phrases from one woodland birds take, cut at 2.05â€“3.55, 4.2â€“5.6 and 6.3â€“7.85 seconds. The cue names indicate gameplay roles, not verified species.
 * snow.wav, splash.wav and hoof.wav come from separate snow boot, puddle and cobbled hoof takes. Like the bird phrases they use attack trimming, brief edge fades and a -9 dBFS peak ceiling.

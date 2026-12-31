@@ -14,6 +14,8 @@ var _tink := 2.0
 var _tolls := 0
 var _toll := 0.0
 var _hour := -1
+var _next_crowd_hit := 0
+var _next_player_hit := 0
 var _hoof := 0.0
 var _cart_contact := 0.0
 var _river_spot := Vector3.ZERO
@@ -322,6 +324,20 @@ func _wagon_sound(dt: float, wagons: Dictionary) -> void:
 			var surface := footing(source.position)
 			var cue := "step_wood" if surface == "wood" else "hoof_stone" if surface == "stone" else "hoof"
 			call_out(cue, source.position - source.basis.z * 2.5, 0.45, 34.0)
+
+# Keep direct feedback independent of the surrounding melee. A sweeping
+# attack can wound many units in a single frame but needs one impact.
+func impact(distance: float, by_player: bool) -> void:
+	if distance >= 30.0: return
+	var now := Time.get_ticks_msec()
+	if by_player:
+		if now < _next_player_hit: return
+		_next_player_hit = now + 55
+		_next_crowd_hit = now + 125
+		Sfx.play("hit", distance, 0.84)
+	elif now >= _next_crowd_hit:
+		_next_crowd_hit = now + _rng.randi_range(115, 245)
+		Sfx.play("hit", distance, _rng.randf_range(0.24, 0.45))
 
 func _hooves(dt: float) -> void:
 	var going := Vector2(f.player.vel.x, f.player.vel.z).length()

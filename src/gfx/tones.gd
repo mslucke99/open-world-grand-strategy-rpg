@@ -3,7 +3,7 @@ class_name Tones extends RefCounted
 const RATE := 22050
 const LOOPS := ["wind", "rain", "river", "cascade", "surf", "crickets", "bustle", "fire", "deep", "fray", "cart"]
 const FIELD_RECORDINGS := {
-	"bustle": "res://assets/audio/field/market.wav", "cart": "res://assets/audio/field/cart.wav",
+	"fray": "res://assets/audio/field/fray.wav", "bustle": "res://assets/audio/field/market.wav", "cart": "res://assets/audio/field/cart.wav",
 	"lark": "res://assets/audio/field/lark.wav", "thrush": "res://assets/audio/field/thrush.wav",
 	"finch": "res://assets/audio/field/finch.wav", "hoof_stone": "res://assets/audio/field/hoof.wav",
 	"step_snow": "res://assets/audio/field/snow.wav", "step_water": "res://assets/audio/field/splash.wav",
