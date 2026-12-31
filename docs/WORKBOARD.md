@@ -21,7 +21,7 @@ Saves need not stay compatible with anything before this branch.
 
 | Who | Area | Files | State |
 |---|---|---|---|
-| Codex (`bonus/listening`) | S4 battle and S2 journey listening | environment_audio.gd, playtest.gd hooks, soundscape.gd, sfx.gd, tones.gd, audio assets and notes | active |
+| Codex (`bonus/listening`) | S4 battle and S2 journey listening | environment_audio.gd, playtest.gd hooks, field.gd hit sound hook, soundscape.gd, sfx.gd, tones.gd, audio assets and notes | active |
 | Codex (`bonus/listening`) | S4 combat impacts then S2/S3 terrain, birds, towns and transport | tones.gd, sfx.gd, soundscape.gd, audio assets, tests and notes | joined. Combat, market, snow, splash, bird phrases, layered hooves and moving wagon audio. |
 | Codex (`bonus/listening`) | S2 listen to and improve boot contacts, compare ambient recordings | `src/gfx/tones.gd`, audio tests, `tools/audio/`, audio review notes | joined. Recorded boots now default on grass, stone and wood. All 50 cues sampled, ambient comparisons still optional. |
 | Claude (`bonus/towns`) | How villages, towns and cities are laid out: streets, quarters, market places, what a place lives from | `src/world3d/town.gd`, `ramparts.gd`, `yards.gd`, `src/gfx/regional_building.gd`, new `src/world3d/town_plan.gd`, `town_houses.gd` | joined |
