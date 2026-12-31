@@ -118,21 +118,26 @@ static func hanging(b: MB, a: Vector3, z: Vector3, h: float, col: Color, mark :=
 
 # ---------------------------------------------------------------- by the wall and in the yard. p: its foot; yaw: the way it faces
 static func barrel(b: MB, p: Vector3, s := 1.0, lid := true) -> void:
+	if Parts.put(b, "barrel", p, fposmod(p.x * 7.3 + p.z * 3.1, TAU), s): # turned as it happened to be set down
+		if not lid: b.cyl(p + Vector3.UP * 0.766 * s, 0.243 * s, 0.243 * s, 0.012 * s, Color(0.20, 0.33, 0.38), 12)
+		return
 	b.cyl(p, 0.27 * s, 0.33 * s, 0.42 * s, WOOD.lightened(0.05), 9).cyl(p + Vector3.UP * 0.42 * s, 0.33 * s, 0.27 * s, 0.40 * s, WOOD.lightened(0.08), 9)
 	for y in [0.10, 0.70]: b.cyl(p + Vector3.UP * y * s, 0.305 * s, 0.305 * s, 0.05 * s, Color(0.23, 0.22, 0.22), 9)
 	if not lid: b.cyl(p + Vector3.UP * 0.80 * s, 0.24 * s, 0.24 * s, 0.03 * s, Color(0.20, 0.33, 0.38), 9)
 
 static func crate(b: MB, p: Vector3, yaw: float, s := 0.62, full := Color.TRANSPARENT) -> void:
 	var turn := Vector3(0, yaw, 0)
-	b.box(p + Vector3.UP * s * 0.45, Vector3(s, s * 0.9, s), WOOD.lightened(0.14), turn)
 	var bs := Basis(Vector3.UP, yaw)
-	for k in [-1, 1]:
-		b.box(p + bs * Vector3(k * s * 0.42, s * 0.45, 0), Vector3(s * 0.12, s * 0.94, s * 1.05), WOOD, turn)
+	if not Parts.put(b, "crate", p, yaw, s):
+		b.box(p + Vector3.UP * s * 0.45, Vector3(s, s * 0.9, s), WOOD.lightened(0.14), turn)
+		for k in [-1, 1]:
+			b.box(p + bs * Vector3(k * s * 0.42, s * 0.45, 0), Vector3(s * 0.12, s * 0.94, s * 1.05), WOOD, turn)
 	if full.a > 0.0: for i in 5: b.ball(p + bs * Vector3(cos(i * 2.4) * s * 0.24, s * 0.93, sin(i * 2.4) * s * 0.24), s * 0.17, full.lightened((i % 3) * 0.08), 0.9, 5)
 
 static func sacks(b: MB, p: Vector3, yaw: float) -> void:
 	var bs := Basis(Vector3.UP, yaw)
 	for q in [Vector3(-0.32, 0.24, 0), Vector3(0.32, 0.24, 0.05), Vector3(0.0, 0.62, 0.03)]:
+		if Parts.put(b, "sack", p + bs * (q - Vector3(0, 0.25, 0)), yaw + q.x * 7.0 + q.y * 3.0, 0.96, {"sack": Color(0.70, 0.61, 0.44).darkened(q.x * 0.12)}): continue
 		b.ball(p + bs * q, 0.36, Color(0.70, 0.61, 0.44).darkened(q.x * 0.12), 0.72, 7)
 		b.cyl(p + bs * (q + Vector3(0.0, 0.18, 0.0)), 0.10, 0.05, 0.17, Color(0.62, 0.52, 0.36), 5)
 

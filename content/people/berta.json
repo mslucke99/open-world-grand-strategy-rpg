@@ -1,6 +1,6 @@
 {
 	"name": "Berta Pike", "short": "Berta", "age": 27, "risk": 0.3, "lost": "Berta Pike of the night watch at {home} sent the others down to hold the stair, and stayed where she was. She was twenty-eight.", "work": "night watch", "stranger": "the woman on the gate", "ink": "#e9c58a",
-	"look": {"as": "f", "skin": 0, "hair": 1, "cut": "braid", "coat": "#46505e", "trim": "#a5803f", "outfit": "wool", "hat": "kettle", "age": 27, "iris": "#4d6b52", "tall": 0.97},
+	"look": {"as": "f", "skin": 0, "hair": 1, "cut": "braid", "coat": "#46505e", "trim": "#a5803f", "outfit": "wool", "hat": "kettle", "age": 27, "iris": "#4d6b52", "tall": 0.97, "parts": "berta"},
 	"home": {"is": "wall"},
 	"needs": "a gate that looks at water, and a town of another realm within a morning's walk",
 	"waits": {"who": "nessa", "is": "sister"},

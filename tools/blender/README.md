@@ -1,0 +1,39 @@
+# Parts made in Blender
+
+Python scripts that Blender runs without opening its window. Each writes a `.glb` under `assets/parts/`, and the game loads it
+through [`src/gfx/parts.gd`](../../src/gfx/parts.gd). The scripts are the source: change a number and build again.
+
+## Building
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python-exit-code 1 --python tools\blender\build.py
+```
+
+Then let Godot take in what changed, once (opening the editor does it too):
+
+```powershell
+godot --headless --path . --import
+```
+
+Add `-- --view builds\blender\parts.blend` to the first command for a file to open and turn about. `builds/` is not committed.
+
+## Rules
+
+| Rule | Why |
+|---|---|
+| Write in the game's coordinates: y up, front towards -z | The numbers match `src/gfx`, and `kit.py` turns them for Blender |
+| A face names a slot (`wood`, `coat`), never a colour. `wood~2` is two steps lighter | The game paints it, so one part is many barrels or many people |
+| Sizes match the drawing that a part replaces | Nothing that places furniture has to change |
+| A person is six moving pieces (`head`, `body`, `leg`, `arm_l`, `fore_l`, and their mirrors), each about its joint | The game's walking and hand poses move them as they are |
+| Eyes sit at `EYE` in `berta.py` | `Carved` adds the lids and brows there |
+| Keep the old drawing in the game code | It is used when a file is missing, and `Parts.on = false` compares the two |
+
+## Giving somebody a body of their own
+
+Write their pieces (copy `berta.py`), add the call to `build.py`, and put `"parts": "their_name"` into the `look` in their file
+under `content/people/`.
+
+## If somebody edits a part by hand
+
+Blender can open the `.glb`, and export over it. From then on that file is the source: take the part out of `build.py`, or the
+next build writes over the work.

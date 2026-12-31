@@ -565,6 +565,7 @@ func start_boat() -> void:
 func _figure(look: Dictionary) -> Node3D: # somebody who only has to be seen
 	var m := Models.person("civ", Color(look.get("coat", "#6b5b48")), Color(look.get("trim", "#9a7b45")), look.get("outfit", "plain"), Models.looks(int(look.get("skin", 0)), int(look.get("hair", 0)), Cast.CUTS.get(look.get("cut", "short"), Models.Cut.SHORT)))
 	Carved.on(m, {"age": int(look.get("age", 30)), "trim": Color(look.get("trim", "#9a7b45")), "wide": 1.0, "hat": look.get("hat", "")})
+	if look.has("parts"): Parts.wear(m, look.parts, Cast.paint(look, Color(look.get("coat", "#6b5b48")), Color(look.get("trim", "#9a7b45"))))
 	return m
 static func _course(u: float, k: int) -> float: # out to one side of each sea and back again, to where it goes over
 	var t := clampf((u - k * Soundings.SEA) / Soundings.SEA, 0.0, 1.0)

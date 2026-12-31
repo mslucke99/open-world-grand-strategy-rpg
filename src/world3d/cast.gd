@@ -24,6 +24,16 @@ static func dress(a: Actor, look: Dictionary) -> void:
 	if look.has("iris"): spec["iris"] = Color(look.iris)
 	if look.has("grey"): spec["hair"] = Models.GREY.lerp(Models.HAIR[hair % 4], 1.0 - float(look.grey))
 	Carved.on(a.model, spec)
+	if look.has("parts"): Parts.wear(a.model, look.parts, paint(look, coat, trim))
+
+## What colour each slot of somebody's parts is.
+static func paint(look: Dictionary, coat: Color, trim: Color) -> Dictionary:
+	var skin: Color = Models.SKINS[int(look.get("skin", 0)) % Models.SKINS.size()]
+	var hair: Color = Models.HAIR[int(look.get("hair", 0)) % Models.HAIR.size()]
+	if look.has("grey"): hair = Models.GREY.lerp(hair, 1.0 - float(look.grey))
+	return {"skin": skin, "hair": hair, "lip": skin.lerp(Color(0.66, 0.26, 0.22), 0.34), "blush": skin.lerp(Color(0.80, 0.36, 0.28), 0.09),
+		"iris": Color(look.get("iris", "#4d3d29")), "coat": coat, "cloak": coat.lightened(0.14), "trim": trim,
+		"hose": Color(0.25, 0.25, 0.27), "steel": Models.STEEL.darkened(0.14), "leather": Models.LEATHER.lightened(0.05)}
 
 static func _dye(a: Actor, what: String) -> Color: # a colour, or whose colours: "own" is the walled town's realm, "foe" the realm the fair is in
 	if not what in ["own", "foe"]: return Color(what)

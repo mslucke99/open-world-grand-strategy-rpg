@@ -7,6 +7,7 @@ static func bottle(b: MB, p: Vector3, col: Color, s := 1.0) -> void:
 	b.cyl(p + Vector3.UP * 0.23 * s, 0.024 * s, 0.028 * s, 0.08 * s, col.lightened(0.1), 6).cyl(p + Vector3.UP * 0.30 * s, 0.02 * s, 0.02 * s, 0.035 * s, Color(0.66, 0.50, 0.32), 5)
 
 static func pot(b: MB, p: Vector3, col: Color, s := 1.0) -> void:
+	if Parts.put(b, "pot", p, fposmod(p.x * 9.7 + p.z * 5.3, TAU), s, {"glaze": col}): return
 	b.cyl(p, 0.09 * s, 0.15 * s, 0.16 * s, col, 8).cyl(p + Vector3.UP * 0.16 * s, 0.15 * s, 0.09 * s, 0.10 * s, col, 8).cyl(p + Vector3.UP * 0.26 * s, 0.11 * s, 0.11 * s, 0.04 * s, col.darkened(0.2), 8)
 
 static func books(b: MB, p: Vector3, yaw: float, r: RandomNumberGenerator) -> void:
@@ -87,8 +88,9 @@ static func table(b: MB, p: Vector3, r: RandomNumberGenerator) -> void: # laid, 
 		var a := i * 2.1
 		var d := Vector3(cos(a), 0, sin(a))
 		var q := p + d * 1.15
-		b.cyl(q + Vector3.UP * 0.45, 0.23, 0.23, 0.07, oak.darkened(0.08), 10)
-		for k in 3: Flora.limb(b, q + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.22, q + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.12 + Vector3.UP * 0.47, 0.03, 0.03, Dressing.WOOD, 5)
+		if not Parts.put(b, "stool", q, a * 1.7):
+			b.cyl(q + Vector3.UP * 0.45, 0.23, 0.23, 0.07, oak.darkened(0.08), 10)
+			for k in 3: Flora.limb(b, q + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.22, q + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.12 + Vector3.UP * 0.47, 0.03, 0.03, Dressing.WOOD, 5)
 		mug(b, p + d.rotated(Vector3.UP, 0.5) * 0.52 + Vector3.UP * 0.92)
 		if r.randf() < 0.7: meal(b, p + d * 0.50 + Vector3.UP * 0.92, r.randi())
 

@@ -161,6 +161,25 @@ All of these say that they are CC0. I have read about them and have not opened a
 3. **Look at both,** and decide how far to go.
 4. Then furniture and small things. Then townspeople. Then the horse. Then soldiers, last, because there are the most of them and they have to stay cheap.
 
+## The first parts
+
+The first try went the other way round: our own parts, made by [scripts that run Blender](../../tools/blender/README.md), with nothing downloaded. **[exists]**
+
+| Made | Where you see it | Triangles (before → now) |
+|---|---|---|
+| Barrel, crate, sack, stool, jug | Wherever the old ones stood, in every town and house | a barrel about 200 → 844 |
+| Berta: head, coat, cloak, hands, boots | On her gate, and wherever else she turns up | about 2,000 → 6,000 |
+
+| What it showed | |
+|---|---|
+| Blender's shapes arrive in the game the right size, facing the right way, and keep our paint | The game names the colours, so one part can be many barrels or many people |
+| Her walk, hands and eyelids needed no changes | The pieces hang on the joints that were there already |
+| A capital draws at the same speed | It has 29% more triangles. Measured once, on one computer, standing still |
+| A face needs smooth skin and even spacing | Hard facets, as on everybody else, made streaks across her cheeks |
+| A script is good at barrels and fair at faces | A face sculpted by hand would be better than this one |
+
+Still to try: a borrowed skeleton, so that people bend as well as swing, and a borrowed shelf beside ours.
+
 ## Not known yet
 
 - Whether borrowed things can be made to match. Step 1 is there to find out.

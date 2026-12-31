@@ -20,7 +20,7 @@ func faces() -> void:
 	f.place_player(t.pos + Vector2.from_angle(1.0) * (World.radius(t) + 60.0))
 	await pt.wait(0.8)
 	G.ui.hud.visible = false
-	var row := [{"skin": 0, "hair": 1, "cut": "braid", "coat": "#46505e", "trim": "#a5803f", "outfit": "wool", "hat": "kettle", "age": 27, "iris": "#4d6b52"},
+	var row := [People.file("berta").look,
 		{"skin": 0, "hair": 0, "cut": "short", "coat": "#6f7378", "trim": "#30343a", "age": 38, "iris": "#5d6f80"}, {"skin": 1, "hair": 2, "cut": "long", "coat": "#7a3b34", "age": 33},
 		{"skin": 2, "hair": 2, "cut": "beard", "coat": "#3f5a4c", "age": 45}, {"skin": 3, "hair": 0, "cut": "scarf", "coat": "#7d6a4a", "trim": "#a04b3a", "age": 66, "grey": 0.8}, {"skin": 0, "hair": 3, "cut": "short", "coat": "#8a7a55", "age": 9, "tall": 0.68, "iris": "#5a4a2c"},
 		{"skin": 0, "hair": 0, "cut": "bald", "coat": "#4f4437", "age": 58, "grey": 0.9}]

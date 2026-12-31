@@ -1,0 +1,83 @@
+class_name Parts extends RefCounted
+## Things modelled in Blender (tools/blender). A part is only shapes with named slots; the paint is chosen here, so one part
+## can be many barrels. They are appended to an MB, so they share its one mesh and material with everything drawn in code.
+## Where a file is missing or not yet imported, the answer is false and the caller draws the thing itself.
+const DIR := "res://assets/parts/"
+const STEP := 0.03 # what "wood~1" is lighter than "wood" by
+const PAINT := {"wood": Color(0.47, 0.33, 0.21), "oak": Color(0.55, 0.38, 0.22), "iron": Color(0.25, 0.24, 0.24), "steel": Color(0.54, 0.58, 0.61),
+	"sack": Color(0.70, 0.61, 0.44), "cord": Color(0.45, 0.35, 0.22), "glaze": Color(0.62, 0.36, 0.22), "leather": Color(0.24, 0.15, 0.10),
+	"brass": Color(0.73, 0.53, 0.27), "linen": Color(0.78, 0.73, 0.60), "white": Color(0.93, 0.90, 0.82), "pupil": Color(0.06, 0.05, 0.05), "glint": Color(0.98, 0.97, 0.92)}
+static var on := true # off, everything is drawn the old way: for comparing the two
+static var _kept := {} # file -> {object name -> [{slot, step, v, n}]}
+
+static func file(name: String) -> Dictionary:
+	if not on: return {}
+	if not _kept.has(name): _kept[name] = _read(DIR + name + ".glb")
+	return _kept[name]
+
+static func _read(path: String) -> Dictionary:
+	if not ResourceLoader.exists(path): return {}
+	var scene := load(path) as PackedScene
+	if scene == null: return {}
+	var root := scene.instantiate()
+	var found := {}
+	for node: Node in [root] + root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi == null: continue
+		var surfaces := []
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var facing: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var order: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var v := PackedVector3Array()
+			var n := PackedVector3Array()
+			if order.is_empty():
+				v = at
+				n = facing
+			else:
+				v.resize(order.size())
+				n.resize(order.size())
+				for i in order.size():
+					v[i] = at[order[i]]
+					n[i] = facing[order[i]]
+			var slot := mi.mesh.surface_get_material(s).resource_name.split("~")
+			surfaces.append({"slot": slot[0], "step": int(slot[1]) if slot.size() > 1 else 0, "v": mi.transform * v, "n": Transform3D(mi.transform.basis, Vector3.ZERO) * n})
+		found[String(mi.name)] = surfaces
+	root.free()
+	return found
+
+## Adds a part to b, placed by xf. paint names a colour for any slot; the rest keep the usual one. Says whether it could.
+static func add(b: MB, name: String, xf: Transform3D, paint := {}, object := "") -> bool:
+	if b._tile_size > 0.0: return false # textured surfaces want coordinates that a part has not got
+	var surfaces: Array = file(name).get(object if object != "" else name, [])
+	if surfaces.is_empty(): return false
+	var turned := Transform3D(xf.basis.orthonormalized(), Vector3.ZERO)
+	for s: Dictionary in surfaces:
+		var col: Color = paint.get(s.slot, PAINT.get(s.slot, Color.MAGENTA))
+		var k: float = s.step * STEP
+		if k > 0.0: col = col.lightened(k)
+		elif k < 0.0: col = col.darkened(-k)
+		var colours := PackedColorArray()
+		colours.resize(s.v.size())
+		colours.fill(col)
+		b.v.append_array(xf * (s.v as PackedVector3Array))
+		b.n.append_array(turned * (s.n as PackedVector3Array))
+		b.c.append_array(colours)
+	return true
+
+## Puts a whole person's pieces on a figure made by Models, on the joints that already move: the meshes change and nothing else.
+## Where the figure has a carved face its lids and brows stay, and so does whatever it is holding.
+const BODY := [["body", "body"], ["head", "head"], ["leg_l", "leg"], ["leg_r", "leg"], ["arm_l", "arm_l"], ["arm_r", "arm_r"], ["arm_l/fore", "fore_l"], ["arm_r/fore", "fore_r"]]
+static func wear(model: Node3D, name: String, paint: Dictionary) -> bool:
+	if file(name).is_empty(): return false
+	for pair: Array in BODY:
+		var node := model.get_node_or_null(pair[0]) as MeshInstance3D
+		if node == null or not file(name).has(pair[1]): continue
+		var b := MB.new()
+		if add(b, name, Transform3D.IDENTITY, paint, pair[1]): node.mesh = b.mesh()
+	return true
+
+## The same, standing at p, turned yaw, and s times the size.
+static func put(b: MB, name: String, p: Vector3, yaw := 0.0, s := 1.0, paint := {}) -> bool:
+	return add(b, name, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), p), paint)
