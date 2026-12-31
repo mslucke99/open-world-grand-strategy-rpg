@@ -73,7 +73,7 @@ func _initialize() -> void:
 					var lift := Basis(Vector3.RIGHT, [0.4, 0.8, 1.5, -0.6][i])
 					place = Transform3D(lift, shoulder + lift * (AT[name] - shoulder))
 				Parts.add(b, "berta", turned * place, PAINT, name.replace("leg_l", "leg").replace("leg_r", "leg"))
-	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
+	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close", "horses"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
 		Look.level = 1 if fine else 0
 		if what == "props":
 			for i in PROPS.size():
@@ -98,6 +98,19 @@ func _initialize() -> void:
 			man.rotation.y = turn
 			man.position = Vector3((3 - i % 7) * 0.92, 0, (i / 7) * 1.7) if what == "folk" else Vector3((3 - (i % 7)) * (0.62 if "troops" in OS.get_cmdline_user_args() else 0.40), 0, 0)
 			root.add_child(man)
+	if what == "horses":
+		Look.level = 1
+		Parts.on = "old" not in OS.get_cmdline_user_args()
+		for i in 3: # a plain one from the side, a war horse under its rider, and one coming at you
+			var horse := Models.person(["horse", "warhorse", "horse"][i], [Color(0.45, 0.28, 0.17), Color(0.24, 0.20, 0.19), Color(0.66, 0.50, 0.32)][i], Color(0.66, 0.18, 0.16), "", [0, 1, 1][i])
+			horse.position = [Vector3(2.7, 0, 0.3), Vector3(0, 0, 0), Vector3(-2.5, 0, 0.3)][i]
+			horse.rotation.y = [-PI / 2.0, PI / 2.0 - 0.55, 0.45][i]
+			root.add_child(horse)
+			if i == 1:
+				var rider := Models.person("knight", Color(0.55, 0.16, 0.15), Color(0.72, 0.20, 0.18), "plate", 1)
+				rider.position = Vector3(0, 0.95, 0.05)
+				for side in ["leg_l", "leg_r"]: rider.get_node(side).rotation = Vector3(0.9, 0, -0.35 if side == "leg_l" else 0.35)
+				horse.add_child(rider)
 	root.add_child(b.node())
 	var cam := Camera3D.new()
 	cam.fov = 34
@@ -106,7 +119,7 @@ func _initialize() -> void:
 		"turn": [Vector3(0, 1.35, -6.3), Vector3(0, 0.95, 0)], "heads": [Vector3(0, 1.68, -2.75), Vector3(0, 1.56, 0)],
 		"swing": [Vector3(0, 1.45, -6.3), Vector3(0, 1.05, 0)],
 		"inn": [Vector3(0, 6.2, -9.0), Vector3(0, 0.3, 0.8)], "rooms": [Vector3(0, 7.4, -10.4), Vector3(0, 0.3, 0.7)], "wares": [Vector3(0, 1.55, -1.85), Vector3(0, 0.5, 0.05)],
-		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)]}
+		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)], "horses": [Vector3(0, 2.6, -8.2), Vector3(0, 1.25, 0)]}
 	cam.look_at_from_position(views[what][0], views[what][1])
 	DirAccess.make_dir_recursive_absolute("res://builds/blender")
 	process_frame.connect(func():

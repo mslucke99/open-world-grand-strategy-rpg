@@ -335,6 +335,7 @@ static func tool(m: MB, role: String) -> void:
 		m.ball(tip + Vector3.DOWN * 1.10, 0.027, Color(0.64, 0.24, 0.12))
 
 static func _horse(coat: Color, accent: Color, war: bool, variant: int) -> Dictionary:
+	if not Parts.file("horse").is_empty(): return Figures.horse(coat, accent, war, variant)
 	var mane := coat.darkened(0.63)
 	var b := MB.new()
 	var rings := [[0, -0.91, 1.27, 0.22, 0.29], [0, -0.58, 1.26, 0.32, 0.38], [0, -0.04, 1.25, 0.34, 0.40], [0, 0.48, 1.19, 0.36, 0.43], [0, 0.89, 1.22, 0.28, 0.33], [0, 1.00, 1.26, 0.17, 0.19]]

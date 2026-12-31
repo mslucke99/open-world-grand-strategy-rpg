@@ -73,6 +73,12 @@ drawings in `Models._human` and `Carved`, which Light graphics still use. A new 
 - A townsperson is about 4,500 triangles. There can be sixty on screen, so think before adding.
 - `-- folk` and `faces` line people up; add `back`, `old` or `troops`.
 
+## The horse
+
+`horse.py` makes it on the joints the code horse has (body, tail, four legs), into `assets/parts/fine/horse.glb`, so
+`Models.pose_horse` gallops either. A rider sits at the same height on both. Cloth laid on the back goes through
+`bulge`, or the haunches show through it. `-- horses` draws three; `-- horses old` draws the code ones.
+
 ## Soft shading
 
 `kit.py` darkens each corner of a part by how much of its own piece stands close over it, and writes that as vertex colour.

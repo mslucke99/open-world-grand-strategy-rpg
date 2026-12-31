@@ -128,6 +128,22 @@ static func carved(q: Dictionary) -> Dictionary:
 	for s in [-1, 1]: out["brow_l_at" if s < 0 else "brow_r_at"] = Vector3(Carved.EYE.x * s, Carved.EYE.y + 0.033, Carved.EYE.z - 0.010)
 	return out
 
+## The pieces of Models._horse, in the same shape, from assets/parts/fine/horse.glb (tools/blender/horse.py).
+static func horse(coat: Color, accent: Color, war: bool, variant: int) -> Dictionary:
+	var paint := {"coat": coat, "hair": coat.darkened(0.63), "hose": Models.LINEN.darkened(0.21) if variant == 1 else coat.darkened(0.4), "trim": accent,
+		"leather": Models.LEATHER, "brass": Models.BRASS, "steel": Models.STEEL, "linen": Models.LINEN}
+	var made := func(pieces: Array) -> ArrayMesh:
+		var m := MB.new()
+		for what: String in pieces: Parts.add(m, "horse", Transform3D.IDENTITY, paint, what)
+		return m.mesh()
+	var carried := ["body", "war", "chanfron"] if war else ["body", "bags"]
+	if variant % 2 == 0 and not war: carried.append("blaze")
+	var fore: ArrayMesh = made.call(["fore"])
+	var hind: ArrayMesh = made.call(["hind"])
+	return {"body": [made.call(carried), Vector3.ZERO], "tail": [made.call(["tail"]), Vector3(0, 1.47, 0.82)],
+		"leg_l": [fore, Vector3(-0.201, 1.23, -0.58)], "leg_r": [fore, Vector3(0.201, 1.23, -0.58)],
+		"hind_l": [hind, Vector3(-0.216, 1.23, 0.61)], "hind_r": [hind, Vector3(0.216, 1.23, 0.61)]}
+
 ## The two halves of a jointed arm, for Carved._arm. s: -1 left, 1 right. q: the arm's {sleeve, skin, robes, basket, bare}.
 static func jointed(q: Dictionary, s: float) -> Dictionary:
 	var side := "_l" if s < 0.0 else "_r"

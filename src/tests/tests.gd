@@ -3178,6 +3178,16 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 			man.free()
 	plain_man.free()
 	made_man.free()
+	Look.level = 0 # horses too
+	assert(Parts.file("horse").is_empty())
+	Look.level = 2
+	var horses := Parts.file("horse")
+	for name: String in horses:
+		for surface: Dictionary in horses[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	for kind in ["horse", "warhorse"]:
+		var mount := Models.person(kind, Color.SADDLE_BROWN, Color.RED, "", 1)
+		for part in ["body", "tail", "leg_l", "leg_r", "hind_l", "hind_r"]: assert(mount.get_node(part).mesh != null, "%s has no %s" % [kind, part])
+		mount.free()
 	Look.level = was
 	Look.level = 2 # on a figure with a carved face, the brows that move are hers
 	var her := Models.person("civ", Color.WHITE, Color.WHITE, "wool")

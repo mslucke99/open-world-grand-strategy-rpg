@@ -16,6 +16,7 @@ import fine     # noqa: E402
 import fine_berta  # noqa: E402
 import furniture   # noqa: E402
 import folk        # noqa: E402
+import horse       # noqa: E402
 
 out = os.path.normpath(os.path.join(here, "..", "..", "assets", "parts"))
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -37,6 +38,7 @@ kit.STANDS |= {p.name for p in room[:len(furniture.STANDING)]}
 kit.write(room, os.path.join(out, "fine", "room.glb"))
 # and everybody else, the same way: Light graphics draw them in code
 kit.write(folk.pieces(), os.path.join(out, "fine", "folk.glb"))
+kit.write(horse.pieces(), os.path.join(out, "fine", "horse.glb"))
 kit.Part.fine = False
 
 if "--view" in args:
