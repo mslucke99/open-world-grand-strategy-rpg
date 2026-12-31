@@ -319,6 +319,8 @@ func hero() -> void:
 					break
 		print("hero seed %d diff %d: winner %d on day %d, share %.2f | each half year: %s" % [sd, sd % 4, w.s.winner, int(day), w.share(0), line])
 
+func audio_assets() -> void: EnvironmentAudio.assets()
+
 func compile() -> void:
 	var todo := ["res://src"]
 	var n := 0

@@ -3702,6 +3702,10 @@ func _view_spot(what: Variant) -> Array: # [where to stand, what to look at, eye
 	return [best, to, 3.2, maxf(1.6, w.land.raw(best.x, best.y) - 6.0 - low)]
 
 ## What is heard where. It cannot say whether a sound is a good one, only that the right ones play, that none clips and that no loop clicks as it goes round.
+func audio_transitions() -> void: await EnvironmentAudio.world(self, int(case) if case.is_valid_int() else 77)
+
+func walking_audio() -> void: await EnvironmentAudio.walking(self, int(case) if case.is_valid_int() else 77)
+
 func sounds() -> void:
 	var t0 := Time.get_ticks_msec()
 	while not Tones.ready():
@@ -3710,21 +3714,22 @@ func sounds() -> void:
 	print("made in %d ms" % (Time.get_ticks_msec() - t0))
 	for k: String in Tones.made:
 		var s: AudioStreamWAV = Tones.made[k]
-		var n := s.data.size() / 2
+		var data: PackedByteArray = s.data
+		var n := data.size() / 2
 		var top := 0.0
 		var sum := 0.0
 		var cross := 0
 		var last := 0.0
 		var jump := 0.0
 		for i in n:
-			var x := s.data.decode_s16(i * 2) / 32768.0
+			var x := data.decode_s16(i * 2) / 32768.0
 			top = maxf(top, absf(x))
 			sum += x * x
 			if x * last < 0.0: cross += 1
 			if i > 0: jump = maxf(jump, absf(x - last))
 			last = x
-		var seam := absf(last - s.data.decode_s16(0) / 32768.0)
-		print("  %-10s %5.2f s  peak %.2f  rms %.3f  about %d Hz%s" % [k, float(n) / Tones.RATE, top, sqrt(sum / n), int(cross / 2.0 / n * Tones.RATE), "  seam %.3f of %.3f" % [seam, jump] if k in Tones.LOOPS else ""])
+		var seam := absf(last - data.decode_s16(0) / 32768.0)
+		print("  %-10s %5.2f s  peak %.2f  rms %.3f  about %d Hz%s" % [k, float(n) / s.mix_rate, top, sqrt(sum / n), int(cross / 2.0 / n * s.mix_rate), "  seam %.3f of %.3f" % [seam, jump] if k in Tones.LOOPS else ""])
 		assert(top < 0.99 and top > 0.05 and not is_nan(sum))
 		if k in Tones.LOOPS: assert(seam <= jump * 1.2 + 0.01)
 		s.save_to_wav(out + "/tone-" + k + ".wav")
