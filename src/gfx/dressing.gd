@@ -142,6 +142,7 @@ static func sacks(b: MB, p: Vector3, yaw: float) -> void:
 		b.cyl(p + bs * (q + Vector3(0.0, 0.18, 0.0)), 0.10, 0.05, 0.17, Color(0.62, 0.52, 0.36), 5)
 
 static func woodpile(b: MB, p: Vector3, yaw: float, wide := 2.0) -> void:
+	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(wide / 2.0, 1.0, 1.0)), p), {}, "woodpile"): return
 	var bs := Basis(Vector3.UP, yaw)
 	for row in 4:
 		var n := int(wide / 0.27) - row % 2
@@ -153,6 +154,7 @@ static func woodpile(b: MB, p: Vector3, yaw: float, wide := 2.0) -> void:
 	for k in [-1, 1]: b.box(p + bs * Vector3(k * (wide * 0.5 + 0.06), 0.55, 0), Vector3(0.09, 1.15, 0.6), WOOD, Vector3(0, yaw, 0))
 
 static func hay(b: MB, p: Vector3, s := 1.0) -> void:
+	if Parts.add(b, "outdoor", Transform3D(Basis.from_scale(Vector3.ONE * s), p), {}, "hay"): return
 	var c := Color(0.78, 0.66, 0.34)
 	b.cyl(p - Vector3.UP * 0.1, 1.25 * s, 1.45 * s, 0.9 * s, c.darkened(0.12), 10).cyl(p + Vector3.UP * 0.8 * s, 1.45 * s, 0.95 * s, 0.85 * s, c, 10).cyl(p + Vector3.UP * 1.65 * s, 0.95 * s, 0.12, 0.75 * s, c.lightened(0.08), 10)
 	b.cyl(p + Vector3.UP * 2.2 * s, 0.05, 0.04, 0.6 * s, WOOD, 4)
@@ -160,15 +162,17 @@ static func hay(b: MB, p: Vector3, s := 1.0) -> void:
 static func cart(b: MB, p: Vector3, yaw: float, load := 0) -> void:
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)
-	b.box(p + bs * Vector3(0, 0.72, 0), Vector3(1.3, 0.10, 2.1), WOOD.lightened(0.08), turn)
-	for k in [-1, 1]:
-		b.box(p + bs * Vector3(k * 0.65, 0.93, 0), Vector3(0.08, 0.34, 2.1), WOOD, turn)
-		b.box(p + bs * Vector3(k * 0.5, 0.62, 1.75), Vector3(0.08, 0.08, 1.7), WOOD, turn + Vector3(0.12, 0, 0))
-		wheel(b, p + bs * Vector3(k * 0.80, 0.52, -0.1), yaw, 0.52)
+	if not Parts.add(b, "outdoor", Transform3D(bs, p), {}, "cart"): # the bed, sides, shafts and both wheels
+		b.box(p + bs * Vector3(0, 0.72, 0), Vector3(1.3, 0.10, 2.1), WOOD.lightened(0.08), turn)
+		for k in [-1, 1]:
+			b.box(p + bs * Vector3(k * 0.65, 0.93, 0), Vector3(0.08, 0.34, 2.1), WOOD, turn)
+			b.box(p + bs * Vector3(k * 0.5, 0.62, 1.75), Vector3(0.08, 0.08, 1.7), WOOD, turn + Vector3(0.12, 0, 0))
+			wheel(b, p + bs * Vector3(k * 0.80, 0.52, -0.1), yaw, 0.52)
 	if load == 0: for i in 6: b.ball(p + bs * Vector3((i % 2) * 0.5 - 0.25, 0.95, (i / 2) * 0.6 - 0.6), 0.36, Color(0.77, 0.65, 0.34), 0.7, 6)
 	elif load == 1: for i in 9: b.ball(p + bs * Vector3((i % 3) * 0.36 - 0.36, 0.90, (i / 3) * 0.55 - 0.55), 0.21, [Color(0.82, 0.46, 0.14), Color(0.43, 0.55, 0.25), Color(0.70, 0.24, 0.17)][i % 3], 0.85, 6)
 
 static func wheel(b: MB, p: Vector3, yaw: float, r: float) -> void:
+	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * (r / 0.52)), p), {}, "wheel"): return
 	var bs := Basis(Vector3.UP, yaw)
 	for i in 10:
 		var a := TAU * i / 10.0
@@ -178,7 +182,8 @@ static func wheel(b: MB, p: Vector3, yaw: float, r: float) -> void:
 
 static func flowerbox(b: MB, p: Vector3, yaw: float, w: float, col: Color) -> void:
 	var bs := Basis(Vector3.UP, yaw)
-	b.box(p, Vector3(w, 0.17, 0.22), WOOD, Vector3(0, yaw, 0))
+	if not Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(w, 1.0, 1.0)), p), {}, "flowerbox"):
+		b.box(p, Vector3(w, 0.17, 0.22), WOOD, Vector3(0, yaw, 0))
 	var g := b.surface(Flora.material())
 	for i in 7:
 		var q := p + bs * Vector3((i - 3) * w * 0.135, 0.14 + (i % 2) * 0.05, 0.03 + (i % 3) * 0.03)
@@ -197,6 +202,10 @@ static func fence(b: MB, a: Vector3, z: Vector3, col := WOOD) -> void:
 	var d := z - a
 	var n := maxi(int(Vector2(d.x, d.z).length() / 1.5), 1)
 	var yaw := atan2(-d.z, d.x)
+	if Parts.file("outdoor").has("fence"): # a panel to each stretch, stretched to fit it
+		var span := Vector2(d.x, d.z).length()
+		for i in n: Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(span / n / 1.5, 1.0, 1.0)), a.lerp(z, (i + 0.5) / n)), {"wood": col}, "fence")
+		return
 	for i in n + 1: b.box(a.lerp(z, float(i) / n) + Vector3.UP * 0.42, Vector3(0.11, 1.05, 0.11), col, Vector3(0, yaw + i * 0.3, 0.03 * (i % 3 - 1)))
 	for y in [0.40, 0.76]:
 		for i in n:
@@ -238,6 +247,7 @@ static func washing(b: MB, a: Vector3, z: Vector3, r: RandomNumberGenerator) -> 
 		hanging(b, from, a.lerp(z, (i + 0.86) / n) + top, r.randf_range(0.55, 1.0), LINEN[r.randi() % LINEN.size()])
 
 static func hives(b: MB, p: Vector3, yaw: float) -> void:
+	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw), p), {}, "hives"): return
 	var bs := Basis(Vector3.UP, yaw)
 	b.box(p + Vector3.UP * 0.35, Vector3(1.9, 0.08, 0.6), WOOD, Vector3(0, yaw, 0))
 	for k in [-1, 0, 1]:
@@ -246,16 +256,19 @@ static func hives(b: MB, p: Vector3, yaw: float) -> void:
 		b.box(q + bs * Vector3(0, 0.07, 0.235), Vector3(0.10, 0.06, 0.04), Color(0.14, 0.10, 0.07), Vector3(0, yaw, 0))
 
 static func trough(b: MB, p: Vector3, yaw: float) -> void:
+	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw), p), {}, "trough"): return
 	b.box(p + Vector3.UP * 0.26, Vector3(1.7, 0.5, 0.6), Color(0.50, 0.48, 0.44), Vector3(0, yaw, 0))
 	b.box(p + Vector3.UP * 0.50, Vector3(1.45, 0.03, 0.38), Color(0.22, 0.36, 0.42), Vector3(0, yaw, 0))
 
 static func scarecrow(b: MB, p: Vector3, yaw: float) -> void:
 	var bs := Basis(Vector3.UP, yaw)
-	b.cyl(p, 0.05, 0.04, 1.9, WOOD, 5)
-	b.box(p + Vector3.UP * 1.38, Vector3(1.5, 0.07, 0.07), WOOD, Vector3(0, yaw, 0.04))
-	b.cyl(p + Vector3.UP * 0.75, 0.32, 0.20, 0.72, Color(0.46, 0.36, 0.27), 7)
-	b.ball(p + Vector3.UP * 1.72, 0.19, Color(0.80, 0.69, 0.45), 1.1, 7)
-	b.cyl(p + Vector3.UP * 1.80, 0.36, 0.33, 0.04, Color(0.55, 0.42, 0.22), 9).cyl(p + Vector3.UP * 1.84, 0.19, 0.12, 0.22, Color(0.55, 0.42, 0.22), 8)
+	if not Parts.add(b, "outdoor", Transform3D(bs, p), {}, "scarecrow"): # the post, bar, sack head and hat
+		b.cyl(p, 0.05, 0.04, 1.9, WOOD, 5)
+		b.box(p + Vector3.UP * 1.38, Vector3(1.5, 0.07, 0.07), WOOD, Vector3(0, yaw, 0.04))
+		b.cyl(p + Vector3.UP * 0.75, 0.32, 0.20, 0.72, Color(0.46, 0.36, 0.27), 7)
+		b.ball(p + Vector3.UP * 1.72, 0.19, Color(0.80, 0.69, 0.45), 1.1, 7)
+		b.cyl(p + Vector3.UP * 1.80, 0.36, 0.33, 0.04, Color(0.55, 0.42, 0.22), 9).cyl(p + Vector3.UP * 1.84, 0.19, 0.12, 0.22, Color(0.55, 0.42, 0.22), 8)
+	# the arms are cloth, and stay cloth
 	for k in [-1, 1]: hanging(b, p + bs * Vector3(k * 0.28, 1.40, 0), p + bs * Vector3(k * 0.72, 1.42, 0), 0.42, Color(0.50, 0.40, 0.30))
 
 ## A windmill. Its sails are another node, so that they can turn. Returns that node, not yet in the tree.
@@ -281,6 +294,7 @@ static func mill(b: MB, p: Vector3, yaw: float, stone: Color) -> Node3D:
 	return node
 
 static func rowboat(b: MB, p: Vector3, yaw: float, col: Color) -> void:
+	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw), p), {"hull": col}, "rowboat"): return
 	var bs := Basis(Vector3.UP, yaw)
 	var ribs := [[-1.75, 0.10, 0.62], [-1.2, 0.52, 0.42], [0.0, 0.66, 0.36], [1.1, 0.55, 0.42], [1.7, 0.42, 0.5]]
 	for i in ribs.size() - 1:
@@ -301,26 +315,8 @@ const WHEELS := [Vector3(-1.22, 0.62, -1.15), Vector3(1.22, 0.62, -1.15), Vector
 static func wagon(b: MB, p: Vector3, turn: Vector3, col: Color, load: String, cover := true) -> void:
 	var bs := Basis.from_euler(turn)
 	var oak := WOOD.lightened(0.10)
-	b.box(p + bs * Vector3(0, 0.98, 0), Vector3(2.0, 0.12, 3.7), oak, turn)
-	for z in [-1.15, 1.15]: b.box(p + bs * Vector3(0, 0.66, z), Vector3(2.3, 0.14, 0.14), WOOD.darkened(0.2), turn)
-	for s in [-1, 1]:
-		for k in 2: b.box(p + bs * Vector3(s * (1.03 + k * 0.05), 1.18 + k * 0.28, 0), Vector3(0.07, 0.24, 3.7), oak.lightened(0.05 * k), turn + Vector3(0, 0, 0))
-		for z in [-1.7, -0.6, 0.6, 1.7]: b.box(p + bs * Vector3(s * 1.12, 1.30, z), Vector3(0.08, 0.72, 0.10), WOOD, turn)
-		b.box(p + bs * Vector3(0, 1.28, s * 1.82), Vector3(2.0, 0.50, 0.08), oak, turn)
-		b.box(p + bs * Vector3(s * 0.46, 0.94, -2.95), Vector3(0.08, 0.08, 2.5), WOOD, turn)
-	b.box(p + bs * Vector3(0, 1.62, -1.45), Vector3(1.9, 0.09, 0.5), oak, turn)
-	if cover:
-		var n := 9
-		var at := func(i: int, j: int) -> Vector3:
-			var a := PI * j / n
-			var sag := 0.0 if i % 2 == 0 else 0.07
-			return p + bs * Vector3(cos(a) * (1.12 - sag), 1.42 + sin(a) * (1.35 - sag), -0.95 + i * 0.45)
-		var mid := p + bs * Vector3(0, 1.4, 0.5)
-		for i in 6: for j in n:
-			var c := Color(0.84, 0.79, 0.66).darkened(0.05 * (i % 2)) if j != 4 else col
-			for t in [[at.call(i, j), at.call(i + 1, j), at.call(i, j + 1)], [at.call(i + 1, j), at.call(i + 1, j + 1), at.call(i, j + 1)]]:
-				b.tri(t[0], t[1], t[2], mid, c)
-				b.tri(t[0], t[1], t[2], (t[0] + t[1] + t[2]) / 3.0 * 2.0 - mid, c.darkened(0.45))
+	if not Parts.add(b, "outdoor", Transform3D(bs, p), {}, "wagon"): _wagon_body(b, p, bs, turn, oak) # the wheels are drawn by the caller
+	if cover and not Parts.add(b, "outdoor", Transform3D(bs, p), {"dye": col}, "canvas"): _canvas(b, p, bs, col)
 	match load:
 		"food", "grain": for i in 6: b.ball(p + bs * Vector3((i % 2) * 0.8 - 0.4, 1.32, (i / 2) * 0.75 - 0.35), 0.44, Color(0.74, 0.63, 0.44).darkened(0.05 * (i % 3)), 0.72, 7)
 		"arms", "materiel", "materials": # crates, and spears that did not fit in them
@@ -329,3 +325,28 @@ static func wagon(b: MB, p: Vector3, turn: Vector3, col: Color, load: String, co
 		_:
 			for i in 4: barrel(b, p + bs * Vector3((i % 2) * 0.8 - 0.4, 1.04, (i / 2) * 0.9 - 0.1), 0.85)
 			sacks(b, p + bs * Vector3(0, 1.0, 1.45), turn.y)
+
+## The body of a wagon, drawn in code, for when the detailed set is not there.
+static func _wagon_body(b: MB, p: Vector3, bs: Basis, turn: Vector3, oak: Color) -> void:
+	b.box(p + bs * Vector3(0, 0.98, 0), Vector3(2.0, 0.12, 3.7), oak, turn)
+	for z in [-1.15, 1.15]: b.box(p + bs * Vector3(0, 0.66, z), Vector3(2.3, 0.14, 0.14), WOOD.darkened(0.2), turn)
+	for s in [-1, 1]:
+		for k in 2: b.box(p + bs * Vector3(s * (1.03 + k * 0.05), 1.18 + k * 0.28, 0), Vector3(0.07, 0.24, 3.7), oak.lightened(0.05 * k), turn + Vector3(0, 0, 0))
+		for z in [-1.7, -0.6, 0.6, 1.7]: b.box(p + bs * Vector3(s * 1.12, 1.30, z), Vector3(0.08, 0.72, 0.10), WOOD, turn)
+		b.box(p + bs * Vector3(0, 1.28, s * 1.82), Vector3(2.0, 0.50, 0.08), oak, turn)
+		b.box(p + bs * Vector3(s * 0.46, 0.94, -2.95), Vector3(0.08, 0.08, 2.5), WOOD, turn)
+	b.box(p + bs * Vector3(0, 1.62, -1.45), Vector3(1.9, 0.09, 0.5), oak, turn)
+
+## The canvas over a wagon, drawn in code, for when the detailed set is not there.
+static func _canvas(b: MB, p: Vector3, bs: Basis, col: Color) -> void:
+	var n := 9
+	var at := func(i: int, j: int) -> Vector3:
+		var a := PI * j / n
+		var sag := 0.0 if i % 2 == 0 else 0.07
+		return p + bs * Vector3(cos(a) * (1.12 - sag), 1.42 + sin(a) * (1.35 - sag), -0.95 + i * 0.45)
+	var mid := p + bs * Vector3(0, 1.4, 0.5)
+	for i in 6: for j in n:
+		var c := Color(0.84, 0.79, 0.66).darkened(0.05 * (i % 2)) if j != 4 else col
+		for t in [[at.call(i, j), at.call(i + 1, j), at.call(i, j + 1)], [at.call(i + 1, j), at.call(i + 1, j + 1), at.call(i, j + 1)]]:
+			b.tri(t[0], t[1], t[2], mid, c)
+			b.tri(t[0], t[1], t[2], (t[0] + t[1] + t[2]) / 3.0 * 2.0 - mid, c.darkened(0.45))

@@ -92,6 +92,13 @@ lays them all out.
 code drawings have. `Figures.monster` puts them together and draws their glowing eyes and hands, so a head that moves
 needs its lights moved too. `-- beasts` lines them up; add `back` or `old`.
 
+## Out of doors
+
+`outdoor.py` makes the wheel, carts, a wagon and its canvas, woodpiles, hay, beehives, a trough, a scarecrow, a fence panel, a
+flower box and a rowboat, into `assets/parts/fine/outdoor.glb`. Each keeps the shape and orientation of its drawing in
+`dressing.gd`, so a part placed with the same yaw stands where the drawing did. The game stretches the fence and the woodpile
+to fit, and the rowboat's hull takes the `hull` paint. `-- outdoor` lines them up beside the code drawings (`old` for those alone).
+
 ## Soft shading
 
 `kit.py` darkens each corner of a part by how much of its own piece stands close over it, and writes that as vertex colour.

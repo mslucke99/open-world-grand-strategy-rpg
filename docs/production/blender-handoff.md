@@ -1,0 +1,89 @@
+# Blender parts: handoff
+
+For whoever picks up the Blender work next, human or agent. Read this with [the production plan](README.md), [art tasks](art.md) and the workboard row "Models made in Blender" in [the workboard](../WORKBOARD.md). Written on `third-draft` at the end of the first pass.
+
+## Where it lives
+
+- Branch: `third-draft`, worktree `.claude\worktrees\towns`. The main folder is on `second-draft-bonus` and does not show these models until the branch is joined.
+- Scripts: `tools/blender/` (read its [README](../../tools/blender/README.md) first; it has the rules).
+- Output: `assets/parts/fine/*.glb` (detailed, used at Balanced and Rich) and `assets/parts/*.glb` (plain, used at Light).
+- Game side: `src/gfx/parts.gd` loads and paints the parts; `src/gfx/figures.gd`, `carved.gd`, `furnish.gd`, `wares.gd`, `dressing.gd`, `models.gd` ask for them and fall back to the code drawing when a part is missing.
+
+## Commands
+
+Build every part (Blender 5.3, runs without a window):
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python-exit-code 1 --python tools\blender\build.py
+```
+
+Then let Godot take in the changes once:
+
+```powershell
+godot --headless --path . --import
+```
+
+Look at a set in the game's own painter (plain on the left, detailed on the right), for example `props`, `folk`, `horses`, `beasts`, `arms`, `inn`, `rooms`, `wares`:
+
+```powershell
+godot --path . -s tools/blender/look.gd -- props
+```
+
+Pictures go to `builds/blender/`, which is not committed.
+
+Tests: `--test=parts` checks that the two sets have the same names, slots, sizes and pivots. The full suite was last run on a snapshot of `74882c6`: 195 tests, exit 0.
+
+## What is done
+
+Modelled in Blender, detailed set only unless noted:
+
+| Set | Script | Covers |
+|---|---|---|
+| Household (`room.glb`) | `furniture.py` | Furniture of a house and what stands on it |
+| Props (plain and detailed) | `fine.py` over `build.py` | Barrel, crate, sack, stool, pot |
+| Berta (plain and detailed) | `berta.py`, `fine_berta.py` | Her head, lids, brows, plait, body |
+| Townspeople, soldiers, player (`folk.glb`) | `folk.py` | Garments, limbs, heads, hair, hats |
+| Horse (`horse.glb`) | `horse.py` | Body, tail, four legs, on the code horse's joints |
+| Weapons, shields, tome, arrow, two tools (`arms.glb`) | `arms.py` | Grades 0–2 where the name says so |
+| Wolf, cave spider, skeleton, wraith, troll (`beasts.glb`) | `beasts.py` | On the code drawings' joints; `Figures.monster` draws the glowing eyes and hands |
+| Wheel, cart, wagon and its canvas, woodpile, hay, beehives, trough, scarecrow, fence panel, flower box, rowboat (`outdoor.glb`) | `outdoor.py` | Matches `dressing.gd` in local shape and orientation; the game stretches fence and woodpile to fit. Cargo, flowers and the scarecrow's cloth arms stay in code |
+
+Shelf and frame figures for these are in [chapter 27](../third-draft/27-made-of-parts.md). At Balanced the new sets cost about nothing in most places; sieges and one large town may be a few frames slower, inside run-to-run variation. Rich was not measured.
+
+## Against the production plan
+
+These are partial matches, not sign-offs.
+
+- **A1** (repeatable export): the pipeline and the rules are in place. The review of the six existing files that A1 asks for is not recorded as run.
+- **A2** (a working inn): the props and household set cover part of it. Check `furniture.py` for what already exists before modelling a trestle table, bench, cup, bread board, hearth tools, lantern or shutter.
+- **P1** (Berta's face): fine_berta and the lids and brows are done. The photo comparison, hands and boot soles are not recorded.
+- **P4** (gear and equipment): garments and weapons are done. Grips and sockets for the armour, bow, quiver and scabbard are not, and nothing is rigged.
+- **P5** (horse): the body is done on the code joints. The articulated neck, mane, saddle, harness, packs and wagons are not.
+- **P6** (more people and beasts): the monsters are done. The four named bosses, factions, older faces and more trades are not.
+
+## Still drawn in code
+
+Stall frames and awnings (`sites.gd`; the goods on them can stay in code). The siege engines: ram, thrower, belfry frame and mantlet (`sites.gd`). The mill's walls (regional surfaces, which parts cannot carry). Tents, ships, quays, barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Trees and small beasts. The four named bosses.
+
+## Rules to keep
+
+- Write in the game's coordinates: y up, front towards -z. A face names a paint slot (`wood`, `coat`), never a colour. `wood~2` is two steps lighter.
+- Sizes must match the drawing a part replaces. Nothing that places things should need to change.
+- Keep each prop under about 2,500 triangles. Props stand in hundreds. A unique person may have more.
+- Every new part needs its code drawing kept as the fallback, which is what Light uses. The call pattern is `if Parts.put(...): return` before the old drawing.
+- Tiled surfaces (`MB.surface` with a tile size) cannot take parts.
+- A part edited by hand in Blender must come out of `build.py`, or the next build overwrites it.
+
+## Git and joining
+
+- Work on `third-draft`. Push it to `origin/third-draft` between stages without asking.
+- `second-draft-bonus` is pushed only when finished work is joined into it (AGENTS.md). Ask before any push or merge into `main` or `second-draft`.
+- Never use bare `git stash`. The stash list is shared with other worktrees.
+- Commits end with the `Co-Authored-By` line the session gives you; PR descriptions end with the Claude Code line.
+
+## Open questions for whoever reviews this
+
+1. Should the outdoor set (carts, woodpiles and the rest) be detailed-only, as the household set is, or also plain? The current convention is detailed-only, so Light keeps the code drawings.
+2. Rich has not been measured. Measure it before calling the cost settled.
+3. Wagon wheels are left off the body on purpose, so they can turn. They are the `wheel` part, drawn by the caller at the wagon's wheel positions. Decide whether a turning wheel needs its own rotation pivot in the scene.
+4. Berta's helmet hides the plait in the in-game shot. Check her in a view without the helmet before judging the hair.

@@ -24,6 +24,7 @@ LOOKS = {
     "lip": (0.72, 0.42, 0.35), "blush": (0.83, 0.55, 0.43), "dye": (0.55, 0.24, 0.20), "straw": (0.76, 0.63, 0.34), "glass": (0.30, 0.44, 0.34),
     "wax": (0.90, 0.85, 0.70), "bread": (0.72, 0.48, 0.24), "crust": (0.60, 0.38, 0.18), "cheese": (0.90, 0.76, 0.38), "meat": (0.55, 0.30, 0.17),
     "bone": (0.88, 0.83, 0.72), "pewter": (0.52, 0.53, 0.54),
+    "stone": (0.50, 0.48, 0.44), "water": (0.22, 0.36, 0.42), "hull": (0.24, 0.43, 0.47),
 }
 STEP = 0.03
 
@@ -258,7 +259,7 @@ def _object(part):
     return ob
 
 
-STANDS = {"barrel", "crate", "sack", "stool", "pot"}  # these rest on a floor, which darkens their feet
+STANDS = {"barrel", "crate", "sack", "stool", "pot", "woodpile", "hay", "hives", "trough", "scarecrow", "cart", "wagon", "rowboat", "wheel"}  # these rest on a floor, which darkens their feet
 REACH, DEEP, RAYS = 0.09, 0.30, 48  # how far off a thing shades another, how dark it can get, how many looks around
 
 

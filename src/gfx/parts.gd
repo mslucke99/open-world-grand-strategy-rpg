@@ -11,7 +11,8 @@ const PAINT := {"wood": Color(0.47, 0.33, 0.21), "oak": Color(0.55, 0.38, 0.22),
 	"dye": Color(0.55, 0.24, 0.20), "straw": Color(0.76, 0.63, 0.34), "glass": Color(0.30, 0.44, 0.34), "wax": Color(0.90, 0.85, 0.70), "bread": Color(0.72, 0.48, 0.24),
 	"crust": Color(0.60, 0.38, 0.18), "cheese": Color(0.90, 0.76, 0.38), "meat": Color(0.55, 0.30, 0.17), "bone": Color(0.88, 0.83, 0.72), "pewter": Color(0.52, 0.53, 0.54),
 	"skin": Color(0.83, 0.61, 0.47), "hair": Color(0.26, 0.15, 0.11), "coat": Color(0.27, 0.31, 0.37), "cloak": Color(0.38, 0.42, 0.48), "trim": Color(0.65, 0.50, 0.25),
-	"hose": Color(0.25, 0.26, 0.28), "iris": Color(0.30, 0.24, 0.16), "lip": Color(0.72, 0.42, 0.35), "blush": Color(0.83, 0.55, 0.43)}
+	"hose": Color(0.25, 0.26, 0.28), "iris": Color(0.30, 0.24, 0.16), "lip": Color(0.72, 0.42, 0.35), "blush": Color(0.83, 0.55, 0.43),
+		"stone": Color(0.50, 0.48, 0.44), "water": Color(0.22, 0.36, 0.42), "hull": Color(0.24, 0.43, 0.47)}
 static var on := true # off, everything is drawn the old way: for comparing the two
 static var _kept := {} # file -> {object name -> [{slot, step, v, n, shade, made}]}
 

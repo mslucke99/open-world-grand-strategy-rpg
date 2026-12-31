@@ -3210,6 +3210,13 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 			"wraith", "wisp", "shroudarm", "troll", "trollleg", "trollarm"]: assert(beasts.has(name), "nobody modelled %s" % name)
 	for name: String in beasts:
 		for surface: Dictionary in beasts[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	Look.level = 0 # and out of doors
+	assert(Parts.file("outdoor").is_empty())
+	Look.level = 2
+	var outdoor := Parts.file("outdoor")
+	for name in ["wheel", "cart", "woodpile", "hay", "hives", "trough", "scarecrow", "fence", "flowerbox", "rowboat", "wagon", "canvas"]: assert(outdoor.has(name), "nobody modelled %s" % name)
+	for name: String in outdoor:
+		for surface: Dictionary in outdoor[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
 	var joints := {"wolf": ["body", "tail", "leg_l", "leg_r", "hind_l", "hind_r"], "spider": ["body", "leg_l", "leg_r"]}
 	for look in ["wolf", "spider", "bones", "wraith", "troll"]:
 		var thing := Models.person(look, Color.DIM_GRAY, Color.RED)
