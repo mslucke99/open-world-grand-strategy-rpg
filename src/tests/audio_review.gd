@@ -93,6 +93,7 @@ func _ready() -> void:
 	add_child(_player)
 	_changed()
 	if "--self-check" in OS.get_cmdline_user_args():
+		assert(Sfx.signal_sources == Sfx.SIGNALS)
 		for i in _cue.item_count:
 			_cue.select(i)
 			for version in 2:
@@ -148,7 +149,7 @@ func _changed() -> void:
 	var stream: AudioStreamWAV = Tones.made[key] if item.family == "world" else Sfx.streams[key]
 	_player.stream = stream
 	_player.pitch_scale = Tones.pitch(key) if item.family == "world" else 1.0
-	var source: String = Tones.sources[key] if item.family == "world" else "synthesized"
+	var source: String = Tones.sources[key] if item.family == "world" else Sfx.signal_sources.get(key, "synthesized")
 	_source.text = "%s\n%.2f seconds at %d Hz. Playback pitch %.2f. %s" % [source, stream.get_length(), stream.mix_rate, _player.pitch_scale, "Loops until stopped." if stream.loop_mode != AudioStreamWAV.LOOP_DISABLED else "One sound per press."]
 	if Tones.variants.has(key) and item.family == "world":
 		_source.text += "\nThree footstep takes. Press Play / replay to cycle through them."
@@ -183,7 +184,7 @@ func _save_note() -> void:
 		return
 	file.seek_end()
 	var item: Dictionary = _cue.get_selected_metadata()
-	var source: String = Tones.sources[item.key] if item.family == "world" else "synthesized"
+	var source: String = Tones.sources[item.key] if item.family == "world" else Sfx.signal_sources.get(item.key, "synthesized")
 	if item.family == "world" and Tones.variants.has(item.key) and _played_take >= 0: source = Tones.BOOT_STEPS[item.key][_played_take]
 	file.store_line(JSON.stringify({"time": Time.get_datetime_string_from_system(true), "cue": item.key, "family": item.family,
 		"version": _version.get_item_text(_version.selected), "source": source,
