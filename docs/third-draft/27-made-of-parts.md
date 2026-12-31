@@ -203,6 +203,17 @@ The order above was followed, but with our own parts instead of borrowed ones. E
 
 Nothing moves differently. Each set hangs on the joints that were there, so no walk, blow or gallop was rewritten.
 
+What these five sets cost, with them and without, on one computer, the two taken in turns:
+
+| Where | Pictures a second, with | without |
+|---|---|---|
+| A siege of a city, average of three views (three runs, then four) | 52 to 55 | 53 to 59 |
+| The largest capital of seed 77, from above (two runs each) | 36 to 37 | 36 to 38 |
+| The first large town of that world | 43 to 51 | 47 to 55 |
+| The other four places | 51 to 60 | 51 to 60 |
+
+The capital has 4.1 million triangles against 3.2 million, yet draws at about the same speed. The siege and the large town may be a few pictures slower, but one run differs from the next by as much as that. A weaker computer has Light graphics, which draws none of these.
+
 Still drawn only in code: carts, stalls, woodpiles and the rest out of doors, the small beasts, trees, and the four with names at the end of long roads.
 
 Still to try: a borrowed skeleton, so that people bend as well as swing, and a borrowed shelf beside ours.
