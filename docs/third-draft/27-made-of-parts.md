@@ -207,10 +207,12 @@ What these five sets cost, with them and without, on one computer, the two taken
 
 | Where | Pictures a second, with | without |
 |---|---|---|
-| A siege of a city, average of three views (three runs, then four) | 52 to 55 | 53 to 59 |
+| A siege of a city, average of three views (three runs, against four) | 52 to 55 | 53 to 59 |
 | The largest capital of seed 77, from above (two runs each) | 36 to 37 | 36 to 38 |
 | The first large town of that world | 43 to 51 | 47 to 55 |
 | The other four places | 51 to 60 | 51 to 60 |
+
+One more siege run with the new sets stalled when the computer went to sleep, and is left out. In two of the siege runs without, the household and the monsters stayed in; neither is on a battlefield.
 
 The capital has 4.1 million triangles against 3.2 million, yet draws at about the same speed. The siege and the large town may be a few pictures slower, but one run differs from the next by as much as that. A weaker computer has Light graphics, which draws none of these.
 
@@ -223,4 +225,4 @@ Still to try: a borrowed skeleton, so that people bend as well as swing, and a b
 - Whether borrowed things can be made to match. Step 1 is there to find out.
 - What two hundred people with skeletons cost to draw. The game [runs at 59 pictures a second in a full battle](01-what-we-have.md) now, so there is nothing to spare.
 - Whether the free sets include riding.
-- How big the game gets. Everything we have in models today is nought bytes.
+- How big the game gets. Our own parts now take 9.6 MB, 8.7 of it the detailed set.
