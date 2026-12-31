@@ -4,13 +4,14 @@ const RATE := 22050
 const LOOPS := ["wind", "rain", "river", "cascade", "surf", "crickets", "bustle", "fire", "deep", "fray"]
 const FIELD_RECORDINGS := {"river": "res://assets/audio/flowing-water-loop.wav", "rain": "res://assets/audio/rain-loop.wav"}
 const CANDIDATE_RECORDINGS := {"wind": "res://assets/audio/candidates/upland-wind-loop.wav", "cascade": "res://assets/audio/candidates/waterfall-loop.wav", "fire": "res://assets/audio/candidates/wood-fire-loop.wav"}
-const CANDIDATE_STEPS := {
+const BOOT_STEPS := {
 	"step_grass": ["res://assets/audio/candidates/step-grass-1.wav", "res://assets/audio/candidates/step-grass-2.wav", "res://assets/audio/candidates/step-grass-3.wav"],
 	"step_stone": ["res://assets/audio/candidates/step-stone-1.wav", "res://assets/audio/candidates/step-stone-2.wav", "res://assets/audio/candidates/step-stone-3.wav"],
 	"step_wood": ["res://assets/audio/candidates/step-wood-1.wav", "res://assets/audio/candidates/step-wood-2.wav", "res://assets/audio/candidates/step-wood-3.wav"]}
 static var made := {}        # name -> AudioStreamWAV
 static var sources := {}     # name -> resource path or synthesized
 static var fallback := {}    # rejected recording paths, for diagnostics
+static var synthetic_steps := {} # comparison desk and fallback
 static var variants := {}    # cue -> optional takes in the selected profile
 static var _raw := {}
 static var _task := -1
@@ -35,22 +36,29 @@ static func finish() -> void: # waits for the work if it is still going
 	# Until a dedicated waterfall passes listening review, preserve the existing slowed river.
 	made.cascade = made.river
 	sources.cascade = sources.river
+	for key: String in BOOT_STEPS: synthetic_steps[key] = made[key]
+	apply_steps(BOOT_STEPS)
 	if "--audio-candidates" in OS.get_cmdline_user_args(): apply_candidates()
 	_raw = {}
 
 static func apply_candidates() -> void:
 	apply_recordings(CANDIDATE_RECORDINGS)
-	for key: String in CANDIDATE_STEPS:
+
+static func apply_steps(paths: Dictionary) -> void:
+	for key: String in paths:
 		var takes: Array[AudioStreamWAV] = []
-		for path: String in CANDIDATE_STEPS[key]:
+		for path: String in paths[key]:
 			var clip := recording(path, false)
 			if clip != null: takes.append(clip)
-		if takes.size() != CANDIDATE_STEPS[key].size():
+		if takes.size() != 3:
+			variants.erase(key)
+			made[key] = synthetic_steps[key]
+			sources[key] = "synthesized"
 			fallback[key] = "incomplete footstep set"
 			continue
 		variants[key] = takes
 		made[key] = takes[0]
-		sources[key] = CANDIDATE_STEPS[key][0]
+		sources[key] = paths[key][0]
 		fallback.erase(key)
 
 static func apply_recordings(paths: Dictionary) -> void:

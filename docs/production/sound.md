@@ -2,7 +2,7 @@
 
 [Production queue](README.md) · [Voice trial](voices.md) · [Test routes](review.md)
 
-The first pass and the complete cue inventory are tracked in [the environmental audio review](audio-review.md). Walking was the first player-reported problem. The current pass corrects contact timing and nearby transitions, and adds a local comparison desk with optional recorded candidates. Their listening review remains open.
+The first pass and the complete cue inventory are tracked in [the environmental audio review](audio-review.md). Walking was the first player-reported problem. The current pass corrects contact timing and nearby transitions, and adds a local comparison desk with optional recorded candidates. The [listening pass](audio-review.md) selected recorded boots for grass, stone and wood. Ambient alternatives remain optional.
 
 **First listening test** — wait beside the toll house with the camera facing away from the road. Listen for a loaded wagon on earth, planks and stone. Go inside. Can you still tell when it stops? Repeat with a cut supply road and no wagon. The player should learn something true even without looking at the map.
 

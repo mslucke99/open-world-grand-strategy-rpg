@@ -1,5 +1,6 @@
 extends Control
 ## A local listening desk. It does not boot a campaign or change saved volume preferences.
+var _recorded_steps := {}
 var _classic := {}
 var _sources := {}
 var _cue: OptionButton
@@ -18,6 +19,7 @@ func _ready() -> void:
 	Sfx.setup(self)
 	Tones.begin()
 	while not Tones.ready(): await get_tree().create_timer(0.05).timeout
+	_recorded_steps = Tones.variants.duplicate()
 	_classic = Tones.made.duplicate()
 	_sources = Tones.sources.duplicate()
 	var background := ColorRect.new()
@@ -36,7 +38,7 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	layout.add_child(title)
 	var help := Label.new()
-	help.text = "Choose a sound, press Play, and compare the current version with its candidate.\nCandidates await listening review. The fire candidate has very little continuous sound."
+	help.text = "Choose a sound, press Play, and compare the current version with its candidate.\nCompare recorded boots with the original synthesis, or try alternate wind, falls and fire."
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(help)
 	_cue = OptionButton.new()
@@ -50,7 +52,7 @@ func _ready() -> void:
 	layout.add_child(_cue)
 	_version = OptionButton.new()
 	_version.add_item("Current version")
-	_version.add_item("Candidate where available")
+	_version.add_item("Original boots / alternate ambience")
 	_version.item_selected.connect(func(_i): _changed())
 	layout.add_child(_version)
 	_source = Label.new()
@@ -79,7 +81,7 @@ func _ready() -> void:
 	_note.custom_minimum_size.y = 100
 	layout.add_child(_note)
 	_decision = OptionButton.new()
-	for text in ["Unsure", "Keep current", "Prefer candidate", "Replace both", "Adjust level"]: _decision.add_item(text)
+	for text in ["Unsure", "Keep current", "Prefer alternate", "Replace both", "Adjust level"]: _decision.add_item(text)
 	layout.add_child(_decision)
 	_button(layout, "Save local note", _save_note)
 	_status = Label.new()
@@ -94,15 +96,20 @@ func _ready() -> void:
 		for i in _cue.item_count:
 			_cue.select(i)
 			for version in 2:
+				_player.stop()
+				_playing = false
 				_version.select(version)
 				_changed()
 				assert(_player.stream != null and _player.stream.get_length() > 0)
 				var item: Dictionary = _cue.get_selected_metadata()
 				if version == 1 and item.family == "world" and Tones.CANDIDATE_RECORDINGS.has(item.key):
 					assert(Tones.sources[item.key] == Tones.CANDIDATE_RECORDINGS[item.key], "The candidate must actually load")
-				if version == 1 and item.family == "world" and Tones.CANDIDATE_STEPS.has(item.key):
+				if item.family == "world" and Tones.BOOT_STEPS.has(item.key):
+					if version == 1:
+						assert(_player.stream == Tones.synthetic_steps[item.key] and not Tones.variants.has(item.key))
+						continue
 					assert(Tones.variants[item.key].size() == 3)
-					assert(Tones.sources[item.key] == Tones.CANDIDATE_STEPS[item.key][0])
+					assert(Tones.sources[item.key] == Tones.BOOT_STEPS[item.key][0])
 					for take in 3:
 						_play()
 						assert(_played_take == take)
@@ -126,10 +133,16 @@ func _changed() -> void:
 	Tones.made = _classic.duplicate()
 	Tones.sources = _sources.duplicate()
 	Tones.fallback.clear()
-	Tones.variants.clear()
 	_take = 0
 	_played_take = -1
-	if _version.selected == 1: Tones.apply_candidates()
+	if _version.selected == 1:
+		Tones.apply_candidates()
+		for step: String in Tones.synthetic_steps:
+			Tones.made[step] = Tones.synthetic_steps[step]
+			Tones.sources[step] = "synthesized"
+		Tones.variants.clear()
+	else:
+		Tones.variants = _recorded_steps.duplicate()
 	var item: Dictionary = _cue.get_selected_metadata()
 	var key: String = item.key
 	var stream: AudioStreamWAV = Tones.made[key] if item.family == "world" else Sfx.streams[key]
@@ -139,10 +152,10 @@ func _changed() -> void:
 	_source.text = "%s\n%.2f seconds at %d Hz. Playback pitch %.2f. %s" % [source, stream.get_length(), stream.mix_rate, _player.pitch_scale, "Loops until stopped." if stream.loop_mode != AudioStreamWAV.LOOP_DISABLED else "One sound per press."]
 	if Tones.variants.has(key) and item.family == "world":
 		_source.text += "\nThree footstep takes. Press Play / replay to cycle through them."
-	if _version.selected == 1 and (item.family != "world" or not (Tones.CANDIDATE_RECORDINGS.has(key) or Tones.CANDIDATE_STEPS.has(key))):
+	if _version.selected == 1 and (item.family != "world" or not (Tones.CANDIDATE_RECORDINGS.has(key) or Tones.BOOT_STEPS.has(key))):
 		_source.text += "\nThis cue has no candidate yet, so both choices play the current version."
 	_set_gain()
-	if _playing: _player.play()
+	if _playing: _play()
 
 func _set_gain() -> void:
 	if _player == null: return
@@ -171,7 +184,7 @@ func _save_note() -> void:
 	file.seek_end()
 	var item: Dictionary = _cue.get_selected_metadata()
 	var source: String = Tones.sources[item.key] if item.family == "world" else "synthesized"
-	if item.family == "world" and Tones.variants.has(item.key) and _played_take >= 0: source = Tones.CANDIDATE_STEPS[item.key][_played_take]
+	if item.family == "world" and Tones.variants.has(item.key) and _played_take >= 0: source = Tones.BOOT_STEPS[item.key][_played_take]
 	file.store_line(JSON.stringify({"time": Time.get_datetime_string_from_system(true), "cue": item.key, "family": item.family,
 		"version": _version.get_item_text(_version.selected), "source": source,
 		"volume": _volume.value, "take": _played_take + 1 if _played_take >= 0 else null, "decision": _decision.get_item_text(_decision.selected), "note": _note.text}))

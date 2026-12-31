@@ -17,6 +17,14 @@ static func assets() -> void:
 	assert(Tones.made.wind == wind and Tones.made.river == classic.river)
 	assert(Tones.fallback.size() == 2, "Missing or incompatible recordings must leave the working sound intact")
 	Tones.fallback.clear()
+	for key: String in Tones.BOOT_STEPS:
+		assert(Tones.variants[key].size() == 3 and Tones.sources[key] == Tones.BOOT_STEPS[key][0])
+	var broken: Array = Tones.BOOT_STEPS.step_grass.duplicate()
+	broken[1] = "res://assets/audio/missing-step.wav"
+	Tones.apply_steps({"step_grass": broken})
+	assert(not Tones.variants.has("step_grass") and Tones.made.step_grass == Tones.synthetic_steps.step_grass)
+	assert(Tones.variants.has("step_wood") and Tones.fallback.has("step_grass"))
+	Tones.apply_steps(Tones.BOOT_STEPS)
 	Tones.apply_candidates()
 	assert(Tones.fallback.is_empty())
 	assert(Tones.pitch("cascade") == 1.0)
@@ -38,7 +46,7 @@ static func assets() -> void:
 			energy += sample * sample
 		assert(peak <= 0.502 and energy > 0.0)
 		print("candidate %s %.1fs at %d Hz peak %.2f RMS %.5f" % [key, clip.get_length(), clip.mix_rate, peak, sqrt(energy / (data.size() / 2))])
-	for key: String in Tones.CANDIDATE_STEPS:
+	for key: String in Tones.BOOT_STEPS:
 		assert(Tones.variants[key].size() == 3)
 		for clip: AudioStreamWAV in Tones.variants[key]:
 			assert(clip.format == AudioStreamWAV.FORMAT_16_BITS and not clip.stereo and clip.mix_rate == 48000)
@@ -46,7 +54,6 @@ static func assets() -> void:
 		print("candidate %s has three distinct footstep files" % key)
 	Tones.made = classic
 	Tones.sources = sources
-	Tones.variants.clear()
 	print("audio assets ok, originals retained, candidates actually loaded, invalid assets kept working fallbacks")
 
 static func world(t: Node, map_seed: int) -> void:
@@ -200,14 +207,14 @@ static func walking(t: Node, map_seed: int) -> void:
 	if not f.land.bridges.is_empty():
 		var bridge: Dictionary = f.land.bridges[0]
 		assert(f.soundscape.footing(f.scene(bridge.pos, bridge.height)) == "wood")
-	if "--audio-candidates" in OS.get_cmdline_user_args():
+	for key: String in Tones.BOOT_STEPS:
 		var last := -1
 		for i in 12:
-			Sfx.play("step_grass", 0.0, 0.3)
-			assert(Sfx._last_take.step_grass != last)
-			last = Sfx._last_take.step_grass
+			Sfx.play(key, 0.0, 0.3)
+			assert(Sfx._last_take[key] != last)
+			last = Sfx._last_take[key]
 	record.set_recording_active(false)
-	if t.out != "": record.get_recording().save_to_wav(t.out.path_join("walking-%d-%s.wav" % [map_seed, "candidate" if Tones.variants.has("step_grass") else "current"]))
+	if t.out != "": record.get_recording().save_to_wav(t.out.path_join("walking-%d-%s.wav" % [map_seed, "candidate" if "--audio-candidates" in OS.get_cmdline_user_args() else "current"]))
 	AudioServer.remove_bus_effect(0, effect_index)
 	Sfx.ambience = saved_ambience
 	print("walking audio ok on seed %d, gait contacts, idle, blocked, airborne, mounted, bridge surface and variation checks" % map_seed)
