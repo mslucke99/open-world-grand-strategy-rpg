@@ -41,8 +41,8 @@ next build writes over the work.
 ## Two sets
 
 `assets/parts/` is the plain set, used by Light graphics. `assets/parts/fine/` is the detailed one, used by Balanced and Rich.
-They have the same names, slots, sizes and pivots; `--test=parts` checks that. `fine.py` makes the detailed set, mostly by
-running the plain drawings with `Part.fine` on, which rounds them. Props stand about by the hundred, so keep each under about
+They have the same names, slots, sizes and pivots; `--test=parts` checks that. `fine.py` makes the detailed props, mostly by
+running the plain drawings with `Part.fine` on, which rounds them. `fine_berta.py` cuts her again where rounding was not enough. Props stand about by the hundred, so keep each under about
 2,500 triangles. A person who is one of a kind can have more.
 
 To see the two side by side in the game's own painter (plain on the left), with a window:
@@ -51,4 +51,11 @@ To see the two side by side in the game's own painter (plain on the left), with 
 godot --path . -s tools/blender/look.gd -- props
 ```
 
-`berta` and `face` work in place of `props`. The picture goes to `builds/blender/`.
+`berta`, `face`, `turn`, `heads` and `swing` work in place of `props`. The picture goes to `builds/blender/`.
+
+## Soft shading
+
+`kit.py` darkens each corner of a part by how much of its own piece stands close over it, and writes that as vertex colour.
+`Parts` multiplies the paint by it. It is worked out a piece at a time, so an arm that swings leaves no shadow behind on the
+coat. Only corners carry it: a long plank whose four corners are all hidden comes out dark all over, so give it a row of
+corners across the middle.

@@ -11,6 +11,8 @@ import os
 import random
 
 import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 # only for looking at in Blender; the game never reads these
 LOOKS = {
@@ -248,9 +250,48 @@ def _object(part):
         mesh.materials.append(_material(n))
     for poly, s in zip(mesh.polygons, slots):
         poly.material_index = names.index(s)
+    _shade(mesh, part.name in STANDS)
     ob = bpy.data.objects.new(part.name, mesh)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+STANDS = {"barrel", "crate", "sack", "stool", "pot"}  # these rest on a floor, which darkens their feet
+REACH, DEEP, RAYS = 0.09, 0.30, 48  # how far off a thing shades another, how dark it can get, how many looks around
+
+
+def _shade(mesh, floor):
+    """Soft shading, baked: each corner looks about it and is darker for what is close by. One piece at a time, so that
+    an arm's shadow is never stuck to the coat it has swung away from."""
+    verts = [v.co.copy() for v in mesh.vertices]
+    faces = [list(f.vertices) for f in mesh.polygons]
+    if floor:
+        n = len(verts)
+        verts += [Vector((-2, -2, -0.001)), Vector((2, -2, -0.001)), Vector((2, 2, -0.001)), Vector((-2, 2, -0.001))]
+        faces.append([n, n + 1, n + 2, n + 3])
+    tree = BVHTree.FromPolygons(verts, faces)
+    dome = []  # looks spread over half a ball about +z, thick near the top
+    for i in range(RAYS):
+        r, a = math.sqrt((i + 0.5) / RAYS), i * 2.399963
+        dome.append(Vector((r * math.cos(a), r * math.sin(a), math.sqrt(1.0 - r * r))))
+    normals = [Vector(n.vector) for n in mesh.corner_normals]
+    seen, values = {}, []
+    for i, loop in enumerate(mesh.loops):
+        at, normal = mesh.vertices[loop.vertex_index].co, normals[i]
+        key = (tuple(round(q, 4) for q in at), tuple(round(q, 2) for q in normal))
+        if key not in seen:
+            turn_to = Vector((0, 0, 1)).rotation_difference(normal)
+            origin, hidden = at + normal * 0.004, 0.0
+            for d in dome:
+                hit = tree.ray_cast(origin, turn_to @ d, REACH)
+                if hit[0] is not None:
+                    hidden += 1.0 - hit[3] / REACH
+            seen[key] = 1.0 - DEEP * min(hidden / RAYS * 1.6, 1.0)
+        values.append(seen[key])
+    colours = mesh.color_attributes.new("shade", "FLOAT_COLOR", "CORNER")
+    for item, v in zip(colours.data, values):
+        item.color = (v, v, v, 1.0)
+    mesh.color_attributes.active_color = colours
 
 
 def clear():
@@ -263,7 +304,8 @@ def write(parts, path):
     for p in parts:
         _object(p)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_apply=False, export_animations=False)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_apply=False, export_animations=False,
+                              export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True)
     print("PART %s: %s" % (os.path.basename(path), ", ".join("%s %d" % (p.name, len(p.tris)) for p in parts)))
 
 

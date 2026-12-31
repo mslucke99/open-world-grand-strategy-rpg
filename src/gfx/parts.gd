@@ -9,10 +9,11 @@ const PAINT := {"wood": Color(0.47, 0.33, 0.21), "oak": Color(0.55, 0.38, 0.22),
 	"sack": Color(0.70, 0.61, 0.44), "cord": Color(0.45, 0.35, 0.22), "glaze": Color(0.62, 0.36, 0.22), "leather": Color(0.24, 0.15, 0.10),
 	"brass": Color(0.73, 0.53, 0.27), "linen": Color(0.78, 0.73, 0.60), "white": Color(0.93, 0.90, 0.82), "pupil": Color(0.06, 0.05, 0.05), "glint": Color(0.98, 0.97, 0.92)}
 static var on := true # off, everything is drawn the old way: for comparing the two
-static var _kept := {} # file -> {object name -> [{slot, step, v, n}]}
+static var _kept := {} # file -> {object name -> [{slot, step, v, n, shade, made}]}
 
 static func file(name: String) -> Dictionary:
 	if not on: return {}
+	Look.ready() # or the first things built would be detailed on every machine
 	var path := DIR + "fine/" + name + ".glb" if Look.level != 0 else DIR + name + ".glb"
 	if not ResourceLoader.exists(path): path = DIR + name + ".glb" # no detailed one yet: the plain one will do
 	if not _kept.has(path): _kept[path] = _read(path)
@@ -44,8 +45,15 @@ static func _read(path: String) -> Dictionary:
 				for i in order.size():
 					v[i] = at[order[i]]
 					n[i] = facing[order[i]]
+			var baked: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+			var shade := PackedFloat32Array() # the soft shading that was worked out in Blender; white where there is none
+			shade.resize(v.size())
+			shade.fill(1.0)
+			if not baked.is_empty():
+				for i in v.size(): shade[i] = baked[order[i] if not order.is_empty() else i].r
 			var slot := mi.mesh.surface_get_material(s).resource_name.split("~")
-			surfaces.append({"slot": slot[0], "step": int(slot[1]) if slot.size() > 1 else 0, "v": mi.transform * v, "n": Transform3D(mi.transform.basis, Vector3.ZERO) * n})
+			surfaces.append({"slot": slot[0], "step": int(slot[1]) if slot.size() > 1 else 0, "v": mi.transform * v, "n": Transform3D(mi.transform.basis, Vector3.ZERO) * n,
+				"shade": shade, "made": {}})
 		found[String(mi.name)] = surfaces
 	root.free()
 	return found
@@ -61,17 +69,24 @@ static func add(b: MB, name: String, xf: Transform3D, paint := {}, object := "")
 		var k: float = s.step * STEP
 		if k > 0.0: col = col.lightened(k)
 		elif k < 0.0: col = col.darkened(-k)
-		var colours := PackedColorArray()
-		colours.resize(s.v.size())
-		colours.fill(col)
 		b.v.append_array(xf * (s.v as PackedVector3Array))
 		b.n.append_array(turned * (s.n as PackedVector3Array))
-		b.c.append_array(colours)
+		b.c.append_array(_painted(s, col))
 	return true
+
+static func _painted(s: Dictionary, col: Color) -> PackedColorArray: # kept, because a town asks for the same barrel hundreds of times
+	if not s.made.has(col):
+		var colours := PackedColorArray()
+		colours.resize(s.v.size())
+		for i in colours.size():
+			var k: float = s.shade[i]
+			colours[i] = Color(col.r * k, col.g * k, col.b * k, col.a)
+		s.made[col] = colours
+	return s.made[col]
 
 ## Puts a whole person's pieces on a figure made by Models, on the joints that already move: the meshes change and nothing else.
 ## Where the figure has a carved face its lids and brows stay, and so does whatever it is holding.
-const BODY := [["body", "body"], ["head", "head"], ["leg_l", "leg"], ["leg_r", "leg"], ["arm_l", "arm_l"], ["arm_r", "arm_r"], ["arm_l/fore", "fore_l"], ["arm_r/fore", "fore_r"], ["head/brow_l", "brow_l"], ["head/brow_r", "brow_r"]] # the brows only in the detailed set
+const BODY := [["body", "body"], ["head", "head"], ["leg_l", "leg"], ["leg_r", "leg"], ["arm_l", "arm_l"], ["arm_r", "arm_r"], ["arm_l/fore", "fore_l"], ["arm_r/fore", "fore_r"], ["head/brow_l", "brow_l"], ["head/brow_r", "brow_r"], ["head/lids", "lids"]] # brows and lids only in the detailed set
 static func wear(model: Node3D, name: String, paint: Dictionary) -> bool:
 	if file(name).is_empty(): return false
 	for pair: Array in BODY:

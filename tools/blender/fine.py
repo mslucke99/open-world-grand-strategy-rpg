@@ -1,9 +1,8 @@
-"""The detailed set, for computers that can spare it. Same names, slots, sizes and pivots as the plain set, which stays as
+"""The detailed props (Berta is in fine_berta.py), for computers that can spare it. Same names, slots, sizes and pivots as the plain set, which stays as
 it is. build.py turns Part.fine on before calling these, so every loft, rope and ball here and in berta.py comes out rounder.
 """
 import math
 
-import berta
 import props
 from kit import Part, add, mul, spline
 
@@ -47,7 +46,8 @@ def barrel():
         xs = [x0 + (x1 - x0) * k / 4.0 for k in range(5)]
         for k in range(4):
             a, b = xs[k], xs[k + 1]
-            p.quad((a, lid, -half(a)), (b, lid, -half(b)), (b, lid, half(b)), (a, lid, half(a)), "wood~%d" % [2, 0, 1, -1, 2][i], (0, 0, 0))
+            for s in (-1, 1):
+                p.quad((a, lid, s * half(a)), (b, lid, s * half(b)), (b, lid, 0.0), (a, lid, 0.0), "wood~%d" % [2, 0, 1, -1, 2][i], (0, 0, 0))
     p.fan([(math.cos(TAU * i / 32) * rl, lid - 0.005, math.sin(TAU * i / 32) * rl) for i in range(32)], (0, lid - 0.005, 0), "wood~-7", (0, 0, 0))
     for x, z in ((-0.10, 0.07), (0.11, -0.09)):
         p.box((x, lid + 0.001, z), (0.022, 0.006, 0.022), "wood~-4", chamfer=0.002)
@@ -114,7 +114,26 @@ def crate():
 
 def sack():
     p = props.sack()
-    p.tris = [(a, b, c, "sack" if slot in ("sack~1", "sack~-1") else slot) for a, b, c, slot in p.tris]  # one cloth, not patchwork
+    p.hewn = 0  # one cloth, not patchwork
+    p.tris = [t for t in p.tris if t[3].partition("~")[0] != "sack" or min(q[1] for q in t[:3]) > 0.49]  # keep the gathered top
+    # the belly again, with the folds that run down from where it is tied
+    rows = spline([(0.0, 0.000, 0.255, 0.235, 0.00), (0.0, 0.035, 0.350, 0.320, 0.02), (0.010, 0.140, 0.368, 0.338, 0.03), (0.0, 0.265, 0.318, 0.290, 0.11),
+                   (-0.012, 0.370, 0.228, 0.205, 0.22), (-0.018, 0.445, 0.112, 0.104, 0.26), (-0.020, 0.478, 0.060, 0.056, 0.05)], 2)
+    n = 28
+
+    def at(row, i):
+        x, y, rx, rz, deep = row
+        a = math.tau * i / n
+        fold = abs(math.sin(a * 3.5 + 0.9 + y * 2.0)) - 0.65
+        k = 1.0 + deep * fold + 0.018 * math.sin(a * 5.0 + y * 31.0)
+        return (x + math.cos(a) * rx * k, y, math.sin(a) * rz * k)
+
+    for j in range(1, len(rows)):
+        mid = (rows[j][0], (rows[j - 1][1] + rows[j][1]) / 2, 0.0)
+        for i in range(n):
+            crease = rows[j][1] > 0.27 and abs(math.sin((i + 0.5) / n * math.tau * 3.5 + 0.9 + rows[j][1] * 2.0)) < 0.3
+            p.quad(at(rows[j - 1], i), at(rows[j - 1], i + 1), at(rows[j], i + 1), at(rows[j], i), "sack~-2" if crease else "sack", mid)
+    p.fan([at(rows[0], i) for i in range(n)], (0, 0, 0), "sack~-4", (0, 0.1, 0))
     # a second turn of cord, and the seam down one side
     p.loft([(-0.021, 0.503, -0.006, 0.072, 0.068), (-0.021, 0.514, -0.006, 0.072, 0.068)], "cord", 9)
     seam = [(0.258, 0.040, 0.0), (0.374, 0.140, 0.004), (0.324, 0.265, 0.0), (0.224, 0.370, -0.004), (0.096, 0.446, -0.006)]
@@ -158,68 +177,3 @@ def pot():
 
 ALL = {"barrel": barrel, "crate": crate, "sack": sack, "stool": stool, "pot": pot}
 
-# ---------------------------------------------------------------- Berta
-
-COLS, ROWS = 2, 2
-
-
-def _grid():
-    """Her face again, with a rounded step between every two points of the plain one, round it and up it."""
-    round_ = [spline(berta.FACE[name], COLS) for name in berta.RINGS]
-    cols = [spline([ring[j] for ring in round_], ROWS) for j in range(len(round_[0]))]
-    return [[col[i] for col in cols] for i in range(len(cols[0]))]
-
-
-def head():
-    p = Part("head", seed=21)
-    p.soft = {"skin", "blush", "lip"}
-    grid = _grid()
-    for s in (1, -1):
-        rows = [[(x * s, y, z) for x, y, z in row] for row in grid]
-        for i in range(1, len(rows)):
-            hi = berta.RINGS[min((i - 1) // ROWS + 1, len(berta.RINGS) - 1)]
-            for k in range(len(rows[0]) - 1):
-                j = k // COLS
-                a, b, c, d = rows[i - 1][k], rows[i - 1][k + 1], rows[i][k + 1], rows[i][k]
-                mid = berta._mid(a, b, c, d)
-                slot = "skin"
-                if hi == "upper" and j == 2:
-                    slot = "skin~-1"
-                elif hi == "above" and j in (1, 2, 3):
-                    slot = "skin~-1"
-                p.quad(a, b, c, d, slot, berta._inside(mid))
-        for k in range(len(rows[0]) - 1):
-            p.tri(rows[-1][k], rows[-1][k + 1], (0, .338, .004), "skin", (0, .2, 0))
-            p.tri(rows[0][k], rows[0][k + 1], (0, .055, .0), "skin~-2", (0, .2, 0))
-    for s in (1, -1):
-        berta.eye(p, s)
-        ear = [(.112 * s, .128, .008), (.124 * s, .140, .022), (.126 * s, .178, .026), (.119 * s, .194, .010), (.114 * s, .176, -.008), (.112 * s, .146, -.008)]
-        p.fan(ear, (.121 * s, .160, .008), "skin~-3", (.2 * s, .16, 0))
-        p.tube(ear + ear[:1], .0042, "skin~-1", 5, caps=False)  # the rim of the ear
-        p.ball((.0080 * s, .1080, -.1190), .0030, "lip~-8", 5, (1.0, 0.55, 0.8))
-        p.ball((.0110 * s, .1150, -.1215), .0075, "skin", 6, (1.0, 0.8, 0.8))  # the wings of the nose
-    # lips, thick in the middle and running out to the corners
-    p.tube([(-.035, .0800, -.1035), (-.020, .0840, -.1125), (-.007, .0858, -.1150), (0, .0838, -.1150), (.007, .0858, -.1150), (.020, .0840, -.1125), (.035, .0800, -.1035)],
-           [.0008, .0036, .0048, .0042, .0048, .0036, .0008], "lip~-1", 6)
-    p.tube([(-.033, .0795, -.1035), (-.018, .0738, -.1122), (0, .0722, -.1148), (.018, .0738, -.1122), (.033, .0795, -.1035)], [.0008, .0048, .0058, .0048, .0008], "lip~1", 6)
-    p.tube([(-.035, .0802, -.1045), (-.018, .0794, -.1152), (0, .0790, -.1170), (.018, .0794, -.1152), (.035, .0802, -.1045)], [.0008, .0016, .0018, .0016, .0008], "lip~-12", 4)
-    berta.hair(p)
-    berta.braid(p)
-    berta.kettle(p)
-    return p
-
-
-def brow(name, s):
-    """Its own piece, so that it can lift and knit as the carved one does. About the middle of the brow; s: -1 left, 1 right."""
-    p = Part(name)
-    p.soft = {"hair"}
-    p.tube([(-.023 * s, -.003, .000), (-.012 * s, .000, -.002), (.004 * s, .0035, -.001), (.016 * s, .0030, .002), (.027 * s, -.003, .009)],
-           [.0030, .0046, .0042, .0028, .0008], "hair~-2", 5)
-    return p
-
-
-def pieces():
-    arms = [berta.arm(), berta.fore()]
-    arms[0].ball((.014, -.004, 0), .068, "coat", 8, (1.0, 0.92, 1.0))  # a round shoulder under the cloth
-    a, f = arms
-    return [head(), berta.body(), berta.leg(), a, f, a.mirrored("arm_r"), f.mirrored("fore_r"), brow("brow_l", -1), brow("brow_r", 1)]

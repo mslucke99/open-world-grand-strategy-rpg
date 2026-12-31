@@ -13,6 +13,7 @@ import kit      # noqa: E402
 import props    # noqa: E402
 import berta    # noqa: E402
 import fine     # noqa: E402
+import fine_berta  # noqa: E402
 
 out = os.path.normpath(os.path.join(here, "..", "..", "assets", "parts"))
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -27,7 +28,7 @@ kit.write(her, os.path.join(out, "berta.glb"))
 kit.Part.fine = True
 for name, make in fine.ALL.items():
     kit.write([make()], os.path.join(out, "fine", name + ".glb"))
-kit.write(fine.pieces(), os.path.join(out, "fine", "berta.glb"))
+kit.write(fine_berta.pieces(), os.path.join(out, "fine", "berta.glb"))
 kit.Part.fine = False
 
 if "--view" in args:

@@ -38,7 +38,8 @@ def barrel():
         half = lambda x: math.sqrt(max(rl * rl - x * x, 0.0004))
         for k in range(3):
             a, b = xs[k], xs[k + 1]
-            p.quad((a, lid, -half(a)), (b, lid, -half(b)), (b, lid, half(b)), (a, lid, half(a)), "wood~%d" % [2, 0, 1, -1][i], (0, 0, 0))
+            for s in (-1, 1):
+                p.quad((a, lid, s * half(a)), (b, lid, s * half(b)), (b, lid, 0.0), (a, lid, 0.0), "wood~%d" % [2, 0, 1, -1][i], (0, 0, 0))
     p.fan([(math.cos(math.tau * i / staves) * rl, lid - 0.004, math.sin(math.tau * i / staves) * rl) for i in range(staves)], (0, lid - 0.004, 0), "wood~-6", (0, 0, 0))  # the dark between them
     # hoops, bent over the same faces as the planks so that they never cut into them
     for y, h in ((0.035, 0.045), (0.205, 0.035), (0.585, 0.035), (0.735, 0.045)):
