@@ -107,6 +107,8 @@ func _ready() -> void:
 						_play()
 						assert(_played_take == take)
 		print("audio review checked %d cues and both versions" % _cue.item_count)
+		_player.stop()
+		await get_tree().create_timer(0.15).timeout
 		get_tree().quit()
 	if "--review-shot" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
