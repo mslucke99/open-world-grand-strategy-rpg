@@ -189,6 +189,22 @@ What it costs, detailed against plain, on one computer, standing still or in one
 | A siege of a city, about 60 fighting (one run of each) | 52 to 61, against 57 to 62 | not counted |
 | The slowest hundredth of frames in the first view of that siege | 26, against 34 | not counted |
 
+### The rest of the shelves
+
+The order above was followed, but with our own parts instead of borrowed ones. Everything here is drawn at Balanced and Rich; **Light draws it all in code, as before.** **[exists]**
+
+| Made | What is in it | Triangles, about |
+|---|---|---|
+| The household | 33 things: the furniture a house plan asks for, and what stands on a table | 300 to 3,500 each |
+| Everybody else | garments, limbs, heads, haircuts and hats, put together by the old rules. Berta's face serves all of them | a person 4,500 |
+| The horse | head, mane, jointed legs, saddle and bridle; a war horse's cloth and steel | 8,000 |
+| What people hold | swords, daggers, axes, bows, staffs, shields and books in three grades; spear, lance, club, arrow, hoe, rod | 200 to 1,300 |
+| What they fight | wolf, cave spider, skeleton, wraith, troll | 4,000 to 9,000 each |
+
+Nothing moves differently. Each set hangs on the joints that were there, so no walk, blow or gallop was rewritten.
+
+Still drawn only in code: carts, stalls, woodpiles and the rest out of doors, the small beasts, trees, and the four with names at the end of long roads.
+
 Still to try: a borrowed skeleton, so that people bend as well as swing, and a borrowed shelf beside ours.
 
 ## Not known yet
