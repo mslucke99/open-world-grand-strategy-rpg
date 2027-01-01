@@ -260,9 +260,6 @@ def target_part():
     lathe(part, [(0.0, 0.0), (0.46, 0.0), (0.48, 0.0), (0.52, 0.0), (0.56, 0.0), (0.60, 0.0), (0.62, 0.0), (0.62, 0.14), (0.60, 0.14),
                  (0.56, 0.14), (0.52, 0.14), (0.48, 0.14), (0.46, 0.14), (0.0, 0.14)],
           lambda j, i: straw.get(j), sides=24, origin=bases[0], rot=(TILT, 0.0, 0.0))
-    # the bound edge, lying flush against the rim
-    rope(part, [tw(bases[0], (0.612 * math.cos(TAU * k / 16), 0.07, 0.612 * math.sin(TAU * k / 16))) for k in range(16)], 0.010, "cord",
-         sides=5, closed=True)
     for base, r, slot in ((bases[1], 0.46, "white"), (bases[2], 0.30, "dye"), (bases[3], 0.14, "brass")):
         lathe(part, [(0.0, 0.0), (r, 0.0), (r, 0.14), (0.0, 0.14)], lambda j, i, s=slot: s if j in (1, 2) else None, sides=24,
               origin=base, rot=(TILT, 0.0, 0.0))
@@ -314,9 +311,23 @@ def gabion_part():
     for k in range(8):  # upright stakes on the outside, from below the ground to 3 cm above the rim, kept inside the footprint
         a = TAU * k / 8.0
         rope(part, [(0.41 * math.cos(a), -0.02, 0.41 * math.sin(a)), (0.485 * math.cos(a), 1.03, 0.485 * math.sin(a))], 0.013, "wood", sides=4)
-    # the earth heaped to the edge of the rim, with two stones on it
-    lathe(part, [(0.0, 0.98), (0.482, 0.98), (0.482, 1.0), (0.46, 1.03), (0.30, 1.09), (0.15, 1.13), (0.0, 1.15)],
-          lambda j, i: "bark" if 1 <= j <= 5 else None, sides=16)
+    # the earth: its edge meets the inside of the top band 4 cm below the rim, at each of the 16 corners, and rises to the middle
+    n = 16
+    top_band = lambda y, i: (0.42 + 0.08 * y) + (0.010 if i % 2 == 0 else -0.008)  # the top band is phase 0: out at the stakes
+    ring = [(top_band(0.96, i) - 0.014, 0.96) for i in range(n)]  # 1.4 cm in from the band's outer side
+    rings = [
+        [(r * math.cos(TAU * i / n), 0.96, r * math.sin(TAU * i / n)) for i, (r, _) in enumerate(ring)],
+        [(0.46 * math.cos(TAU * i / n), 1.03, 0.46 * math.sin(TAU * i / n)) for i in range(n)],
+        [(0.30 * math.cos(TAU * i / n), 1.09, 0.30 * math.sin(TAU * i / n)) for i in range(n)],
+        [(0.15 * math.cos(TAU * i / n), 1.13, 0.15 * math.sin(TAU * i / n)) for i in range(n)],
+    ]
+    inside = (0.0, 0.98, 0.0)
+    for a in range(len(rings) - 1):
+        for i in range(n):
+            j = (i + 1) % n
+            part.quad(rings[a][i], rings[a][j], rings[a + 1][j], rings[a + 1][i], "bark", inside)
+    for i in range(n):
+        part.tri(rings[-1][i], rings[-1][(i + 1) % n], (0.0, 1.15, 0.0), "bark", inside)
     _blob(part, (0.15, 1.10, 0.07), 0.07, 0.06, 0.05, 20, "stone")
     _blob(part, (-0.22, 1.04, -0.08), 0.06, 0.05, 0.05, 21, "stone~-3")
     return part
