@@ -80,9 +80,11 @@ static func draw(what: String, b: MB, p: Vector3, yaw: float, w: float, d: float
 				var q: Vector3 = at.call(sx * w * 0.28, 0, 0.05)
 				var a: float = yaw - sx * 0.5
 				var k := Basis(Vector3.UP, a)
-				b.box(q + k * Vector3(0, 0.28, 0), Vector3(0.62, 0.32, 0.60), dye, Vector3(0, a, 0)).box(q + k * Vector3(0, 0.72, -0.27), Vector3(0.62, 0.72, 0.14), dye.darkened(0.08), Vector3(-0.12, a, 0))
-				for s in [-1, 1]: b.box(q + k * Vector3(s * 0.33, 0.42, 0), Vector3(0.12, 0.42, 0.6), dye.darkened(0.12), Vector3(0, a, 0))
-			b.cyl(at.call(0, 0, -0.25), 0.16, 0.05, 0.05, wood, 8).cyl(at.call(0, 0.05, -0.25), 0.03, 0.03, 0.55, wood, 6).cyl(at.call(0, 0.6, -0.25), 0.24, 0.24, 0.04, wood, 12)
+				if not Parts.add(b, "home", Transform3D(k, q), {"dye": dye, "wood": wood}, "armchair"):
+					b.box(q + k * Vector3(0, 0.28, 0), Vector3(0.62, 0.32, 0.60), dye, Vector3(0, a, 0)).box(q + k * Vector3(0, 0.72, -0.27), Vector3(0.62, 0.72, 0.14), dye.darkened(0.08), Vector3(-0.12, a, 0))
+					for s in [-1, 1]: b.box(q + k * Vector3(s * 0.33, 0.42, 0), Vector3(0.12, 0.42, 0.6), dye.darkened(0.12), Vector3(0, a, 0))
+			if not Parts.add(b, "home", Transform3D(bs, at.call(0, 0, -0.25)), {"wood": wood}, "side_table"):
+				b.cyl(at.call(0, 0, -0.25), 0.16, 0.05, 0.05, wood, 8).cyl(at.call(0, 0.05, -0.25), 0.03, 0.03, 0.55, wood, 6).cyl(at.call(0, 0.6, -0.25), 0.24, 0.24, 0.04, wood, 12)
 			Wares.candle(b, at.call(0, 0.64, -0.25))
 			return {"lamp": at.call(0, 0.9, -0.25)}
 		"dresser":
@@ -168,9 +170,10 @@ static func draw(what: String, b: MB, p: Vector3, yaw: float, w: float, d: float
 			for sx in [-1, 1]: for y in [0.12, 0.56]: b.ball(at.call(sx * w * 0.32, y, d * 0.33), 0.022, BRASS, 1.0, 5)
 		"vault":
 			stone.box(at.call(0, 1.2, -d * 0.2), Vector3(w * 1.05, 2.4, d * 0.6), Color(0.52, 0.51, 0.50), turn)
-			b.cyl(at.call(0, 1.15, d * 0.06), 0.86, 0.84, 0.16, IRON.lightened(0.06), 22, Vector3(PI / 2, yaw, 0)).cyl(at.call(0, 1.15, d * 0.2), 0.60, 0.58, 0.05, IRON.lightened(0.14), 22, Vector3(PI / 2, yaw, 0))
-			for i in 8: b.ball(at.call(cos(i * PI / 4) * 0.72, 1.15 + sin(i * PI / 4) * 0.72, d * 0.24), 0.05, BRASS, 1.0, 6)
-			for i in 3: b.box(at.call(0, 1.15, d * 0.30), Vector3(0.72, 0.05, 0.05), BRASS, turn + Vector3(0, 0, i * PI / 3))
+			if not Parts.add(b, "home", Transform3D(bs, at.call(0, 1.15, d * 0.06)), {"iron": IRON.lightened(0.06), "brass": BRASS}, "vault_door"):
+				b.cyl(at.call(0, 1.15, d * 0.06), 0.86, 0.84, 0.16, IRON.lightened(0.06), 22, Vector3(PI / 2, yaw, 0)).cyl(at.call(0, 1.15, d * 0.2), 0.60, 0.58, 0.05, IRON.lightened(0.14), 22, Vector3(PI / 2, yaw, 0))
+				for i in 8: b.ball(at.call(cos(i * PI / 4) * 0.72, 1.15 + sin(i * PI / 4) * 0.72, d * 0.24), 0.05, BRASS, 1.0, 6)
+				for i in 3: b.box(at.call(0, 1.15, d * 0.30), Vector3(0.72, 0.05, 0.05), BRASS, turn + Vector3(0, 0, i * PI / 3))
 			for sx in [-1, 1]: for i in 3: Dressing.sacks(b, at.call(sx * w * 0.42, 0, d * 0.35), yaw + i) if i == 0 else null
 		"shelves":
 			var stood: bool = part.call("shelves", 0, 0, 0)
@@ -210,8 +213,9 @@ static func draw(what: String, b: MB, p: Vector3, yaw: float, w: float, d: float
 			stone.box(at.call(0, 0.42, -d * 0.1), Vector3(w * 0.92, 0.84, d * 0.7), Color(0.46, 0.43, 0.41), turn)
 			stone.box(at.call(0, 2.2, -d * 0.28), Vector3(w * 0.72, 1.6, d * 0.36), Color(0.42, 0.40, 0.38), turn)
 			b.surface(Deeps.glowing(Color(1.0, 0.38, 0.08), 1.6)).box(at.call(0, 0.86, -d * 0.1), Vector3(w * 0.42, 0.07, d * 0.36), Color.WHITE, turn)
-			b.cyl(at.call(w * 0.30, 0, d * 0.46), 0.20, 0.24, 0.5, DARK, 9)
-			b.box(at.call(w * 0.30, 0.60, d * 0.46), Vector3(0.52, 0.16, 0.18), IRON.lightened(0.08), turn).box(at.call(w * 0.30, 0.52, d * 0.46), Vector3(0.24, 0.10, 0.14), IRON, turn)
+			if not Parts.add(b, "home", Transform3D(bs, at.call(w * 0.30, 0, d * 0.46)), {"bark": DARK, "wood": DARK.lightened(0.12), "iron": IRON}, "anvil"):
+				b.cyl(at.call(w * 0.30, 0, d * 0.46), 0.20, 0.24, 0.5, DARK, 9)
+				b.box(at.call(w * 0.30, 0.60, d * 0.46), Vector3(0.52, 0.16, 0.18), IRON.lightened(0.08), turn).box(at.call(w * 0.30, 0.52, d * 0.46), Vector3(0.24, 0.10, 0.14), IRON, turn)
 			return {"fire": at.call(0, 0.95, -d * 0.1)}
 		"rack", "bows":
 			if not part.call("rack", 0, 0, 0):
@@ -273,18 +277,23 @@ static func draw(what: String, b: MB, p: Vector3, yaw: float, w: float, d: float
 			slab.call(sx * w * 0.27, 0.72, (k - 1) * d * 0.33 + 0.17, Vector3(w * 0.42, 0.56, 0.05), wood)
 			for s in [-1, 1]: slab.call(sx * w * 0.27 + s * w * 0.21, 0.42, (k - 1) * d * 0.33 + 0.02, Vector3(0.07, 0.84, 0.42), wood.darkened(0.1))
 		"poorbox":
-			b.cyl(p, 0.09, 0.08, 0.95, wood, 7)
-			box.call(0, 1.05, 0, Vector3(0.30, 0.24, 0.26), DARK)
-			box.call(0, 1.175, 0, Vector3(0.12, 0.012, 0.03), Color.BLACK)
+			if not Parts.add(b, "home", Transform3D(bs, p), {"wood": wood, "bark": DARK, "ink": Color.BLACK}, "poorbox"):
+				b.cyl(p, 0.09, 0.08, 0.95, wood, 7)
+				box.call(0, 1.05, 0, Vector3(0.30, 0.24, 0.26), DARK)
+				box.call(0, 1.175, 0, Vector3(0.12, 0.012, 0.03), Color.BLACK)
 		"lectern":
-			b.cyl(p, 0.26, 0.18, 0.08, wood, 8).cyl(at.call(0, 0.08, 0), 0.06, 0.05, 0.95, wood, 7)
-			b.box(at.call(0, 1.12, 0), Vector3(0.62, 0.05, 0.46), wood.lightened(0.05), turn + Vector3(0.4, 0, 0))
-			for s in [-1, 1]: b.box(at.call(s * 0.135, 1.17, 0.0), Vector3(0.26, 0.05, 0.36), LINEN, turn + Vector3(0.4, 0, s * 0.10))
+			if not Parts.add(b, "home", Transform3D(bs, p), {"wood": wood, "oak": wood.lightened(0.05), "linen": LINEN}, "lectern"):
+				b.cyl(p, 0.26, 0.18, 0.08, wood, 8).cyl(at.call(0, 0.08, 0), 0.06, 0.05, 0.95, wood, 7)
+				b.box(at.call(0, 1.12, 0), Vector3(0.62, 0.05, 0.46), wood.lightened(0.05), turn + Vector3(0.4, 0, 0))
+				for s in [-1, 1]: b.box(at.call(s * 0.135, 1.17, 0.0), Vector3(0.26, 0.05, 0.36), LINEN, turn + Vector3(0.4, 0, s * 0.10))
 		"banner": Dressing.hanging(b, at.call(-w * 0.45, 2.6, -d * 0.35), at.call(w * 0.45, 2.6, -d * 0.35), 1.9, mood.get("cloth", dye), BRASS)
 		"bales": for i in 5:
 			var q: Vector3 = at.call([-0.25, 0.25, -0.25, 0.25, 0.0][i] * w, 0.36 if i < 4 else 1.05, [-0.25, -0.25, 0.25, 0.25, 0.0][i] * d)
-			b.box(q, Vector3(w * 0.44, 0.68, d * 0.42), Wares.DYES[(i + r.randi()) % 5].lerp(Color(0.68, 0.58, 0.42), 0.72), turn + Vector3(0, r.randf_range(-0.08, 0.08), 0))
-			for s in [-1, 1]: b.box(q + bs * Vector3(s * w * 0.12, 0, 0), Vector3(0.04, 0.70, d * 0.43), DARK, turn)
+			var sack: Color = Wares.DYES[(i + r.randi()) % 5].lerp(Color(0.68, 0.58, 0.42), 0.72)
+			var spin: float = r.randf_range(-0.08, 0.08)
+			if not Parts.add(b, "home", Transform3D(Basis(Vector3.UP, yaw + spin).scaled(Vector3(w * 0.44, 0.68, d * 0.42)), q), {"sack": sack}, "bale"):
+				b.box(q, Vector3(w * 0.44, 0.68, d * 0.42), sack, turn + Vector3(0, spin, 0))
+				for s in [-1, 1]: b.box(q + bs * Vector3(s * w * 0.12, 0, 0), Vector3(0.04, 0.70, d * 0.43), DARK, turn)
 		"hay":
 			for i in 7: Dressing.hay(b, at.call(r.randf_range(-0.34, 0.34) * w, 0, r.randf_range(-0.28, 0.2) * d), r.randf_range(0.7, 1.15))
 		"stalls":
