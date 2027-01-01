@@ -73,12 +73,14 @@ def blob(p, c, r, slot, nseg=10, nrow=4):
             p.quad(a[i], a[k], b[k], b[i], slot, c)
 
 
-def lathe(p, rings, slot_of, inside_of):
-    """Bands joining rings of points, one ring after another."""
+def lathe(p, rings, slot_of, inside_of, skip=None):
+    """Bands joining rings of points, one ring after another. skip(j, i) leaves a band out."""
     for j in range(1, len(rings)):
         a, b = rings[j - 1], rings[j]
         n = len(a)
         for i in range(n):
+            if skip and skip(j, i):
+                continue
             k = (i + 1) % n
             p.quad(a[i], a[k], b[k], b[i], slot_of(j, i), inside_of(j))
 
@@ -102,14 +104,26 @@ def _robe(y, rx, rz, amp, n):
     return out
 
 
+# the robe from the steps to the shoulders: y, half width, half depth, depth of the pleats
+FIG_ROWS = [(0.46, 0.66, 0.61, 0.10), (0.56, 0.62, 0.58, 0.09), (0.75, 0.58, 0.54, 0.08), (0.98, 0.54, 0.50, 0.07),
+            (1.20, 0.49, 0.46, 0.06), (1.46, 0.45, 0.42, 0.05), (2.00, 0.46, 0.38, 0.02), (2.08, 0.50, 0.37, 0.0),
+            (2.15, 0.44, 0.34, 0.0), (2.22, 0.30, 0.28, 0.0), (2.28, 0.22, 0.22, 0.0)]
+
+
+def _row_at(rows, y):
+    """Half width, half depth and pleat depth of the robe at height y."""
+    for a, b in zip(rows, rows[1:]):
+        if a[0] <= y <= b[0]:
+            f = (y - a[0]) / (b[0] - a[0])
+            return tuple(a[i] * (1 - f) + b[i] * f for i in (1, 2, 3))
+    return tuple(rows[-1][1:])
+
+
 def figure_part():
     p = Part("figure", seed=1)
     p.soft |= {"stone"}
     n = 48
-    # the robe: from the steps up to the shoulders, wider at the hem
-    rows = [(0.46, 0.66, 0.61, 0.10), (0.56, 0.62, 0.58, 0.09), (0.75, 0.58, 0.54, 0.08), (0.98, 0.54, 0.50, 0.07),
-            (1.20, 0.49, 0.46, 0.06), (1.46, 0.45, 0.42, 0.05), (1.92, 0.40, 0.38, 0.03),
-            (2.02, 0.42, 0.40, 0.02), (2.12, 0.40, 0.38, 0.0), (2.20, 0.33, 0.31, 0.0), (2.28, 0.24, 0.24, 0.0)]
+    rows = FIG_ROWS
     rings = [_robe(y, rx, rz, amp, n) for y, rx, rz, amp in rows]
 
     def robe_slot(j, i):
@@ -120,42 +134,47 @@ def figure_part():
     p.fan(rings[0], (0.0, 0.46, 0.0), "stone", (0.0, 0.52, 0.0))
     p.fan(rings[-1], (0.0, 2.28, 0.0), "stone", (0.0, 2.20, 0.0))
 
-    # the girdle, a band proud of the robe
-    belt = [(1.13, 0.52, 0.49), (1.18, 0.525, 0.495), (1.25, 0.525, 0.495), (1.30, 0.52, 0.49)]
-    brings = [_robe(y, rx, rz, 0.0, n) for y, rx, rz in belt]
-    lathe(p, brings, lambda j, i: "stone~-2", lambda j: (0.0, (belt[j - 1][0] + belt[j][0]) / 2, 0.0))
+    # the girdle, lying close on the robe's own folds
+    belt_rows = []
+    for y in (1.13, 1.18, 1.25, 1.30):
+        rx, rz, amp = _row_at(rows, y)
+        belt_rows.append((y, rx + 0.014, rz + 0.014, amp))
+    brings = [_robe(y, rx, rz, amp, n) for y, rx, rz, amp in belt_rows]
+    lathe(p, brings, lambda j, i: "stone~-2", lambda j: (0.0, (belt_rows[j - 1][0] + belt_rows[j][0]) / 2, 0.0))
     p.fan(brings[0], (0.0, 1.13, 0.0), "stone~-2", (0.0, 1.18, 0.0))
     p.fan(brings[-1], (0.0, 1.30, 0.0), "stone~-2", (0.0, 1.25, 0.0))
+    # the knot in front, and two ends hanging from it, lying on the robe and tilted with its flare
+    rz_knot = _row_at(rows, 1.215)[1]
+    blob(p, (0.0, 1.215, rz_knot + 0.016), (0.05, 0.045, 0.03), "stone~-1", nseg=8, nrow=4)
+    rz_mid = _row_at(rows, 1.0)[1]
+    for x in (-0.035, 0.035):
+        p.box((x, 1.00, rz_mid + 0.004), (0.05, 0.40, 0.022), "stone~-1", rot=(-0.15, 0.0, 0.0), chamfer=0.004)
 
-    # the sash, hanging from the girdle and tilted with the flare of the robe
-    p.box((0.0, 0.86, 0.49), (0.11, 0.76, 0.05), "stone~-1", rot=(-0.18, 0.0, 0.0), chamfer=0.01)
-
-    # the hood, with its opening at the front: a dark hollow, and a pale face standing in it
+    # the hood: its front is open, a deep dark hollow set back, and the hood's edge stands forward over it
     hood = [(2.14, 0.33, 0.31), (2.20, 0.31, 0.29), (2.30, 0.28, 0.27), (2.42, 0.29, 0.28), (2.54, 0.25, 0.24),
             (2.63, 0.17, 0.16), (2.70, 0.07, 0.07)]
     hr = [_robe(y, rx, rz, 0.0, 24) for y, rx, rz in hood]
-    lathe(p, hr, lambda j, i: "stone~1", lambda j: (0.0, (hood[j - 1][0] + hood[j][0]) / 2, 0.0))
+    lathe(p, hr, lambda j, i: "stone~1", lambda j: (0.0, (hood[j - 1][0] + hood[j][0]) / 2, 0.0),
+          skip=lambda j, i: 4 <= i <= 8)  # the opening, facing +z
     p.fan(hr[0], (0.0, 2.14, 0.0), "stone~1", (0.0, 2.20, 0.0))
     p.fan(hr[-1], (0.0, 2.70, 0.0), "stone~1", (0.0, 2.63, 0.0))
-    blob(p, (0.0, 2.42, 0.22), (0.15, 0.17, 0.065), "ink", nseg=12, nrow=5)
-    blob(p, (0.0, 2.42, 0.29), (0.09, 0.115, 0.025), "stone~-1", nseg=12, nrow=4)
-    for s in (-1, 1):
-        blob(p, (s * 0.035, 2.46, 0.305), (0.018, 0.018, 0.012), "ink", nseg=6, nrow=3)
-    p.box((0.0, 2.40, 0.33), (0.025, 0.07, 0.04), "stone~-1", chamfer=0.005)
+    blob(p, (0.0, 2.42, 0.0), (0.21, 0.23, 0.20), "ink", nseg=12, nrow=5)
 
-    # the arms, raised to hold the light: one arm from shoulder to wrist, a wide sleeve falling from the elbow
+    # the shoulders and arms: each upper arm grows out of its shoulder, rises to the elbow and on to the wrist;
+    # a wide sleeve falls from the wrist in a long hanging point; the hand is cupped under the light
     for s in (-1, 1):
-        sweep(p, [(s * 0.38, 2.20, 0.0), (s * 0.42, 2.62, 0.05), (s * 0.24, 3.00, 0.12)],
-              [(0.12, 0.12), (0.10, 0.10), (0.07, 0.07)], "stone", n=10)
-        sweep(p, [(s * 0.42, 2.62, 0.05), (s * 0.46, 2.30, -0.02), (s * 0.50, 1.98, -0.14)],
-              [(0.125, 0.125), (0.16, 0.15), (0.24, 0.20)], "stone~-1", n=16, cap0="ink", cap1="stone~-1")
-        # the cupped hand under the light: a palm, three fingers curling up, and a thumb
-        blob(p, (s * 0.20, 3.04, 0.11), (0.085, 0.045, 0.095), "stone", nseg=10, nrow=4)
-        for z in (0.06, 0.11, 0.16):
-            sweep(p, [(s * 0.25, 3.02, z), (s * 0.23, 3.10, z + 0.01), (s * 0.18, 3.07, z + 0.01)],
+        sweep(p, [(s * 0.42, 2.08, 0.0), (s * 0.50, 2.50, 0.03), (s * 0.18, 3.02, 0.10)],
+              [(0.14, 0.14), (0.13, 0.13), (0.08, 0.08)], "stone", n=12)
+        sweep(p, [(s * 0.20, 2.98, 0.10), (s * 0.36, 2.70, 0.05), (s * 0.46, 2.40, -0.01), (s * 0.52, 2.05, -0.08),
+                  (s * 0.55, 1.80, -0.12)],
+              [(0.10, 0.10), (0.13, 0.12), (0.15, 0.14), (0.10, 0.10), (0.02, 0.02)], "stone~-1", n=12,
+              cap0="ink", cap1="stone~-1")
+        blob(p, (s * 0.13, 3.11, 0.10), (0.095, 0.04, 0.10), "stone", nseg=10, nrow=4)
+        for z in (0.05, 0.10, 0.15):
+            sweep(p, [(s * 0.15, 3.12, z), (s * 0.12, 3.16, z), (s * 0.09, 3.15, z)],
                   [(0.022, 0.022), (0.02, 0.02), (0.016, 0.016)], "stone~1", n=5)
-        sweep(p, [(s * 0.26, 3.00, 0.08), (s * 0.24, 3.05, 0.04), (s * 0.20, 3.08, 0.03)],
-              [(0.026, 0.026), (0.022, 0.022), (0.018, 0.018)], "stone~1", n=5)
+        sweep(p, [(s * 0.18, 3.08, 0.07), (s * 0.16, 3.13, 0.04), (s * 0.12, 3.15, 0.03)],
+              [(0.025, 0.025), (0.02, 0.02), (0.016, 0.016)], "stone~1", n=5)
     return p
 
 
