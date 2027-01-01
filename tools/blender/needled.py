@@ -1,9 +1,8 @@
 """The spruces and the pine that are drawn close to you, written to match what the game measured in data/trees.json.
 
 Each tree keeps the trunk, the tiers (spruce) or cushions (pine), and the places of both, so that the near tree and the far
-one swap without a jump. The spruce is a trunk with a leader at the top, and for each tier a closed dark skirt from the tip
-down to 0.8 of the tier's width (so that no trunk or sky shows through), with broad feathers of needles laid over it: each
-bough is pairs of wide needle blades, longest in the middle, drooping, and one at the tip. The pine is one crooked trunk
+one swap without a jump. The spruce is a trunk with a leader at the top, and for each tier a ring of drooping
+boughs: a solid leaf that ends in a point, as in the plain tree, with a fringe of needle sprays along both edges. The pine is one crooked trunk
 with plates of bark and boughs that bend, and for each cushion four flat lumps that fill its room, with tufts of long needles
 on their surfaces. Into assets/parts/fine/needled.glb. See README.md here.
 
@@ -21,13 +20,10 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "trees.j
 TAU = math.tau
 SPRUCE_C0, SPRUCE_C1 = (0.10, 0.20, 0.15), (0.24, 0.40, 0.25)  # the code's leaf_low and leaf_high for the spruce
 PINE_C0, PINE_C1 = (0.15, 0.25, 0.16), (0.34, 0.46, 0.27)  # and for the pine
-MAINS = [11, 11, 10, 10, 9, 8, 7, 6]  # boughs of each tier, bottom to top
-PAIRS = [7, 7, 7, 6, 6, 6, 5, 5]  # pairs of blades on each bough
-SKIRT = 10  # points round the ragged lower edge of a tier's skirt
-LUMPS = [((0.0, 0.0, 0.0), (0.62, 0.90, 0.62)),  # the pine's lumps: offsets and radii as fractions of the cushion's size
-         ((0.48, 0.05, 0.18), (0.46, 0.80, 0.46)),
-         ((-0.42, 0.05, -0.28), (0.46, 0.80, 0.46)),
-         ((0.05, 0.00, -0.50), (0.42, 0.75, 0.42))]
+LUMPS = [((0.0, 0.0, 0.0), (0.78, 0.94, 0.78)),  # the pine's lumps: offsets and radii as fractions of the cushion's size
+         ((0.42, 0.0, 0.18), (0.52, 0.84, 0.60)),
+         ((-0.42, 0.05, 0.20), (0.50, 0.80, 0.56)),
+         ((0.05, 0.0, -0.42), (0.58, 0.84, 0.56))]
 TUFTS = 18  # tufts on each lump, five needles to a tuft
 
 
@@ -84,53 +80,41 @@ def tube(p, pts, rads, sides, slot):
     return rings
 
 
-def skirt(p, rnd, tip, at, wide, dark):
-    """The closed dark skirt of a tier: from the tip down to 0.8 of its width, its lower edge ragged. About 20 triangles."""
-    ring = []
-    for i in range(SKIRT):
-        a = TAU * i / SKIRT + rnd.uniform(-0.12, 0.12)
-        r = 0.72 * wide * rnd.uniform(0.9, 1.04)
-        ring.append((math.cos(a) * r, at[1] - 0.25 + rnd.uniform(-0.10, 0.05), math.sin(a) * r))
-    body = leaf_slot(0.35 + 0.35 * dark, SPRUCE_C0, SPRUCE_C1)
-    cap = (0.0, sum(q[1] for q in ring) / SKIRT, 0.0)
-    for i in range(SKIRT):
-        a, b = ring[i], ring[(i + 1) % SKIRT]
-        p.tri(tip, a, b, body, (0.0, (tip[1] + cap[1]) / 2.0, 0.0))  # the side, from the tip
-        p.tri(cap, b, a, "leaf_low", (0.0, cap[1] + 0.4, 0.0))  # the underside is the darkest
+def bough(p, rnd, tip, at, wide, dark, a, n, cuts):
+    """One drooping bough: a solid leaf from the trunk out to the tree's outline, and along both its edges a fringe of needle
+    sprays that point forwards. Near the trunk it overlaps its neighbours; further out it stands alone and ends in a point."""
+    out, side = (math.cos(a), 0.0, math.sin(a)), (-math.sin(a), 0.0, math.cos(a))
+    top, end = tip[1] - 0.12, at[1] - 0.30 + rnd.uniform(-0.09, 0.09)
+    reach = wide * rnd.uniform(0.93, 1.03)
 
+    def spine(t):  # steep at the trunk, flatter further out, and lifted a little at the end
+        y = end + (top - end) * (1.0 - t) ** 1.45 + 0.10 * max(0.0, t - 0.75)
+        return (out[0] * reach * t, y, out[2] * reach * t)
 
-def blade_bough(p, rnd, axis, a, at, wide, dark, pairs):
-    """One bough of a tier: pairs of wide needle blades along it, longest in the middle, and one at its tip."""
-    T, H = [0.0, 0.6, 1.0], [0.30, -0.05, 0.05]  # the root is inside the skirt; it droops, then lifts a little at the tip
-    H = [h + rnd.uniform(-0.03, 0.03) for h in H]
-    rho = lambda t: 0.08 + (0.92 * wide - 0.08) * t  # out to the tier's width, less what the blades add
-    c = axis(at[1] + H[0])
-    cx, cz = c[0], c[2]
+    def half(t):  # half its width: a little more than its share of the circle, and then it narrows to the point
+        share = math.pi * reach * t / n * 1.30
+        return share if t < 0.55 else share * ((1.0 - t) / 0.45) ** 0.75
 
-    def P(t):
-        r = rho(t)
-        return (cx + math.cos(a) * r, at[1] + piecewise(t, T, H), cz + math.sin(a) * r)
+    def edge(t, sg, k, fall):
+        t = min(t, 1.0)
+        return add(add(spine(t), mul(side, sg * half(t) * k)), (0.0, -fall * half(t), 0.0))
 
-    side = (-math.sin(a), 0.0, math.cos(a))
-    t0, t1 = 0.12, 0.96
-    spacing = (t1 - t0) * (rho(1.0) - rho(0.0)) / pairs
-    w = max(0.10, 1.05 * spacing)  # a base as wide as the gap to the next pair, so that no sky shows between them
-    for k in range(pairs):
-        u = (k + 0.5) / pairs
-        t = t0 + (t1 - t0) * u
-        q = P(t)
-        tg = norm(sub(P(min(t + 0.01, 1.0)), P(max(t - 0.01, 0.0))))
+    def paint(t, more):
+        return leaf_slot(0.24 + 0.30 * dark + 0.26 * t + more + rnd.uniform(-0.035, 0.035), SPRUCE_C0, SPRUCE_C1)
+
+    ts = [0.04 + 0.90 * (k / cuts) ** 0.85 for k in range(cuts + 1)]
+    for k in range(cuts):
+        t0, t1 = ts[k], ts[k + 1]
+        under = mul(add(spine(t0), spine(t1)), 0.5)
+        under = (under[0] * 0.6, under[1] - 1.2, under[2] * 0.6)
         for sg in (-1.0, 1.0):
-            d = norm(add(add(mul(side, sg * 0.6), mul(tg, 0.7)), (0.0, -0.45, 0.0)))  # sideways, outward, and drooping past the skirt
-            L = 0.38 * wide * math.sin(math.pi * u) ** 0.6 * rnd.uniform(0.9, 1.1)  # longest in the middle
-            ts = 0.46 + 0.42 * dark + 0.12 * u + rnd.uniform(-0.04, 0.04) - (0.07 if d[1] < -0.3 else 0.0)
-            p.tri(sub(q, mul(tg, w / 2)), add(q, mul(tg, w / 2)), add(q, mul(d, L)),
-                  leaf_slot(ts, SPRUCE_C0, SPRUCE_C1), (q[0], q[1] - 0.8, q[2]))
-    e = P(1.0)
-    tg = norm(sub(P(1.0), P(0.98)))
-    tip_d = norm(add(tg, (0.0, -0.15, 0.0)))
-    p.tri(sub(e, mul(tg, w / 2)), add(e, mul(tg, w / 2)), add(e, mul(tip_d, 0.14 * wide)),
-          leaf_slot(0.75 + 0.2 * dark, SPRUCE_C0, SPRUCE_C1), (e[0], e[1] - 0.8, e[2]))  # the blade at the tip is the lightest
+            m0, m1 = edge(t0, sg, 0.62, 0.22), edge(t1, sg, 0.62, 0.22)
+            p.quad(spine(t0), spine(t1), m1, m0, paint(t1, 0.0), under)
+            far = edge(t1 + 0.05, sg, 1.25, 0.62)  # the spray: from the edge of the leaf, forwards and down
+            p.tri(m0, m1, far, paint(t1, 0.13), under)
+    last = spine(ts[-1])
+    w = mul(side, half(ts[-1]) * 0.62)
+    p.tri(add(last, w), sub(last, w), add(spine(1.0), mul(out, 0.05)), paint(1.0, 0.12), (last[0] * 0.6, last[1] - 1.0, last[2] * 0.6))
 
 
 def spruce(name, tree, seed):
@@ -139,33 +123,23 @@ def spruce(name, tree, seed):
     p.soft = {"bark"}
     trunk = [q for q in tree["pieces"] if q["is"] == "bough"][0]  # the spruce's trunk is filed as a bough
     tiers = sorted((q for q in tree["pieces"] if q["is"] == "tier"), key=lambda q: q["at"][1])
-    base, top, tip_top = trunk["from"], trunk["to"], tiers[-1]["tip"]
-
-    def axis(h):  # the trunk, and past its top the leader that runs up to the last tier
-        if h <= top[1]:
-            return lerp(base, top, (h - base[1]) / (top[1] - base[1]))
-        return lerp(top, tip_top, clamp((h - top[1]) / (tip_top[1] - top[1])))
-
-    bark_of = {}
+    base, top = trunk["from"], trunk["to"]
+    steps = {}
 
     def bark(j, k):  # plates of bark: a patch keeps one step
-        key = (j, k // 2)
-        if key not in bark_of:
-            bark_of[key] = rnd.choice(["bark~-2", "bark~-1", "bark", "bark", "bark~1"])
-        return bark_of[key]
+        return steps.setdefault((j, k // 2), rnd.choice(["bark~-2", "bark~-1", "bark", "bark", "bark~1"]))
 
-    n_tr = 4
-    tube(p, [lerp(base, top, k / n_tr) for k in range(n_tr + 1)],
-         [trunk["r0"] + (trunk["r1"] - trunk["r0"]) * k / n_tr for k in range(n_tr + 1)], 9, bark)
-    tube(p, [top, lerp(top, tip_top, 0.5), tip_top], [0.07, 0.035, 0.006], 5, "leaf_high")  # the slim green leading shoot
-
+    tube(p, [lerp(base, top, k / 4) for k in range(5)], [lerp((trunk["r0"],) * 3, (trunk["r1"],) * 3, k / 4)[0] for k in range(5)], 9, bark)
     for ti, tier in enumerate(tiers):
-        at, wide, spin, dark, tip = tier["at"], tier["wide"], tier["spin"], tier["dark"], tier["tip"]
-        skirt(p, rnd, tip, at, wide, dark)
-        n = MAINS[ti]
+        at, wide, tip = tier["at"], tier["wide"], tier["tip"]
+        ring = [(math.cos(TAU * i / 8) * wide * 0.5, at[1] + 0.05, math.sin(TAU * i / 8) * wide * 0.5) for i in range(8)]
+        for i in range(8):  # the dark inside, so that neither sky nor trunk shows between the boughs
+            p.tri(sub(tip, (0.0, 0.3, 0.0)), ring[i], ring[(i + 1) % 8], "leaf_low", (0.0, at[1], 0.0))
+        n = [11, 11, 10, 10, 9, 9, 8, 7, 7][ti + (len(tiers) < 9)] if ti < len(tiers) - 1 else 7
         for j in range(n):
-            a = spin + TAU * j / n + rnd.uniform(-0.04, 0.04)
-            blade_bough(p, rnd, axis, a, at, wide, dark, PAIRS[ti])
+            bough(p, rnd, tip, at, wide, tier["dark"], tier["spin"] + TAU * (j + rnd.uniform(-0.12, 0.12)) / n, n, 7 if ti < 3 else 6 if ti < 5 else 4)
+    crown = tiers[-1]["tip"]
+    tube(p, [sub(crown, (0.0, 0.35, 0.0)), sub(crown, (0.0, 0.1, 0.0)), crown], [0.05, 0.03, 0.005], 5, "leaf_high")  # the leading shoot
     return p
 
 
@@ -204,13 +178,13 @@ def pine_tufts(p, rnd, c, r, n):
         nrm = norm((rr * math.cos(ph) / r[0], y / (r[1] * down), rr * math.sin(ph) / r[2]))
         for _ in range(5):
             tv = norm(cross(nrm, (rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))))
-            dr = norm(add(mul(nrm, 0.75), mul(tv, rnd.uniform(-0.6, 0.6))))  # mostly out, sideways a little
+            dr = norm(add(mul(nrm, 0.55), mul(tv, rnd.uniform(-0.9, 0.9))))  # mostly out, sideways a little
             dn = max(dot(dr, nrm), 0.3)
-            out = rnd.uniform(0.08, 0.20)
+            out = rnd.uniform(0.05, 0.13)
             L = clamp((out + 0.045) / dn, 0.30, 0.45)
             base = sub(sp, mul(nrm, 0.045))
             tip = add(base, mul(dr, L))
-            across = mul(frame(dr)[0], 0.02)
+            across = mul(frame(dr)[0], 0.045)
             slot = leaf_slot(0.35 + 0.35 * dr[1] + rnd.uniform(-0.08, 0.08), PINE_C0, PINE_C1)
             p.tri(sub(base, across), add(base, across), tip, slot, c)
 
@@ -229,7 +203,7 @@ def bezier(a, b, c, t):
 def pine(name, tree, seed):
     rnd = random.Random(seed)
     p = Part(name, seed)
-    p.soft = {"bark", "leaf", "leaf_high", "leaf_low"}
+    p.soft = {"bark"}
     pieces = tree["pieces"]
     tr = [q for q in pieces if q["is"] == "trunk"]
     knots = [tr[0]["from"]] + [q["to"] for q in tr]
