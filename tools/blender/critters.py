@@ -7,14 +7,17 @@ Its vertex shader bends the legs and the head by the alpha of each vertex colour
 - `pelt`, `ink`, `tint`, `white`: alpha 1, the body. Never moved.
 - `head` and its steps, and the head colours of that beast (`head_tint`, `head_horn`, `head_red`, `head_gold`, and
   `head_ink` for the sheep and the goat): alpha 0.8, the head and neck, which turn about the neck when it grazes.
-- `leg_a` and `leg_b`: alpha 0.6 and 0.3, the two diagonal pairs of legs, which swing in opposite phase.
+- `leg_a` and `leg_b`: alpha 0.6 and 0.3, the two diagonal pairs of legs, which swing in opposite phase about HIP.
+
+A leg is two parts. The shank, from the hoof up to the hip (HIP[kind]), is in `<kind>_legs` and swings. The thigh, from the
+hip up into the body, is in `<kind>_body` and is the body's colour (`pelt`) and never moves: the shader moves nothing above
+the hip, so the thigh stays put, and its top is a dome inside the body. Every thigh dome is checked against the body's own
+shape at build time (`leg_inside`), so that a leg never stands beside the body.
 
 A head slot that is not in the list for its beast would have alpha 1 and stay behind when the beast grazes, so
-`pieces()` checks every face against the family it is in. The eyes and nostrils use the `head` family in darker steps
+`chk()` checks every face against the family of its object. The eyes and nostrils use the `head` family in darker steps
 ("head~-26"), since no other head slot is dark enough for every beast.
 
-The shapes are built as rings along z for the bodies and heads (a ring is an ellipse with its own top and bottom radius),
-as vertical lofts for the legs, and as tubes for the necks, tails and horns. Each is placed on the pivots the shader uses.
 Into assets/parts/fine/critters.glb. See README.md here.
 """
 import math
@@ -35,6 +38,7 @@ HEAD_FAMILY = {
     "cow": {"head", "head_tint", "head_horn"}, "deer": {"head", "head_horn"},
 }
 BODY_FAMILY = {"pelt", "ink", "tint", "white"}
+HIP = {"hen": 0.17, "cat": 0.1872, "dog": 0.36, "sheep": 0.42, "goat": 0.42, "cow": 0.72, "deer": 0.80}  # critters.gd HIP
 
 
 def new(name):
@@ -80,6 +84,21 @@ def skin(p, st, slot, sides=14):
     p.fan(rings[-1], centres[-1], f(0.0, st[-1][0]), centres[-2])
 
 
+def inside(st, x, y, z):
+    """How far in a point is from the skin of a body given as stations: 0 at the centre, 1 at the skin (an ellipse per station)."""
+    for i in range(len(st) - 1):
+        z0, z1 = st[i][0], st[i + 1][0]
+        if z0 <= z <= z1:
+            t = (z - z0) / (z1 - z0)
+            a = [st[i][k] + (st[i + 1][k] - st[i][k]) * t for k in range(5)]
+            dx = (st[i][5] if len(st[i]) > 5 else 0.0)
+            yc, w, up, down = a[1], a[2], a[3], a[4]
+            sa = y - yc
+            r = up if sa > 0 else down
+            return math.sqrt(((x - dx) / w) ** 2 + (sa / r) ** 2)
+    return 9.0
+
+
 def in_patch(a, z, patch):
     """Whether a cell at angle a and z lies inside an elliptical patch (a0, z0, half angle, half length)."""
     a0, z0, da, dz = patch
@@ -91,7 +110,7 @@ def patches(p, st, marks, slot, push=0.008, sides=14):
     """Patches that lie on a skin: the same cells as the body, pushed `push` metres outward from it, so they follow it."""
     rings, centres = rings_of(st, sides)
     for j in range(len(st) - 1):
-        inside = tuple(0.5 * (u + v) for u, v in zip(centres[j], centres[j + 1]))
+        inside_c = tuple(0.5 * (u + v) for u, v in zip(centres[j], centres[j + 1]))
         zm = 0.5 * (st[j][0] + st[j + 1][0])
         for i in range(sides):
             a = TAU * (i + 0.5) / sides
@@ -100,7 +119,7 @@ def patches(p, st, marks, slot, push=0.008, sides=14):
             pts = [rings[j][i], rings[j][k], rings[j + 1][k], rings[j + 1][i]]
             cs = [centres[j], centres[j], centres[j + 1], centres[j + 1]]
             out = [add(q, mul(norm(sub(q, c)), push)) for q, c in zip(pts, cs)]
-            p.quad(out[0], out[1], out[2], out[3], slot, inside)
+            p.quad(out[0], out[1], out[2], out[3], slot, inside_c)
 
 
 def placed(p, part, at=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0)):
@@ -116,18 +135,44 @@ def leaf(width, length, thick, slot, sides=4, tip=0.25):
     return part
 
 
-def leg(p, x, z, slot, h, r, hoof):
-    """One leg from the ground into the body: a hoof (a step darker), a shank that narrows at the joint, and a thigh
-    (lighter, so the seam shows less) that goes up inside the body. Its top is at h, which is where the body is."""
-    p.loft([(x, 0.0, z, 0.9 * r, 0.9 * r), (x, hoof, z, 0.75 * r, 0.75 * r)], slot + "~-8", sides=4)
-    p.loft([(x, hoof, z, 0.62 * r, 0.62 * r), (x, 0.3 * h, z, 0.55 * r, 0.55 * r), (x, 0.5 * h, z, 0.72 * r, 0.72 * r)], slot, sides=4)
-    p.loft([(x, 0.5 * h, z, 0.8 * r, 0.8 * r), (x, h, z, 1.2 * r, 1.2 * r), (x, h + 0.06, z, 1.3 * r, 1.3 * r)], slot + "~3", sides=4)
+def ear(p, rows, at, rot, slot):
+    """An ear given by its rows along +y (x, y, z, across, deep): broad in the middle and pointed at the top."""
+    part = new("ear")
+    part.loft(rows, slot, sides=4)
+    placed(p, part, at, rot)
 
 
-def legs(p, x, z0, z1, h, r, hoof):
+def blade(p, tri_yz, t, slot):
+    """A flat, convex prism of a triangle in the (y, z) plane, 2t thick across x: a feather or a comb tooth."""
+    top = [(t, y, z) for y, z in tri_yz]
+    bot = [(-t, y, z) for y, z in tri_yz]
+    c = tuple(sum(q[k] for q in top + bot) / 6.0 for k in range(3))
+    p.tri(top[0], top[1], top[2], slot, c)
+    p.tri(bot[0], bot[1], bot[2], slot, c)
+    for i in range(3):
+        j = (i + 1) % 3
+        p.quad(bot[i], bot[j], top[j], top[i], slot, c)
+
+
+def leg(lg, body, st, x, z, slot, h, r, hoof, T, hind, label):
+    """One leg. The shank (in the legs object) runs from the hoof up to the hip h, a step darker at the hoof, and bends
+    backwards at the hock when it is a hind leg. The thigh (in the body, the body's colour) goes from h up T into the body,
+    and its top is a dome inside the body, which is checked here."""
+    hk = 0.03 if hind else 0.0
+    lg.loft([(x, 0.0, z, 0.9 * r, 0.9 * r), (x, hoof, z, 0.7 * r, 0.7 * r)], slot + "~-8", sides=4)  # the hoof
+    lg.loft([(x, hoof, z, 0.7 * r, 0.7 * r), (x, 0.35 * h, z, 0.58 * r, 0.58 * r), (x, 0.6 * h, z + hk, 0.62 * r, 0.62 * r),
+             (x, h, z, 0.75 * r, 0.75 * r)], slot, sides=4)
+    body.loft([(x, h, z, 0.75 * r, 0.75 * r), (x, h + 0.35 * T, z, 1.15 * r, 1.35 * r), (x, h + T, z, 0.3 * r, 0.35 * r)], "pelt", sides=4)  # the thigh
+    top = h + T
+    for dx, dz in ((0.3, 0.0), (-0.3, 0.0), (0.0, 0.35), (0.0, -0.35)):
+        e = inside(st, x + dx * r, top, z + dz * r)
+        assert e < 0.8, "%s: the thigh dome at (%.3f, %.3f) is %.2f of the way out of the body" % (label, x + dx * r, z + dz * r, e)
+
+
+def legs(lg, body, st, x, z0, z1, h, r, hoof, T, label):
     """The four legs, in the same pairs as critters.gd legs(): leg_a on (x, z0) and (-x, z1), leg_b on the others."""
     for qx, qz, slot in ((x, z0, "leg_a"), (-x, z0, "leg_b"), (x, z1, "leg_b"), (-x, z1, "leg_a")):
-        leg(p, qx, qz, slot, h, r, hoof)
+        leg(lg, body, st, qx, qz, slot, h, r, hoof, T, qz > 0, label)
 
 
 def eye(p, at, r=0.02, slot="head~-26"):
@@ -162,46 +207,47 @@ HEN_HEAD = [(-0.21, 0.47, 0.03, 0.04, 0.04), (-0.17, 0.47, 0.05, 0.05, 0.05), (-
 def hen():
     body = new("hen_body")
     skin(body, HEN_BODY, "pelt", sides=14)
-    for k in (-2, -1, 0, 1, 2):  # the tail, a fan of feathers
-        f = new("f")
-        tip = (0.035 * k, 0.47 - 0.01 * k * k, 0.30)
-        f.tube([(0.0, 0.33, 0.18), tip], [0.03, 0.012], "pelt~-5" if k % 2 else "pelt", sides=4)
-        placed(body, f)
-    for s in (-1, 1):  # the folded wings, thin plates along the side
-        skin(body, [(-0.02, 0.30, 0.02, 0.06, 0.04, s * 0.14), (0.06, 0.30, 0.02, 0.07, 0.04, s * 0.14), (0.14, 0.29, 0.02, 0.06, 0.03, s * 0.14),
-                    (0.21, 0.30, 0.02, 0.03, 0.02, s * 0.14)], "pelt~-3", sides=8)
+    for k in range(6):  # the tail: six flat blades, upright in a fan, each a little further back than the last
+        b = new("blade")
+        b.loft([(0.0, 0.0, 0.0, 0.004, 0.035), (0.0, 0.08, 0.0, 0.004, 0.03), (0.0, 0.15, 0.0, 0.002, 0.01)], "pelt" if k % 2 else "pelt~-4", sides=4)
+        placed(body, b, (0.004 * (k - 2.5), 0.34, 0.16), (0.15 + 0.13 * k, 0.0, 0.0))
+    for s in (-1, 1):  # the folded wings: flat, drop-shaped, lying on the sides and pointed at the back
+        skin(body, [(-0.04, 0.30, 0.012, 0.05, 0.04, s * 0.15), (0.03, 0.31, 0.012, 0.06, 0.05, s * 0.15),
+                    (0.10, 0.30, 0.012, 0.05, 0.04, s * 0.15), (0.16, 0.29, 0.012, 0.03, 0.02, s * 0.15),
+                    (0.21, 0.29, 0.008, 0.01, 0.01, s * 0.15)], "pelt~-3", sides=8)
     head = new("hen_head")
     head.tube([(0.0, 0.24, -0.06), (0.0, 0.31, -0.12), (0.0, 0.41, -0.17)], [0.07, 0.055, 0.045], "head", sides=6)
     head.ball((0.0, 0.47, -0.17), 0.058, "head", seg=3)
-    for at in ((0.0, 0.545, -0.15), (0.0, 0.56, -0.17), (0.0, 0.545, -0.19)):  # the comb
-        head.ball(at, 0.022, "head_red", seg=3)
+    for k, z0 in enumerate((-0.12, -0.145, -0.17, -0.195)):  # the comb: a flat blade along the middle of the head, with teeth
+        blade(head, [(0.49, z0), (0.49, z0 + 0.025), (0.56, z0 + 0.0125)], 0.004 + 0.0007 * k, "head_red")
+    blade(head, [(0.49, -0.12), (0.49, -0.22), (0.53, -0.17)], 0.004, "head_red")
     head.ball((0.0, 0.43, -0.22), 0.018, "head_red", seg=3, squash=(0.6, 1.4, 0.6))  # the wattle
     head.tube([(0.0, 0.465, -0.20), (0.0, 0.46, -0.24), (0.0, 0.455, -0.275)], [0.022, 0.018, 0.006], "head_gold", sides=4)  # the beak
     for x in (-1, 1):
         eye(head, (0.04 * x, 0.48, -0.18), 0.011)
     lg = new("hen_legs")
-    leg(lg, 0.05, 0.01, "leg_a", 0.17, 0.015, 0.02)
-    leg(lg, -0.05, 0.01, "leg_b", 0.17, 0.015, 0.02)
-    for x, s in ((0.05, "leg_a"), (-0.05, "leg_b")):  # the toes
-        for dx, dz in ((0.0, -0.05), (0.025, -0.01), (-0.025, -0.01)):
+    legs_hen = [(0.05, "leg_a"), (-0.05, "leg_b")]
+    for x, s in legs_hen:
+        leg(lg, body, HEN_BODY, x, 0.01, s, HIP["hen"], 0.015, 0.02, 0.10, False, "hen")
+        for dx, dz in ((0.0, -0.05), (0.025, -0.01), (-0.025, -0.01)):  # the toes
             lg.tube([(x, 0.008, 0.01), (x + dx, 0.004, 0.01 + dz)], [0.009, 0.006], s + "~-8", sides=4)
     return chk([body, head, lg], "hen")
 
 
 # ---------------------------------------------------------------- the cat and the dog
-CAT_BODY = [(-0.17, 0.235, 0.048, 0.055, 0.05), (-0.06, 0.24, 0.06, 0.062, 0.058), (0.06, 0.24, 0.06, 0.062, 0.058),
-            (0.15, 0.24, 0.055, 0.06, 0.055), (0.18, 0.24, 0.04, 0.045, 0.045)]
-CAT_HEAD = [(-0.15, 0.33, 0.04, 0.05, 0.045), (-0.20, 0.335, 0.052, 0.055, 0.05), (-0.26, 0.332, 0.052, 0.052, 0.048),
-            (-0.30, 0.322, 0.036, 0.04, 0.036), (-0.33, 0.315, 0.024, 0.026, 0.024), (-0.35, 0.312, 0.014, 0.016, 0.014)]
-DOG_BODY = [(-0.34, 0.47, 0.095, 0.12, 0.12), (-0.20, 0.47, 0.11, 0.12, 0.12), (-0.04, 0.48, 0.10, 0.11, 0.10),
-            (0.12, 0.48, 0.095, 0.105, 0.09), (0.26, 0.48, 0.09, 0.10, 0.095), (0.34, 0.47, 0.08, 0.10, 0.09)]
+CAT_BODY = [(-0.17, 0.235, 0.064, 0.058, 0.05), (-0.06, 0.24, 0.066, 0.062, 0.058), (0.06, 0.24, 0.066, 0.062, 0.058),
+            (0.15, 0.24, 0.068, 0.06, 0.055), (0.18, 0.24, 0.04, 0.045, 0.045)]
+CAT_HEAD = [(-0.14, 0.335, 0.045, 0.055, 0.05), (-0.18, 0.34, 0.06, 0.06, 0.055), (-0.23, 0.34, 0.062, 0.06, 0.055),
+            (-0.28, 0.335, 0.058, 0.055, 0.05), (-0.31, 0.325, 0.04, 0.04, 0.038), (-0.335, 0.318, 0.022, 0.024, 0.022),
+            (-0.345, 0.316, 0.012, 0.014, 0.012)]
+DOG_BODY = [(-0.34, 0.47, 0.13, 0.12, 0.12), (-0.20, 0.47, 0.135, 0.12, 0.12), (-0.04, 0.48, 0.11, 0.11, 0.10),
+            (0.12, 0.48, 0.125, 0.105, 0.09), (0.26, 0.48, 0.135, 0.10, 0.095), (0.34, 0.47, 0.10, 0.10, 0.09)]
 DOG_HEAD = [(-0.30, 0.64, 0.09, 0.10, 0.10), (-0.38, 0.65, 0.10, 0.10, 0.10), (-0.48, 0.63, 0.085, 0.09, 0.085),
             (-0.56, 0.61, 0.055, 0.055, 0.05), (-0.64, 0.61, 0.04, 0.04, 0.04), (-0.68, 0.61, 0.03, 0.03, 0.03)]
 
 
 def dog_or_cat(kind):
     big = kind == "dog"
-    k = 1.0 if big else 0.52
     st_body = DOG_BODY if big else CAT_BODY
     st_head = DOG_HEAD if big else CAT_HEAD
     body = new(kind + "_body")
@@ -220,32 +266,38 @@ def dog_or_cat(kind):
     else:
         head.ball((0.0, 0.318, -0.345), 0.01, "head~-30", seg=3)  # the nose
         for x in (-1, 1):
-            eye(head, (0.045 * x, 0.345, -0.23), 0.011)
-            placed(head, leaf(0.028, 0.065, 0.006, "head", sides=4), (0.036 * x, 0.36, -0.21), (0.0, 0.0, -x * 0.25))  # triangular ears
+            eye(head, (0.05 * x, 0.35, -0.22), 0.011)
+            placed(head, leaf(0.03, 0.07, 0.006, "head", sides=4, tip=0.2), (0.048 * x, 0.385, -0.17), (0.15, 0.0, -x * 0.35))  # ears at the corners
     lg = new(kind + "_legs")
     if big:
-        legs(lg, 0.10, -0.24, 0.24, 0.40, 0.045, 0.03)
+        legs(lg, body, DOG_BODY, 0.09, -0.24, 0.24, HIP["dog"], 0.045, 0.03, 0.13, "dog")
     else:
-        legs(lg, 0.052, -0.125, 0.125, 0.208, 0.024, 0.015)
+        legs(lg, body, CAT_BODY, 0.042, -0.125, 0.125, HIP["cat"], 0.024, 0.015, 0.05, "cat")
     return chk([body, head, lg], kind)
 
 
 # ---------------------------------------------------------------- the sheep and the goat
-def fleece(p, centre, semi, n, rad):
-    """Lumps of wool over an ellipsoid, laid on a golden spiral over it, so that they overlap like a fleece."""
+SHEEP_CORE = [(-0.45, 0.66, 0.22, 0.28, 0.28), (0.0, 0.66, 0.30, 0.28, 0.28), (0.45, 0.66, 0.25, 0.28, 0.28)]  # for the leg check only
+
+
+def fleece(p, centre, semi, n):
+    """Lumps of wool over an ellipsoid, laid on a golden spiral, of three sizes, each sunk two thirds of its size into the
+    core so that the outline is one woolly mass and not a set of balls."""
     golden = PI * (3.0 - math.sqrt(5.0))
     for i in range(n):
-        cy = 0.75 - 1.2 * (i + 0.5) / n  # from the top, down to below the middle of the body
+        r = 0.12 + 0.03 * ((i * 5) % 3)
+        f = 1.0 - 0.67 * r / semi[0]
+        cy = 0.85 - 1.3 * (i + 0.5) / n
         rr = math.sqrt(max(0.0, 1.0 - cy * cy))
         th = golden * i
-        at = (centre[0] + 0.93 * semi[0] * rr * math.cos(th), centre[1] + 0.93 * semi[1] * cy, centre[2] + 0.93 * semi[2] * rr * math.sin(th))
-        p.ball(at, rad, "pelt" if i % 3 else "pelt~2", seg=3)
+        at = (centre[0] + f * semi[0] * rr * math.cos(th), centre[1] + f * semi[1] * cy, centre[2] + f * semi[2] * rr * math.sin(th))
+        p.ball(at, r, "pelt" if i % 3 else "pelt~2", seg=2, squash=(1.0, 0.8, 1.0))
 
 
 def sheep():
     body = new("sheep_body")
-    body.ball((0.0, 0.66, 0.02), 0.26, "pelt", seg=6, squash=(1.13, 1.03, 1.73))  # the core, which the lumps hide
-    fleece(body, (0.0, 0.66, 0.02), (0.30, 0.28, 0.46), 20, 0.115)
+    body.ball((0.0, 0.66, 0.02), 0.26, "pelt", seg=6, squash=(1.13, 1.03, 1.73))  # the core, which the lumps cover
+    fleece(body, (0.0, 0.66, 0.02), (0.30, 0.28, 0.46), 26)
     head = new("sheep_head")
     skin(head, [(-0.74, 0.80, 0.05, 0.06, 0.05), (-0.68, 0.81, 0.07, 0.08, 0.07), (-0.60, 0.84, 0.085, 0.09, 0.08),
                 (-0.52, 0.87, 0.085, 0.09, 0.08), (-0.46, 0.90, 0.08, 0.08, 0.07), (-0.42, 0.90, 0.07, 0.07, 0.06)], "head_ink", sides=12)
@@ -254,12 +306,12 @@ def sheep():
         eye(head, (0.075 * x, 0.87, -0.58), 0.02, "head_horn")
         placed(head, leaf(0.03, 0.13, 0.012, "head_ink", sides=4), (0.07 * x, 0.90, -0.46), (0.0, 0.0, -x * 1.3))  # ears out to the sides
     lg = new("sheep_legs")
-    legs(lg, 0.15, -0.28, 0.28, 0.46, 0.045, 0.03)
+    legs(lg, body, SHEEP_CORE, 0.15, -0.28, 0.28, HIP["sheep"], 0.045, 0.03, 0.20, "sheep")
     return chk([body, head, lg], "sheep")
 
 
-GOAT_BODY = [(-0.44, 0.62, 0.12, 0.15, 0.19), (-0.28, 0.64, 0.15, 0.15, 0.20), (-0.06, 0.65, 0.16, 0.15, 0.18),
-             (0.12, 0.64, 0.15, 0.15, 0.16), (0.28, 0.64, 0.15, 0.15, 0.17), (0.40, 0.63, 0.12, 0.14, 0.14),
+GOAT_BODY = [(-0.44, 0.62, 0.12, 0.15, 0.19), (-0.28, 0.64, 0.18, 0.15, 0.20), (-0.06, 0.65, 0.16, 0.15, 0.18),
+             (0.12, 0.64, 0.15, 0.15, 0.16), (0.28, 0.64, 0.18, 0.15, 0.17), (0.40, 0.63, 0.12, 0.14, 0.14),
              (0.46, 0.63, 0.07, 0.12, 0.12), (0.48, 0.63, 0.03, 0.05, 0.05)]
 GOAT_HEAD = [(-0.72, 0.80, 0.05, 0.055, 0.055), (-0.66, 0.82, 0.07, 0.075, 0.07), (-0.58, 0.86, 0.09, 0.09, 0.085),
              (-0.50, 0.90, 0.095, 0.095, 0.09), (-0.42, 0.90, 0.09, 0.09, 0.085), (-0.38, 0.88, 0.07, 0.07, 0.065)]
@@ -278,47 +330,47 @@ def goat():
         head.tube([(0.06 * x, 0.92, -0.48), (0.07 * x, 1.04, -0.41), (0.08 * x, 1.12, -0.30)], [0.03, 0.018, 0.006], "head_horn", sides=4)  # curved horns
         placed(head, leaf(0.03, 0.13, 0.012, "head_ink", sides=4), (0.07 * x, 0.90, -0.46), (0.0, 0.0, -x * 1.3))  # ears
     lg = new("goat_legs")
-    legs(lg, 0.15, -0.28, 0.28, 0.46, 0.045, 0.03)
+    legs(lg, body, GOAT_BODY, 0.12, -0.28, 0.28, HIP["goat"], 0.045, 0.03, 0.20, "goat")
     return chk([body, head, lg], "goat")
 
 
 # ---------------------------------------------------------------- the cow
-COW_BODY = [(-0.88, 1.10, 0.24, 0.30, 0.34), (-0.72, 1.12, 0.30, 0.34, 0.37), (-0.40, 1.12, 0.32, 0.34, 0.40),
-            (-0.10, 1.12, 0.32, 0.33, 0.44), (0.18, 1.10, 0.31, 0.32, 0.46), (0.45, 1.11, 0.33, 0.35, 0.40),
-            (0.62, 1.13, 0.34, 0.33, 0.33), (0.78, 1.12, 0.30, 0.31, 0.32), (0.90, 1.12, 0.22, 0.28, 0.28), (0.96, 1.12, 0.10, 0.18, 0.18)]
-COW_HEAD = [(-0.74, 1.36, 0.14, 0.17, 0.16), (-0.86, 1.34, 0.17, 0.19, 0.18), (-1.00, 1.30, 0.18, 0.19, 0.18),
-            (-1.14, 1.24, 0.17, 0.17, 0.16), (-1.28, 1.19, 0.15, 0.13, 0.13), (-1.40, 1.16, 0.15, 0.11, 0.11),
-            (-1.50, 1.14, 0.14, 0.10, 0.10), (-1.56, 1.13, 0.12, 0.09, 0.09), (-1.60, 1.13, 0.06, 0.05, 0.05)]
+COW_BODY = [(-0.88, 1.10, 0.27, 0.34, 0.40), (-0.70, 1.13, 0.36, 0.34, 0.42), (-0.40, 1.13, 0.36, 0.34, 0.45),
+            (-0.10, 1.10, 0.35, 0.34, 0.47), (0.18, 1.10, 0.34, 0.33, 0.47), (0.42, 1.12, 0.36, 0.34, 0.42),
+            (0.60, 1.14, 0.37, 0.35, 0.36), (0.76, 1.13, 0.33, 0.33, 0.33), (0.90, 1.12, 0.24, 0.30, 0.28), (0.96, 1.12, 0.10, 0.18, 0.18)]
+COW_HEAD = [(-0.70, 1.36, 0.17, 0.19, 0.18), (-0.84, 1.35, 0.20, 0.20, 0.19), (-0.98, 1.31, 0.20, 0.19, 0.18),
+            (-1.10, 1.25, 0.18, 0.16, 0.15), (-1.22, 1.20, 0.17, 0.13, 0.13), (-1.32, 1.17, 0.17, 0.10, 0.10),
+            (-1.39, 1.15, 0.17, 0.09, 0.09), (-1.44, 1.14, 0.16, 0.09, 0.09), (-1.47, 1.14, 0.08, 0.08, 0.08)]
 COW_SPOTS = [(0.0, 0.3, 0.55, 0.30), (math.pi, -0.2, 0.60, 0.30), (0.0, -0.45, 0.45, 0.22), (PI / 2 + 0.3, 0.0, 0.30, 0.25),
              (0.25, 0.62, 0.30, 0.16), (math.pi - 0.3, 0.15, 0.25, 0.14), (math.pi + 0.5, -0.6, 0.30, 0.18), (0.6, -0.05, 0.22, 0.12)]
 
 
 def cow():
     body = new("cow_body")
-    skin(body, COW_BODY, "pelt", sides=14)
+    skin(body, COW_BODY, "pelt", sides=12)
     body.ball((0.0, 0.80, 0.45), 0.15, "tint", seg=4, squash=(1.0, 0.7, 1.0))  # the udder
     for x in (-0.07, 0.07):
         body.tube([(x, 0.70, 0.38), (x, 0.64, 0.38)], 0.018, "tint~-2", sides=4)  # the teats
     body.tube([(0.0, 1.30, 0.92), (0.0, 1.00, 0.99), (0.0, 0.72, 1.00), (0.0, 0.52, 0.98)], [0.03, 0.026, 0.02, 0.015], "pelt~-7", sides=5)  # the tail
     body.ball((0.0, 0.50, 0.98), 0.045, "pelt~-6", seg=3)  # the tuft
     head = new("cow_head")
-    skin(head, COW_HEAD, lambda a, z: "head_tint" if z < -1.25 else "head", sides=12)
-    head.tube([(0.0, 1.00, -0.45), (0.0, 1.16, -0.70), (0.0, 1.27, -0.95)], [0.22, 0.20, 0.17], "head", sides=7)  # the neck
+    skin(head, COW_HEAD, lambda a, z: "head_tint" if z < -1.28 else "head", sides=10)  # only the muzzle, the last quarter, is pink
+    head.tube([(0.0, 1.00, -0.45), (0.0, 1.16, -0.70), (0.0, 1.27, -0.95)], [0.22, 0.20, 0.17], "head", sides=5)  # the neck
     head.ball((0.0, 1.04, -0.90), 0.10, "head~-2", seg=3, squash=(0.7, 1.6, 0.6))  # the dewlap
     for x in (-1, 1):
-        eye(head, (0.185 * x, 1.34, -0.96), 0.028)
-        head.ball((0.05 * x, 1.15, -1.55), 0.025, "head~-20", seg=2)  # a nostril
-        head.tube([(0.12 * x, 1.46, -1.02), (0.20 * x, 1.58, -1.06), (0.30 * x, 1.66, -1.10), (0.38 * x, 1.68, -1.12)], [0.04, 0.028, 0.018, 0.008], "head_horn", sides=4)
-        placed(head, leaf(0.05, 0.17, 0.015, "head", sides=4), (0.17 * x, 1.28, -0.88), (0.0, 0.0, -x * 1.2))  # the ears below the horns
+        eye(head, (0.19 * x, 1.33, -0.90), 0.028)
+        head.ball((0.06 * x, 1.17, -1.40), 0.025, "head~-20", seg=2)  # a nostril
+        head.tube([(0.12 * x, 1.46, -0.98), (0.20 * x, 1.58, -1.02), (0.30 * x, 1.66, -1.06), (0.38 * x, 1.68, -1.08)], [0.04, 0.028, 0.018, 0.008], "head_horn", sides=4)
+        placed(head, leaf(0.05, 0.17, 0.015, "head", sides=4), (0.19 * x, 1.28, -0.82), (0.0, 0.0, -x * 1.2))  # the ears below the horns
     lg = new("cow_legs")
-    legs(lg, 0.24, -0.62, 0.62, 0.78, 0.085, 0.05)
+    legs(lg, body, COW_BODY, 0.24, -0.62, 0.62, HIP["cow"], 0.085, 0.05, 0.32, "cow")
     spots = new("cow_spots")  # the black-and-white one only
-    patches(spots, COW_BODY, COW_SPOTS, "ink", push=0.008, sides=14)
+    patches(spots, COW_BODY, COW_SPOTS, "ink", push=0.008, sides=12)
     return chk([body, head, lg, spots], "cow")
 
 
 # ---------------------------------------------------------------- the deer
-DEER_BODY = [(-0.56, 1.00, 0.12, 0.16, 0.15), (-0.40, 1.04, 0.15, 0.19, 0.18), (-0.16, 1.05, 0.16, 0.18, 0.18),
+DEER_BODY = [(-0.56, 1.00, 0.12, 0.16, 0.15), (-0.40, 1.04, 0.165, 0.19, 0.18), (-0.16, 1.05, 0.16, 0.18, 0.18),
              (0.10, 1.02, 0.16, 0.18, 0.18), (0.34, 1.02, 0.16, 0.18, 0.17), (0.50, 1.06, 0.15, 0.17, 0.16),
              (0.60, 1.06, 0.11, 0.13, 0.12), (0.63, 1.06, 0.05, 0.06, 0.06)]
 DEER_HEAD = [(-1.06, 1.60, 0.05, 0.07, 0.06), (-0.98, 1.62, 0.065, 0.09, 0.08), (-0.88, 1.66, 0.08, 0.11, 0.10),
@@ -327,7 +379,7 @@ DEER_HEAD = [(-1.06, 1.60, 0.05, 0.07, 0.06), (-0.98, 1.62, 0.065, 0.09, 0.08), 
 
 def deer():
     body = new("deer_body")
-    skin(body, DEER_BODY, lambda a, z: "white" if z > 0.42 else ("tint" if math.sin(a) < -0.45 else "pelt"), sides=14)
+    skin(body, DEER_BODY, lambda a, z: "white" if (z > 0.5 and math.sin(a) > 0.0) else ("tint" if math.sin(a) < -0.45 else "pelt"), sides=14)  # a white patch round the tail
     head = new("deer_head")
     head.tube([(0.0, 1.02, -0.44), (0.0, 1.24, -0.56), (0.0, 1.46, -0.70), (0.0, 1.58, -0.80)], [0.13, 0.11, 0.09, 0.08], "head", sides=7)  # the neck
     skin(head, DEER_HEAD, "head", sides=12)
@@ -344,7 +396,7 @@ def deer():
         for p0, p1 in tips:
             antlers.tube([p0, p1], [0.026, 0.012], "head_horn", sides=4)
     lg = new("deer_legs")
-    legs(lg, 0.13, -0.40, 0.42, 0.86, 0.042, 0.04)
+    legs(lg, body, DEER_BODY, 0.11, -0.40, 0.42, HIP["deer"], 0.042, 0.04, 0.24, "deer")
     return chk([body, head, lg, antlers], "deer")
 
 
@@ -353,23 +405,23 @@ RAB_BODY = [(-0.09, 0.14, 0.08, 0.10, 0.09), (0.00, 0.15, 0.115, 0.12, 0.10), (0
             (0.18, 0.16, 0.11, 0.115, 0.095), (0.21, 0.15, 0.07, 0.08, 0.08)]
 RAB_HEAD = [(-0.20, 0.215, 0.035, 0.04, 0.035), (-0.16, 0.225, 0.06, 0.065, 0.06), (-0.11, 0.225, 0.075, 0.08, 0.075),
             (-0.05, 0.22, 0.078, 0.078, 0.07), (0.0, 0.215, 0.07, 0.07, 0.065)]
+EAR_ROWS = [(0.0, 0.0, 0.0, 0.014, 0.006), (0.0, 0.06, 0.0, 0.024, 0.008), (0.0, 0.12, 0.0, 0.02, 0.007), (0.0, 0.17, 0.0, 0.004, 0.003)]
 
 
 def rabbit():
     body = new("rabbit_body")
     skin(body, RAB_BODY, "pelt", sides=14)
-    body.ball((0.0, 0.15, 0.175), 0.045, "white", seg=4)  # the round white scut, at the back
+    body.ball((0.0, 0.15, 0.175), 0.065, "white", seg=4)  # the round white tail, at the back
     for x in (-1, 1):
         body.ball((0.07 * x, 0.03, 0.12), 0.05, "pelt~-4", seg=3, squash=(0.8, 0.5, 1.6))  # the hind feet
     head = new("rabbit_head")
     skin(head, RAB_HEAD, "head", sides=12)
-    head.ball((0.0, 0.205, -0.20), 0.02, "head~6", seg=3)  # the nose
+    head.ball((0.0, 0.205, -0.20), 0.014, "head~6", seg=3)  # the nose, a small bump
     for x in (-1, 1):
-        eye(head, (0.05 * x, 0.24, -0.12), 0.018)
-        at = (0.032 * x, 0.27, -0.09)
-        rot = (0.3, 0.0, -x * 0.12)
-        placed(head, leaf(0.02, 0.18, 0.007, "head", sides=4, tip=0.6), at, rot)  # long ears laid back
-        placed(head, leaf(0.013, 0.16, 0.004, "head~8", sides=4, tip=0.6), add(at, turn((0.0, 0.0, -0.0065), *rot)), rot)  # the pale inside of the ear
+        eye(head, (0.07 * x, 0.235, -0.115), 0.016)  # on the sides of the head
+        at, rot = (0.032 * x, 0.27, -0.09), (0.25, 0.0, -x * 0.12)
+        ear(head, EAR_ROWS, at, rot, "head")  # long ears, laid back a little
+        ear(head, [(a, b, c, w * 0.7, t * 0.6) for a, b, c, w, t in EAR_ROWS], add(at, turn((0.0, 0.0, -0.0065), *rot)), rot, "head~8")  # the pale inside
     return chk([body, head], "rabbit")
 
 
