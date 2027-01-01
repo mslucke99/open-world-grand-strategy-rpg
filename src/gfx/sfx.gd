@@ -14,6 +14,8 @@ const EFFECT_RECORDINGS := {
 	"frost": "res://assets/audio/field/icecast.wav",
 	"fire": "res://assets/audio/field/flare.wav",
 	"storm": "res://assets/audio/field/spark.wav",
+	"clang": "res://assets/audio/field/guard.wav",
+	"bow": "res://assets/audio/field/release.wav",
 }
 const SIGNAL_INTERVAL_MS := {"level": 950, "command": 1100}
 const REMOTE_CAST_MS := {"faith": 350, "frost": 155, "storm": 170, "fire": 150}
@@ -158,6 +160,7 @@ static func play(k: String, dist := 0.0, gain := 1.0) -> void:
 			if now < _next_rout: return
 			_next_rout = now + 270
 			gain *= 0.38
+	if k == "swing": gain *= 0.76
 	# The player's own release has zero distance and always gets through.
 	if k == "bow" and dist > 0.0:
 		var now := Time.get_ticks_msec()

@@ -6,6 +6,12 @@ The first pass covers the existing audio system, with walking as the first playe
 
 The Sound connector has responded to a history lookup and generated the trial recordings. Their WAVs and matching source continuations have been saved locally. Godot audio editing and scripted checks work. Audacity 4's executable is present. Its GUI and automation interface have not been exercised. FFmpeg and ffprobe were absent from the command path during this review. Python bundled with Blender was sufficient to prepare the WAVs. No extra connector is needed for this pass. [FFmpeg's download page](https://ffmpeg.org/download.html) links ready-made Windows builds for future conversion and loudness batches.
 
+## Follow-up combat listening
+
+In a seed 22 opening assault the temporary playback trace counted 17 faith cues. Two started 57 ms apart, 33 and 30 metres from the listener. They coincided with the repeated upward whistle. The new shimmer has fixed resonances and a 350 ms interval between remote casts. The player's own cue bypasses that interval. The rising sweep is still available as a fallback if the recording fails to load.
+
+Repeated opening assault recordings now separate blade movement, contact and incoming damage. The three padded strikes rotate without immediate repeats and a missing take keeps the whole set on synthesis. The review desk cycles the strikes on replay. Fire, ice and lightning have individual recordings with independent remote cast intervals. The updated bow and shield were also checked in an isolated Godot sequence alongside the command and reward cues. The complete siege described below predates this pass.
+
 ## Command, rewards and a complete city siege
 
 The command cue now uses one short low horn call. The level cue uses a lower-pitched silver bell, also heard on victory. The two have independent repeat limits so a reward cannot silence a command. The original synthesized versions remain available automatically if loading fails.
