@@ -50,8 +50,9 @@ static func shine(b: MB, p: Vector3, r: float) -> void:
 	for t in [[0, 1, 2], [1, 3, 2]]: m.tri(p + q[t[0]], p + q[t[1]], p + q[t[2]], p + Vector3.DOWN * 9.0, Color.WHITE, PackedVector2Array([uv[t[0]], uv[t[1]], uv[t[2]]]))
 
 static func brazier(b: MB, p: Vector3, s := 1.0) -> void: # coals that are seen once it is dark
-	for i in 3: Models._rod(b, p + Vector3(cos(i * 2.1) * 0.34, 0, sin(i * 2.1) * 0.34) * s, p + Vector3(cos(i * 2.1) * 0.2, 1.0, sin(i * 2.1) * 0.2) * s, 0.026 * s, 0.026 * s, Color("#352f2c"), 4)
-	b.cyl(p + Vector3.UP * 0.92 * s, 0.20 * s, 0.36 * s, 0.30 * s, Color("#352f2c"), 8)
+	if not Parts.add(b, "yard", Transform3D(Basis().scaled(Vector3.ONE * s), p), {"iron": Color("#352f2c")}, "brazier"):
+		for i in 3: Models._rod(b, p + Vector3(cos(i * 2.1) * 0.34, 0, sin(i * 2.1) * 0.34) * s, p + Vector3(cos(i * 2.1) * 0.2, 1.0, sin(i * 2.1) * 0.2) * s, 0.026 * s, 0.026 * s, Color("#352f2c"), 4)
+		b.cyl(p + Vector3.UP * 0.92 * s, 0.20 * s, 0.36 * s, 0.30 * s, Color("#352f2c"), 8)
 	for i in 6: b.surface(pane()).ball(p + Vector3(cos(i * 2.4) * 0.17, 1.24 + 0.05 * (i % 2), sin(i * 2.4) * 0.17) * s, 0.12 * s, Color("#c8541c"), 0.8, 5)
 	shine(b, p + Vector3.UP * 0.11, 5.0 * s)
 
@@ -288,13 +289,14 @@ static func mill(b: MB, p: Vector3, yaw: float, stone: Color) -> Node3D:
 	return node
 
 static func sails(b: MB) -> void: # a mill's, about the middle of their axle, facing +z
-	b.cyl(Vector3(0, 0, -0.15), 0.3, 0.24, 0.42, WOOD, 7, Vector3(PI / 2, 0, 0))
-	for i in 4:
-		var t := Basis(Vector3.BACK, i * PI / 2)
-		var turn := Vector3(0, 0, i * PI / 2)
-		b.box(t * Vector3(0, 2.75, 0), Vector3(0.14, 5.3, 0.12), WOOD, turn)
-		for k in 8: b.box(t * Vector3(0.45, 1.0 + k * 0.6, 0.02), Vector3(0.95, 0.06, 0.05), WOOD, turn)
-		b.box(t * Vector3(0.48, 3.1, -0.03), Vector3(0.86, 4.3, 0.03), Color(0.86, 0.82, 0.72), turn)
+	if not Parts.add(b, "yard", Transform3D.IDENTITY, {"wood": WOOD, "canvas": Color(0.86, 0.82, 0.72)}, "sails"):
+		b.cyl(Vector3(0, 0, -0.15), 0.3, 0.24, 0.42, WOOD, 7, Vector3(PI / 2, 0, 0))
+		for i in 4:
+			var t := Basis(Vector3.BACK, i * PI / 2)
+			var turn := Vector3(0, 0, i * PI / 2)
+			b.box(t * Vector3(0, 2.75, 0), Vector3(0.14, 5.3, 0.12), WOOD, turn)
+			for k in 8: b.box(t * Vector3(0.45, 1.0 + k * 0.6, 0.02), Vector3(0.95, 0.06, 0.05), WOOD, turn)
+			b.box(t * Vector3(0.48, 3.1, -0.03), Vector3(0.86, 4.3, 0.03), Color(0.86, 0.82, 0.72), turn)
 
 static func rowboat(b: MB, p: Vector3, yaw: float, col: Color) -> void:
 	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw), p), {"hull": col}, "rowboat"): return
