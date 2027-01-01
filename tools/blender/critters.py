@@ -160,9 +160,10 @@ def leg(lg, body, st, x, z, slot, h, r, hoof, T, hind, label):
     and its top is a dome inside the body, which is checked here."""
     hk = 0.03 if hind else 0.0
     lg.loft([(x, 0.0, z, 0.9 * r, 0.9 * r), (x, hoof, z, 0.7 * r, 0.7 * r)], slot + "~-8", sides=4)  # the hoof
-    lg.loft([(x, hoof, z, 0.7 * r, 0.7 * r), (x, 0.35 * h, z, 0.58 * r, 0.58 * r), (x, 0.6 * h, z + hk, 0.62 * r, 0.62 * r),
-             (x, h, z, 0.75 * r, 0.75 * r)], slot, sides=4)
-    body.loft([(x, h, z, 0.75 * r, 0.75 * r), (x, h + 0.35 * T, z, 1.15 * r, 1.35 * r), (x, h + T, z, 0.3 * r, 0.35 * r)], "pelt", sides=4)  # the thigh
+    lg.loft([(x, hoof, z, 0.7 * r, 0.7 * r), (x, 0.35 * h, z, 0.58 * r, 0.58 * r), (x, 0.6 * h, z + hk, 0.66 * r, 0.7 * r),
+             (x, h, z, 0.86 * r, 0.9 * r)], slot, sides=4)
+    body.loft([(x, h - 0.01, z, 0.86 * r, 0.9 * r), (x, h + 0.3 * T, z, 1.05 * r, 1.45 * r), (x, h + 0.65 * T, z, 1.05 * r, 1.75 * r),
+               (x, h + T, z, 0.3 * r, 0.7 * r)], "pelt", sides=4)  # the thigh, broadest well inside the flank
     top = h + T
     for dx, dz in ((0.3, 0.0), (-0.3, 0.0), (0.0, 0.35), (0.0, -0.35)):
         e = inside(st, x + dx * r, top, z + dz * r)
@@ -209,17 +210,17 @@ def hen():
     skin(body, HEN_BODY, "pelt", sides=14)
     for k in range(6):  # the tail: six flat blades, upright in a fan, each a little further back than the last
         b = new("blade")
-        b.loft([(0.0, 0.0, 0.0, 0.004, 0.035), (0.0, 0.08, 0.0, 0.004, 0.03), (0.0, 0.15, 0.0, 0.002, 0.01)], "pelt" if k % 2 else "pelt~-4", sides=4)
-        placed(body, b, (0.004 * (k - 2.5), 0.34, 0.16), (0.15 + 0.13 * k, 0.0, 0.0))
+        b.loft([(0.0, 0.0, 0.0, 0.006, 0.03), (0.0, 0.11, 0.0, 0.006, 0.042), (0.0, 0.18, 0.0, 0.003, 0.02)], "pelt" if k % 2 else "pelt~-4", sides=4)
+        placed(body, b, (0.004 * (k - 2.5), 0.34, 0.16), (0.05 + 0.12 * k, 0.0, 0.0))
     for s in (-1, 1):  # the folded wings: flat, drop-shaped, lying on the sides and pointed at the back
-        skin(body, [(-0.04, 0.30, 0.012, 0.05, 0.04, s * 0.15), (0.03, 0.31, 0.012, 0.06, 0.05, s * 0.15),
-                    (0.10, 0.30, 0.012, 0.05, 0.04, s * 0.15), (0.16, 0.29, 0.012, 0.03, 0.02, s * 0.15),
-                    (0.21, 0.29, 0.008, 0.01, 0.01, s * 0.15)], "pelt~-3", sides=8)
+        skin(body, [(-0.04, 0.30, 0.012, 0.05, 0.04, s * 0.122), (0.03, 0.31, 0.012, 0.06, 0.05, s * 0.138),
+                    (0.10, 0.30, 0.012, 0.05, 0.04, s * 0.138), (0.16, 0.29, 0.012, 0.03, 0.02, s * 0.124),
+                    (0.21, 0.29, 0.008, 0.01, 0.01, s * 0.100)], "pelt~-3", sides=8)
     head = new("hen_head")
     head.tube([(0.0, 0.24, -0.06), (0.0, 0.31, -0.12), (0.0, 0.41, -0.17)], [0.07, 0.055, 0.045], "head", sides=6)
     head.ball((0.0, 0.47, -0.17), 0.058, "head", seg=3)
     for k, z0 in enumerate((-0.12, -0.145, -0.17, -0.195)):  # the comb: a flat blade along the middle of the head, with teeth
-        blade(head, [(0.49, z0), (0.49, z0 + 0.025), (0.56, z0 + 0.0125)], 0.004 + 0.0007 * k, "head_red")
+        blade(head, [(0.49, z0 - 0.012), (0.49, z0 + 0.034), (0.555, z0 + 0.016)], 0.004 + 0.0007 * k, "head_red")
     blade(head, [(0.49, -0.12), (0.49, -0.22), (0.53, -0.17)], 0.004, "head_red")
     head.ball((0.0, 0.43, -0.22), 0.018, "head_red", seg=3, squash=(0.6, 1.4, 0.6))  # the wattle
     head.tube([(0.0, 0.465, -0.20), (0.0, 0.46, -0.24), (0.0, 0.455, -0.275)], [0.022, 0.018, 0.006], "head_gold", sides=4)  # the beak
@@ -237,9 +238,9 @@ def hen():
 # ---------------------------------------------------------------- the cat and the dog
 CAT_BODY = [(-0.17, 0.235, 0.064, 0.058, 0.05), (-0.06, 0.24, 0.066, 0.062, 0.058), (0.06, 0.24, 0.066, 0.062, 0.058),
             (0.15, 0.24, 0.068, 0.06, 0.055), (0.18, 0.24, 0.04, 0.045, 0.045)]
-CAT_HEAD = [(-0.14, 0.335, 0.045, 0.055, 0.05), (-0.18, 0.34, 0.06, 0.06, 0.055), (-0.23, 0.34, 0.062, 0.06, 0.055),
-            (-0.28, 0.335, 0.058, 0.055, 0.05), (-0.31, 0.325, 0.04, 0.04, 0.038), (-0.335, 0.318, 0.022, 0.024, 0.022),
-            (-0.345, 0.316, 0.012, 0.014, 0.012)]
+CAT_HEAD = [(-0.13, 0.335, 0.040, 0.050, 0.045), (-0.165, 0.345, 0.062, 0.060, 0.055), (-0.215, 0.348, 0.071, 0.064, 0.060),
+            (-0.265, 0.342, 0.066, 0.056, 0.056), (-0.295, 0.328, 0.046, 0.036, 0.040), (-0.315, 0.321, 0.034, 0.021, 0.030),
+            (-0.328, 0.319, 0.014, 0.011, 0.015)]  # round, with a short muzzle
 DOG_BODY = [(-0.34, 0.47, 0.13, 0.12, 0.12), (-0.20, 0.47, 0.135, 0.12, 0.12), (-0.04, 0.48, 0.11, 0.11, 0.10),
             (0.12, 0.48, 0.125, 0.105, 0.09), (0.26, 0.48, 0.135, 0.10, 0.095), (0.34, 0.47, 0.10, 0.10, 0.09)]
 DOG_HEAD = [(-0.30, 0.64, 0.09, 0.10, 0.10), (-0.38, 0.65, 0.10, 0.10, 0.10), (-0.48, 0.63, 0.085, 0.09, 0.085),
@@ -264,10 +265,10 @@ def dog_or_cat(kind):
             eye(head, (0.06 * x, 0.68, -0.45), 0.02)
             placed(head, leaf(0.045, 0.15, 0.012, "head~-6", sides=4), (0.07 * x, 0.70, -0.40), (0.3, 0.0, -x * 0.25))  # ears, laid back
     else:
-        head.ball((0.0, 0.318, -0.345), 0.01, "head~-30", seg=3)  # the nose
+        head.ball((0.0, 0.331, -0.326), 0.009, "head~-30", seg=3)  # the nose
         for x in (-1, 1):
-            eye(head, (0.05 * x, 0.35, -0.22), 0.011)
-            placed(head, leaf(0.03, 0.07, 0.006, "head", sides=4, tip=0.2), (0.048 * x, 0.385, -0.17), (0.15, 0.0, -x * 0.35))  # ears at the corners
+            eye(head, (0.036 * x, 0.363, -0.284), 0.012)
+            placed(head, leaf(0.036, 0.075, 0.007, "head~-3", sides=4, tip=0.2), (0.045 * x, 0.385, -0.20), (0.15, 0.0, -x * 0.35))  # ears at the corners
     lg = new(kind + "_legs")
     if big:
         legs(lg, body, DOG_BODY, 0.09, -0.24, 0.24, HIP["dog"], 0.045, 0.03, 0.13, "dog")
@@ -280,24 +281,45 @@ def dog_or_cat(kind):
 SHEEP_CORE = [(-0.45, 0.66, 0.22, 0.28, 0.28), (0.0, 0.66, 0.30, 0.28, 0.28), (0.45, 0.66, 0.25, 0.28, 0.28)]  # for the leg check only
 
 
-def fleece(p, centre, semi, n):
-    """Lumps of wool over an ellipsoid, laid on a golden spiral, of three sizes, each sunk two thirds of its size into the
-    core so that the outline is one woolly mass and not a set of balls."""
+def fleece(p, centre, semi, n, across=30, rows=15):
+    """One woolly skin: an ellipsoid that swells into n curls, laid on a golden spiral, with the folds between them darker."""
     golden = PI * (3.0 - math.sqrt(5.0))
+    curls = []
     for i in range(n):
-        r = 0.12 + 0.03 * ((i * 5) % 3)
-        f = 1.0 - 0.67 * r / semi[0]
-        cy = 0.85 - 1.3 * (i + 0.5) / n
-        rr = math.sqrt(max(0.0, 1.0 - cy * cy))
-        th = golden * i
-        at = (centre[0] + f * semi[0] * rr * math.cos(th), centre[1] + f * semi[1] * cy, centre[2] + f * semi[2] * rr * math.sin(th))
-        p.ball(at, r, "pelt" if i % 3 else "pelt~2", seg=2, squash=(1.0, 0.8, 1.0))
+        cy = 1.0 - 2.0 * (i + 0.5) / n
+        curls.append((math.sqrt(1.0 - cy * cy) * math.cos(golden * i), cy, math.sqrt(1.0 - cy * cy) * math.sin(golden * i)))
+    reach = 1.05 * math.sqrt(4.0 * PI / n) / 1.5
+
+    def at(i, j):
+        th, ph = PI * j / rows, TAU * (i % across + 0.5 * (j % 2)) / across
+        d = (math.sin(th) * math.cos(ph), math.cos(th), math.sin(th) * math.sin(ph))
+        near = min(math.dist(d, c) for c in curls)
+        swell = math.sqrt(max(0.0, 1.0 - (near / reach) ** 2))
+        k = 0.90 + 0.12 * swell
+        return tuple(centre[a] + d[a] * semi[a] * k for a in range(3)), swell
+
+    def face(a, b, c):
+        fold = (a[1] + b[1] + c[1]) / 3.0
+        p.tri(a[0], b[0], c[0], "pelt~-4" if fold < 0.42 else "pelt", centre)
+
+    for j in range(rows):
+        for i in range(across):
+            a, b, c, d = at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)
+            if j % 2:
+                if j > 0:
+                    face(a, b, c)
+                if j < rows - 1:
+                    face(a, c, d)
+            else:
+                if j > 0:
+                    face(a, b, d)
+                if j < rows - 1:
+                    face(b, c, d)
 
 
 def sheep():
     body = new("sheep_body")
-    body.ball((0.0, 0.66, 0.02), 0.26, "pelt", seg=6, squash=(1.13, 1.03, 1.73))  # the core, which the lumps cover
-    fleece(body, (0.0, 0.66, 0.02), (0.30, 0.28, 0.46), 26)
+    fleece(body, (0.0, 0.66, 0.02), (0.30, 0.28, 0.46), 44)
     head = new("sheep_head")
     skin(head, [(-0.74, 0.80, 0.05, 0.06, 0.05), (-0.68, 0.81, 0.07, 0.08, 0.07), (-0.60, 0.84, 0.085, 0.09, 0.08),
                 (-0.52, 0.87, 0.085, 0.09, 0.08), (-0.46, 0.90, 0.08, 0.08, 0.07), (-0.42, 0.90, 0.07, 0.07, 0.06)], "head_ink", sides=12)
