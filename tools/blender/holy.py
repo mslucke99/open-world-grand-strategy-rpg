@@ -150,31 +150,32 @@ def figure_part():
     for x in (-0.035, 0.035):
         p.box((x, 1.00, rz_mid + 0.004), (0.05, 0.40, 0.022), "stone~-1", rot=(-0.15, 0.0, 0.0), chamfer=0.004)
 
-    # the hood: its front is open, a deep dark hollow set back, and the hood's edge stands forward over it
-    hood = [(2.14, 0.33, 0.31), (2.20, 0.31, 0.29), (2.30, 0.28, 0.27), (2.42, 0.29, 0.28), (2.54, 0.25, 0.24),
-            (2.63, 0.17, 0.16), (2.70, 0.07, 0.07)]
+    # the hood: a shell with an opening in front, its rim rolled forward, and the dark set well back inside it
+    hood = [(2.12, 0.36, 0.34), (2.20, 0.32, 0.31), (2.30, 0.295, 0.30), (2.42, 0.29, 0.31), (2.52, 0.265, 0.285),
+            (2.61, 0.205, 0.22), (2.68, 0.12, 0.12), (2.71, 0.04, 0.04)]
     hr = [_robe(y, rx, rz, 0.0, 24) for y, rx, rz in hood]
+    for j, k, dx, dy in ((4, 4, -0.055, -0.055), (4, 5, -0.01, 0.005), (4, 6, 0.0, 0.03), (4, 7, 0.01, 0.005), (4, 8, 0.055, -0.055),
+                         (1, 4, -0.05, 0.0), (1, 8, 0.05, 0.0), (2, 4, -0.02, 0.0), (2, 8, 0.02, 0.0)):  # the opening is an arch
+        x, y, z = hr[j][k]
+        hr[j][k] = (x + dx, y + dy, z + abs(dx) * 0.45)
     lathe(p, hr, lambda j, i: "stone~1", lambda j: (0.0, (hood[j - 1][0] + hood[j][0]) / 2, 0.0),
-          skip=lambda j, i: 4 <= i <= 8)  # the opening, facing +z
-    p.fan(hr[0], (0.0, 2.14, 0.0), "stone~1", (0.0, 2.20, 0.0))
-    p.fan(hr[-1], (0.0, 2.70, 0.0), "stone~1", (0.0, 2.63, 0.0))
-    blob(p, (0.0, 2.42, 0.0), (0.21, 0.23, 0.20), "ink", nseg=12, nrow=5)
+          skip=lambda j, i: 4 <= i <= 7 and 2 <= j <= 4)
+    p.fan(hr[-1], (0.0, 2.715, 0.0), "stone~1", (0.0, 2.63, 0.0))
+    edge = [hr[1][8], hr[2][8], hr[3][8]] + [hr[4][i] for i in range(8, 3, -1)] + [hr[3][4], hr[2][4], hr[1][4]]
+    sweep(p, [(x, y, z + 0.008) for x, y, z in edge], [(0.021, 0.021)] * len(edge), "stone~1", n=6)
+    blob(p, (0.0, 2.36, 0.02), (0.235, 0.21, 0.20), "ink", nseg=12, nrow=5)
 
-    # the shoulders and arms: each upper arm grows out of its shoulder, rises to the elbow and on to the wrist;
-    # a wide sleeve falls from the wrist in a long hanging point; the hand is cupped under the light
+    # the shoulders and arms: one sweep from the shoulder by the elbow to the finger tips, which cup the light
     for s in (-1, 1):
-        sweep(p, [(s * 0.42, 2.08, 0.0), (s * 0.50, 2.50, 0.03), (s * 0.18, 3.02, 0.10)],
-              [(0.14, 0.14), (0.13, 0.13), (0.08, 0.08)], "stone", n=12)
-        sweep(p, [(s * 0.20, 2.98, 0.10), (s * 0.36, 2.70, 0.05), (s * 0.46, 2.40, -0.01), (s * 0.52, 2.05, -0.08),
-                  (s * 0.55, 1.80, -0.12)],
-              [(0.10, 0.10), (0.13, 0.12), (0.15, 0.14), (0.10, 0.10), (0.02, 0.02)], "stone~-1", n=12,
-              cap0="ink", cap1="stone~-1")
-        blob(p, (s * 0.13, 3.11, 0.10), (0.095, 0.04, 0.10), "stone", nseg=10, nrow=4)
-        for z in (0.05, 0.10, 0.15):
-            sweep(p, [(s * 0.15, 3.12, z), (s * 0.12, 3.16, z), (s * 0.09, 3.15, z)],
-                  [(0.022, 0.022), (0.02, 0.02), (0.016, 0.016)], "stone~1", n=5)
-        sweep(p, [(s * 0.18, 3.08, 0.07), (s * 0.16, 3.13, 0.04), (s * 0.12, 3.15, 0.03)],
-              [(0.025, 0.025), (0.02, 0.02), (0.016, 0.016)], "stone~1", n=5)
+        sweep(p, [(s * 0.30, 2.10, 0.0), (s * 0.45, 2.24, 0.02), (s * 0.475, 2.50, 0.05), (s * 0.40, 2.78, 0.08), (s * 0.27, 2.95, 0.09)],
+              [(0.15, 0.17), (0.165, 0.17), (0.145, 0.15), (0.125, 0.13), (0.125, 0.13)], "stone", n=12, cap1="ink")
+        sweep(p, [(s * 0.34, 2.84, 0.085), (s * 0.24, 2.98, 0.09), (s * 0.195, 3.06, 0.09), (s * 0.185, 3.09, 0.09), (s * 0.155, 3.135, 0.09)],
+              [(0.06, 0.06), (0.052, 0.052), (0.045, 0.06), (0.036, 0.085), (0.022, 0.075)], "stone~1", n=10)
+        for z in (0.035, 0.09, 0.145):  # the fingers go on from the palm
+            sweep(p, [(s * 0.165, 3.115, z), (s * 0.135, 3.14, z), (s * 0.10, 3.15, z)],
+                  [(0.02, 0.022), (0.018, 0.02), (0.012, 0.014)], "stone~1", n=5)
+        sweep(p, [(s * 0.46, 2.66, 0.05), (s * 0.50, 2.42, 0.0), (s * 0.55, 2.16, -0.03), (s * 0.57, 1.86, -0.04)],
+              [(0.09, 0.12), (0.12, 0.15), (0.075, 0.12), (0.012, 0.03)], "stone~-1", n=10)  # the sleeve hangs from the forearm
     return p
 
 
