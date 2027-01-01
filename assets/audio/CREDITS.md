@@ -13,8 +13,9 @@ See [the candidate manifest](candidates/manifest.json) for prompts, original WAV
 
 ## Field recordings
 
-The project generated nine original effects with OpenAI Sound for these eleven game exports. The private WAV and continuation masters stay outside the repository. Field exports use mono PCM16 at 48 kHz unless specified below, a 40 Hz high-pass and level limiting via tools/audio/prepare.py.
+The project generated ten original effects with OpenAI Sound for these twelve game exports. The private WAV and continuation masters stay outside the repository. Field exports use mono PCM16 at 48 kHz unless specified below, a 40 Hz high-pass and level limiting via tools/audio/prepare.py.
 
+* grace.wav uses a softened Sound shimmer with a low-pass filter, faded onset and three quiet fixed resonances. The peak ceiling is -16 dBFS.
 * signal.wav is a single war horn. The sustained middle was shortened by 43,000 samples with a 150 ms overlap to preserve the onset and outdoor decay. The peak ceiling is -15 dBFS.
 * reward.wav is a softly struck silver bell with a softened attack and low-pass filtering. The 48 kHz source plays at 33 kHz to lower the pitch. The peak ceiling is -17 dBFS.
 * fray.wav is a distant battle crowd with overlapping cries and shield impacts. An 18-second take uses 1.3 seconds of loop overlap, a -24 dBFS RMS target and a -8 dBFS peak ceiling.

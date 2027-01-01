@@ -4,7 +4,7 @@ const DEFS := {"thunder": [2.8, 58, 26, 0.86, 1.7, 0.95], "swing": [0.16, 500, 1
 	"frost": [0.4, 1500, 700, 0.35, 7, 0.3], "storm": [0.35, 1900, 90, 0.7, 6, 0.45], "faith": [0.7, 520, 780, 0.0, 3, 0.3], "shadow": [0.4, 260, 90, 0.4, 5, 0.35], "boom": [0.8, 90, 30, 0.7, 5, 0.9],
 	"command": [0.9, 220, 233, 0.03, 2, 0.4], "coin": [0.2, 1900, 2500, 0.0, 9, 0.2], "level": [0.9, 440, 880, 0.0, 2.5, 0.3], "hurt": [0.2, 200, 110, 0.5, 8, 0.5], "step": [0.07, 110, 60, 0.8, 9, 0.1],
 	"pin": [0.05, 1800, 1500, 0.3, 14, 0.2], "set": [0.1, 950, 640, 0.25, 9, 0.35], "unlock": [0.28, 420, 230, 0.45, 6, 0.5], "snap": [0.12, 2400, 500, 0.7, 9, 0.45], "knock": [0.14, 170, 100, 0.5, 8, 0.65], "creak": [0.5, 215, 340, 0.3, 3, 0.18], "click": [0.05, 700, 600, 0.1, 12, 0.15]}
-const SIGNALS := {"command": "res://assets/audio/field/signal.wav", "level": "res://assets/audio/field/reward.wav"}
+const SIGNALS := {"faith": "res://assets/audio/field/grace.wav", "command": "res://assets/audio/field/signal.wav", "level": "res://assets/audio/field/reward.wav"}
 static var signal_sources := {}
 static var _signal_ready := {}
 static var streams := {}
@@ -119,10 +119,10 @@ static func save_levels() -> void:
 static func play(k: String, dist := 0.0, gain := 1.0) -> void:
 	if dist > 70.0 or pool.is_empty() or volume <= 0.01 or gain <= 0.0: return
 	# One cue for simultaneous rewards or orders, with independent cooldowns.
-	if SIGNALS.has(k):
+	if SIGNALS.has(k) and (k != "faith" or dist > 0.0):
 		var now := Time.get_ticks_msec()
 		if now < _signal_ready.get(k, 0): return
-		_signal_ready[k] = now + (950 if k == "level" else 1100)
+		_signal_ready[k] = now + (350 if k == "faith" else 950 if k == "level" else 1100)
 	# Simultaneous incoming attacks share a thump. Distant routs cannot
 	# consume the player's damage cue.
 	if k == "hurt":
