@@ -72,10 +72,13 @@ static func _chain(m: MB, pts: Array, r0: float, r1: float, col: Color, sides :=
 	for i in pts.size() - 1: Flora.limb(m, pts[i], pts[i + 1], lerpf(r0, r1, float(i) / (pts.size() - 1)), lerpf(r0, r1, float(i + 1) / (pts.size() - 1)), col.darkened(0.03 * (i % 2)), sides)
 
 static func vertebra(b: MB, p: Vector3, bone: Color) -> void: # one of the back's, and the spine that stands on it
+	if Parts.add(b, "holy", Transform3D(Basis.IDENTITY, p), {"bone": bone}, "vertebra"): return
 	b.ball(p, 1.05, bone, 0.85, 8)
 	b.box(p + Vector3.UP * 1.25, Vector3(0.36, 1.9, 0.9), bone.darkened(0.05), Vector3(-0.35, 0, 0))
 
 static func great_skull(b: MB, h: Vector3, bone: Color, r: RandomNumberGenerator) -> void: # its nose towards +z, its jaw on the ground at h
+	if Parts.add(b, "holy", Transform3D(Basis.IDENTITY, h), {"bone": bone, "ink": Color(0.07, 0.06, 0.06)}, "great_skull"):
+		b = MB.new() # still drawn, into nothing, so that the dice fall as they did
 	Flora.clump(b, h + Vector3(0, 3.4, 0), Vector3(3.6, 3.1, 4.0), bone.darkened(0.12), bone, r, true, 0.05)
 	Flora.clump(b, h + Vector3(0, 2.3, 5.0), Vector3(2.3, 1.7, 4.0), bone.darkened(0.12), bone, r, true, 0.05)
 	for s in [-1, 1]:
@@ -181,12 +184,14 @@ static func lair(b: MB, o: Vector3, foot: Callable, r: RandomNumberGenerator) ->
 	b.cyl(o + Vector3(-5.0, 0.0, -4.0), 1.7, 1.7, 0.10, Color(0.40, 0.33, 0.20), 9) # its bed
 
 static func figure(b: MB, o: Vector3, pale: Color) -> void: # o is the ground under the shrine: it stands on the steps, 0.46 above
+	if Parts.add(b, "holy", Transform3D(Basis.IDENTITY, o), {"stone": pale, "ink": Color(0.10, 0.09, 0.09)}, "figure"): return
 	b.cyl(o + Vector3.UP * 0.46, 0.62, 0.40, 1.5, pale, 10).cyl(o + Vector3.UP * 1.96, 0.50, 0.22, 0.34, pale, 10) # somebody robed, arms raised
 	b.ball(o + Vector3.UP * 2.42, 0.24, pale.darkened(0.05), 1.2, 8)
 	b.box(o + Vector3(0, 2.40, 0.17), Vector3(0.24, 0.26, 0.12), Color(0.10, 0.09, 0.09))
 	for s in [-1, 1]: Flora.limb(b, o + Vector3(s * 0.40, 2.12, 0), o + Vector3(s * 0.30, 3.05, 0.1), 0.13, 0.08, pale, 6)
 
 static func offering(b: MB, q: Vector3) -> void: # a bowl of something, or flowers
+	if Parts.add(b, "holy", Transform3D(Basis.IDENTITY, q), {"glaze": Color(0.60, 0.34, 0.22), "dye": Color(0.80, 0.28, 0.22), "straw": Color(0.88, 0.72, 0.30)}, "offering"): return
 	b.cyl(q, 0.12, 0.24, 0.14, Color(0.60, 0.34, 0.22), 9)
 	for k in 4: b.ball(q + Vector3(cos(k * 1.6) * 0.10, 0.17, sin(k * 1.6) * 0.10), 0.08, [Color(0.80, 0.28, 0.22), Color(0.88, 0.72, 0.30)][k % 2], 0.9, 5)
 
