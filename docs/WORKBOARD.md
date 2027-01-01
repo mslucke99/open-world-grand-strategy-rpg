@@ -21,6 +21,7 @@ Saves need not stay compatible with anything before this branch.
 
 | Who | Area | Files | State |
 |---|---|---|---|
+| Codex (`bonus/listening`) | S4 healing, melee and adjacent combat cues | sfx.gd, audio_review.gd, soundscape.gd, audio exports and notes | active |
 | Codex (`bonus/listening`) | S4 command, reward and complete siege listening | sfx.gd, audio_review.gd, environment_audio.gd, playtest.gd hooks, audio exports and notes | joined. Horn and silver bell, duplicate suppression and a full city assault recording test. |
 | Codex (`bonus/listening`) | S4 battle and S2 journey listening | environment_audio.gd, playtest.gd hooks, field.gd hit sound hook, soundscape.gd, sfx.gd, tones.gd, audio assets and notes | joined. Full accelerated bridge trip and opening siege captures, wheel and hoof mix, battle crowd, impact spacing and clipping checks. |
 | Codex (`bonus/listening`) | S4 combat impacts then S2/S3 terrain, birds, towns and transport | tones.gd, sfx.gd, soundscape.gd, audio assets, tests and notes | joined. Combat, market, snow, splash, bird phrases, layered hooves and moving wagon audio. |
