@@ -3259,6 +3259,20 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 	assert(quay_set.has("crane"), "nobody modelled the quay crane")
 	for name: String in quay_set:
 		for surface: Dictionary in quay_set[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	Look.level = 0 # and the small beasts, whose legs and heads the shader bends by alpha
+	assert(Parts.file("critters").is_empty())
+	Look.level = 2
+	var beast_set := Parts.file("critters")
+	for name in ["hen_body", "cat_body", "dog_body", "sheep_body", "goat_body", "cow_body", "deer_body", "rabbit_body"]: assert(beast_set.has(name), "nobody modelled the %s" % name)
+	for name: String in beast_set:
+		for surface: Dictionary in beast_set[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	Critters._meshes.clear()
+	assert(Critters.mesh("sheep", 0).get_surface_count() > 0, "the sheep has no surface")
+	Critters._meshes.clear()
+	Look.level = 0
+	assert(Critters.mesh("sheep", 0).get_surface_count() > 0, "the code sheep has no surface")
+	Critters._meshes.clear()
+	Look.level = 2
 	var joints := {"wolf": ["body", "tail", "leg_l", "leg_r", "hind_l", "hind_r"], "spider": ["body", "leg_l", "leg_r"]}
 	for look in ["wolf", "spider", "bones", "wraith", "troll"]:
 		var thing := Models.person(look, Color.DIM_GRAY, Color.RED)

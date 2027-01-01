@@ -50,6 +50,7 @@ Modelled in Blender, detailed set only unless noted:
 | Stall frame: counter, cloth fringe, posts (`stalls.glb`) | `stalls.py` | Matches `sites.gd` `stall()`. The goods on the counter stay in code |
 | Ridge tent cloth and the captain's pavilion (`tents.glb`) | `tents.py` | The tent is at its nominal size and `sites.gd` `tent()` stretches it; it is used only where the ground under it is level to 0.2 m, and the poles and guy ropes stay in code on sloped ground. The pavilion is at its real size. Poles, pegs and the flag stay in code |
 | Trader at her moorings: hull, deck, rails, poop, hatch, mast, yard, stays, bowsprit, rudder (`ships.glb`) | `ships.py` | Matches `sites.gd` `ship()`, closed at the stern with a transom the code never had. About 1,600 triangles. The sail and flag stay in code, since they take the house's colours |
+| Small beasts: hen, cat, dog, sheep, goat, cow, deer, rabbit (`critters.glb`) | `critters.py` | Bodies, heads and legs on the joints of `critters.gd`. The shader bends legs and heads by vertex alpha, so the alpha is carried by the slot (`leg_a` 0.6, `leg_b` 0.3, `head*` 0.8, body 1). About 3,700 triangles across the set, the largest object being the sheep's fleece at about 690. The child stays in code, since it is a person |
 | Quay crane: post, jib, hoist line (`quay.glb`) | `quay.py` | Matches `sites.gd` `quay()`; the size is the same whatever the length of the pier, so it is the one fitting that is a part. About 120 triangles |
 | Siege tower frame: posts, floors, wet hides, side hides, roof, rungs (`belfry.glb`) | `belfry.py` | Made at unit size; `sites.gd` `belfry()` stretches posts, hides and side hides to the tower's height. Wheels, the pole and the flag stay in code |
 | Wheel, cart, wagon and its canvas, woodpile, hay, beehives, trough, scarecrow, fence panel, flower box, rowboat (`outdoor.glb`) | `outdoor.py` | Matches `dressing.gd` in local shape and orientation; the game stretches fence and woodpile to fit. Cargo, flowers and the scarecrow's cloth arms stay in code |
@@ -69,7 +70,7 @@ These are partial matches, not sign-offs.
 
 ## Still drawn in code
 
-The goods on a stall counter stay in code, since they differ by trade. The mill's walls (regional surfaces, which parts cannot carry). Quays: their planks, piles, barrels, crates, sacks, lanterns and nets vary with the length of the pier, so they stay in code; only the crane is a part. Barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Trees and small beasts. The four named bosses.
+The goods on a stall counter stay in code, since they differ by trade. The mill's walls (regional surfaces, which parts cannot carry). Quays: their planks, piles, barrels, crates, sacks, lanterns and nets vary with the length of the pier, so they stay in code; only the crane is a part. Barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Trees, which need a frame-cost measurement before anything is modelled. The four named bosses, which are ordinary actors with existing figures, so their looks are a design choice.
 
 ## Rules to keep
 

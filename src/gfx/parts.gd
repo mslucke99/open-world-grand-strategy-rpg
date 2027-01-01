@@ -12,7 +12,10 @@ const PAINT := {"wood": Color(0.47, 0.33, 0.21), "oak": Color(0.55, 0.38, 0.22),
 	"crust": Color(0.60, 0.38, 0.18), "cheese": Color(0.90, 0.76, 0.38), "meat": Color(0.55, 0.30, 0.17), "bone": Color(0.88, 0.83, 0.72), "pewter": Color(0.52, 0.53, 0.54),
 	"skin": Color(0.83, 0.61, 0.47), "hair": Color(0.26, 0.15, 0.11), "coat": Color(0.27, 0.31, 0.37), "cloak": Color(0.38, 0.42, 0.48), "trim": Color(0.65, 0.50, 0.25),
 	"hose": Color(0.25, 0.26, 0.28), "iris": Color(0.30, 0.24, 0.16), "lip": Color(0.72, 0.42, 0.35), "blush": Color(0.83, 0.55, 0.43),
-		"stone": Color(0.50, 0.48, 0.44), "water": Color(0.22, 0.36, 0.42), "hull": Color(0.24, 0.43, 0.47), "cloth": Color(0.55, 0.24, 0.20), "hide": Color(0.42, 0.31, 0.22), "canvas": Color(0.80, 0.75, 0.62), "mark": Color(0.55, 0.24, 0.20), "tent_dark": Color(0.10, 0.08, 0.07)}
+		"stone": Color(0.50, 0.48, 0.44), "water": Color(0.22, 0.36, 0.42), "hull": Color(0.24, 0.43, 0.47), "cloth": Color(0.55, 0.24, 0.20), "hide": Color(0.42, 0.31, 0.22), "canvas": Color(0.80, 0.75, 0.62), "mark": Color(0.55, 0.24, 0.20), "tent_dark": Color(0.10, 0.08, 0.07),
+	"pelt": Color(0.50, 0.40, 0.30), "ink": Color(0.12, 0.10, 0.09), "tint": Color(0.80, 0.74, 0.62), "head": Color(0.50, 0.40, 0.30), "head_ink": Color(0.22, 0.19, 0.18),
+	"head_tint": Color(0.62, 0.52, 0.42), "head_horn": Color(0.66, 0.60, 0.48), "head_red": Color(0.78, 0.14, 0.10), "head_gold": Color(0.90, 0.68, 0.22),
+	"leg_a": Color(0.40, 0.30, 0.24), "leg_b": Color(0.40, 0.30, 0.24)}
 static var on := true # off, everything is drawn the old way: for comparing the two
 static var _kept := {} # file -> {object name -> [{slot, step, v, n, shade, made}]}
 

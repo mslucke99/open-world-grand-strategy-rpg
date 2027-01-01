@@ -38,6 +38,59 @@ static func _child(b: MB, v: int) -> void:
 	Models._loft(b, [[0, 0.86 if v % 2 else 0.96, 0.055, 0.098, 0.062], [0, 1.09, 0.020, 0.118, 0.112], [0, 1.175, 0.008, 0.066, 0.064]], hair, 9)
 	for s in [-1, 1]: b.box(Vector3(s * 0.040, 1.035, -0.106), Vector3(0.018, 0.022, 0.012), Color(0.12, 0.10, 0.09))
 
+const HIP := {"hen": 0.17, "cat": 0.1872, "dog": 0.36, "sheep": 0.42, "goat": 0.42, "cow": 0.72, "deer": 0.80, "rabbit": 0.08} # the joint the shader bends about, as mesh() sets it
+
+## The same beasts from tools/blender/critters.py, in the detailed set. Each slot is painted with the colour the code gives its
+## part, and with the alpha the shader reads: 1 body, 0.8 head, 0.6 and 0.3 the two pairs of legs. The child is not a beast.
+static func _set_parts(b: MB, kind: String, v: int) -> void:
+	var objects := [kind + "_body", kind + "_head", kind + "_legs"]
+	if kind == "cow" and v == 1: objects.append("cow_spots")
+	if kind == "deer" and v == 0: objects.append("deer_antlers")
+	var paint := _paint(kind, v)
+	for o: String in objects: Parts.add(b, "critters", Transform3D.IDENTITY, paint, o)
+
+static func _paint(kind: String, v: int) -> Dictionary:
+	var tone := func(c: Color, a: float) -> Color: return Color(c.r, c.g, c.b, a)
+	var p := {"white": Color(0.93, 0.90, 0.84), "ink": Color(0.12, 0.10, 0.09), "tint": Color(0.80, 0.74, 0.62)}
+	var body := Color.WHITE
+	var legs := Color.WHITE
+	match kind:
+		"hen":
+			body = [Color(0.86, 0.82, 0.74), Color(0.58, 0.32, 0.16), Color(0.22, 0.19, 0.18)][v]
+			legs = Color(0.86, 0.62, 0.20)
+			p["head_red"] = tone.call(Color(0.78, 0.14, 0.10), 0.8)
+			p["head_gold"] = tone.call(Color(0.90, 0.68, 0.22), 0.8)
+		"cat", "dog":
+			body = ([Color(0.52, 0.36, 0.20), Color(0.24, 0.21, 0.20), Color(0.80, 0.74, 0.62)] if kind == "dog" else [Color(0.74, 0.46, 0.20), Color(0.15, 0.14, 0.15), Color(0.62, 0.61, 0.60)])[v]
+			legs = body
+		"sheep", "goat":
+			var face := Color(0.22, 0.19, 0.18) if v < 2 else Color(0.26, 0.22, 0.20)
+			body = [Color(0.88, 0.85, 0.77), Color(0.80, 0.76, 0.67), Color(0.34, 0.29, 0.26)][v] if kind == "sheep" else [Color(0.72, 0.66, 0.56), Color(0.45, 0.34, 0.25), Color(0.85, 0.83, 0.78)][v]
+			legs = face
+			p["head_ink"] = tone.call(face, 0.8)
+			p["head_tint"] = tone.call(Color(0.62, 0.52, 0.42), 0.8)
+			p["head_horn"] = tone.call(Color(0.62, 0.57, 0.48), 0.8)
+		"cow":
+			body = [Color(0.50, 0.28, 0.15), Color(0.86, 0.82, 0.76), Color(0.24, 0.20, 0.18)][v]
+			legs = body.darkened(0.12)
+			p["tint"] = Color(0.80, 0.62, 0.56)
+			p["ink"] = Color(0.28, 0.18, 0.13)
+			p["head_tint"] = tone.call(Color(0.72, 0.56, 0.50), 0.8)
+			p["head_horn"] = tone.call(Color(0.86, 0.81, 0.70), 0.8)
+		"deer":
+			body = [Color(0.54, 0.35, 0.20), Color(0.58, 0.40, 0.24), Color(0.48, 0.32, 0.19)][v]
+			legs = body.darkened(0.15)
+			p["tint"] = Color(0.82, 0.74, 0.62)
+			p["head_horn"] = tone.call(Color(0.70, 0.62, 0.48), 0.8)
+		"rabbit":
+			body = [Color(0.50, 0.42, 0.32), Color(0.60, 0.52, 0.42), Color(0.42, 0.36, 0.30)][v]
+			p["white"] = Color(0.93, 0.91, 0.87)
+	p["pelt"] = body
+	p["head"] = tone.call(body, 0.8)
+	p["leg_a"] = tone.call(legs, 0.6)
+	p["leg_b"] = tone.call(legs, 0.3)
+	return p
+
 static func mesh(kind: String, variant: int) -> Mesh: # alpha: 1 body, 0.8 head, 0.6 and 0.3 the two pairs of legs
 	var key := [kind, variant % (6 if kind == "child" else 3)]
 	if _meshes.has(key): return _meshes[key]
@@ -45,9 +98,13 @@ static func mesh(kind: String, variant: int) -> Mesh: # alpha: 1 body, 0.8 head,
 	var v := variant % 3
 	var part := func(c: Color, a: float) -> Color: return Color(c.r, c.g, c.b, a)
 	var hip := 0.5
+	var from_set := kind != "child" and Parts.file("critters").has(kind + "_body") # the detailed set has this beast
+	if from_set:
+		hip = HIP[kind]
+		_set_parts(b, kind, v)
 	var legs := func(x: float, z0: float, z1: float, h: float, r: float, c: Color) -> void:
 		for q in [[x, z0, 0.6], [-x, z0, 0.3], [x, z1, 0.3], [-x, z1, 0.6]]: b.cyl(Vector3(q[0], 0.0, q[1]), r * 0.75, r, h, part.call(c, q[2]), 5)
-	match kind:
+	match ("" if from_set else kind): # nothing is drawn in code for a beast that the detailed set has
 		"child":
 			hip = 0.50
 			_child(b, variant % 6)

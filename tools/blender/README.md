@@ -121,6 +121,16 @@ The part closes the stern with a transom, which the code never had, and `sites.g
 Light graphics. The mast, which the stays run to but the code never drew, is now drawn by both. `-- ships` lines one up beside
 the code (`old` for the code alone).
 
+## The small beasts
+
+`critters.py` makes the hen, cat, dog, sheep, goat, cow, deer and rabbit of `src/world3d/critters.gd` into
+`assets/parts/fine/critters.glb`: a body, a head and two pairs of legs for each, and a spots object for the black and white cow
+and an antler object for the stag. The game does not skeleton these. Its vertex shader bends the legs and heads by the alpha of
+each vertex colour, so the alpha is carried in the slot: `pelt`, `ink` and `tint` at 1 (never moved), `head*` at 0.8 (turns
+about the neck), and `leg_a` at 0.6 and `leg_b` at 0.3 (the two diagonal pairs). `critters.gd` paints each slot with the colour
+and alpha its code gives, and keeps the code drawing for Light graphics. The child is a person, not a beast, and stays in code.
+`-- critters` lines up one of each kind beside the code (`old` for the code alone).
+
 ## The quay crane
 
 `quay.py` makes the crane at the end of a pier (post, jib and hoist line) into `assets/parts/fine/quay.glb`. Its size does not
