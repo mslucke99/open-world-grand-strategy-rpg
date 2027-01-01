@@ -125,10 +125,10 @@ def spears_part():
         rope(part, [base, top], [0.030, 0.022], "wood~3", sides=8)  # the ash shaft, a lighter wood
         rope(part, [(top[0], 2.22, top[2]), (top[0], 2.29, top[2])], 0.026, "steel", sides=8)  # the socket
         _blade(part, top, a)
-    for y in (0.9, 1.6):  # the cord wound round the bundle where the shafts cross
-        r = 0.55 - 0.45 * y / 2.3 + 0.04
-        ring = [(r * math.cos(TAU * k / 16), y, r * math.sin(TAU * k / 16)) for k in range(16)]
-        rope(part, ring, 0.011, "cord", sides=5, closed=True)
+    # one binding where the shafts cross: each shaft runs through the axis at about y 1.955, so the bundle is no wider there than the shafts
+    y = 1.955
+    ring = [(0.030 * math.cos(TAU * k / 14), y, 0.030 * math.sin(TAU * k / 14)) for k in range(14)]
+    rope(part, ring, 0.009, "cord", sides=4, closed=True)
     return part
 
 
@@ -138,10 +138,9 @@ def rail_part():
     for x in (-1.3, 1.3):
         rope(part, [(x, -0.1, 0.0), (x, 1.1, 0.0)], [0.05, 0.04], "wood", sides=6)
     part.box((0.0, 1.0, 0.0), (2.8, 0.08, 0.08), "wood~-2", chamfer=0.01)
-    for x in (-1.3, 1.3):  # the cord lashings where the posts meet the rail
-        for y in (0.92, 1.08):
-            ring = [(x + 0.06 * math.cos(TAU * k / 12), y, 0.06 * math.sin(TAU * k / 12)) for k in range(12)]
-            rope(part, ring, 0.012, "cord", sides=4, closed=True)
+    for x in (-1.3, 1.3):  # a tight cord wrap where each post meets the rail: three turns round the post, across the rail's faces
+        pts = [(x + 0.052 * math.cos(TAU * k / 10), 0.95 + 0.10 * k / 29.0, 0.052 * math.sin(TAU * k / 10)) for k in range(30)]
+        rope(part, pts, 0.011, "cord", sides=4)
     for i in range(4):  # a peg under the rail for each shield, going into its top
         x = -0.98 + 0.65 * i
         rope(part, [(x, 0.975, 0.0), (x, 0.86, 0.12)], 0.014, "wood~2", sides=5)
@@ -157,9 +156,9 @@ def shield_part():
         return turn((x, y, z), *rot)
 
     # the back: five planks, alternately two shades, with two battens across and a grip
-    R = 0.282
-    for e in range(5):
-        x0, x1 = -R + 2 * R * e / 5.0, -R + 2 * R * (e + 1) / 5.0
+    R = 0.29  # out to the rim's inner edge, so no sky shows between the boards and the rim
+    for e in range(6):
+        x0, x1 = -R + 2 * R * e / 6.0, -R + 2 * R * (e + 1) / 6.0
         h0, h1 = math.sqrt(R * R - x0 * x0), math.sqrt(R * R - x1 * x1)
         part.quad(at(x0, 0.0, -h0), at(x1, 0.0, -h1), at(x1, 0.0, h1), at(x0, 0.0, h0), "wood" if e % 2 == 0 else "wood~-2", at(0.0, 0.03, 0.0))
     for z in (-0.16, 0.16):
@@ -213,10 +212,18 @@ def pot_part():
         ang = 2.1 * i
         foot = (math.cos(ang) * 0.95, 0.0, math.sin(ang) * 0.95)
         rope(part, [foot, (0.0, 1.75, 0.0)], [0.035, 0.025], "wood", sides=6)
-    for y, r in ((1.62, 0.12), (1.52, 0.17)):
-        ring = [(r * math.cos(TAU * k / 14), y, r * math.sin(TAU * k / 14)) for k in range(14)]
-        rope(part, ring, 0.012, "cord", sides=4, closed=True)
-    rope(part, [(0.0, 1.20, 0.0), (0.0, 1.72, 0.0)], 0.014, "iron", sides=5)  # the chain, hooked to the handle
+    # one tight binding of three turns at the top of the tripod, touching all three legs (each leg is radial, 0.95 at the foot, 0 at the apex)
+    pts = []
+    for k in range(36):
+        th = TAU * k / 12.0
+        y = 1.58 + 0.03 * k / 35.0
+        R = 0.95 * (1.0 - y / 1.75) + 0.037
+        pts.append((R * math.cos(th), y, R * math.sin(th)))
+    rope(part, pts, 0.010, "cord", sides=4)
+    # the chain: from the handle's top, straight up to the binding, and a short hook from its top to the binding itself
+    top = (0.0, pts[3][1], 0.0)  # pts[3] is at a quarter turn, where it stands clear of the legs
+    rope(part, [(0.0, 1.21, 0.0), top], 0.012, "iron", sides=5)
+    rope(part, [top, pts[3]], 0.009, "iron", sides=4)
     rope(part, [(-0.27, 1.03, 0.0), (-0.25, 1.14, 0.0), (-0.15, 1.20, 0.0), (0.0, 1.21, 0.0), (0.15, 1.20, 0.0), (0.25, 1.14, 0.0), (0.27, 1.03, 0.0)],
          0.022, "iron", sides=5)
     # the pot: round belly, thick rim, an open mouth and a dark inside
@@ -229,7 +236,8 @@ def pot_part():
         return "ink" if j >= 10 else "iron"
 
     lathe(part, profile, pot_face, sides=20)
-    lathe(part, [(0.0, 0.93), (0.245, 0.93), (0.245, 0.945), (0.0, 0.945)], lambda j, i: "leather" if j < 3 else None, sides=20)
+    # the stew: a brown disc lying in the pot a little below the rim, its edge sunk into the wall
+    lathe(part, [(0.0, 0.985), (0.245, 0.985), (0.245, 0.995), (0.0, 0.995)], lambda j, i: "cord" if j < 3 else None, sides=20)
     return part
 
 
@@ -246,11 +254,15 @@ def target_part():
     def tw(base, local):
         return add(base, turn(local, TILT, 0.0, 0.0))
 
-    straw = {0: "straw~-2", 1: "straw~-2", 2: "straw", 3: "straw~-3", 4: "straw", 5: "straw~-3", 6: "straw"}
-    lathe(part, [(0.0, 0.0), (0.62, 0.0), (0.62, 0.14), (0.60, 0.14), (0.56, 0.14), (0.52, 0.14), (0.48, 0.14), (0.46, 0.14), (0.0, 0.14)],
+    # the straw disc: coiled rings on the back as on the front, and the rim
+    straw = {0: "straw~-2", 1: "straw", 2: "straw~-3", 3: "straw", 4: "straw~-3", 5: "straw", 6: "straw~-2",
+             7: "straw", 8: "straw~-3", 9: "straw", 10: "straw~-3", 11: "straw"}
+    lathe(part, [(0.0, 0.0), (0.46, 0.0), (0.48, 0.0), (0.52, 0.0), (0.56, 0.0), (0.60, 0.0), (0.62, 0.0), (0.62, 0.14), (0.60, 0.14),
+                 (0.56, 0.14), (0.52, 0.14), (0.48, 0.14), (0.46, 0.14), (0.0, 0.14)],
           lambda j, i: straw.get(j), sides=24, origin=bases[0], rot=(TILT, 0.0, 0.0))
-    rope(part, [tw(bases[0], (0.615 * math.cos(TAU * k / 16), 0.07, 0.615 * math.sin(TAU * k / 16))) for k in range(16)], 0.018, "cord",
-         sides=5, closed=True)  # the bound edge
+    # the bound edge, lying flush against the rim
+    rope(part, [tw(bases[0], (0.612 * math.cos(TAU * k / 16), 0.07, 0.612 * math.sin(TAU * k / 16))) for k in range(16)], 0.010, "cord",
+         sides=5, closed=True)
     for base, r, slot in ((bases[1], 0.46, "white"), (bases[2], 0.30, "dye"), (bases[3], 0.14, "brass")):
         lathe(part, [(0.0, 0.0), (r, 0.0), (r, 0.14), (0.0, 0.14)], lambda j, i, s=slot: s if j in (1, 2) else None, sides=24,
               origin=base, rot=(TILT, 0.0, 0.0))
@@ -264,28 +276,49 @@ def target_part():
 
 
 # ---------------------------------------------------------------- the gabion
+def _withy_band(part, y0, y1, phase, slot):
+    """One band of the wall: a closed ring of 16 sides, out past a stake and in between, with an outer side and an upper lip.
+    The stakes are the even sides (8 of them). Every second band has its over and under the other way round."""
+    n = 16
+
+    def radius(y, i):
+        stake = i % 2 == 0
+        out = stake if phase == 0 else not stake
+        return (0.42 + 0.08 * y) + (0.010 if out else -0.008)  # the cone: 0.42 at the foot, 0.50 at the rim
+
+    def point(y, i, r):
+        a = TAU * i / n
+        return (r * math.cos(a), y, r * math.sin(a))
+
+    for i in range(n):
+        j = (i + 1) % n
+        rb0, rb1 = radius(y0, i), radius(y0, j)
+        rt0, rt1 = radius(y1, i), radius(y1, j)
+        part.quad(point(y0, i, rb0), point(y0, j, rb1), point(y1, j, rt1), point(y1, i, rt0), slot, (0.0, (y0 + y1) / 2.0, 0.0))
+        # the upper lip: from the outer edge inwards, 1.4 cm wide, lying a little above the band's top
+        li0, li1 = rt0 - 0.014, rt1 - 0.014
+        mid_r = (rt0 + rt1) / 2.0 - 0.007
+        mid_a = TAU * (i + 0.5) / n
+        part.quad(point(y1, i, rt0), point(y1, j, rt1), point(y1 + 0.004, j, li1), point(y1 + 0.004, i, li0), slot,
+                  (mid_r * math.cos(mid_a), y1 - 0.004, mid_r * math.sin(mid_a)))
+
+
 def gabion_part():
+    """A full wicker basket: seven closed bands of withies from the ground to the rim, the earth heaped to the edge."""
     part = Part("gabion")
-    lathe(part, [(0.0, 0.0), (0.42, 0.0), (0.50, 1.0), (0.0, 1.0)], lambda j, i: "bark" if j in (1, 2) else None, sides=16)  # the earth
-    for q, y in enumerate((0.18, 0.5, 0.82)):  # the withies, over and under the stakes
-        rad = 0.42 + 0.08 * y
-        pts = []
-        for j in range(20):
-            ph = TAU * j / 20.0
-            if j % 2 == 0:
-                r = rad + 0.038 if (j // 2 + q) % 2 == 0 else rad - 0.012
-            else:
-                r = rad + 0.012
-            pts.append((r * math.cos(ph), y, r * math.sin(ph)))
-        rope(part, pts, 0.017, "cord", sides=4, closed=True)
-    rim = [((0.42 + 0.08 * 0.97 + 0.03) * math.cos(TAU * j / 20.0), 0.97, (0.42 + 0.08 * 0.97 + 0.03) * math.sin(TAU * j / 20.0)) for j in range(20)]
-    rope(part, rim, 0.026, "cord~2", sides=4, closed=True)  # the rim
-    for k in range(10):  # upright stakes
-        a = TAU * k / 10.0
-        rope(part, [(0.42 * math.cos(a), -0.04, 0.42 * math.sin(a)), (0.5 * math.cos(a), 1.04, 0.5 * math.sin(a))], 0.018, "wood", sides=4)
-    part.ball((0.0, 0.98, 0.0), 0.44, "bark", seg=4, squash=(1.0, 0.5, 1.0))  # the earth heaped in the top
-    _blob(part, (0.16, 1.14, 0.08), 0.07, 0.06, 0.06, 20, "stone")
-    _blob(part, (-0.12, 1.16, -0.10), 0.06, 0.05, 0.05, 21, "stone~-3")
+    bands = 7
+    h = 1.0 / bands
+    for k in range(bands):  # alternate cord and a darker cord
+        top = (k + 1) * h + (0.012 if k < bands - 1 else 0.0)  # each band overlaps the one above it, but the top band stops at the rim
+        _withy_band(part, k * h, top, k % 2, "cord" if k % 2 == 0 else "cord~-3")
+    for k in range(8):  # upright stakes on the outside, from below the ground to 3 cm above the rim, kept inside the footprint
+        a = TAU * k / 8.0
+        rope(part, [(0.41 * math.cos(a), -0.02, 0.41 * math.sin(a)), (0.485 * math.cos(a), 1.03, 0.485 * math.sin(a))], 0.013, "wood", sides=4)
+    # the earth heaped to the edge of the rim, with two stones on it
+    lathe(part, [(0.0, 0.98), (0.482, 0.98), (0.482, 1.0), (0.46, 1.03), (0.30, 1.09), (0.15, 1.13), (0.0, 1.15)],
+          lambda j, i: "bark" if 1 <= j <= 5 else None, sides=16)
+    _blob(part, (0.15, 1.10, 0.07), 0.07, 0.06, 0.05, 20, "stone")
+    _blob(part, (-0.22, 1.04, -0.08), 0.06, 0.05, 0.05, 21, "stone~-3")
     return part
 
 
