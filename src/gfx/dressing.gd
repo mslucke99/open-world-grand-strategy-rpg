@@ -142,7 +142,7 @@ static func sacks(b: MB, p: Vector3, yaw: float) -> void:
 		b.cyl(p + bs * (q + Vector3(0.0, 0.18, 0.0)), 0.10, 0.05, 0.17, Color(0.62, 0.52, 0.36), 5)
 
 static func woodpile(b: MB, p: Vector3, yaw: float, wide := 2.0) -> void:
-	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(wide / 2.0, 1.0, 1.0)), p), {}, "woodpile"): return
+	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(wide / 2.0, 1.0, 1.0)), p), {}, "woodpile"): return
 	var bs := Basis(Vector3.UP, yaw)
 	for row in 4:
 		var n := int(wide / 0.27) - row % 2
@@ -182,7 +182,7 @@ static func wheel(b: MB, p: Vector3, yaw: float, r: float) -> void:
 
 static func flowerbox(b: MB, p: Vector3, yaw: float, w: float, col: Color) -> void:
 	var bs := Basis(Vector3.UP, yaw)
-	if not Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(w, 1.0, 1.0)), p), {}, "flowerbox"):
+	if not Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(w, 1.0, 1.0)), p), {}, "flowerbox"):
 		b.box(p, Vector3(w, 0.17, 0.22), WOOD, Vector3(0, yaw, 0))
 	var g := b.surface(Flora.material())
 	for i in 7:
@@ -204,7 +204,7 @@ static func fence(b: MB, a: Vector3, z: Vector3, col := WOOD) -> void:
 	var yaw := atan2(-d.z, d.x)
 	if Parts.file("outdoor").has("fence"): # a panel to each stretch, stretched to fit it
 		var span := Vector2(d.x, d.z).length()
-		for i in n: Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(span / n / 1.5, 1.0, 1.0)), a.lerp(z, (i + 0.5) / n)), {"wood": col}, "fence")
+		for i in n: Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(span / n / 1.5, 1.0, 1.0)), a.lerp(z, (i + 0.5) / n)), {"wood": col}, "fence")
 		return
 	for i in n + 1: b.box(a.lerp(z, float(i) / n) + Vector3.UP * 0.42, Vector3(0.11, 1.05, 0.11), col, Vector3(0, yaw + i * 0.3, 0.03 * (i % 3 - 1)))
 	for y in [0.40, 0.76]:

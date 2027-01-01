@@ -286,7 +286,7 @@ static func lighthouse(b: MB, p: Vector3, tall := 15.0) -> void:
 
 # ---------------------------------------------------------------- the fair
 static func awning(b: MB, p: Vector3, yaw: float, w: float, d: float, col: Color) -> void: # striped, sloping to the front, with a scalloped edge
-	if Parts.add(b, "siege", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(w / 3.8, 1.0, d / 2.6)), p), {"cloth": col}, "awning"): return
+	if Parts.add(b, "siege", Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(w / 3.8, 1.0, d / 2.6)), p), {"cloth": col}, "awning"): return
 	var bs := Basis(Vector3.UP, yaw)
 	var n := 8
 	for i in n:

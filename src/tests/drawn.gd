@@ -90,6 +90,15 @@ static func around(b: MB) -> AABB:
 	for p in all: box = box.expand(p)
 	return box
 
+static func _turned() -> Dictionary: # drawn a quarter turn round, and far from as wide as they are deep
+	var o := Vector3.ZERO
+	return {
+		"awning": ["siege", func(b: MB, _r): Sites.awning(b, o, PI / 2, 6.0, 1.6, CLOTH)],
+		"woodpile": ["outdoor", func(b: MB, _r): Dressing.woodpile(b, o, PI / 2, 4.0)],
+		"flowerbox": ["outdoor", func(b: MB, _r): Dressing.flowerbox(b, o, PI / 2, 2.4, CLOTH)],
+		"fence": ["outdoor", func(b: MB, _r): Dressing.fence(b, o, Vector3(0, 0, 2.9))],
+		"bales": ["home", func(b: MB, r): Furnish.draw("bales", b, o, PI / 2, 3.0, 1.2, r, {})]}
+
 static func check() -> void:
 	var was := Look.level
 	Look.level = 2
@@ -120,6 +129,22 @@ static func check() -> void:
 		if not a.grow(slack).encloses(b) or not b.grow(slack).encloses(a): wrong.append("it takes other room than the drawing: %s, and the drawing %s" % [b, a])
 		print("alike %s: %d triangles in code, %d with the part%s" % [name, corners(code[0]).size() / 3, corners(part[0]).size() / 3, "" if wrong.is_empty() else " | FAIL: " + "; ".join(wrong)])
 		bad += wrong.size()
+	var turned := _turned()
+	for name: String in turned: # a part that is stretched to fit must be stretched along itself, whichever way it faces
+		if Parts.file(turned[name][0]).is_empty(): continue
+		var boxes := []
+		for with_parts in [false, true]:
+			var b := MB.new()
+			var r := RandomNumberGenerator.new()
+			r.seed = 7
+			Look.level = 2 if with_parts else 0
+			turned[name][1].call(b, r)
+			boxes.append(around(b))
+		Look.level = 2
+		var off := maxf((boxes[0].size - boxes[1].size).abs().x, (boxes[0].size - boxes[1].size).abs().z)
+		if off > 0.3:
+			print("alike %s, turned: FAIL: %s, and the drawing %s" % [name, boxes[1], boxes[0]])
+			bad += 1
 	Look.level = 0 # Light draws every one of them in code
 	for name: String in list(): assert(Parts.file(list()[name][0]).is_empty(), "%s has a plain set" % name)
 	Look.level = was
