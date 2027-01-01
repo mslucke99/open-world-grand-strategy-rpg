@@ -38,6 +38,7 @@ var _terrain_mat: ShaderMaterial
 var _sea_mat: ShaderMaterial
 var _river_mat: ShaderMaterial
 var meadow := Meadow.new(self)
+var thicket := preload("res://src/world3d/thicket.gd").new(self) # the trees close to you
 var soundscape := Soundscape.new(self) # what you hear
 var ambience := Ambience.new(self) # what drifts, flies and glimmers
 var critters := Critters.new(self) # beasts that are nobody's enemy
@@ -477,6 +478,7 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 		var big: bool = tree or key[0] in ["rock", "stack"]
 		var near := _multi(Flora.mesh(key[0], key[1]), by[key], NEAR if big else 215.0)
 		parent.add_child(near)
+		if tree: near.set_meta("stand", [key, by[key]])
 		if key[0] in ["fern", "mushrooms", "reeds", "dune", "heather", "wrack", "shells", "scree", "cotton"]: near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not big: continue
 		var far := _multi(Flora.mesh(key[0], key[1], true), by[key], 1500.0 if tree else 700.0)
@@ -1099,6 +1101,7 @@ func _process(dt: float) -> void:
 	waterfalls.tick(dt)
 	if dungeon == null:
 		meadow.update()
+		thicket.update()
 		ambience.tick(dt)
 		critters.tick(dt)
 		_move_wagons(dt)

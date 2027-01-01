@@ -442,6 +442,28 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 	_meshes[key] = made.mesh()
 	return _meshes[key]
 
+## The same tree for somebody standing next to it, from a part: the boughs and leaves are where mesh() has them. null where there is none.
+const CLOSE := {"oak": "leafy", "birch": "leafy", "apple": "leafy", "spruce": "needled", "pine": "needled"}
+const LEAVES := {"oak": [Color(0.20, 0.30, 0.14), Color(0.47, 0.57, 0.25)], "apple": [Color(0.24, 0.34, 0.16), Color(0.52, 0.60, 0.30)], "birch": [Color(0.34, 0.44, 0.17), Color(0.62, 0.69, 0.33)],
+	"spruce": [Color(0.10, 0.20, 0.15), Color(0.24, 0.40, 0.25)], "pine": [Color(0.15, 0.25, 0.16), Color(0.34, 0.46, 0.27)]}
+static func close(kind: String, variant := 0) -> Mesh:
+	var key := [kind, variant, "close"]
+	if _meshes.has(key): return _meshes[key]
+	var b := MB.new()
+	if not close_into(b, kind, variant): return null
+	var m := b.mesh()
+	m.surface_set_material(0, material())
+	_meshes[key] = m
+	return m
+
+static func close_into(b: MB, kind: String, variant: int) -> bool:
+	if not CLOSE.has(kind): return false
+	var sort := NEEDLE if CLOSE[kind] == "needled" else LEAF # the shader knows by this what falls in autumn and what does not
+	var c: Array = LEAVES[kind]
+	var bark: Color = {"birch": Color(0.80, 0.78, 0.72), "pine": Color(0.47, 0.30, 0.20), "spruce": BARK.darkened(0.1)}.get(kind, BARK)
+	return Parts.add(b, CLOSE[kind], Transform3D.IDENTITY, {"bark": bark, "scar": Color(0.17, 0.15, 0.14), "leaf_low": of(c[0], sort), "leaf": of(c[0].lerp(c[1], 0.5), sort), "leaf_high": of(c[1], sort),
+		"fruit": of(Color(0.78, 0.31, 0.16), NEEDLE)}, kind + str(variant))
+
 static func mushroom(b: MB, p: Vector3, h: float, cap: Color) -> void:
 	b.cyl(p, h * 0.16, h * 0.12, h, Color(0.86, 0.81, 0.70), 5)
 	b.cyl(p + Vector3.UP * h * 0.86, h * 0.56, h * 0.10, h * 0.42, cap, 7)

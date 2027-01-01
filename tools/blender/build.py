@@ -1,6 +1,8 @@
 """Makes every part and writes it under assets/parts. See README.md here.
 
-    blender --background --factory-startup --python-exit-code 1 --python tools/blender/build.py -- [--view FILE.blend]
+    blender --background --factory-startup --python-exit-code 1 --python tools/blender/build.py -- [--view FILE.blend] [--only camp,yard]
+
+--only makes those detailed sets and leaves every other file alone. Use it while you work on one: a whole build writes them all.
 """
 import os
 import sys
@@ -27,9 +29,28 @@ import tents       # noqa: E402
 import ships       # noqa: E402
 import quay        # noqa: E402
 import critters    # noqa: E402
+import importlib  # noqa: E402
+
+# the newer detailed sets: each is a script here with pieces(), and goes to fine/<name>.glb
+NEWER = ["camp", "delve", "holy", "home", "yard", "leafy", "needled"]
 
 out = os.path.normpath(os.path.join(here, "..", "..", "assets", "parts"))
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+
+def newer(names):
+    kit.Part.fine = True
+    for name in names:
+        if os.path.exists(os.path.join(here, name + ".py")):
+            kit.write(importlib.import_module(name).pieces(), os.path.join(out, "fine", name + ".glb"))
+        else:
+            print("NOT MADE YET: " + name)
+    kit.Part.fine = False
+
+
+if "--only" in args:
+    newer(args[args.index("--only") + 1].split(","))
+    sys.exit(0)
 
 made = {name: make() for name, make in props.ALL.items()}
 for name, part in made.items():
@@ -59,7 +80,7 @@ kit.write(tents.pieces(), os.path.join(out, "fine", "tents.glb"))
 kit.write(ships.pieces(), os.path.join(out, "fine", "ships.glb"))
 kit.write(quay.pieces(), os.path.join(out, "fine", "quay.glb"))
 kit.write(critters.pieces(), os.path.join(out, "fine", "critters.glb"))
-kit.Part.fine = False
+newer(NEWER)
 
 if "--view" in args:
     shown = [(part, (i * 1.2 - 2.4, 0.0, 0.0)) for i, part in enumerate(made.values())]

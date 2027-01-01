@@ -281,17 +281,20 @@ static func mill(b: MB, p: Vector3, yaw: float, stone: Color) -> Node3D:
 	b.box(p + bs * Vector3(0, 1.0, 2.56), Vector3(1.1, 2.1, 0.16), Color("#624431"), Vector3(-0.06, yaw, 0))
 	for y in [3.4, 5.6]: b.surface(pane()).box(p + bs * Vector3(0, y, 2.66 - y * 0.108), Vector3(0.55, 0.7, 0.10), Color("#585044"), Vector3(-0.1, yaw, 0))
 	b.cyl(p + bs * Vector3(0, 7.95, 1.0), 0.17, 0.14, 1.75, WOOD, 7, Vector3(PI / 2, yaw, 0))
-	var sails := MB.new()
-	sails.cyl(Vector3(0, 0, -0.15), 0.3, 0.24, 0.42, WOOD, 7, Vector3(PI / 2, 0, 0))
+	var turning := MB.new()
+	sails(turning)
+	var node := turning.node()
+	node.transform = Transform3D(bs, p + bs * Vector3(0, 7.95, 2.85))
+	return node
+
+static func sails(b: MB) -> void: # a mill's, about the middle of their axle, facing +z
+	b.cyl(Vector3(0, 0, -0.15), 0.3, 0.24, 0.42, WOOD, 7, Vector3(PI / 2, 0, 0))
 	for i in 4:
 		var t := Basis(Vector3.BACK, i * PI / 2)
 		var turn := Vector3(0, 0, i * PI / 2)
-		sails.box(t * Vector3(0, 2.75, 0), Vector3(0.14, 5.3, 0.12), WOOD, turn)
-		for k in 8: sails.box(t * Vector3(0.45, 1.0 + k * 0.6, 0.02), Vector3(0.95, 0.06, 0.05), WOOD, turn)
-		sails.box(t * Vector3(0.48, 3.1, -0.03), Vector3(0.86, 4.3, 0.03), Color(0.86, 0.82, 0.72), turn)
-	var node := sails.node()
-	node.transform = Transform3D(bs, p + bs * Vector3(0, 7.95, 2.85))
-	return node
+		b.box(t * Vector3(0, 2.75, 0), Vector3(0.14, 5.3, 0.12), WOOD, turn)
+		for k in 8: b.box(t * Vector3(0.45, 1.0 + k * 0.6, 0.02), Vector3(0.95, 0.06, 0.05), WOOD, turn)
+		b.box(t * Vector3(0.48, 3.1, -0.03), Vector3(0.86, 4.3, 0.03), Color(0.86, 0.82, 0.72), turn)
 
 static func rowboat(b: MB, p: Vector3, yaw: float, col: Color) -> void:
 	if Parts.add(b, "outdoor", Transform3D(Basis(Vector3.UP, yaw), p), {"hull": col}, "rowboat"): return

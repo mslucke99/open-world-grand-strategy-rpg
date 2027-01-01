@@ -68,17 +68,31 @@ static func arch(b: MB, o: Vector3, r: RandomNumberGenerator) -> void: # a hill 
 		var q := o + Vector3(s * 19.0 + r.randf_range(-6, 6), 0.2, r.randf_range(-6, 6))
 		Flora.clump(b, q, Vector3.ONE * r.randf_range(0.7, 2.0), ROCK, LIT, r, true, 0.18)
 
+static func _chain(m: MB, pts: Array, r0: float, r1: float, col: Color, sides := 6) -> void:
+	for i in pts.size() - 1: Flora.limb(m, pts[i], pts[i + 1], lerpf(r0, r1, float(i) / (pts.size() - 1)), lerpf(r0, r1, float(i + 1) / (pts.size() - 1)), col.darkened(0.03 * (i % 2)), sides)
+
+static func vertebra(b: MB, p: Vector3, bone: Color) -> void: # one of the back's, and the spine that stands on it
+	b.ball(p, 1.05, bone, 0.85, 8)
+	b.box(p + Vector3.UP * 1.25, Vector3(0.36, 1.9, 0.9), bone.darkened(0.05), Vector3(-0.35, 0, 0))
+
+static func great_skull(b: MB, h: Vector3, bone: Color, r: RandomNumberGenerator) -> void: # its nose towards +z, its jaw on the ground at h
+	Flora.clump(b, h + Vector3(0, 3.4, 0), Vector3(3.6, 3.1, 4.0), bone.darkened(0.12), bone, r, true, 0.05)
+	Flora.clump(b, h + Vector3(0, 2.3, 5.0), Vector3(2.3, 1.7, 4.0), bone.darkened(0.12), bone, r, true, 0.05)
+	for s in [-1, 1]:
+		b.ball(h + Vector3(s * 2.75, 3.6, 2.2), 1.05, Color(0.07, 0.06, 0.06), 1.1, 9)
+		b.ball(h + Vector3(s * 0.8, 3.1, 8.5), 0.42, Color(0.07, 0.06, 0.06), 1.0, 6)
+		_chain(b, [h + Vector3(s * 2.9, 5.0, -1.6), h + Vector3(s * 5.4, 6.6, -3.4), h + Vector3(s * 7.0, 9.4, -3.6), h + Vector3(s * 6.7, 12.2, -1.8)], 0.85, 0.05, bone.darkened(0.2), 7)
+		for i in 7: b.cyl(h + Vector3(s * (2.0 - i * 0.08), 1.5, 2.6 + i * 0.95), 0.24, 0.0, 1.1 + 0.8 * (1.0 if i == 5 else 0.0), bone.lightened(0.08), 5, Vector3(PI, 0, 0))
+		_chain(b, [h + Vector3(s * 2.5, 1.5, -0.6), h + Vector3(s * 2.1, 0.2, 4.0), h + Vector3(s * 0.6, 0.1, 8.0)], 0.6, 0.35, bone.darkened(0.08))
+
 static func bones(b: MB, o: Vector3, foot: Callable, r: RandomNumberGenerator) -> void: # it lay down here before there were roads
 	var bone := Color(0.80, 0.76, 0.66)
 	var g := b.surface(Flora.material())
-	var chain := func(m: MB, pts: Array, r0: float, r1: float, col: Color, sides := 6) -> void:
-		for i in pts.size() - 1: Flora.limb(m, pts[i], pts[i + 1], lerpf(r0, r1, float(i) / (pts.size() - 1)), lerpf(r0, r1, float(i + 1) / (pts.size() - 1)), col.darkened(0.03 * (i % 2)), sides)
 	for i in 21: # the back, high in the middle, down into the ground behind
 		var z := -34.0 + i * 2.8
 		var y := 11.8 * sin(clampf((z + 38.0) / 66.0, 0.0, 1.0) * PI) + 0.4
 		var p := o + Vector3(sin(i * 0.22) * 1.2, y, z)
-		b.ball(p, 1.05, bone, 0.85, 8)
-		b.box(p + Vector3.UP * 1.25, Vector3(0.36, 1.9, 0.9), bone.darkened(0.05), Vector3(-0.35, 0, 0))
+		vertebra(b, p, bone)
 		if i < 5 or i > 17: continue
 		var size := sin((i - 4) / 14.0 * PI) * 0.45 + 0.6
 		for s in [-1, 1]:
@@ -87,17 +101,10 @@ static func bones(b: MB, o: Vector3, foot: Callable, r: RandomNumberGenerator) -
 			for k in 8:
 				var a := k / 7.0 * 2.75
 				pts.append(p + Vector3(s * sin(a) * 7.6 * size, -(1.0 - cos(a)) * y * 0.52, -k * 0.16))
-			chain.call(b, pts, 0.52, 0.16, bone.darkened(r.randf() * 0.07))
+			_chain(b, pts, 0.52, 0.16, bone.darkened(r.randf() * 0.07))
 	var h := o + Vector3(1.0, 0, 27.5) # the skull, jaw on the ground
 	h.y = foot.call(h)
-	Flora.clump(b, h + Vector3(0, 3.4, 0), Vector3(3.6, 3.1, 4.0), bone.darkened(0.12), bone, r, true, 0.05)
-	Flora.clump(b, h + Vector3(0, 2.3, 5.0), Vector3(2.3, 1.7, 4.0), bone.darkened(0.12), bone, r, true, 0.05)
-	for s in [-1, 1]:
-		b.ball(h + Vector3(s * 2.75, 3.6, 2.2), 1.05, Color(0.07, 0.06, 0.06), 1.1, 9)
-		b.ball(h + Vector3(s * 0.8, 3.1, 8.5), 0.42, Color(0.07, 0.06, 0.06), 1.0, 6)
-		chain.call(b, [h + Vector3(s * 2.9, 5.0, -1.6), h + Vector3(s * 5.4, 6.6, -3.4), h + Vector3(s * 7.0, 9.4, -3.6), h + Vector3(s * 6.7, 12.2, -1.8)], 0.85, 0.05, bone.darkened(0.2), 7)
-		for i in 7: b.cyl(h + Vector3(s * (2.0 - i * 0.08), 1.5, 2.6 + i * 0.95), 0.24, 0.0, 1.1 + 0.8 * (1.0 if i == 5 else 0.0), bone.lightened(0.08), 5, Vector3(PI, 0, 0))
-		chain.call(b, [h + Vector3(s * 2.5, 1.5, -0.6), h + Vector3(s * 2.1, 0.2, 4.0), h + Vector3(s * 0.6, 0.1, 8.0)], 0.6, 0.35, bone.darkened(0.08))
+	great_skull(b, h, bone, r)
 	for i in 16:
 		var q := o + Vector3(r.randf_range(-9, 9), 0, r.randf_range(-26, 20))
 		q.y = foot.call(q)
@@ -173,14 +180,21 @@ static func lair(b: MB, o: Vector3, foot: Callable, r: RandomNumberGenerator) ->
 		for s in [-1, 1]: Flora.limb(b, q + Vector3(s * 0.6, 0.5, 0), q + Vector3(s * 0.35, 0, 0), 0.04, 0.02, Deeps.BONE, 4)
 	b.cyl(o + Vector3(-5.0, 0.0, -4.0), 1.7, 1.7, 0.10, Color(0.40, 0.33, 0.20), 9) # its bed
 
-static func shrine(b: MB, o: Vector3, foot: Callable, col: Color, r: RandomNumberGenerator) -> void:
-	var rock := b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
-	var pale := Color(0.66, 0.64, 0.58)
-	rock.cyl(o - Vector3.UP * 0.5, 3.5, 3.3, 0.72, pale.darkened(0.1), 12).cyl(o + Vector3.UP * 0.2, 2.4, 2.25, 0.26, pale, 12)
+static func figure(b: MB, o: Vector3, pale: Color) -> void: # o is the ground under the shrine: it stands on the steps, 0.46 above
 	b.cyl(o + Vector3.UP * 0.46, 0.62, 0.40, 1.5, pale, 10).cyl(o + Vector3.UP * 1.96, 0.50, 0.22, 0.34, pale, 10) # somebody robed, arms raised
 	b.ball(o + Vector3.UP * 2.42, 0.24, pale.darkened(0.05), 1.2, 8)
 	b.box(o + Vector3(0, 2.40, 0.17), Vector3(0.24, 0.26, 0.12), Color(0.10, 0.09, 0.09))
 	for s in [-1, 1]: Flora.limb(b, o + Vector3(s * 0.40, 2.12, 0), o + Vector3(s * 0.30, 3.05, 0.1), 0.13, 0.08, pale, 6)
+
+static func offering(b: MB, q: Vector3) -> void: # a bowl of something, or flowers
+	b.cyl(q, 0.12, 0.24, 0.14, Color(0.60, 0.34, 0.22), 9)
+	for k in 4: b.ball(q + Vector3(cos(k * 1.6) * 0.10, 0.17, sin(k * 1.6) * 0.10), 0.08, [Color(0.80, 0.28, 0.22), Color(0.88, 0.72, 0.30)][k % 2], 0.9, 5)
+
+static func shrine(b: MB, o: Vector3, foot: Callable, col: Color, r: RandomNumberGenerator) -> void:
+	var rock := b.surface(RegionalArt.material(RegionalArt.Surface.STONE))
+	var pale := Color(0.66, 0.64, 0.58)
+	rock.cyl(o - Vector3.UP * 0.5, 3.5, 3.3, 0.72, pale.darkened(0.1), 12).cyl(o + Vector3.UP * 0.2, 2.4, 2.25, 0.26, pale, 12)
+	figure(b, o, pale)
 	b.surface(Deeps.glowing(col, 1.3)).ball(o + Vector3(0, 3.3, 0.1), 0.34, Color.WHITE, 1.0, 12)
 	var g := b.surface(Flora.material())
 	for i in 6:
@@ -194,6 +208,5 @@ static func shrine(b: MB, o: Vector3, foot: Callable, col: Color, r: RandomNumbe
 		if i % 2 == 0: Deeps.candles(b, o + Vector3(cos(a), 0, sin(a)) * 1.9 + Vector3.UP * 0.46, r, 4)
 		else: # a bowl of something, or flowers
 			var q := o + Vector3(cos(a), 0, sin(a)) * 1.75 + Vector3.UP * 0.46
-			b.cyl(q, 0.12, 0.24, 0.14, Color(0.60, 0.34, 0.22), 9)
-			for k in 4: b.ball(q + Vector3(cos(k * 1.6) * 0.10, 0.17, sin(k * 1.6) * 0.10), 0.08, [Color(0.80, 0.28, 0.22), Color(0.88, 0.72, 0.30)][k % 2], 0.9, 5)
+			offering(b, q)
 	for i in 4: rock.box(Vector3(o.x, foot.call(o + Vector3(0, 0, 4.4 + i * 1.2)) + 0.03, o.z + 4.4 + i * 1.2), Vector3(1.3, 0.14, 0.85), pale.darkened(0.05 * (i % 2)), Vector3(0, r.randf_range(-0.2, 0.2), 0))
