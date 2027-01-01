@@ -9,7 +9,7 @@ and the basket. See README.md here.
 """
 import math
 
-from kit import Part, add, sub, mul, norm, length
+from kit import Part, add, sub, mul, dot, norm, length
 
 TAU = math.tau
 
@@ -95,45 +95,113 @@ def torus(p, c, big, small, slot, n=12, m=3):
             p.quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), slot, inside)
 
 
-# ---- the skull: a closed cranium with its sockets pressed in and dark, a brow, cheeks, a maxilla with the nose pressed in,
-# upper teeth, and a jaw that runs round under it
+# ---- the skull: one skin. A grid of rings is the cranium and the face together; the sockets are cut into it and pressed in,
+# the nose is pressed in and dark, the upper teeth follow the curve of the jaw, and the lower jaw is a U-shaped band.
 
-SOCKETS = [(-0.05, 0.125), (0.05, 0.125)]
-SOCKET_DARK = 0.027  # within this of a socket centre the bone is the dark of the socket
+SKULL_C = (0.0, 0.125, -0.005)  # the centre of the cranium
+SKULL_ROWS = 12  # rings from the top of the head down to the bottom of the skin
+SKULL_COLS = [0, 10, 20, 30, 45, 67.5, 90, 112.5, 135, 157.5, 180, -157.5, -135, -112.5, -90, -67.5, -45, -30, -20, -10]  # degrees: dense at the front
+SOCKET_COLS = (2, 18)  # the columns of the centres of the two sockets: 20 degrees either side of the front
+SOCKET_ROW = 6  # the ring on the level of the eyes
 
 
-def _dent(q, spots, depth, reach):
-    """Presses the front of a surface back, round each spot (a point in x and y)."""
-    if q[2] <= 0.0:
-        return q
-    push = sum(depth * math.exp(-((q[0] - x) ** 2 + (q[1] - y) ** 2) / (2.0 * reach * reach)) for x, y in spots)
-    return (q[0], q[1], q[2] - push)
+def _skull_point(j, i):
+    """A point on the skin: ring j from the top, column i. Front is +z, x across, y up, in metres."""
+    th = math.pi * j / SKULL_ROWS
+    ph = math.radians(SKULL_COLS[i])
+    y = 0.125 + 0.125 * math.cos(th)
+    s = math.sin(th)
+    sp, cp = math.sin(ph), math.cos(ph)
+    x = 0.115 * s * sp  # half as wide as 1.25 times its length, which is 0.29
+    z = 0.145 * s * cp - 0.005
+    x *= 1.0 - 0.05 * cp  # the back of the head is a little wider than the front
+    x *= 1.0 - 0.10 * math.exp(-((y - 0.175) / 0.05) ** 2) * sp * sp  # the temples, pressed in above the ears
+    x *= 1.0 + 0.05 * math.exp(-((y - 0.095) / 0.03) ** 2) * max(cp, 0.0) * sp * sp  # the cheekbones, pulled out
+    k = min(max((0.085 - y) / 0.05, 0.0), 1.0)
+    x *= 1.0 - 0.22 * k  # below the nose the upper jaw narrows
+    kf = min(max((0.16 - y) / 0.08, 0.0), 1.0)
+    z += 0.018 * kf * max(cp, 0.0)  # the forehead goes over into the face, with no step
+    kb = min(max((0.04 - y) / 0.04, 0.0), 1.0)
+    x *= 1.0 - 0.3 * kb  # the bottom of the face goes in behind the lower jaw
+    z *= 1.0 - 0.3 * kb
+    if j == SOCKET_ROW - 1 and i in (1, 2, 3, 17, 18, 19):
+        z += 0.005  # the brow: the top of each socket's ring pulled forward
+    if i == 0 and j in (7, 8):
+        z -= 0.012 if j == 7 else 0.008  # the nose, pressed in
+    return (x, y, z)
+
+
+def _band(path, k, t, h):
+    """The four corners of a band's cross-section at path point k: outer and inner, top and bottom (o_top, o_bot, i_top, i_bot)."""
+    a = path[max(k - 1, 0)]
+    b = path[min(k + 1, len(path) - 1)]
+    T = norm(sub(b, a))
+    N = norm((-T[2], 0.0, T[0]))
+    P = path[k]
+
+    def at(side, dy):
+        return add(add(P, mul(N, side * t / 2.0)), (0.0, dy * h / 2.0, 0.0))
+
+    return at(1, 1), at(1, -1), at(-1, 1), at(-1, -1)
 
 
 def skull_part():
     p = Part("skull")
     p.soft |= {"bone"}
-
-    def socket_dark(c):
-        return "pupil" if c[2] > 0.0 and any((c[0] - x) ** 2 + (c[1] - y) ** 2 < SOCKET_DARK ** 2 for x, y in SOCKETS) else "bone"
-
-    ellipsoid(p, (0.0, 0.13, -0.005), (0.13, 0.13, 0.125), "bone", 20, 9,
-              warp=lambda q: _dent(q, SOCKETS, 0.035, 0.022), slot_of=socket_dark)
-    # the maxilla, with the nose pressed into its front, and the upper teeth hanging from it
-    nose = [(0.0, 0.088)]
-    ellipsoid(p, (0.0, 0.072, 0.095), (0.06, 0.03, 0.04), "bone~-1", 14, 6,
-              warp=lambda q: _dent(q, nose, 0.012, 0.011),
-              slot_of=lambda c: "pupil" if c[2] > 0.0 and (c[0] / 0.013) ** 2 + ((c[1] - 0.088) / 0.018) ** 2 < 1.0 else "bone~-1")
-    for i in range(5):
-        p.box((-0.04 + 0.02 * i, 0.042, 0.136), (0.018, 0.022, 0.016), "bone~2")
-    # the brow: two arches that follow the front of the cranium
-    for s in (-1.0, 1.0):
-        p.tube([(s * 0.004, 0.186, 0.108), (s * 0.05, 0.189, 0.114), (s * 0.098, 0.176, 0.100)], 0.013, "bone", sides=4)
-    # the cheekbones
-    for x in (-0.07, 0.07):
-        ellipsoid(p, (x, 0.082, 0.095), (0.03, 0.03, 0.03), "bone", 6, 3)
-    # the jaw: a U from one cheek, round the chin, to the other
-    p.tube([(0.075, 0.07, 0.04), (0.06, 0.03, 0.10), (0.0, 0.018, 0.135), (-0.06, 0.03, 0.10), (-0.075, 0.07, 0.04)], 0.016, "bone~-3", sides=3)
+    ncol = len(SKULL_COLS)
+    V = [[_skull_point(j, i) for i in range(ncol)] for j in range(SKULL_ROWS + 1)]
+    # the sockets: a block of four quads, three rings by three columns, is left out of the skin. Its eight corners on the
+    # skin are the rim of the socket, and the centre vertex goes
+    cut = set()
+    for c in SOCKET_COLS:
+        for i in (c - 1, c):
+            for j in (SOCKET_ROW - 1, SOCKET_ROW):
+                cut.add((j, i % ncol))
+    nose = {(7, 0), (7, ncol - 1)}  # the two quads under the sockets, between them, for the nose
+    for j in range(SKULL_ROWS):
+        for i in range(ncol):
+            if (j, i) in cut:
+                continue
+            k = (i + 1) % ncol
+            slot = "pupil" if (j, i) in nose else "bone"
+            p.quad(V[j][i], V[j][k], V[j + 1][k], V[j + 1][i], slot, SKULL_C)
+    for c in SOCKET_COLS:
+        ring = [(SOCKET_ROW - 1, c - 1), (SOCKET_ROW - 1, c), (SOCKET_ROW - 1, c + 1), (SOCKET_ROW, c + 1),
+                (SOCKET_ROW + 1, c + 1), (SOCKET_ROW + 1, c), (SOCKET_ROW + 1, c - 1), (SOCKET_ROW, c - 1)]
+        outer = [V[j][i % ncol] for j, i in ring]
+        pc = V[SOCKET_ROW][c]
+        nc = norm(sub(pc, SKULL_C))  # out of the skin at the socket
+        floor = sub(pc, mul(nc, 0.045))  # the dark bottom, 4.5 cm in
+        inner = [sub(add(pc, mul(sub(o, pc), 0.75)), mul(nc, 0.03)) for o in outer]  # a ring three quarters the size, 3 cm in
+        for k in range(8):
+            k2 = (k + 1) % 8
+            cen = _centre([outer[k], outer[k2], inner[k2], inner[k]])
+            v = sub(cen, pc)
+            radial = sub(v, mul(nc, dot(v, nc)))
+            p.quad(outer[k], outer[k2], inner[k2], inner[k], "bone~-1", add(cen, mul(norm(radial), 0.2)))  # the walls face in
+            p.tri(inner[k], inner[k2], floor, "pupil", sub(floor, mul(nc, 0.3)))  # the dark bottom
+    # the upper teeth: nine, following the curve of the jaw, hanging from the skin
+    for k in range(9):
+        x = -0.05 + 0.0125 * k
+        z = 0.126 - 8.0 * x * x
+        p.box((x, 0.055, z), (0.0115, 0.014, 0.012), "bone~2", rot=(0.0, -math.atan(-16.0 * x), 0.0))
+    # the lower jaw: a U-shaped band, about 2.5 times as high as it is thick, with its two branches up under the ears
+    path = [(-0.104, 0.10, -0.06), (-0.10, 0.05, -0.05), (-0.08, 0.025, 0.03), (-0.04, 0.02, 0.11), (0.0, 0.02, 0.125),
+            (0.04, 0.02, 0.11), (0.08, 0.025, 0.03), (0.10, 0.05, -0.05), (0.104, 0.10, -0.06)]
+    t, h = 0.014, 0.034
+    cs = [_band(path, k, t, h) for k in range(len(path))]
+    for k in range(len(path) - 1):
+        ot0, ob0, it0, ib0 = cs[k]
+        ot1, ob1, it1, ib1 = cs[k + 1]
+        mid = mul(add(path[k], path[k + 1]), 0.5)
+        p.quad(ob0, ob1, ot1, ot0, "bone~-3", mid)  # outside
+        p.quad(ot0, ot1, it1, it0, "bone~-3", mid)  # top
+        p.quad(it0, it1, ib1, ib0, "bone~-3", mid)  # inside
+        p.quad(ib0, ib1, ob1, ob0, "bone~-3", mid)  # bottom
+    for k, ahead in ((0, 1), (len(path) - 1, len(path) - 2)):
+        ot, ob, it, ib = cs[k]
+        T = norm(sub(path[ahead], path[k]))
+        p.quad(ob, ib, it, ot, "bone~-3", add(path[k], mul(T, 0.02)))  # the ends of the band
     return p
 
 
