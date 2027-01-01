@@ -262,10 +262,11 @@ static func quay(b: MB, o: Vector3, yaw: float, long: float, r: RandomNumberGene
 		b.cyl(o + bs * Vector3(-1.6, 1.2, z), 0.07, 0.06, 2.4, Dressing.WOOD, 5)
 		preload("res://src/gfx/regional_building.gd").lantern(b, o + bs * Vector3(-1.6, 3.7, z), yaw)
 	var c := o + bs * Vector3(1.2, 1.3, long - 5.0) # a crane
-	b.cyl(c, 0.17, 0.14, 3.6, Dressing.WOOD, 6)
-	Flora.limb(b, c + Vector3.UP * 1.6, c + bs * Vector3(2.9, 4.6, 0), 0.12, 0.08, Dressing.WOOD.lightened(0.08), 5)
-	b.cyl(c + bs * Vector3(2.8, 1.7, 0), 0.015, 0.015, 2.8, Color(0.6, 0.55, 0.42), 3)
-	Dressing.sacks(b, c + bs * Vector3(2.8, 1.0, 0), yaw)
+	if not Parts.add(b, "quay", Transform3D(bs, c), {}, "crane"): # the post, jib and hoist line; the same size whatever the pier
+		b.cyl(c, 0.17, 0.14, 3.6, Dressing.WOOD, 6)
+		Flora.limb(b, c + Vector3.UP * 1.6, c + bs * Vector3(2.9, 4.6, 0), 0.12, 0.08, Dressing.WOOD.lightened(0.08), 5)
+		b.cyl(c + bs * Vector3(2.8, 1.7, 0), 0.015, 0.015, 2.8, Color(0.6, 0.55, 0.42), 3)
+	Dressing.sacks(b, c + bs * Vector3(2.8, 1.0, 0), yaw) # the sacks differ by cargo, so they stay in code
 	for i in 2: # nets drying on the shore
 		var q := o + bs * Vector3(-5.5 - i * 3.4, 0, -7.0 - i)
 		for s in [0.0, 2.8]: b.cyl(q + bs * Vector3(s, -0.8, 0), 0.05, 0.04, 3.0, Dressing.WOOD, 5)

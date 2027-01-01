@@ -121,6 +121,13 @@ The part closes the stern with a transom, which the code never had, and `sites.g
 Light graphics. The mast, which the stays run to but the code never drew, is now drawn by both. `-- ships` lines one up beside
 the code (`old` for the code alone).
 
+## The quay crane
+
+`quay.py` makes the crane at the end of a pier (post, jib and hoist line) into `assets/parts/fine/quay.glb`. Its size does not
+depend on the length of the pier, so it is the one quay fitting that is a part. The planks, piles, barrels, crates, sacks,
+lanterns and nets stay in code: they vary with the pier, and the random draws that place them must keep their order. `-- quay`
+lines the pier up beside the code (`old` for the code alone).
+
 ## Siege tower
 
 `belfry.py` makes the frame of a siege tower (posts, floors, wet hides, side hides, roof, rungs) into `assets/parts/fine/belfry.glb`.
