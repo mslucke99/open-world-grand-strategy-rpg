@@ -99,109 +99,72 @@ def torus(p, c, big, small, slot, n=12, m=3):
 # the nose is pressed in and dark, the upper teeth follow the curve of the jaw, and the lower jaw is a U-shaped band.
 
 SKULL_C = (0.0, 0.125, -0.005)  # the centre of the cranium
-SKULL_ROWS = 12  # rings from the top of the head down to the bottom of the skin
-SKULL_COLS = [0, 10, 20, 30, 45, 67.5, 90, 112.5, 135, 157.5, 180, -157.5, -135, -112.5, -90, -67.5, -45, -30, -20, -10]  # degrees: dense at the front
-SOCKET_COLS = (2, 18)  # the columns of the centres of the two sockets: 20 degrees either side of the front
-SOCKET_ROW = 6  # the ring on the level of the eyes
 
 
-def _skull_point(j, i):
-    """A point on the skin: ring j from the top, column i. Front is +z, x across, y up, in metres."""
-    th = math.pi * j / SKULL_ROWS
-    ph = math.radians(SKULL_COLS[i])
-    y = 0.125 + 0.125 * math.cos(th)
-    s = math.sin(th)
-    sp, cp = math.sin(ph), math.cos(ph)
-    x = 0.115 * s * sp  # half as wide as 1.25 times its length, which is 0.29
-    z = 0.145 * s * cp - 0.005
-    x *= 1.0 - 0.05 * cp  # the back of the head is a little wider than the front
-    x *= 1.0 - 0.10 * math.exp(-((y - 0.175) / 0.05) ** 2) * sp * sp  # the temples, pressed in above the ears
-    x *= 1.0 + 0.05 * math.exp(-((y - 0.095) / 0.03) ** 2) * max(cp, 0.0) * sp * sp  # the cheekbones, pulled out
-    k = min(max((0.085 - y) / 0.05, 0.0), 1.0)
-    x *= 1.0 - 0.22 * k  # below the nose the upper jaw narrows
-    kf = min(max((0.16 - y) / 0.08, 0.0), 1.0)
-    z += 0.018 * kf * max(cp, 0.0)  # the forehead goes over into the face, with no step
-    kb = min(max((0.04 - y) / 0.04, 0.0), 1.0)
-    x *= 1.0 - 0.3 * kb  # the bottom of the face goes in behind the lower jaw
-    z *= 1.0 - 0.3 * kb
-    if j == SOCKET_ROW - 1 and i in (1, 2, 3, 17, 18, 19):
-        z += 0.005  # the brow: the top of each socket's ring pulled forward
-    if i == 0 and j in (7, 8):
-        z -= 0.012 if j == 7 else 0.008  # the nose, pressed in
-    return (x, y, z)
+
+SKULL_COLS = [0, 7, 14, 21, 28, 36, 47, 62, 82, 104, 128, 154]  # degrees from the front on one side: dense over the face
+SKULL_RINGS = [  # the height, half the width, and how far it reaches to the front and to the back
+    (0.243, 0.050, 0.050, -0.070), (0.226, 0.082, 0.084, -0.110), (0.200, 0.103, 0.109, -0.134), (0.176, 0.109, 0.121, -0.144),
+    (0.161, 0.107, 0.128, -0.146), (0.150, 0.104, 0.126, -0.145), (0.139, 0.102, 0.119, -0.142), (0.128, 0.102, 0.116, -0.138),
+    (0.116, 0.104, 0.117, -0.131), (0.103, 0.101, 0.120, -0.119), (0.088, 0.078, 0.121, -0.098), (0.073, 0.060, 0.120, -0.066),
+    (0.059, 0.053, 0.114, -0.050)]
+SOCKET = (0.041, 0.137, 0.027, 0.0235)  # the middle of an eye socket, half its width and half its height
 
 
-def _band(path, k, t, h):
-    """The four corners of a band's cross-section at path point k: outer and inner, top and bottom (o_top, o_bot, i_top, i_bot)."""
-    a = path[max(k - 1, 0)]
-    b = path[min(k + 1, len(path) - 1)]
-    T = norm(sub(b, a))
-    N = norm((-T[2], 0.0, T[0]))
-    P = path[k]
-
-    def at(side, dy):
-        return add(add(P, mul(N, side * t / 2.0)), (0.0, dy * h / 2.0, 0.0))
-
-    return at(1, 1), at(1, -1), at(-1, 1), at(-1, -1)
+def _socket_at(q):
+    """How far from the middle of the nearer socket a point of the face lies: 1 on the rim."""
+    return math.hypot((abs(q[0]) - SOCKET[0]) / SOCKET[2], (q[1] - SOCKET[1]) / SOCKET[3])
 
 
 def skull_part():
+    """A skull: rings from the crown down to the upper jaw, with the sockets let into the face and their rims drawn round; the
+    hole of the nose, the upper teeth, and a lower jaw that runs up behind the cheekbones."""
     p = Part("skull")
     p.soft |= {"bone"}
-    ncol = len(SKULL_COLS)
-    V = [[_skull_point(j, i) for i in range(ncol)] for j in range(SKULL_ROWS + 1)]
-    # the sockets: a block of four quads, three rings by three columns, is left out of the skin. Its eight corners on the
-    # skin are the rim of the socket, and the centre vertex goes
-    cut = set()
-    for c in SOCKET_COLS:
-        for i in (c - 1, c):
-            for j in (SOCKET_ROW - 1, SOCKET_ROW):
-                cut.add((j, i % ncol))
-    nose = {(7, 0), (7, ncol - 1)}  # the two quads under the sockets, between them, for the nose
-    for j in range(SKULL_ROWS):
-        for i in range(ncol):
-            if (j, i) in cut:
-                continue
-            k = (i + 1) % ncol
-            slot = "pupil" if (j, i) in nose else "bone"
-            p.quad(V[j][i], V[j][k], V[j + 1][k], V[j + 1][i], slot, SKULL_C)
-    for c in SOCKET_COLS:
-        ring = [(SOCKET_ROW - 1, c - 1), (SOCKET_ROW - 1, c), (SOCKET_ROW - 1, c + 1), (SOCKET_ROW, c + 1),
-                (SOCKET_ROW + 1, c + 1), (SOCKET_ROW + 1, c), (SOCKET_ROW + 1, c - 1), (SOCKET_ROW, c - 1)]
-        outer = [V[j][i % ncol] for j, i in ring]
-        pc = V[SOCKET_ROW][c]
-        nc = norm(sub(pc, SKULL_C))  # out of the skin at the socket
-        floor = sub(pc, mul(nc, 0.045))  # the dark bottom, 4.5 cm in
-        inner = [sub(add(pc, mul(sub(o, pc), 0.75)), mul(nc, 0.03)) for o in outer]  # a ring three quarters the size, 3 cm in
-        for k in range(8):
-            k2 = (k + 1) % 8
-            cen = _centre([outer[k], outer[k2], inner[k2], inner[k]])
-            v = sub(cen, pc)
-            radial = sub(v, mul(nc, dot(v, nc)))
-            p.quad(outer[k], outer[k2], inner[k2], inner[k], "bone~-1", add(cen, mul(norm(radial), 0.2)))  # the walls face in
-            p.tri(inner[k], inner[k2], floor, "pupil", sub(floor, mul(nc, 0.3)))  # the dark bottom
-    # the upper teeth: nine, following the curve of the jaw, hanging from the skin
-    for k in range(9):
-        x = -0.05 + 0.0125 * k
-        z = 0.126 - 8.0 * x * x
-        p.box((x, 0.055, z), (0.0115, 0.014, 0.012), "bone~2", rot=(0.0, -math.atan(-16.0 * x), 0.0))
-    # the lower jaw: a U-shaped band, about 2.5 times as high as it is thick, with its two branches up under the ears
-    path = [(-0.104, 0.10, -0.06), (-0.10, 0.05, -0.05), (-0.08, 0.025, 0.03), (-0.04, 0.02, 0.11), (0.0, 0.02, 0.125),
-            (0.04, 0.02, 0.11), (0.08, 0.025, 0.03), (0.10, 0.05, -0.05), (0.104, 0.10, -0.06)]
-    t, h = 0.014, 0.034
-    cs = [_band(path, k, t, h) for k in range(len(path))]
-    for k in range(len(path) - 1):
-        ot0, ob0, it0, ib0 = cs[k]
-        ot1, ob1, it1, ib1 = cs[k + 1]
-        mid = mul(add(path[k], path[k + 1]), 0.5)
-        p.quad(ob0, ob1, ot1, ot0, "bone~-3", mid)  # outside
-        p.quad(ot0, ot1, it1, it0, "bone~-3", mid)  # top
-        p.quad(it0, it1, ib1, ib0, "bone~-3", mid)  # inside
-        p.quad(ib0, ib1, ob1, ob0, "bone~-3", mid)  # bottom
-    for k, ahead in ((0, 1), (len(path) - 1, len(path) - 2)):
-        ot, ob, it, ib = cs[k]
-        T = norm(sub(path[ahead], path[k]))
-        p.quad(ob, ib, it, ot, "bone~-3", add(path[k], mul(T, 0.02)))  # the ends of the band
+    turns = SKULL_COLS + [180] + [-a for a in reversed(SKULL_COLS[1:])]
+    n = len(turns)
+    V, deep = [], set()
+    for y, w, front, back in SKULL_RINGS:
+        ring = []
+        for a in turns:
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            q = (w * s, y, -0.01 + (front + 0.01) * c if c > 0 else -0.01 + (-0.01 - back) * c)
+            if c > 0.4 and 0.02 < abs(q[0]) < 0.08:
+                d = _socket_at(q)
+                if 0.72 < d < 1.35:  # a point near the rim is moved onto it, and so the socket is round
+                    sx = 1 if q[0] > 0 else -1
+                    q = (sx * (SOCKET[0] + (abs(q[0]) - SOCKET[0]) / d), SOCKET[1] + (q[1] - SOCKET[1]) / d, q[2])
+                elif d <= 0.72:
+                    q = (q[0] * 0.97, q[1], q[2] - 0.045)  # the bottom of it
+                    deep.add(q)
+            ring.append(q)
+        V.append(ring)
+    crown = (0.0, 0.25, -0.01)
+    for i in range(n):
+        k = (i + 1) % n
+        p.tri(crown, V[0][i], V[0][k], "bone", SKULL_C)
+        p.tri((0.0, 0.066, 0.0), V[-1][i], V[-1][k], "bone~-4", (0.0, 0.12, 0.0))
+        for j in range(len(V) - 1):
+            face = (V[j][i], V[j][k], V[j + 1][k], V[j + 1][i])
+            p.quad(*face, "pupil" if deep.intersection(face) else "bone", SKULL_C)
+    for s in (-1, 1):  # the hole of the nose, in two halves, wider at the bottom
+        p.tri((0.0, 0.117, 0.1195), (s * 0.0125, 0.092, 0.1215), (0.0, 0.097, 0.1235), "pupil", SKULL_C)
+    for k in range(8):  # the upper teeth
+        x = (k - 3.5) * 0.0118
+        p.box((x, 0.052, 0.109 - 9.0 * x * x), (0.0105, 0.017, 0.011), "bone~2", rot=(0.0, -math.atan(-18.0 * x), 0.0))
+    jaw = [(0.088, 0.066, 0.104, -0.036), (0.084, 0.022, 0.092, -0.014), (0.071, 0.006, 0.048, 0.030), (0.048, 0.001, 0.040, 0.078),
+           (0.025, 0.0, 0.040, 0.103), (0.0, 0.0, 0.040, 0.110)]
+    jaw = jaw + [(-x, lo, hi, z) for x, lo, hi, z in reversed(jaw[:-1])]
+    cut = []
+    for x, lo, hi, z in jaw:
+        ix, iz = x * 0.86, -0.02 + (z + 0.02) * 0.87
+        cut.append(((x, hi, z), (x, lo, z), (ix, lo, iz), (ix, hi, iz)))
+    for a, b in zip(cut, cut[1:]):
+        mid = _centre(a + b)
+        for e in range(4):
+            p.quad(a[e], b[e], b[(e + 1) % 4], a[(e + 1) % 4], "bone~-2", mid)
+    for end, beside in ((cut[0], cut[1]), (cut[-1], cut[-2])):
+        p.quad(*end, "bone~-2", _centre(beside))
     return p
 
 
