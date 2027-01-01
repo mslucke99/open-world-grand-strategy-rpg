@@ -49,6 +49,7 @@ Modelled in Blender, detailed set only unless noted:
 | Ram, counterweight thrower, mantlet, awning (`siege.glb`) | `siege.py` | Matches `sites.gd`. The thrower is about 2,700 triangles, the one prop above the usual limit |
 | Stall frame: counter, cloth fringe, posts (`stalls.glb`) | `stalls.py` | Matches `sites.gd` `stall()`. The goods on the counter stay in code |
 | Ridge tent cloth and the captain's pavilion (`tents.glb`) | `tents.py` | The tent is at its nominal size and `sites.gd` `tent()` stretches it; it is used only where the ground under it is level to 0.2 m, and the poles and guy ropes stay in code on sloped ground. The pavilion is at its real size. Poles, pegs and the flag stay in code |
+| Trader at her moorings: hull, deck, rails, poop, hatch, mast, yard, stays, bowsprit, rudder (`ships.glb`) | `ships.py` | Matches `sites.gd` `ship()`, closed at the stern with a transom the code never had. About 1,600 triangles. The sail and flag stay in code, since they take the house's colours |
 | Siege tower frame: posts, floors, wet hides, side hides, roof, rungs (`belfry.glb`) | `belfry.py` | Made at unit size; `sites.gd` `belfry()` stretches posts, hides and side hides to the tower's height. Wheels, the pole and the flag stay in code |
 | Wheel, cart, wagon and its canvas, woodpile, hay, beehives, trough, scarecrow, fence panel, flower box, rowboat (`outdoor.glb`) | `outdoor.py` | Matches `dressing.gd` in local shape and orientation; the game stretches fence and woodpile to fit. Cargo, flowers and the scarecrow's cloth arms stay in code |
 
@@ -67,7 +68,7 @@ These are partial matches, not sign-offs.
 
 ## Still drawn in code
 
-The goods on a stall counter stay in code, since they differ by trade. The mill's walls (regional surfaces, which parts cannot carry). Ships, quays, barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Trees and small beasts. The four named bosses.
+The goods on a stall counter stay in code, since they differ by trade. The mill's walls (regional surfaces, which parts cannot carry). Quays: their planks and piles vary with the length of the pier, so they stay in code; the crane and fittings are the next step. Barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Trees and small beasts. The four named bosses.
 
 ## Rules to keep
 

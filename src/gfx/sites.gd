@@ -212,6 +212,12 @@ static func ruin(b: MB, o: Vector3, foot: Callable, r: RandomNumberGenerator) ->
 # ---------------------------------------------------------------- the waterside
 static func ship(b: MB, p: Vector3, yaw: float, hull: Color, sail: Color, mark: Color) -> void: # a round-bellied trader, sail furled or drying
 	var bs := Basis(Vector3.UP, yaw)
+	if not Parts.add(b, "ships", Transform3D(bs, p), {"hull": hull}, "ship"): _ship_frame(b, p, yaw, hull)
+	Dressing.hanging(b, p + bs * Vector3(-3.7, 9.5, -0.1), p + bs * Vector3(3.7, 9.5, -0.1), 4.4, sail, mark) # the sail is the house's own, so it stays in code
+	Dressing.flag(b, p + bs * Vector3(0, 12.6, -0.4), Vector3(0.94, 0, 0.34), 1.6, 0.6, mark, sail, true)
+
+static func _ship_frame(b: MB, p: Vector3, yaw: float, hull: Color) -> void: # the hull, deck, rails, mast and rigging, without the sail and flag
+	var bs := Basis(Vector3.UP, yaw)
 	var ribs := [[-7.6, 0.25, 3.6], [-6.2, 1.5, 2.8], [-3.6, 2.35, 2.15], [0.0, 2.6, 1.9], [3.4, 2.4, 2.1], [6.0, 1.9, 2.75], [7.2, 1.6, 3.4]]
 	for i in ribs.size() - 1:
 		var a: Array = ribs[i]
@@ -232,11 +238,10 @@ static func ship(b: MB, p: Vector3, yaw: float, hull: Color, sail: Color, mark: 
 	b.cyl(p + bs * Vector3(0, 0.2, -0.4), 0.21, 0.12, 12.0, Dressing.WOOD.lightened(0.08), 7)
 	b.cyl(p + bs * Vector3(0, 3.0, -7.0), 0.13, 0.07, 3.6, Dressing.WOOD, 6, Vector3(-1.05, yaw, 0))
 	Flora.limb(b, p + bs * Vector3(-4.0, 9.6, -0.15), p + bs * Vector3(4.0, 9.6, -0.15), 0.10, 0.10, Dressing.WOOD, 5)
-	Dressing.hanging(b, p + bs * Vector3(-3.7, 9.5, -0.1), p + bs * Vector3(3.7, 9.5, -0.1), 4.4, sail, mark)
+	b.cyl(p + bs * Vector3(0, 1.35, -0.4), 0.11, 0.05, 11.25, Dressing.WOOD, 6) # the mast, which the stays run to
 	for s in [-1, 1]:
 		for z in [-2.0, 1.4]: Flora.limb(b, p + bs * Vector3(s * 2.4, 2.1, z), p + bs * Vector3(0, 11.0, -0.4), 0.022, 0.018, Color(0.30, 0.25, 0.19), 3)
 	Flora.limb(b, p + bs * Vector3(0, 3.9, -8.8), p + bs * Vector3(0, 12.0, -0.4), 0.022, 0.018, Color(0.30, 0.25, 0.19), 3)
-	Dressing.flag(b, p + bs * Vector3(0, 12.6, -0.4), Vector3(0.94, 0, 0.34), 1.6, 0.6, mark, sail, true)
 
 ## A pier running from the shore along +z, with all that stands about on one. long: how far out it goes.
 static func quay(b: MB, o: Vector3, yaw: float, long: float, r: RandomNumberGenerator) -> void: # o: the shoreline, at sea level

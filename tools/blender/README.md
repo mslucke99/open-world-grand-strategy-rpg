@@ -112,6 +112,15 @@ four corners is level to 0.2 m; on a slope the code drawing stays, since one par
 guy ropes are always drawn in code. The pavilion is made at its real size. `-- tents` lines up two tents and a pavilion
 beside the code (`old` for the code alone).
 
+## The trader
+
+`ships.py` makes the round-bellied trader at her moorings into `assets/parts/fine/ships.glb`: the hull, deck (planked in two
+shades), rails, poop, hatch, mast, yard, stays, bowsprit, rudder and tiller. About 1,600 triangles. The hull is painted with the
+`hull` slot, so each ship has its own colour. The sail and the flag stay in code, since they take the colours of the house that owns her.
+The part closes the stern with a transom, which the code never had, and `sites.gd` `_ship_frame()` keeps the old drawing for
+Light graphics. The mast, which the stays run to but the code never drew, is now drawn by both. `-- ships` lines one up beside
+the code (`old` for the code alone).
+
 ## Siege tower
 
 `belfry.py` makes the frame of a siege tower (posts, floors, wet hides, side hides, roof, rungs) into `assets/parts/fine/belfry.glb`.

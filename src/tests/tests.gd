@@ -3245,6 +3245,13 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 	for name in ["tent", "pavilion"]: assert(tent_set.has(name), "nobody modelled the %s" % name)
 	for name: String in tent_set:
 		for surface: Dictionary in tent_set[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	Look.level = 0 # and the trader at her moorings
+	assert(Parts.file("ships").is_empty())
+	Look.level = 2
+	var ship_set := Parts.file("ships")
+	assert(ship_set.has("ship"), "nobody modelled the ship")
+	for name: String in ship_set:
+		for surface: Dictionary in ship_set[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
 	var joints := {"wolf": ["body", "tail", "leg_l", "leg_r", "hind_l", "hind_r"], "spider": ["body", "leg_l", "leg_r"]}
 	for look in ["wolf", "spider", "bones", "wraith", "troll"]:
 		var thing := Models.person(look, Color.DIM_GRAY, Color.RED)
