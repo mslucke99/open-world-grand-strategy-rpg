@@ -79,6 +79,7 @@ static func pavilion(b: MB, p: Vector3, col: Color, mark: Color) -> void: # the 
 	Dressing.flag(b, p + Vector3.UP * 5.6, Vector3(0.94, 0, 0.34), 1.3, 0.55, col, mark, true)
 
 static func spears(b: MB, p: Vector3, yaw: float) -> void: # stacked, points together
+	if Parts.add(b, "camp", Transform3D(Basis(Vector3.UP, -yaw), p), {"steel": Color(0.72, 0.74, 0.77)}, "spears"): return # the part turns the other way: its shafts are at yaw + i * TAU / 6 in the code
 	for i in 6:
 		var a := yaw + i * TAU / 6.0
 		Flora.limb(b, p + Vector3(cos(a) * 0.55, 0, sin(a) * 0.55), p + Vector3(-cos(a) * 0.10, 2.3, -sin(a) * 0.10), 0.03, 0.022, Dressing.WOOD.lightened(0.1), 4)
@@ -86,21 +87,26 @@ static func spears(b: MB, p: Vector3, yaw: float) -> void: # stacked, points tog
 
 static func shields(b: MB, p: Vector3, yaw: float, col: Color, mark: Color) -> void: # on a rail
 	var bs := Basis(Vector3.UP, yaw)
-	for x in [-1.3, 1.3]: b.cyl(p + bs * Vector3(x, -0.1, 0), 0.05, 0.04, 1.2, Dressing.WOOD, 5)
-	b.box(p + bs * Vector3(0, 1.0, 0), Vector3(2.8, 0.08, 0.08), Dressing.WOOD, Vector3(0, yaw, 0))
+	if not Parts.add(b, "camp", Transform3D(bs, p), {}, "shield_rail"):
+		for x in [-1.3, 1.3]: b.cyl(p + bs * Vector3(x, -0.1, 0), 0.05, 0.04, 1.2, Dressing.WOOD, 5)
+		b.box(p + bs * Vector3(0, 1.0, 0), Vector3(2.8, 0.08, 0.08), Dressing.WOOD, Vector3(0, yaw, 0))
 	for i in 4:
 		var q := p + bs * Vector3(-0.98 + i * 0.65, 0.62, 0.12)
-		b.cyl(q, 0.29, 0.27, 0.06, col if i % 2 == 0 else mark, 9, Vector3(PI / 2 - 0.12, yaw, 0))
-		b.ball(q + bs * Vector3(0, 0, 0.09), 0.07, Color(0.70, 0.71, 0.74), 1.0, 5)
+		var face := col if i % 2 == 0 else mark
+		if not Parts.add(b, "camp", Transform3D(bs, q), {"cloth": face, "steel": Color(0.70, 0.71, 0.74)}, "shield"):
+			b.cyl(q, 0.29, 0.27, 0.06, face, 9, Vector3(PI / 2 - 0.12, yaw, 0))
+			b.ball(q + bs * Vector3(0, 0, 0.09), 0.07, Color(0.70, 0.71, 0.74), 1.0, 5)
 
 static func fire(b: MB, p: Vector3, pot := false) -> void: # the hearth itself; Ambience gives it a flame
-	for i in 9: b.ball(p + Vector3(cos(i * 0.7) * 0.62, 0.05, sin(i * 0.7) * 0.62), 0.15, STONE.darkened(0.1 * (i % 3)), 0.75, 5)
-	b.cyl(p, 0.5, 0.42, 0.05, Color(0.11, 0.10, 0.09), 9)
-	for i in 4: b.cyl(p + Vector3(cos(i * 1.6) * 0.36, 0.06, sin(i * 1.6) * 0.36), 0.065, 0.045, 0.62, Color(0.19, 0.13, 0.09), 5, Vector3(0.95, -i * 1.6 - PI / 2, 0))
+	if not Parts.add(b, "camp", Transform3D(Basis.IDENTITY, p), {"stone": STONE, "leather": Color(0.19, 0.13, 0.09)}, "fire"):
+		for i in 9: b.ball(p + Vector3(cos(i * 0.7) * 0.62, 0.05, sin(i * 0.7) * 0.62), 0.15, STONE.darkened(0.1 * (i % 3)), 0.75, 5)
+		b.cyl(p, 0.5, 0.42, 0.05, Color(0.11, 0.10, 0.09), 9)
+		for i in 4: b.cyl(p + Vector3(cos(i * 1.6) * 0.36, 0.06, sin(i * 1.6) * 0.36), 0.065, 0.045, 0.62, Color(0.19, 0.13, 0.09), 5, Vector3(0.95, -i * 1.6 - PI / 2, 0))
 	if not pot: return
-	for i in 3: Flora.limb(b, p + Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 0.95, p + Vector3.UP * 1.75, 0.035, 0.025, Dressing.WOOD, 4)
-	b.cyl(p + Vector3.UP * 0.95, 0.015, 0.015, 0.75, Color(0.2, 0.2, 0.2), 3)
-	b.ball(p + Vector3.UP * 0.80, 0.29, Color(0.17, 0.17, 0.18), 0.85, 8)
+	if not Parts.add(b, "camp", Transform3D(Basis.IDENTITY, p), {"iron": Color(0.17, 0.17, 0.18), "leather": Color(0.20, 0.12, 0.07)}, "fire_pot"):
+		for i in 3: Flora.limb(b, p + Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 0.95, p + Vector3.UP * 1.75, 0.035, 0.025, Dressing.WOOD, 4)
+		b.cyl(p + Vector3.UP * 0.95, 0.015, 0.015, 0.75, Color(0.2, 0.2, 0.2), 3)
+		b.ball(p + Vector3.UP * 0.80, 0.29, Color(0.17, 0.17, 0.18), 0.85, 8)
 
 ## A whole camp. Returns the hearths, so that somebody can light them.
 static func camp(b: MB, tents: int, col: Color, mark: Color, foot: Callable, seed_: int, rough := false) -> Array:
@@ -358,9 +364,10 @@ static func stall(b: MB, p: Vector3, yaw: float, col: Color, trade: String, r: R
 
 static func target(b: MB, p: Vector3, yaw: float) -> void:
 	var bs := Basis(Vector3.UP, yaw)
-	for x in [-1, 1]: Flora.limb(b, p + bs * Vector3(x * 0.5, 0, 0.1), p + bs * Vector3(x * 0.12, 1.9, -0.08), 0.05, 0.04, Dressing.WOOD, 5)
-	Flora.limb(b, p + bs * Vector3(0, 0, -0.9), p + bs * Vector3(0, 1.8, -0.1), 0.05, 0.04, Dressing.WOOD, 5)
-	for i in 4: b.cyl(p + bs * Vector3(0, 1.15, 0.04 + i * 0.02), 0.62 - i * 0.16, 0.62 - i * 0.16, 0.14, [Color(0.78, 0.66, 0.36), Color(0.90, 0.86, 0.76), Color(0.70, 0.22, 0.18), Color(0.90, 0.76, 0.30)][i], 16, Vector3(PI / 2 - 0.12, yaw, 0))
+	if not Parts.add(b, "camp", Transform3D(bs, p), {"straw": Color(0.78, 0.66, 0.36), "white": Color(0.90, 0.86, 0.76), "dye": Color(0.70, 0.22, 0.18), "brass": Color(0.90, 0.76, 0.30)}, "target"):
+		for x in [-1, 1]: Flora.limb(b, p + bs * Vector3(x * 0.5, 0, 0.1), p + bs * Vector3(x * 0.12, 1.9, -0.08), 0.05, 0.04, Dressing.WOOD, 5)
+		Flora.limb(b, p + bs * Vector3(0, 0, -0.9), p + bs * Vector3(0, 1.8, -0.1), 0.05, 0.04, Dressing.WOOD, 5)
+		for i in 4: b.cyl(p + bs * Vector3(0, 1.15, 0.04 + i * 0.02), 0.62 - i * 0.16, 0.62 - i * 0.16, 0.14, [Color(0.78, 0.66, 0.36), Color(0.90, 0.86, 0.76), Color(0.70, 0.22, 0.18), Color(0.90, 0.76, 0.30)][i], 16, Vector3(PI / 2 - 0.12, yaw, 0))
 
 static func bunting(b: MB, a: Vector3, z: Vector3, seed_ := 0) -> void:
 	var n := maxi(int(a.distance_to(z) / 0.75), 4)
@@ -441,6 +448,7 @@ static func mantlet(b: MB, p: Vector3, yaw: float) -> void: # a screen of planks
 	for q in [[-0.5, 1.2, 0.5], [0.3, 0.8, 0.45], [0.7, 1.5, 0.4]]: Models._rod(b, p + bs * Vector3(q[0], q[1], 0.0), p + bs * Vector3(q[0] + 0.05, q[1] + 0.16, q[2]), 0.014, 0.014, Color(0.80, 0.74, 0.60), 3) # what has been sent back
 
 static func gabion(b: MB, p: Vector3, s := 1.0) -> void: # a basket of earth
+	if Parts.add(b, "camp", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), p), {"cord": Color("#7d6442"), "bark": Color("#594632")}, "gabion"): return
 	b.cyl(p, 0.42 * s, 0.50 * s, 1.0 * s, Color("#7d6442"), 8)
 	for y in [0.15, 0.5, 0.85]: b.cyl(p + Vector3.UP * y * s, 0.47 * s, 0.49 * s, 0.10 * s, Color("#96794f"), 8)
 	b.ball(p + Vector3.UP * 0.98 * s, 0.44 * s, Color("#594632"), 0.5, 6)
