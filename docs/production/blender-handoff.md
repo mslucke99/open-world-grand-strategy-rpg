@@ -64,8 +64,8 @@ These are partial matches, not sign-offs.
 - **A1** (repeatable export): the pipeline and the rules are in place. The review of the six existing files that A1 asks for is not recorded as run.
 - **A2** (a working inn): the props and household set cover part of it. Check `furniture.py` for what already exists before modelling a trestle table, bench, cup, bread board, hearth tools, lantern or shutter.
 - **P1** (Berta's face): fine_berta and the lids and brows are done. The photo comparison, hands and boot soles are not recorded.
-- **P4** (gear and equipment): garments and weapons are done. Grips and sockets for the armour, bow, quiver and scabbard are not, and nothing is rigged.
-- **P5** (horse): the body is done on the code joints. The articulated neck, mane, saddle, harness, packs and wagons are not.
+- **P4** (gear and equipment): garments, weapons, the bow and the quiver are done. Grips and sockets for the armour and the bow are not, and nothing is rigged.
+- **P5** (horse): the body, mane, saddle, bridle, barding, bags and blaze are done on the code joints (`horse.py`); wagons are in `outdoor.glb`. The articulated neck is not, and nothing is rigged.
 - **P6** (more people and beasts): the monsters are done. The four named bosses, factions, older faces and more trades are not.
 
 ## Still drawn in code
