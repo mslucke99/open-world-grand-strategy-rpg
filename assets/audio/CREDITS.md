@@ -13,8 +13,9 @@ See [the candidate manifest](candidates/manifest.json) for prompts, original WAV
 
 ## Field recordings
 
-The project generated seventeen original effects with OpenAI Sound for these twenty-one game exports. The private WAV and continuation masters stay outside the repository. Field exports use mono PCM16 at 48 kHz unless specified below, a 40 Hz high-pass and level limiting via tools/audio/prepare.py.
+The project generated twenty original effects with OpenAI Sound for these twenty-four game exports. The private WAV and continuation masters stay outside the repository. Field exports use mono PCM16 at 48 kHz unless specified below, a 40 Hz high-pass and level limiting via tools/audio/prepare.py.
 
+* gate_hit.wav is a battering ram on oak. gate_break.wav and wall_fall.wav use separate breaking timber and falling masonry takes, slowed to 35 and 34 kHz respectively, with a low filtered rumble. The ram peak ceiling is -7 dBFS and the collapses use -6 dBFS.
 * guard.wav and release.wav use separate Sound shield and longbow takes. The softened attacks have short synthesized resonances and filtered noise for blade scrape and feather movement. The shield peaks at most at -10 dBFS and the bow at -13 dBFS.
 * icecast.wav, flare.wav and spark.wav use separate ice fracture, flame burst and electrical arc takes. Attack trimming and peak ceilings of -14, -12 and -15 dBFS respectively keep the releases brief. The fire spell and the looping hearth recording have separate sources.
 * strike1.wav through strike3.wav split a leather and mail foley recording into three 1.2 second windows, then trim the attacks and limit peaks to -11 dBFS. swish.wav mirrors the air movement before the contact in a sword take, plays at 38 kHz and peaks at -15 dBFS.

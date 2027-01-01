@@ -3,6 +3,9 @@ class_name Tones extends RefCounted
 const RATE := 22050
 const LOOPS := ["wind", "rain", "river", "cascade", "surf", "crickets", "bustle", "fire", "deep", "fray", "cart"]
 const FIELD_RECORDINGS := {
+	"gate_hit": "res://assets/audio/field/gate_hit.wav",
+	"gate_break": "res://assets/audio/field/gate_break.wav",
+	"wall_fall": "res://assets/audio/field/wall_fall.wav",
 	"fray": "res://assets/audio/field/fray.wav", "bustle": "res://assets/audio/field/market.wav", "cart": "res://assets/audio/field/cart.wav",
 	"lark": "res://assets/audio/field/lark.wav", "thrush": "res://assets/audio/field/thrush.wav",
 	"finch": "res://assets/audio/field/finch.wav", "hoof_stone": "res://assets/audio/field/hoof.wav",
@@ -140,6 +143,9 @@ static func _all() -> void:
 	out.hoof = _tread(r, 0.14, 700.0, 28.0, 82.0, 0.80, 0.55)
 	out.hoof_stone = _tread(r, 0.12, 2900.0, 45.0, 610.0, 0.75, 0.42)
 	out.cart = out.deep # low rolling noise if the recording is missing
+	out.gate_hit = _tread(r, 0.47, 630.0, 12.0, 83.0, 0.68, 0.54)
+	out.gate_break = _tread(r, 0.86, 2400.0, 6.0, 96.0, 0.36, 0.64)
+	out.wall_fall = _tread(r, 1.4, 560.0, 3.6, 64.0, 0.18, 0.65)
 	_raw = out
 
 static func _k(hz: float) -> float: return 1.0 - exp(-TAU * hz / RATE)

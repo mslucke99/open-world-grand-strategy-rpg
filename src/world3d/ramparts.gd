@@ -117,13 +117,15 @@ func refresh(at_once := false) -> void:
 				f.clear_obstacles(s.owner)
 				if s.rubble == null: s.rubble = _rubble(s)
 				if not at_once:
-					f.sound("boom", town._org + s.pos)
+					f.soundscape.call_out("wall_fall", town._org + s.pos, 1.35, 150.0)
 					for i in 4: f.fx_ball(town._org + s.pos + Vector3(randf_range(-6, 6), 1.5, randf_range(-6, 6)), 3.0, Color(0.6, 0.57, 0.5))
 			else: _raise(s)
 			if s.rubble: s.rubble.visible = down
 		var d: Dictionary = doors[q]
 		var sallied: bool = not b.is_empty() and f.world.staged(b) and b.get("phase", 0) == 0 and q == t.get("siege", {}).get("front", -1) # they hold the outworks: the gate behind them stays open
 		var shut: bool = held and fort.gates[q] > BREACH and not sallied and d.ajar <= 0.0
+		if not at_once and d.shut and fort.gates[q] <= BREACH:
+			f.soundscape.call_out("gate_break", town._org + d.pos, 1.3, 125.0)
 		if shut != d.shut:
 			d.shut = shut
 			d.node.visible = shut
@@ -251,11 +253,13 @@ func _gates(live: LiveBattle) -> void:
 			if foes > 0 and live.b.get("phase", 0) == 1:
 				var hard := foes * 0.0016 * (3.0 if gear.has("ram") and q == t.siege.front else 1.0) * (1.6 if t.fort.flaw == "hinge" else 1.0)
 				t.fort.gates[q] = maxf(t.fort.gates[q] - hard, 0.0)
-				if randf() < 0.2: f.sound("clang", here)
 				if t.fort.gates[q] <= BREACH:
 					t.fort.gates[q] = 0.0
 					G.say("The gate of %s gives way!" % t.name, Color.ORANGE)
-					f.sound("boom", here)
+				elif Time.get_ticks_msec() >= d.get("next_blow", 0):
+					var ram: bool = gear.has("ram") and q == t.siege.front
+					d.next_blow = Time.get_ticks_msec() + (1550 if ram else 950)
+					f.soundscape.call_out("gate_hit", here, 1.2 if ram else 0.65, 95.0)
 		elif not f.world.at_war(p.side, t.owner) and p.position.distance_squared_to(here) < 50.0: # the watch knows you
 			if not f.actors.any(func(a): return not a.dead and not a.calm and a.side >= 0 and f.foes(a.side, t.owner) and a.position.distance_squared_to(here) < 500.0): d.ajar = 5.0
 

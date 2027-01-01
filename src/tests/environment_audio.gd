@@ -45,6 +45,54 @@ static func battle_mix(t: Node, full := false) -> void:
 		assert(city.battle < 0 and G.field.live == null, "The city assault must be resolved")
 		print("siege resolved, city owner ", city.owner)
 
+# Staged damage in a real city, so the result does not depend on who wins.
+static func breach_mix(t: Node) -> void:
+	G.new_game(22, 0, 1, "knight", "Gate audio")
+	var w := G.world
+	var f := G.field
+	var city: Dictionary = w.s.setts.filter(func(x): return x.owner == 1 and x.type == 2 and x.battle < 0)[0]
+	var host: Dictionary = w.s.armies.filter(func(a): return a.nation == 0 and not a.has("patrol") and a.state != "fight")[0]
+	host.target = city.id
+	host.state = "siege"
+	host.order = "attack"
+	host.men = 600.0
+	host.pos = city.pos + World.camp_offset(city)
+	t.works(city, "ready")
+	var b := w.start_assault(host)
+	f.place_player(city.pos + b.from * (World.radius(city) + 40.0))
+	while not Tones.ready():
+		Tones.begin()
+		await t.wait(0.1)
+	await t.wait(1.0)
+	f.join_siege(b.id)
+	assert(f.live != null)
+	var r: Ramparts = f.towns[city.id].ramparts
+	var q: int = city.siege.front
+	var sc: Soundscape = f.soundscape
+	sc.heard.clear()
+	var rec := _record()
+	f.player.veil = 30.0
+	f.player.position = f.at(f.flat(r.town._org + r.doors[q].pos + r.doors[q].dir * 4.0))
+	# Let the camera settle and the opening horn decay before the first blow.
+	await t.wait(2.2)
+	b.phase = 1
+	r.refresh(true)
+	assert(r.doors[q].shut)
+	r._gates(f.live)
+	await t.wait(1.1)
+	city.fort.gates[q] = Ramparts.BREACH
+	r.refresh()
+	r.refresh()
+	await t.wait(2.6)
+	f.player.position = f.at(f.flat(r.town._org + r.spans[q].pos + r.spans[q].dir * 5.0))
+	city.fort.walls[q] = 0.0
+	r.refresh()
+	r.refresh()
+	await t.wait(4.6)
+	_save(rec, t.out.path_join("breach.wav"))
+	print("fortification sounds ", sc.heard)
+	assert("gate_hit" in sc.heard and sc.heard.count("gate_break") == 1 and sc.heard.count("wall_fall") == 1)
+
 static func caravan_mix(t: Node) -> void:
 	G.new_game(77, 0, 1, "knight", "Caravan mix")
 	var f := G.field
