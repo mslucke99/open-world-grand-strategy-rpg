@@ -94,10 +94,11 @@ static func lantern(builder: MB, p: Vector3, yaw: float) -> void:
 	var turn := Vector3(0, yaw, 0)
 	var iron := Color("#352f2c")
 	builder.surface(Dressing.pane()).box(p, Vector3(0.20, 0.28, 0.20), Color("#e9a85c"), turn)
-	for y in [-0.16, 0.16]:
-		builder.box(p + Vector3.UP * y, Vector3(0.26, 0.07, 0.26), iron, turn)
-	var basis := Basis(Vector3.UP, yaw)
-	for x in [-0.095, 0.095]:
-		for z in [-0.095, 0.095]:
-			builder.box(p + basis * Vector3(x, 0, z), Vector3(0.03, 0.3, 0.03), iron, turn)
+	if not Parts.add(builder, "yard", Transform3D(Basis(Vector3.UP, yaw), p), {"iron": iron}, "lantern"):
+		for y in [-0.16, 0.16]:
+			builder.box(p + Vector3.UP * y, Vector3(0.26, 0.07, 0.26), iron, turn)
+		var basis := Basis(Vector3.UP, yaw)
+		for x in [-0.095, 0.095]:
+			for z in [-0.095, 0.095]:
+				builder.box(p + basis * Vector3(x, 0, z), Vector3(0.03, 0.3, 0.03), iron, turn)
 
