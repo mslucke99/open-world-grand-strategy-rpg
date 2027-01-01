@@ -7,6 +7,7 @@ const SETTLE := 0.4
 const SAMPLE := 1.2
 const ROUNDS := 5
 const CLOSE := 50.0 # metres: as far as the trees reach that "close" variants make finer
+static var QUICK := "--quick" in OS.get_cmdline_user_args() # only the finer trees the game has
 var pt: Node
 var vp: RID
 var eye: Camera3D
@@ -27,6 +28,7 @@ func run() -> void:
 	G.field.add_child(eye)
 	await _place("wood", _thickest(Land.Biome.WOODLAND))
 	await _place("meadow", _thickest(Land.Biome.MEADOW))
+	if QUICK: return
 	var cities: Array = G.world.s.setts.filter(func(t): return t.type == 2)
 	cities.sort_custom(func(a, b): return World.radius(a) > World.radius(b))
 	var c: Dictionary = cities[0]
@@ -81,6 +83,7 @@ func _place(name: String, p: Vector2, toward := Vector2.INF) -> void:
 	await pt.wait(1.5)
 	while not f._todo.is_empty(): await pt.wait(0.25)
 	await pt.wait(1.0)
+	f.thicket.clear() # the trees as they stand further off; "the close trees" puts these back
 	var near := [] # every stand of trees close enough to be drawn in full
 	for m: MultiMeshInstance3D in f.find_children("*", "MultiMeshInstance3D", true, false):
 		for key in Flora._meshes:
@@ -118,8 +121,18 @@ func _place(name: String, p: Vector2, toward := Vector2.INF) -> void:
 	pt.get_tree().paused = true
 	await pt.wait(1.0)
 	await pt.shot("trees-%s-%d" % [name, Look.level])
+	for season in [["summer", 0.0, 0.0], ["autumn", 1.0, 0.45], ["winter", 1.0, 1.0]]: # from a few steps off, both ways
+		Flora.material().set_shader_parameter("autumn", season[1])
+		Flora.material().set_shader_parameter("bare", season[2])
+		for how in ["as it is", "the close trees"]:
+			_dress(near, how)
+			await pt.wait(0.3)
+			await pt.shot("trees-%s-%d-%s-%s" % [name, Look.level, season[0], "close" if how == "the close trees" else "far"])
+	Flora.material().set_shader_parameter("autumn", 0.0)
+	Flora.material().set_shader_parameter("bare", 0.0)
+	_dress(near, "as it is")
 	print("\n%s at %s: about %d trees within 290 m, %dk triangles, %d of them within %d m" % [name, p.round(), stand, tris / 1000, close, int(CLOSE)])
-	var ways := ["no near trees", "no tree shadows", "wood x4", "all x2", "all x4", "close x4", "close x16"]
+	var ways := ["the close trees"] if QUICK else ["the close trees", "no near trees", "no tree shadows", "wood x4", "all x2", "all x4", "close x4", "close x16"]
 	var got := {}
 	for w in ways + ["as it is"]: got[w] = {"gpu": [], "frame": [], "slow": [], "cpu": [], "more": [], "more_frame": [], "k": 0, "draws": 0}
 	var plain: Dictionary = got["as it is"]
@@ -171,6 +184,7 @@ func _sample(into: Dictionary) -> void:
 	into.draws = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 
 func _dress(near: Array, how: String) -> Array: # returns what was added for it
+	G.field.thicket.clear()
 	var extra := []
 	for q in near:
 		q.node.visible = how != "no near trees"
@@ -185,6 +199,9 @@ func _dress(near: Array, how: String) -> Array: # returns what was added for it
 			q.node.get_parent().add_child(m)
 			m.global_transform = q.node.global_transform
 			extra.append(m)
+	if how == "the close trees":
+		G.field.thicket._at = Vector2.INF
+		G.field.thicket.update()
 	return extra
 
 func _stand(mesh: Mesh, list: Array) -> MultiMesh:

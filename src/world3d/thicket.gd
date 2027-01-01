@@ -2,7 +2,7 @@ extends RefCounted
 ## The trees you are standing among, drawn finer than the rest (tools/blender/leafy.py and needled.py). Every stand of trees goes on being one mesh
 ## drawn many times over; those within REACH are taken out of it and drawn from the detailed part instead, in the same place.
 ## Why only those: finer trees everywhere would cost a laptop four to six milliseconds a picture in a wood, these about one. --play=trees measures it.
-const REACH := 50.0
+const REACH := 40.0
 const STEP := 6.0 # how far you go before it is worked out again
 var f: Node3D
 var _at := Vector2.INF

@@ -3130,6 +3130,7 @@ func prefs() -> void: # what the settings page keeps, and what it does to the mo
 	DirAccess.remove_absolute(file)
 	print("prefs ok")
 
+func closetrees() -> void: preload("res://src/tests/close_trees.gd").check()
 func alike() -> void: preload("res://src/tests/drawn.gd").check() # a part from Blender takes the room of the drawing it replaces
 func parts() -> void: # the detailed set stands in for the plain one: the same names, the same paint, and no bigger
 	var was := Look.level
