@@ -73,7 +73,7 @@ func _initialize() -> void:
 					var lift := Basis(Vector3.RIGHT, [0.4, 0.8, 1.5, -0.6][i])
 					place = Transform3D(lift, shoulder + lift * (AT[name] - shoulder))
 				Parts.add(b, "berta", turned * place, PAINT, name.replace("leg_l", "leg").replace("leg_r", "leg"))
-	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close", "horses", "arms", "beasts", "outdoor", "siege", "stall", "belfry"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
+	for fine in ([] if what in ["turn", "heads", "swing", "wares", "folk", "faces", "close", "horses", "arms", "beasts", "outdoor", "siege", "stall", "belfry", "tents"] or ROOMS.has(what) else [false, true]): # plain on the left of the picture, detailed on the right
 		Look.level = 1 if fine else 0
 		if what == "props":
 			for i in PROPS.size():
@@ -162,6 +162,13 @@ func _initialize() -> void:
 		Parts.on = "old" not in OS.get_cmdline_user_args()
 		Sites.stall(b, Vector3(-2.5, 0, 0), 0.0, Color(0.55, 0.24, 0.20), "food", RandomNumberGenerator.new())
 		Sites.stall(b, Vector3(2.5, 0, 0), 0.0, Color(0.20, 0.40, 0.55), "smith", RandomNumberGenerator.new())
+	if what == "tents": # two tents and the captain's pavilion, in the game's own drawing code
+		Look.level = 1
+		Parts.on = "old" not in OS.get_cmdline_user_args()
+		var flat := func(_q: Vector3) -> float: return 0.0
+		Sites.tent(b, Vector3(-3.6, 0, 0), 0.3, Vector3(2.9, 2.2, 3.7), Color(0.80, 0.75, 0.62), flat)
+		Sites.tent(b, Vector3(2.4, 0, 1.0), -0.5, Vector3(2.9, 2.2, 3.7), Color(0.47, 0.38, 0.27), flat)
+		Sites.pavilion(b, Vector3(0, 0, -5.0), Color(0.27, 0.45, 0.60), Color(0.75, 0.62, 0.24))
 	if what == "belfry": # a siege tower, the frame and hides, in the game's own drawing code
 		Look.level = 1
 		Parts.on = "old" not in OS.get_cmdline_user_args()
@@ -181,7 +188,7 @@ func _initialize() -> void:
 		"turn": [Vector3(0, 1.35, -6.3), Vector3(0, 0.95, 0)], "heads": [Vector3(0, 1.68, -2.75), Vector3(0, 1.56, 0)],
 		"swing": [Vector3(0, 1.45, -6.3), Vector3(0, 1.05, 0)],
 		"inn": [Vector3(0, 6.2, -9.0), Vector3(0, 0.3, 0.8)], "rooms": [Vector3(0, 7.4, -10.4), Vector3(0, 0.3, 0.7)], "wares": [Vector3(0, 1.55, -1.85), Vector3(0, 0.5, 0.05)],
-		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)], "horses": [Vector3(0, 2.6, -8.2), Vector3(0, 1.25, 0)], "arms": [Vector3(0, 1.75, -6.4), Vector3(0, 1.75, 0)], "beasts": [Vector3(0, 2.3, -8.0), Vector3(0, 0.95, 0)], "outdoor": [Vector3(0, 11.0, -19.0), Vector3(0, 0.5, -0.6)], "siege": [Vector3(0, 11.0, -19.0), Vector3(0, 1.0, -0.6)], "stall": [Vector3(0, 6.0, -11.0), Vector3(0, 1.2, 0.0)], "belfry": [Vector3(0, 8.0, -17.0), Vector3(0, 3.0, 0.0)]}
+		"folk": [Vector3(0, 3.6, -9.6), Vector3(0, 0.85, 0.6)], "faces": [Vector3(0, 1.72, -4.6), Vector3(0, 1.62, 0)], "close": [Vector3(0.25, 2.05, -1.25), Vector3(0.2, 1.66, 0)], "horses": [Vector3(0, 2.6, -8.2), Vector3(0, 1.25, 0)], "arms": [Vector3(0, 1.75, -6.4), Vector3(0, 1.75, 0)], "beasts": [Vector3(0, 2.3, -8.0), Vector3(0, 0.95, 0)], "outdoor": [Vector3(0, 11.0, -19.0), Vector3(0, 0.5, -0.6)], "siege": [Vector3(0, 11.0, -19.0), Vector3(0, 1.0, -0.6)], "stall": [Vector3(0, 6.0, -11.0), Vector3(0, 1.2, 0.0)], "belfry": [Vector3(0, 8.0, -17.0), Vector3(0, 3.0, 0.0)], "tents": [Vector3(0, 8.0, -16.0), Vector3(0, 1.6, -1.0)]}
 	cam.look_at_from_position(views[what][0], views[what][1])
 	DirAccess.make_dir_recursive_absolute("res://builds/blender")
 	process_frame.connect(func():

@@ -6,6 +6,9 @@ const TURF := Color(0.37, 0.45, 0.25)
 
 static func _rock() -> StandardMaterial3D: return RegionalArt.material(RegionalArt.Surface.STONE)
 
+const TENT_SIZE := Vector3(2.9, 2.2, 3.7) # the size the tent part is modelled at; others are stretched from it
+const TENT_DARK := Color(0.10, 0.08, 0.07) # the door's dark inside
+
 ## A ridge tent on two poles, one flap tied back. `foot` gives the ground under a point in the mesh's space.
 static func tent(b: MB, p: Vector3, yaw: float, size: Vector3, col: Color, foot: Callable) -> void:
 	var bs := Basis(Vector3.UP, yaw)
@@ -17,6 +20,11 @@ static func tent(b: MB, p: Vector3, yaw: float, size: Vector3, col: Color, foot:
 		return w
 	var inside := p + Vector3.UP * size.y * 0.35
 	var n := 4
+	# the cloth is one part when the ground under its four corners is level enough for one height
+	var ground := [put.call(Vector3(-hx, 0, -hz)), put.call(Vector3(hx, 0, -hz)), put.call(Vector3(-hx, 0, hz)), put.call(Vector3(hx, 0, hz))]
+	var low := minf(minf(ground[0].y, ground[1].y), minf(ground[2].y, ground[3].y))
+	var high := maxf(maxf(ground[0].y, ground[1].y), maxf(ground[2].y, ground[3].y))
+	var cloth_done := high - low <= 0.2 and Parts.add(b, "tents", Transform3D(bs * Basis.from_scale(size / TENT_SIZE), Vector3(p.x, (low + high) * 0.5, p.z)), {"cloth": col, "tent_dark": TENT_DARK}, "tent")
 	for i in n: # the cloth sags between its poles
 		var z0 := -hz + size.z * i / n
 		var z1 := -hz + size.z * (i + 1) / n
@@ -30,38 +38,43 @@ static func tent(b: MB, p: Vector3, yaw: float, size: Vector3, col: Color, foot:
 			var a2: Vector3 = put.call(Vector3(s * hx, 0.02, z0))
 			var c2: Vector3 = put.call(Vector3(s * hx, 0.02, z1))
 			var tint := col.darkened(0.045 * (i % 2))
-			for t in [[a, c, a1], [c, c1, a1], [a1, c1, a2], [c1, c2, a2]]:
-				b.tri(t[0], t[1], t[2], inside, tint)
-				b.tri(t[0], t[1], t[2], (t[0] + t[1] + t[2]) / 3.0 + (((t[0] + t[1] + t[2]) / 3.0 - inside) * 2.0), tint.darkened(0.45))
-			if i == 0 or i == n - 1: # guy ropes
-				var peg: Vector3 = put.call(Vector3(s * (hx + 0.8), 0.05, z0 if i == 0 else z1))
-				Flora.limb(b, a1 if i == 0 else c1, peg, 0.012, 0.012, Color(0.62, 0.55, 0.42), 3)
-				b.cyl(peg - Vector3.UP * 0.05, 0.03, 0.02, 0.22, Dressing.WOOD, 4)
-	var back := [put.call(Vector3(-hx, 0.02, -hz)), put.call(Vector3(hx, 0.02, -hz)), put.call(Vector3(0, size.y, -hz))]
-	b.tri(back[0], back[1], back[2], inside, col.darkened(0.08))
-	var top: Vector3 = put.call(Vector3(0, size.y, hz))
-	b.tri(put.call(Vector3(-hx, 0.02, hz)), put.call(Vector3(-hx * 0.28, 0.02, hz)), top, inside, col.darkened(0.03))
-	b.tri(put.call(Vector3(hx, 0.02, hz)), put.call(Vector3(hx * 0.72, 0.02, hz + 0.45)), top, inside, col.darkened(0.03))
-	b.tri(put.call(Vector3(-hx * 0.4, 0.03, hz - 0.12)), put.call(Vector3(hx * 0.8, 0.03, hz - 0.12)), top - bs * Vector3(0, 0.1, 0.12), inside, Color(0.10, 0.08, 0.07))
+			if not cloth_done:
+				for t in [[a, c, a1], [c, c1, a1], [a1, c1, a2], [c1, c2, a2]]:
+					b.tri(t[0], t[1], t[2], inside, tint)
+					b.tri(t[0], t[1], t[2], (t[0] + t[1] + t[2]) / 3.0 + (((t[0] + t[1] + t[2]) / 3.0 - inside) * 2.0), tint.darkened(0.45))
+	for s in [-1, 1]: # guy ropes, pegged out on the ground beside each end
+		for z in [-hz, hz]:
+			var rope_top: Vector3 = put.call(Vector3(s * hx * 0.56, size.y * 0.40, z))
+			var peg: Vector3 = put.call(Vector3(s * (hx + 0.8), 0.05, z))
+			Flora.limb(b, rope_top, peg, 0.012, 0.012, Color(0.62, 0.55, 0.42), 3)
+			b.cyl(peg - Vector3.UP * 0.05, 0.03, 0.02, 0.22, Dressing.WOOD, 4)
+	if not cloth_done:
+		var back := [put.call(Vector3(-hx, 0.02, -hz)), put.call(Vector3(hx, 0.02, -hz)), put.call(Vector3(0, size.y, -hz))]
+		b.tri(back[0], back[1], back[2], inside, col.darkened(0.08))
+		var top: Vector3 = put.call(Vector3(0, size.y, hz))
+		b.tri(put.call(Vector3(-hx, 0.02, hz)), put.call(Vector3(-hx * 0.28, 0.02, hz)), top, inside, col.darkened(0.03))
+		b.tri(put.call(Vector3(hx, 0.02, hz)), put.call(Vector3(hx * 0.72, 0.02, hz + 0.45)), top, inside, col.darkened(0.03))
+		b.tri(put.call(Vector3(-hx * 0.4, 0.03, hz - 0.12)), put.call(Vector3(hx * 0.8, 0.03, hz - 0.12)), top - bs * Vector3(0, 0.1, 0.12), inside, TENT_DARK)
 	for z in [-hz, hz]: b.cyl(put.call(Vector3(0, -0.1, z)), 0.05, 0.04, size.y + 0.4, Dressing.WOOD, 5)
 
 static func pavilion(b: MB, p: Vector3, col: Color, mark: Color) -> void: # the captain's own
 	var n := 10
 	var r := 2.7
-	for i in n:
-		var a0 := TAU * i / n
-		var a1 := TAU * (i + 1) / n
-		var c := col if i % 2 == 0 else CANVAS
-		var f0 := Vector3(cos(a0), 0, sin(a0))
-		var f1 := Vector3(cos(a1), 0, sin(a1))
-		var peak := p + Vector3.UP * 4.5
-		b.tri(p + f0 * r * 1.12 + Vector3.UP * 2.15, p + f1 * r * 1.12 + Vector3.UP * 2.15, peak, p + Vector3.UP, c)
-		b.tri(p + f0 * r * 1.12 + Vector3.UP * 2.15, p + f1 * r * 1.12 + Vector3.UP * 2.15, p + (f0 + f1) * 0.5 * r * 1.12 + Vector3.UP * 1.75, p + Vector3.UP, mark)
-		if i == 2: continue # the way in
-		for t in [[f0, f1, 0.0], [f1, f0, 1.0]]:
-			var lo: float = -0.25 if t[2] == 0.0 else 2.15
-			var hi: float = 2.15 if t[2] == 0.0 else -0.25
-			b.tri(p + t[0] * r + Vector3.UP * lo, p + t[1] * r + Vector3.UP * lo, p + t[0] * r + Vector3.UP * hi, p + Vector3.UP, c.darkened(0.06))
+	if not Parts.add(b, "tents", Transform3D(Basis.IDENTITY, p), {"cloth": col, "mark": mark, "canvas": CANVAS}, "pavilion"):
+		for i in n:
+			var a0 := TAU * i / n
+			var a1 := TAU * (i + 1) / n
+			var c := col if i % 2 == 0 else CANVAS
+			var f0 := Vector3(cos(a0), 0, sin(a0))
+			var f1 := Vector3(cos(a1), 0, sin(a1))
+			var peak := p + Vector3.UP * 4.5
+			b.tri(p + f0 * r * 1.12 + Vector3.UP * 2.15, p + f1 * r * 1.12 + Vector3.UP * 2.15, peak, p + Vector3.UP, c)
+			b.tri(p + f0 * r * 1.12 + Vector3.UP * 2.15, p + f1 * r * 1.12 + Vector3.UP * 2.15, p + (f0 + f1) * 0.5 * r * 1.12 + Vector3.UP * 1.75, p + Vector3.UP, mark)
+			if i == 2: continue # the way in
+			for t in [[f0, f1, 0.0], [f1, f0, 1.0]]:
+				var lo: float = -0.25 if t[2] == 0.0 else 2.15
+				var hi: float = 2.15 if t[2] == 0.0 else -0.25
+				b.tri(p + t[0] * r + Vector3.UP * lo, p + t[1] * r + Vector3.UP * lo, p + t[0] * r + Vector3.UP * hi, p + Vector3.UP, c.darkened(0.06))
 	b.cyl(p, 0.08, 0.05, 5.6, Dressing.WOOD, 6)
 	Dressing.flag(b, p + Vector3.UP * 5.6, Vector3(0.94, 0, 0.34), 1.3, 0.55, col, mark, true)
 

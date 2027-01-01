@@ -104,6 +104,14 @@ to fit, and the rowboat's hull takes the `hull` paint. `-- outdoor` lines them u
 `stalls.py` makes the frame of a market stall (counter, cloth fringe, posts) into `assets/parts/fine/stalls.glb`. The fringe takes
 the stall colour as the `cloth` paint. The goods on the counter are still drawn in code. `-- stall` lines up two stalls.
 
+## Tents and the pavilion
+
+`tents.py` makes the cloth of a ridge tent and of the captain's pavilion into `assets/parts/fine/tents.glb`. The tent is made at its
+nominal size (2.9 × 2.2 × 3.7) and `sites.gd` `tent()` stretches it to the size it is given, but only where the ground under its
+four corners is level to 0.2 m; on a slope the code drawing stays, since one part cannot follow the ground. The poles, pegs and
+guy ropes are always drawn in code. The pavilion is made at its real size. `-- tents` lines up two tents and a pavilion
+beside the code (`old` for the code alone).
+
 ## Siege tower
 
 `belfry.py` makes the frame of a siege tower (posts, floors, wet hides, side hides, roof, rungs) into `assets/parts/fine/belfry.glb`.
