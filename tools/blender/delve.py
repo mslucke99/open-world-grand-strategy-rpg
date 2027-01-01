@@ -1,0 +1,316 @@
+"""The things of the barrow and the cellars in src/gfx/deeps.gd: a skull, a long bone, an urn, a bandit's bed, the warden
+of the barrow, the fire basket and the torch sconce. Written to match the drawing of each in the code, in the game's
+coordinates (y up, the front of a thing towards +z, as Deeps draws them). Into assets/parts/fine/delve.glb.
+
+Paint slots: `bone` (and `bone~-3` for the jaw and the cheek), `pupil` for the dark of the sockets and the nose;
+`glaze` for the urn, `ink` for its dark inside; `cord` for the straw pallet, `linen` for the pillow, `dye` for the
+blanket; `stone` and `ink` for the warden; `iron`, `wood` and `ink` for the sconce and the basket. See README.md here.
+"""
+import math
+
+from kit import Part, add, sub, mul, norm, length
+
+TAU = math.tau
+
+
+def _centre(pts):
+    n = float(len(pts))
+    return (sum(q[0] for q in pts) / n, sum(q[1] for q in pts) / n, sum(q[2] for q in pts) / n)
+
+
+def _ring_y(cx, y, cz, r, n=12):
+    """A circle lying flat at height y, about the axis through (cx, y, cz)."""
+    return [(cx + r[0] * math.cos(TAU * i / n), y, cz + r[1] * math.sin(TAU * i / n)) for i in range(n)]
+
+
+def _ring_z(cx, cy, z, r, n=12):
+    """A circle lying in a plane of z, about the axis through (cx, cy, z)."""
+    return [(cx + r[0] * math.cos(TAU * i / n), cy + r[1] * math.sin(TAU * i / n), z) for i in range(n)]
+
+
+def disc(p, ring, slot, normal):
+    """A flat face closing a ring, looking along `normal`."""
+    c = _centre(ring)
+    for i in range(len(ring)):
+        p.tri(ring[i], ring[(i + 1) % len(ring)], c, slot, sub(c, mul(normal, 0.3)))
+
+
+def shell(p, rings, slot, inward=False, slot_of=None):
+    """Joins rings, each a circle about the same axis. Faces point outwards, or inwards (a cup, a hollow) if `inward`."""
+    for j in range(len(rings) - 1):
+        a, b = rings[j], rings[j + 1]
+        ca, cb = _centre(a), _centre(b)
+        axis = norm(sub(cb, ca)) if length(sub(cb, ca)) > 1e-9 else (0.0, 1.0, 0.0)
+        mid = mul(add(ca, cb), 0.5)
+        n = len(a)
+        for i in range(n):
+            k = (i + 1) % n
+            cen = _centre([a[i], a[k], b[k], b[i]])
+            if inward:
+                radial = sub(cen, mid)
+                radial = sub(radial, mul(axis, radial[0] * axis[0] + radial[1] * axis[1] + radial[2] * axis[2]))
+                inside = add(cen, mul(norm(radial), 0.3))
+            else:
+                inside = mid
+            p.quad(a[i], a[k], b[k], b[i], slot_of(i, j) if slot_of else slot, inside)
+
+
+def ellipsoid(p, c, r, slot, n, m, warp=None, skip=None, slot_of=None):
+    """An ellipsoid about c with radii r: n round, m from top to bottom. warp moves each corner; skip(centre) leaves a
+    quad out (a hole); slot_of(centre) names the slot of a quad."""
+    grid = []
+    for j in range(m + 1):
+        th = math.pi * j / m
+        row = []
+        for i in range(n):
+            ph = TAU * i / n
+            q = (c[0] + r[0] * math.sin(th) * math.cos(ph), c[1] + r[1] * math.cos(th), c[2] + r[2] * math.sin(th) * math.sin(ph))
+            row.append(warp(q) if warp else q)
+        grid.append(row)
+    for j in range(m):
+        for i in range(n):
+            k = (i + 1) % n
+            q = [grid[j][i], grid[j][k], grid[j + 1][k], grid[j + 1][i]]
+            cen = _centre(q)
+            if skip and skip(cen):
+                continue
+            p.quad(q[0], q[1], q[2], q[3], slot_of(cen) if slot_of else slot, c)
+
+
+def torus(p, c, big, small, slot, n=12, m=3):
+    """A hoop about the vertical axis through c, `big` across to the middle of its ring, `small` thick."""
+    def at(u, v):
+        return (c[0] + (big + small * math.cos(v)) * math.cos(u), c[1] + small * math.sin(v), c[2] + (big + small * math.cos(v)) * math.sin(u))
+    for i in range(n):
+        for j in range(m):
+            u0, u1 = TAU * i / n, TAU * (i + 1) / n
+            v0, v1 = TAU * j / m, TAU * (j + 1) / m
+            inside = (c[0] + big * math.cos((u0 + u1) / 2), c[1], c[2] + big * math.sin((u0 + u1) / 2))
+            p.quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), slot, inside)
+
+
+def _profile(rows, y):
+    """The radius of a profile at height y, from (height, radius) rows."""
+    for (y0, r0), (y1, r1) in zip(rows, rows[1:]):
+        if y0 <= y <= y1:
+            return r0 + (r1 - r0) * (y - y0) / (y1 - y0)
+    return rows[-1][1]
+
+
+# ---- the skull: a cranium with a hole for each socket, the sockets dug into it, a brow, cheeks, a maxilla with teeth and a jaw
+
+SOCKETS = [(-0.05, 0.125), (0.05, 0.125)]
+SOCKET_HOLE = 0.032  # the quads within this of a socket centre are left out of the cranium
+SOCKET_RIM = 0.038  # and the dark cup is this wide where it meets the bone
+
+
+def skull_part():
+    p = Part("skull")
+    p.soft |= {"bone"}
+
+    def in_socket(c):
+        return c[2] > 0.02 and any((c[0] - x) ** 2 + (c[1] - y) ** 2 < SOCKET_HOLE ** 2 for x, y in SOCKETS)
+
+    ellipsoid(p, (0.0, 0.13, -0.005), (0.13, 0.13, 0.125), "bone", 16, 9, skip=in_socket)
+    for x, y in SOCKETS:
+        # a cup, dark inside, going back into the head from the rim of the hole
+        shell(p, [_ring_z(x, y, 0.112, (SOCKET_RIM, SOCKET_RIM + 0.002)), _ring_z(x, y, 0.090, (0.028, 0.030)),
+                  _ring_z(x, y, 0.070, (0.020, 0.021))], "pupil", inward=True)
+        disc(p, _ring_z(x, y, 0.066, (0.020, 0.021)), "pupil", (0.0, 0.0, 1.0))
+    # the brow ridge over the sockets, and the cheekbones under them
+    p.box((0.0, 0.178, 0.10), (0.15, 0.028, 0.05), "bone", chamfer=0.01)
+    for x in (-0.072, 0.072):
+        ellipsoid(p, (x, 0.082, 0.095), (0.03, 0.03, 0.03), "bone", 8, 4)
+    # the maxilla with the upper teeth hanging from it, the dark of the nose, and the jaw
+    p.box((0.0, 0.075, 0.10), (0.12, 0.055, 0.07), "bone~-1", chamfer=0.01)
+    for i in range(5):
+        p.box((-0.04 + 0.02 * i, 0.042, 0.136), (0.018, 0.022, 0.016), "bone~2", chamfer=0.003)
+    nose = _ring_z(0.0, 0.098, 0.1375, (0.013, 0.018), 10)
+    disc(p, nose, "pupil", (0.0, 0.0, 1.0))
+    ellipsoid(p, (0.0, 0.024, 0.085), (0.066, 0.022, 0.05), "bone~-3", 12, 4)  # the jaw, arched
+    return p
+
+
+# ---- the long bone: a shaft along x with two knuckles of two knobs at each end
+
+def bone_part():
+    p = Part("bone")
+    p.soft |= {"bone"}
+    p.tube([(-0.27, 0.0, 0.0), (0.27, 0.0, 0.0)], [0.030, 0.026], "bone", sides=6)
+    for x in (-0.27, 0.27):
+        for z in (-0.028, 0.028):
+            ellipsoid(p, (x, 0.0, z), (0.04, 0.04, 0.04), "bone", 6, 3)
+    return p
+
+
+# ---- the urn: a foot, a belly with bands, a shoulder, a neck, a thick lip, dark inside, two small handles
+
+URN = [(0.00, 0.12), (0.03, 0.13), (0.07, 0.18), (0.16, 0.235), (0.26, 0.25), (0.36, 0.20), (0.44, 0.12), (0.50, 0.105), (0.55, 0.125), (0.60, 0.15)]
+URN_IN = [(0.60, 0.125), (0.50, 0.095), (0.42, 0.090), (0.40, 0.090)]
+
+
+def urn_part():
+    p = Part("urn")
+    p.soft |= {"glaze"}
+    outer = [_ring_y(0.0, y, 0.0, (r, r), 12) for y, r in URN]
+    shell(p, outer, "glaze")
+    disc(p, outer[0], "glaze", (0.0, -1.0, 0.0))
+    # the lip's top, an annulus between the outside and the mouth
+    inner_top = _ring_y(0.0, 0.60, 0.0, (0.125, 0.125), 12)
+    for i in range(12):
+        k = (i + 1) % 12
+        p.quad(outer[-1][i], outer[-1][k], inner_top[k], inner_top[i], "glaze", (0.0, 0.0, 0.0))  # looks up, from below
+    # the inside of the mouth, going down into the dark
+    inner = [_ring_y(0.0, y, 0.0, (r, r), 12) for y, r in URN_IN]
+    shell(p, inner, "ink", inward=True)
+    disc(p, inner[-1], "ink", (0.0, 1.0, 0.0))
+    # two bands round the belly
+    for y0 in (0.11, 0.22):
+        band = [_ring_y(0.0, y0, 0.0, (_profile(URN, y0) + 0.01,) * 2, 12), _ring_y(0.0, y0 + 0.03, 0.0, (_profile(URN, y0 + 0.03) + 0.01,) * 2, 12)]
+        shell(p, band, "glaze~-3")
+    # two handles on the shoulder, one each side
+    for s in (1.0, -1.0):
+        p.tube([(s * 0.19, 0.30, 0.0), (s * 0.255, 0.335, 0.0), (s * 0.15, 0.39, 0.0)], 0.022, "glaze", sides=4)
+    return p
+
+
+# ---- the bandit's bed: a pallet, ticking, a blanket rumpled over the edge, a dented pillow
+
+def bed_part():
+    p = Part("bandit_bed")
+    p.soft |= {"linen", "dye"}
+    p.box((0.0, 0.07, 0.0), (1.9, 0.12, 0.8), "cord", chamfer=0.012)
+    p.box((0.0, 0.135, 0.0), (1.76, 0.03, 0.72), "linen~-2", chamfer=0.01)
+    # the blanket: a sheet with a few heaps, and down over the near edge of the pallet at x = 0.95
+    nx, nz = 14, 8
+    xs = [-0.45 + 1.40 * i / nx for i in range(nx + 1)]
+    zs = [-0.42 + 0.84 * j / nz for j in range(nz + 1)]
+
+    def top(x, z):
+        return 0.19 + 0.022 * math.sin(6.0 * x + 0.4) * math.cos(8.0 * z) + 0.012 * math.sin(13.0 * x + 2.0 * z)  # always above the ticking
+
+    grid = [[(x, top(x, z), z) for z in zs] for x in xs]
+    for i in range(nx):
+        for j in range(nz):
+            q = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]]
+            c = _centre(q)
+            p.quad(q[0], q[1], q[2], q[3], "dye", (c[0], c[1] - 0.3, c[2]))  # the cloth lies on the pallet: its inside is under it
+    # the edges of the sheet: down to the pallet on three sides
+    for ring, away in [([grid[i][0] for i in range(nx + 1)], (0.0, 0.0, 1.0)), ([grid[i][-1] for i in range(nx + 1)], (0.0, 0.0, -1.0)),
+                       ([grid[0][j] for j in range(nz + 1)], (1.0, 0.0, 0.0))]:
+        for a, b in zip(ring, ring[1:]):
+            lo_a, lo_b = (a[0], 0.135, a[2]), (b[0], 0.135, b[2])
+            c = _centre([a, b, lo_b, lo_a])
+            p.quad(a, b, lo_b, lo_a, "dye", (c[0] - 0.3 * away[0], c[1], c[2] - 0.3 * away[2]))
+    # the drape over the corner, down the outside of the pallet
+    edge = [(0.95, top(0.95, z), z) for z in zs]
+    curve = [(0.99, 0.13), (1.0, 0.09), (1.0, 0.04)]
+    rows = [edge] + [[(x, y, z) for z in zs] for (x, y) in curve]
+    for j in range(len(rows) - 1):
+        for i in range(nz):
+            q = [rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]]
+            c = _centre(q)
+            p.quad(q[0], q[1], q[2], q[3], "dye", (c[0] - 0.6, c[1] - 0.3, c[2]))  # outwards, away from the bed
+    # the pillow, dented in the middle
+    def dent(q):
+        if q[1] <= 0.18:
+            return q
+        return (q[0], q[1] - 0.03 * math.exp(-((q[0] + 0.76) ** 2 / 0.03 + q[2] ** 2 / 0.05)), q[2])
+    ellipsoid(p, (-0.76, 0.18, 0.0), (0.17, 0.07, 0.30), "linen", 12, 6, warp=dent)
+    return p
+
+
+# ---- the warden: a robed figure with a hood, sleeves, two hands on a long sword point down
+
+def warden_part():
+    p = Part("warden")
+    p.soft |= {"stone"}
+    # the robe: a bell with folds, from the plinth to the neck
+    rows = [(0.40, 0.46), (0.90, 0.40), (1.40, 0.35), (1.90, 0.30), (2.26, 0.20)]
+    ys = [0.40 + 1.86 * i / 9 for i in range(10)]
+    robe = []
+    for y in ys:
+        r0 = _profile(rows, y)
+        # the folds: the radius swells and falls round the robe, and the folds drift down it
+        robe.append([(math.cos(TAU * i / 14) * r0 * (1.0 + 0.05 * math.cos(7.0 * TAU * i / 14 + 1.5 * y)), y,
+                      math.sin(TAU * i / 14) * r0 * (1.0 + 0.05 * math.cos(7.0 * TAU * i / 14 + 1.5 * y))) for i in range(14)])
+    shell(p, robe, "stone")
+    disc(p, robe[0], "stone", (0.0, -1.0, 0.0))
+    # the hood: a ball with an opening pressed in at the front, dark inside
+    def opening(q):
+        if q[2] <= 0.0:
+            return q
+        u, v = q[0] / 0.13, (q[1] - 2.42) / 0.16
+        w = min(max((1.3 - math.sqrt(u * u + v * v)) / 0.3, 0.0), 1.0)
+        return (q[0], q[1], q[2] - 0.03 * w)
+
+    def dark(c):
+        return "ink" if c[2] > 0.0 and math.sqrt((c[0] / 0.12) ** 2 + ((c[1] - 2.42) / 0.14) ** 2) < 1.0 else "stone~-2"
+
+    ellipsoid(p, (0.0, 2.42, 0.0), (0.26, 0.312, 0.26), "stone~-2", 16, 8, warp=opening, slot_of=dark)
+    # the arms, from the shoulders to the hands on the sword
+    for s in (-1.0, 1.0):
+        p.tube([(s * 0.40, 2.0, 0.0), (s * 0.05, 1.45, 0.45)], [0.12, 0.09], "stone", sides=6)
+        ellipsoid(p, (s * 0.05, 1.45, 0.47), (0.07, 0.07, 0.07), "stone", 8, 5)
+    # the sword, point down: a blade of eight sides with a fuller down each face, and a cross-guard
+    blade = []
+    for y, w, t in [(1.50, 0.07, 0.025), (0.72, 0.07, 0.025), (0.46, 0.05, 0.02), (0.40, 0.004, 0.003)]:
+        ring = []
+        for k in range(8):
+            a = TAU * k / 8
+            x, z = w * math.cos(a), t * math.sin(a)
+            if k in (2, 6):  # the fullers: the middle of the front and of the back sunk in
+                z *= 0.55
+            ring.append((x, y, 0.48 + z))
+        blade.append(ring)
+    shell(p, blade, "stone~4")
+    p.box((0.0, 1.50, 0.48), (0.46, 0.09, 0.08), "stone~4", chamfer=0.01)
+    return p
+
+
+# ---- the fire basket: the bowl of bars and hoops, and four rods hanging up to where the chain starts
+
+BASKET_TOP = 1.0  # the rods meet this far above the fire
+
+
+def basket_part():
+    p = Part("fire_basket")
+    for k in range(6):
+        a = TAU * k / 6
+        p.tube([(0.24 * math.cos(a), -0.24, 0.24 * math.sin(a)), (0.44 * math.cos(a), 0.12, 0.44 * math.sin(a))], 0.018, "iron", sides=4)
+    for y in (-0.18, -0.02, 0.10):
+        big = 0.24 + 0.20 * (y + 0.24) / 0.36
+        torus(p, (0.0, y, 0.0), big, 0.011, "iron~2", n=12, m=3)
+    ring = [(0.24 * math.cos(TAU * i / 12), -0.24, 0.24 * math.sin(TAU * i / 12)) for i in range(12)]
+    disc(p, ring, "iron", (0.0, 1.0, 0.0))
+    for k in range(4):
+        a = TAU * k / 4
+        p.tube([(0.42 * math.cos(a), 0.10, 0.42 * math.sin(a)), (0.0, BASKET_TOP, 0.0)], 0.018, "iron", sides=3)
+    return p
+
+
+# ---- the sconce: a plate on the wall with rivets and a bracket, and the torch, its head wrapped and charred
+
+def sconce_part():
+    p = Part("sconce")
+    p.box((0.0, 0.0, 0.015), (0.14, 0.40, 0.05), "iron", chamfer=0.01)
+    for x in (-0.05, 0.05):
+        for y in (-0.15, 0.15):
+            ellipsoid(p, (x, y, 0.05), (0.011, 0.011, 0.011), "steel", 6, 3)
+    # the bracket, from the plate out to the cradle, and the cradle round the foot of the torch
+    p.tube([(0.0, 0.10, 0.04), (0.0, -0.10, 0.10)], 0.015, "iron", sides=4)
+    p.tube([(0.0, -0.10, 0.07), (0.0, -0.14, 0.08)], 0.05, "iron", sides=6)
+    # the torch shaft, and the head on it: a wrap of rag, with bands, all charred at the top
+    p.tube([(0.0, -0.12, 0.08), (0.0, 0.42, 0.34)], [0.04, 0.065], "wood", sides=6)
+    shell(p, [_ring_y(0.0, 0.36, 0.34, (0.09, 0.09), 10), _ring_y(0.0, 0.48, 0.34, (0.10, 0.10), 10)], "ink")
+    disc(p, _ring_y(0.0, 0.36, 0.34, (0.09, 0.09), 10), "ink", (0.0, -1.0, 0.0))
+    disc(p, _ring_y(0.0, 0.48, 0.34, (0.10, 0.10), 10), "ink", (0.0, 1.0, 0.0))
+    for y in (0.39, 0.42, 0.45):
+        band = [_ring_y(0.0, y, 0.34, (0.104, 0.104), 10), _ring_y(0.0, y + 0.012, 0.34, (0.104, 0.104), 10)]
+        shell(p, band, "cord~-2")
+    return p
+
+
+def pieces():
+    parts = [skull_part(), bone_part(), urn_part(), bed_part(), warden_part(), basket_part(), sconce_part()]
+    return parts

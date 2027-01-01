@@ -50,6 +50,7 @@ static func shaft(parent: Node3D, at: Vector3, r0: float, r1: float, h: float, c
 	parent.add_child(m)
 
 static func skull(b: MB, p: Vector3, yaw: float, s := 1.0) -> void:
+	if Parts.add(b, "delve", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), p), {"bone": BONE, "pupil": Color(0.05, 0.04, 0.04)}, "skull"): return
 	var bs := Basis(Vector3.UP, yaw)
 	b.ball(p + Vector3.UP * 0.13 * s, 0.13 * s, BONE, 0.95, 7)
 	b.box(p + bs * Vector3(0, 0.05, 0.10) * s, Vector3(0.14, 0.09, 0.09) * s, BONE.darkened(0.08), Vector3(0, yaw, 0))
@@ -58,8 +59,11 @@ static func skull(b: MB, p: Vector3, yaw: float, s := 1.0) -> void:
 static func bones(b: MB, p: Vector3, r: RandomNumberGenerator, n := 5) -> void:
 	for i in n:
 		var q := p + Vector3(r.randf_range(-0.6, 0.6), 0.05, r.randf_range(-0.6, 0.6))
-		var d := Vector3.RIGHT.rotated(Vector3.UP, r.randf() * TAU) * 0.27
-		Flora.limb(b, q - d, q + d, 0.030, 0.026, BONE.darkened(r.randf() * 0.2), 4)
+		var ang := r.randf() * TAU
+		var d := Vector3.RIGHT.rotated(Vector3.UP, ang) * 0.27
+		var col := BONE.darkened(r.randf() * 0.2)
+		if Parts.add(b, "delve", Transform3D(Basis(Vector3.UP, ang), q), {"bone": col}, "bone"): continue
+		Flora.limb(b, q - d, q + d, 0.030, 0.026, col, 4)
 		for e in [-1, 1]: b.ball(q + d * e, 0.045, BONE, 0.9, 4)
 	skull(b, p + Vector3(r.randf_range(-0.3, 0.3), 0, r.randf_range(-0.3, 0.3)), r.randf() * TAU)
 
@@ -94,16 +98,21 @@ static func toadstools(b: MB, p: Vector3, col: Color, r: RandomNumberGenerator) 
 		b.surface(glowing(col, 1.0)).cyl(q + Vector3.UP * h * 0.86, h * 0.5, h * 0.09, h * 0.36, Color.WHITE, 8)
 
 static func basket(b: MB, p: Vector3) -> void: # an iron fire basket on a chain; p is where the fire is
-	for i in 4: Flora.limb(b, p + Vector3(cos(i * PI / 2), 0, sin(i * PI / 2)) * 0.42 + Vector3.UP * 0.1, Vector3(p.x, minf(p.y + 1.0, HIGH), p.z), 0.018, 0.018, IRON, 3)
+	var whole := p.y + 1.0 <= HIGH and Parts.add(b, "delve", Transform3D(Basis.IDENTITY, p), {"iron": IRON}, "fire_basket") # the bowl and the rods, if they end where the part does
+	if not whole:
+		for i in 4: Flora.limb(b, p + Vector3(cos(i * PI / 2), 0, sin(i * PI / 2)) * 0.42 + Vector3.UP * 0.1, Vector3(p.x, minf(p.y + 1.0, HIGH), p.z), 0.018, 0.018, IRON, 3)
+		b.cyl(p - Vector3.UP * 0.24, 0.24, 0.44, 0.36, IRON.lightened(0.05), 8)
 	b.cyl(Vector3(p.x, p.y + 0.9, p.z), 0.03, 0.03, maxf(HIGH - p.y - 0.9, 0.1), IRON, 4)
-	b.cyl(p - Vector3.UP * 0.24, 0.24, 0.44, 0.36, IRON.lightened(0.05), 8)
 	b.surface(glowing(Color(1.0, 0.36, 0.08), 1.4)).cyl(p + Vector3.UP * 0.06, 0.38, 0.30, 0.08, Color.WHITE, 8)
 
 static func sconce(b: MB, p: Vector3, out: Vector3) -> Vector3: # a torch on a wall. Returns where its flame is
-	b.box(p + out * 0.05, Vector3(0.14, 0.4, 0.14), IRON)
 	var top := p + out * 0.34 + Vector3.UP * 0.42
-	Flora.limb(b, p + out * 0.08 - Vector3.UP * 0.12, top, 0.04, 0.065, Dressing.WOOD, 6)
-	b.cyl(top - Vector3.UP * 0.06, 0.09, 0.10, 0.12, Color(0.12, 0.09, 0.07), 6)
+	var z := out.normalized() # the part faces +z, which is out from the wall
+	var x := Vector3.UP.cross(z).normalized()
+	if not Parts.add(b, "delve", Transform3D(Basis(x, z.cross(x), z), p), {"iron": IRON, "wood": Dressing.WOOD, "ink": Color(0.12, 0.09, 0.07)}, "sconce"):
+		b.box(p + out * 0.05, Vector3(0.14, 0.4, 0.14), IRON)
+		Flora.limb(b, p + out * 0.08 - Vector3.UP * 0.12, top, 0.04, 0.065, Dressing.WOOD, 6)
+		b.cyl(top - Vector3.UP * 0.06, 0.09, 0.10, 0.12, Color(0.12, 0.09, 0.07), 6)
 	return top + Vector3.UP * 0.05
 
 static func coffin(b: MB, stone: MB, p: Vector3, yaw: float, col: Color, r: RandomNumberGenerator) -> void: # along its wall
@@ -134,20 +143,22 @@ static func urns(b: MB, p: Vector3, col: Color, r: RandomNumberGenerator) -> voi
 		var q := p + Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 0.36
 		var s := r.randf_range(0.7, 1.15)
 		var c: Color = [Color(0.55, 0.32, 0.21), Color(0.42, 0.38, 0.33), col.lerp(Color(0.5, 0.42, 0.34), 0.6)][i]
+		if Parts.add(b, "delve", Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), q), {"glaze": c, "ink": Color(0.08, 0.06, 0.05)}, "urn"): continue
 		b.cyl(q, 0.13 * s, 0.25 * s, 0.30 * s, c, 9).cyl(q + Vector3.UP * 0.30 * s, 0.25 * s, 0.11 * s, 0.22 * s, c, 9).cyl(q + Vector3.UP * 0.52 * s, 0.11 * s, 0.15 * s, 0.09 * s, c.darkened(0.1), 9)
 
 static func warden(b: MB, stone: MB, p: Vector3, yaw: float, col: Color, eyes: Color) -> void: # a hooded figure leaning on a sword
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)
 	stone.box(p + Vector3.UP * 0.2, Vector3(1.2, 0.4, 1.0), col.darkened(0.1), turn)
-	b.cyl(p + Vector3.UP * 0.4, 0.46, 0.30, 1.5, col, 9).cyl(p + Vector3.UP * 1.9, 0.42, 0.20, 0.36, col, 9)
-	b.ball(p + Vector3.UP * 2.42, 0.26, col.darkened(0.05), 1.2, 8)
-	b.box(p + bs * Vector3(0, 2.42, 0.18), Vector3(0.26, 0.30, 0.14), Color(0.04, 0.04, 0.05), turn)
-	for x in [-1, 1]:
+	if not Parts.add(b, "delve", Transform3D(bs, p), {"stone": col, "ink": Color(0.04, 0.04, 0.05)}, "warden"):
+		b.cyl(p + Vector3.UP * 0.4, 0.46, 0.30, 1.5, col, 9).cyl(p + Vector3.UP * 1.9, 0.42, 0.20, 0.36, col, 9)
+		b.ball(p + Vector3.UP * 2.42, 0.26, col.darkened(0.05), 1.2, 8)
+		b.box(p + bs * Vector3(0, 2.42, 0.18), Vector3(0.26, 0.30, 0.14), Color(0.04, 0.04, 0.05), turn)
+		for x in [-1, 1]: Flora.limb(b, p + bs * Vector3(x * 0.40, 2.0, 0), p + bs * Vector3(x * 0.05, 1.45, 0.45), 0.12, 0.09, col, 6)
+		b.box(p + bs * Vector3(0, 0.95, 0.48), Vector3(0.14, 1.1, 0.05), col.lightened(0.12), turn)
+		b.box(p + bs * Vector3(0, 1.50, 0.48), Vector3(0.46, 0.09, 0.08), col.lightened(0.12), turn)
+	for x in [-1, 1]: # the eyes are light, and stay in code
 		b.surface(glowing(eyes, 2.0)).box(p + bs * Vector3(x * 0.06, 2.46, 0.26), Vector3(0.045, 0.03, 0.02), Color.WHITE, turn)
-		Flora.limb(b, p + bs * Vector3(x * 0.40, 2.0, 0), p + bs * Vector3(x * 0.05, 1.45, 0.45), 0.12, 0.09, col, 6)
-	b.box(p + bs * Vector3(0, 0.95, 0.48), Vector3(0.14, 1.1, 0.05), col.lightened(0.12), turn)
-	b.box(p + bs * Vector3(0, 1.50, 0.48), Vector3(0.46, 0.09, 0.08), col.lightened(0.12), turn)
 
 static func rubble(stone: MB, p: Vector3, col: Color, r: RandomNumberGenerator, n := 6) -> void:
 	for i in n:
@@ -155,6 +166,7 @@ static func rubble(stone: MB, p: Vector3, col: Color, r: RandomNumberGenerator, 
 		stone.box(p + Vector3(r.randf_range(-0.8, 0.8), s * 0.3, r.randf_range(-0.6, 0.6)), Vector3(s * 1.4, s, s), col.darkened(r.randf() * 0.15), Vector3(r.randf_range(-0.4, 0.4), r.randf() * 3.0, r.randf_range(-0.4, 0.4)))
 
 static func bed(b: MB, p: Vector3, yaw: float, col: Color) -> void: # a bandit's
+	if Parts.add(b, "delve", Transform3D(Basis(Vector3.UP, yaw), p), {"cord": Color(0.47, 0.38, 0.26), "linen": Color(0.72, 0.66, 0.54), "dye": col}, "bandit_bed"): return
 	var bs := Basis(Vector3.UP, yaw)
 	b.box(p + Vector3.UP * 0.07, Vector3(1.9, 0.12, 0.8), Color(0.47, 0.38, 0.26), Vector3(0, yaw, 0))
 	b.box(p + bs * Vector3(0.2, 0.15, 0), Vector3(1.4, 0.08, 0.84), col, Vector3(0, yaw, 0.02))
