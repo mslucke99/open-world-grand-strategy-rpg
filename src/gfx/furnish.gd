@@ -291,7 +291,7 @@ static func draw(what: String, b: MB, p: Vector3, yaw: float, w: float, d: float
 			var q: Vector3 = at.call([-0.25, 0.25, -0.25, 0.25, 0.0][i] * w, 0.36 if i < 4 else 1.05, [-0.25, -0.25, 0.25, 0.25, 0.0][i] * d)
 			var sack: Color = Wares.DYES[(i + r.randi()) % 5].lerp(Color(0.68, 0.58, 0.42), 0.72)
 			var spin: float = r.randf_range(-0.08, 0.08)
-			if not Parts.add(b, "home", Transform3D(Basis(Vector3.UP, yaw + spin).scaled(Vector3(w * 0.44, 0.68, d * 0.42)), q), {"sack": sack}, "bale"):
+			if not Parts.add(b, "home", Transform3D(Basis(Vector3.UP, yaw + spin) * Basis.from_scale(Vector3(w * 0.44, 0.68, d * 0.42)), q), {"sack": sack}, "bale"):
 				b.box(q, Vector3(w * 0.44, 0.68, d * 0.42), sack, turn + Vector3(0, spin, 0))
 				for s in [-1, 1]: b.box(q + bs * Vector3(s * w * 0.12, 0, 0), Vector3(0.04, 0.70, d * 0.43), DARK, turn)
 		"hay":

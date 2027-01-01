@@ -122,18 +122,23 @@ def tube(p, path, radius, slot, sides=6, closed=False, caps=True):
         fan_out(p, rings[-1], path[-1], slot, tangents[-1])
 
 
-def strip(p, path, half, slot, both=True):
-    """A flat band along a path, `half` wide across the x axis, seen from both sides."""
+def strip(p, path, half, slot, thick=0.0006):
+    """A band along a path, `half` wide across the x axis and `thick` thick, so that it is closed all round: each
+    edge is shared by exactly two faces, which keeps the mesh valid where the band bends."""
     for i in range(len(path) - 1):
         a, b = path[i], path[i + 1]
         t = norm(sub(b, a))
         n = norm(cross(t, (1.0, 0.0, 0.0)))
         w = (half, 0.0, 0.0)
-        A, B = sub(a, w), add(a, w)
-        C, D = add(b, w), sub(b, w)
-        out_quad(p, A, B, C, D, slot, n)
-        if both:
-            out_quad(p, A, D, C, B, slot, mul(n, -1.0))
+        o = mul(n, thick)
+        # the two faces, one either side of the path
+        A1, B1, C1, D1 = add(sub(a, w), o), add(add(a, w), o), add(add(b, w), o), add(sub(b, w), o)
+        A2, B2, C2, D2 = sub(sub(a, w), o), sub(add(a, w), o), sub(add(b, w), o), sub(sub(b, w), o)
+        out_quad(p, A1, B1, C1, D1, slot, n)
+        out_quad(p, A2, D2, C2, B2, slot, mul(n, -1.0))
+        # the two edges
+        out_quad(p, A1, D1, D2, A2, slot, sub((0.0, 0.0, 0.0), w))
+        out_quad(p, B1, C1, C2, B2, slot, w)
 
 
 # ---------------------------------------------------------------- the armchair and the table beside it
@@ -145,7 +150,7 @@ def armchair():
         for sz in (-1, 1):  # the turned feet
             revolve(p, [(0, 0.0), (0.030, 0.0), (0.034, 0.012), (0.020, 0.036), (0.024, 0.070), (0.020, 0.100), (0, 0.112)], "wood~-2", 8,
                     at=(sx * 0.27, 0.0, sz * 0.25))
-    p.box((0, 0.125, 0), (0.60, 0.03, 0.56), "wood~-1", chamfer=0.008)  # the frame the seat sits on
+    p.box((0, 0.125, -0.01), (0.60, 0.03, 0.58), "wood~-1", chamfer=0.008)  # the frame the seat sits on, under the back too
     blob(p, (0, 0.28, 0.03), (0.265, 0.15, 0.26), "dye", eps=0.3, seg=(6, 12), bulge=0.18, axis="y")  # the seat cushion
     for sx in (-1, 1):
         blob(p, (sx * 0.33, 0.355, 0.02), (0.065, 0.22, 0.28), "dye", eps=0.35, seg=(6, 10))  # the arm
@@ -154,11 +159,14 @@ def armchair():
         for k in range(4):  # brass nails along the outside of the arm
             p.ball((sx * 0.392, 0.45, -0.17 + k * 0.13), 0.009, "brass", 5)
     # the back leans: its cushion, its two posts and its top rail, all tilted the same
+    # the back is upholstered all the way: a cushion that fills the frame and overlaps it at the front, a flat padded
+    # panel closing it behind, and the wood only a crest on top and a slim edge at each side
     lean = (-0.12, 0.0, 0.0)
-    blob(p, (0, 0.72, -0.25), (0.27, 0.30, 0.065), "dye", eps=0.35, seg=(6, 10), rot=lean, bulge=0.35, axis="z")
+    blob(p, (0, 0.62, -0.23), (0.335, 0.50, 0.10), "dye", eps=0.3, seg=(6, 12), rot=lean, bulge=0.25, axis="z")
+    blob(p, (0, 0.62, -0.335), (0.335, 0.49, 0.012), "dye~-2", eps=0.15, seg=(4, 12), rot=lean)  # the panel at the back
     for sx in (-1, 1):
-        p.box((sx * 0.295, 0.62, -0.25), (0.05, 0.96, 0.15), "wood~-1", rot=lean, chamfer=0.012)
-    p.box((0, 1.06, -0.25), (0.62, 0.07, 0.15), "wood", rot=lean, chamfer=0.014)
+        p.box((sx * 0.345, 0.62, -0.25), (0.03, 1.00, 0.18), "wood~-1", rot=lean, chamfer=0.01)  # the slim edges
+    p.box((0, 1.10, -0.25), (0.68, 0.05, 0.18), "wood", rot=lean, chamfer=0.014)  # the crest
     return p
 
 
@@ -180,45 +188,78 @@ def side_table():
 # ---------------------------------------------------------------- the lectern
 
 def lectern():
-    """Stands on the floor at its middle. Its desk slopes down towards +z, where the reader stands; the book lies open on it."""
-    p = part("lectern", 75, soft=("wood", "linen"))
+    """Stands on the floor at its middle. Its desk slopes down towards +z, where the reader stands. The book lies open
+    on a leather board: its leaves are about 4 cm thick at the spine, curve up from the gutter and fall to the edge."""
+    p = part("lectern", 75, soft=("wood", "linen", "leather"))
     revolve(p, [(0, 0), (0.26, 0), (0.26, 0.03), (0.23, 0.03), (0.23, 0.05), (0.19, 0.05), (0.19, 0.07), (0.11, 0.08), (0.065, 0.09), (0, 0.09)],
             "wood", 12)  # the stepped foot
     revolve(p, [(0, 0.08), (0.060, 0.08), (0.060, 0.10), (0.046, 0.13), (0.050, 0.17), (0.040, 0.21), (0.040, 0.30), (0.052, 0.34),
                 (0.034, 0.40), (0.034, 0.78), (0.050, 0.82), (0.040, 0.86), (0.036, 0.90), (0.048, 0.94), (0.040, 0.98), (0.030, 1.02),
                 (0.040, 1.05), (0, 1.07)], "wood", 12)  # the turned column
-    p.box((0, 1.10, 0), (0.13, 0.10, 0.12), "wood", rot=(0.4, 0.0, 0.0), chamfer=0.01)  # the yoke that carries the desk
+    p.box((0, 1.06, 0), (0.13, 0.07, 0.12), "wood", rot=(0.4, 0.0, 0.0), chamfer=0.01)  # the yoke that carries the desk, under it
     p.box((0, 1.12, 0), (0.62, 0.05, 0.46), "oak", rot=(0.4, 0.0, 0.0), chamfer=0.008)  # the sloping desk
 
     def lec(x, y, z):  # a point in the desk's own frame, turned into the room
         return add((0.0, 1.12, 0.0), turn((x, y, z), 0.4, 0.0, 0.0))
 
-    up = turn((0.0, 1.0, 0.0), 0.4, 0.0, 0.0)
+    def nl(v):  # a direction in the desk's frame, turned into the room
+        return turn(v, 0.4, 0.0, 0.0)
+
+    up = nl((0.0, 1.0, 0.0))
     p.box(lec(0, -0.01, 0.245), (0.62, 0.035, 0.03), "oak", rot=(0.4, 0.0, 0.0), chamfer=0.006)  # the ledge at the front edge
 
-    def page_h(u):
-        return 0.027 + 0.016 * (1 - u) ** 2  # a leaf lifts a little towards the spine
+    board = 0.033  # the top of the leather board the leaves lie on
+    def x_of(s, u):
+        return s * (0.012 + 0.258 * u)
+    def top(u):  # a leaf: 4 cm thick at the spine, 1.2 cm at the edge
+        return board + 0.012 + 0.028 * (1 - u) ** 2
+    def on(s, u, z):
+        return lec(x_of(s, u), top(u), z)
+    def under(s, u, z):
+        return lec(x_of(s, u), board, z)
+    def ink(s, u, z):  # a line of writing sits just above the leaf
+        return add(on(s, u, z), mul(up, 0.0012))
 
-    def at_page(s, u, z):
-        return lec(s * (0.012 + 0.258 * u), page_h(u), z)
-
-    for s in (-1, 1):  # two open leaves, curved up at the spine
-        for i in range(5):
+    for s in (-1, 1):
+        p.box(lec(s * 0.1475, board - 0.0045, 0), (0.285, 0.009, 0.39), "leather", rot=(0.4, 0.0, 0.0), chamfer=0.003)  # the board, kept off the gutter
+        for i in range(5):  # the leaf, curved
             for k in range(3):
                 u0, u1 = i / 5, (i + 1) / 5
-                z0, z1 = -0.18 + 0.36 * k / 3, -0.18 + 0.36 * (k + 1) / 3
-                out_quad(p, at_page(s, u0, z0), at_page(s, u1, z0), at_page(s, u1, z1), at_page(s, u0, z1), "linen", up)
-        for k in range(4):  # lines of writing, thin strips just above the leaf
-            z = -0.13 + k * 0.08
+                z0, z1 = -0.18 + 0.12 * k, -0.18 + 0.12 * (k + 1)
+                out_quad(p, on(s, u0, z0), on(s, u1, z0), on(s, u1, z1), on(s, u0, z1), "linen", up)
+        for zz, n in ((-0.18, (0.0, 0.0, -1.0)), (0.18, (0.0, 0.0, 1.0))):  # the fore-edge and the tail
             for i in range(5):
-                u0, u1 = 0.15 + i * 0.18, 0.15 + (i + 1) * 0.18
-                a0 = add(at_page(s, u0, z - 0.005), mul(up, 0.003))
-                b0 = add(at_page(s, u0, z + 0.005), mul(up, 0.003))
-                a1 = add(at_page(s, u1, z - 0.005), mul(up, 0.003))
-                b1 = add(at_page(s, u1, z + 0.005), mul(up, 0.003))
-                out_quad(p, a0, a1, b1, b0, "ink", up)
-    strip(p, [lec(0, 0.046, -0.13), lec(0, 0.046, 0.10), lec(0, 0.040, 0.20), lec(0, 0.005, 0.245), lec(0, -0.03, 0.27),
-              (0.0, 0.93, 0.30), (0.0, 0.78, 0.31)], 0.009, "dye")  # the ribbon, over the edge and down
+                u0, u1 = i / 5, (i + 1) / 5
+                out_quad(p, under(s, u0, zz), under(s, u1, zz), on(s, u1, zz), on(s, u0, zz), "linen", nl(n))
+        for z0, z1 in ((-0.18, -0.06), (-0.06, 0.06), (0.06, 0.18)):  # the outer edge, and the spine in the gutter
+            out_quad(p, under(s, 1, z0), under(s, 1, z1), on(s, 1, z1), on(s, 1, z0), "linen", nl((s, 0.0, 0.0)))
+            out_quad(p, under(s, 0, z0), under(s, 0, z1), on(s, 0, z1), on(s, 0, z0), "linen", nl((-s, 0.0, 0.0)))
+        for k in range(5):  # lines of writing, thin and grey, broken into words
+            z = -0.14 + 0.07 * k
+            cuts = ((0.10, 0.27), (0.31, 0.46), (0.50, 0.68), (0.72, 0.90)) if k % 2 == 0 else \
+                ((0.10, 0.22), (0.26, 0.41), (0.46, 0.60), (0.66, 0.78), (0.84, 0.92))
+            for u0, u1 in cuts:
+                a, b = ink(s, u0, z - 0.0022), ink(s, u0, z + 0.0022)
+                c, d = ink(s, u1, z + 0.0022), ink(s, u1, z - 0.0022)
+                out_quad(p, a, d, c, b, "ink~6", up)
+
+    # the ribbon: it lies on the leaves, goes over the board and the front edge, and hangs straight down from there
+    path = [lec(0, top(0) + 0.003, z) for z in (-0.13, -0.05, 0.03, 0.11, 0.16)]
+    path += [lec(0, 0.052, 0.186), lec(0, 0.039, 0.21)]
+    P = path[-1]
+    d = norm(nl((0.0, 0.0, 1.0)))  # along the desk, down towards the reader
+    remaining = math.acos(max(-1.0, min(1.0, -d[1])))  # the turn to straight down
+    r = 0.010  # the bend over the edge: equal steps, so no sliver is left at the end
+    n_bend = max(2, round(remaining * r / 0.0015))
+    for _ in range(n_bend):
+        step = remaining / n_bend
+        c, s = math.cos(step), math.sin(step)
+        d = (0.0, d[1] * c - d[2] * s, d[1] * s + d[2] * c)
+        P = add(P, mul(d, r * step))
+        path.append(P)
+    for k in range(1, 14):
+        path.append(add(P, (0.0, -0.02 * k, 0.0)))
+    strip(p, path, 0.009, "dye")
     return p
 
 
@@ -258,8 +299,8 @@ def anvil():
     revolve(p, [(0.17, 0.5), (0.11, 0.5)], "wood~-2", 16)
     revolve(p, [(0.242, 0.5), (0.17, 0.5)], "wood~1", 16)
     revolve(p, [(0.210, 0.29), (0.232, 0.294), (0.232, 0.336), (0.210, 0.34)], "iron", 16)  # the hoop
-    p.box((0, 0.512, 0), (0.36, 0.030, 0.16), "iron", chamfer=0.006)  # the foot of the anvil
-    blob(p, (0, 0.56, 0), (0.13, 0.035, 0.075), "iron", eps=0.3, seg=(5, 10))  # the waist
+    p.box((0, 0.505, 0), (0.34, 0.040, 0.22), "iron", chamfer=0.008)  # the foot, spread wide on the trunk
+    blob(p, (0, 0.56, 0), (0.12, 0.035, 0.06), "iron", eps=0.3, seg=(5, 10))  # the waist, narrow
     blob(p, (0, 0.635, 0), (0.24, 0.045, 0.085), "iron", eps=0.15, seg=(6, 12))  # the body, its face on top
     rings = []
     for x, cy, ry, rz in ((0.18, 0.635, 0.045, 0.07), (0.24, 0.635, 0.044, 0.065), (0.30, 0.633, 0.030, 0.045), (0.35, 0.631, 0.016, 0.024),
@@ -270,7 +311,7 @@ def anvil():
             kk = (k + 1) % 8
             p.quad(rings[j - 1][k], rings[j - 1][kk], rings[j][kk], rings[j][k], "iron", (0.25, 0.635, 0.0))
     fan_out(p, rings[-1], (0.39, 0.630, 0.0), "iron", (1.0, 0.0, 0.0))
-    p.box((-0.18, 0.681, 0), (0.05, 0.008, 0.05), "ink")  # the hardy hole
+    p.box((-0.18, 0.6790, 0), (0.05, 0.002, 0.05), "ink")  # the hardy hole: a flat dark square, its top flush with the face
     p.box((-0.075, 0.70, -0.02), (0.035, 0.04, 0.09), "iron~2", chamfer=0.006)  # a hammer left on the face
     tube(p, [(-0.075, 0.694, -0.02), (0.14, 0.694, -0.02)], 0.014, "wood~1", 6)
     return p
