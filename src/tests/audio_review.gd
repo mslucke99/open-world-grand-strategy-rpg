@@ -94,6 +94,15 @@ func _ready() -> void:
 	_changed()
 	if "--self-check" in OS.get_cmdline_user_args():
 		assert(Sfx.signal_sources == Sfx.SIGNALS)
+		assert(Sfx.strikes.size() == 3)
+		var saved_volume := Sfx.volume
+		Sfx.volume = 0.02
+		var previous := -1
+		for i in 12:
+			Sfx.play("hit", 0.0, 0.001)
+			assert(Sfx._last_take.hit != previous)
+			previous = Sfx._last_take.hit
+		Sfx.volume = saved_volume
 		for i in _cue.item_count:
 			_cue.select(i)
 			for version in 2:
@@ -150,6 +159,8 @@ func _changed() -> void:
 	_player.stream = stream
 	_player.pitch_scale = Tones.pitch(key) if item.family == "world" else 1.0
 	var source: String = Tones.sources[key] if item.family == "world" else Sfx.signal_sources.get(key, "synthesized")
+	if item.family == "effect" and key == "hit" and not Sfx.strikes.is_empty():
+		source = "Recorded leather and mail. Replay to cycle three strikes."
 	_source.text = "%s\n%.2f seconds at %d Hz. Playback pitch %.2f. %s" % [source, stream.get_length(), stream.mix_rate, _player.pitch_scale, "Loops until stopped." if stream.loop_mode != AudioStreamWAV.LOOP_DISABLED else "One sound per press."]
 	if Tones.variants.has(key) and item.family == "world":
 		_source.text += "\nThree footstep takes. Press Play / replay to cycle through them."
@@ -167,10 +178,11 @@ func _play() -> void:
 	_playing = true
 	var item: Dictionary = _cue.get_selected_metadata()
 	var takes: Array = Tones.variants.get(item.key, []) if item.family == "world" else []
+	if item.family == "effect" and item.key == "hit": takes = Sfx.strikes
 	if not takes.is_empty():
 		_played_take = _take
 		_player.stream = takes[_take]
-		_status.text = "Playing footstep take %d of %d." % [_take + 1, takes.size()]
+		_status.text = "Playing take %d of %d." % [_take + 1, takes.size()]
 		_take = (_take + 1) % takes.size()
 	_player.play()
 
@@ -186,6 +198,8 @@ func _save_note() -> void:
 	var item: Dictionary = _cue.get_selected_metadata()
 	var source: String = Tones.sources[item.key] if item.family == "world" else Sfx.signal_sources.get(item.key, "synthesized")
 	if item.family == "world" and Tones.variants.has(item.key) and _played_take >= 0: source = Tones.BOOT_STEPS[item.key][_played_take]
+	if item.family == "effect" and item.key == "hit" and not Sfx.strikes.is_empty():
+		source = Sfx.STRIKES[maxi(0, _played_take)]
 	file.store_line(JSON.stringify({"time": Time.get_datetime_string_from_system(true), "cue": item.key, "family": item.family,
 		"version": _version.get_item_text(_version.selected), "source": source,
 		"volume": _volume.value, "take": _played_take + 1 if _played_take >= 0 else null, "decision": _decision.get_item_text(_decision.selected), "note": _note.text}))

@@ -4,7 +4,9 @@ const DEFS := {"thunder": [2.8, 58, 26, 0.86, 1.7, 0.95], "swing": [0.16, 500, 1
 	"frost": [0.4, 1500, 700, 0.35, 7, 0.3], "storm": [0.35, 1900, 90, 0.7, 6, 0.45], "faith": [0.7, 520, 780, 0.0, 3, 0.3], "shadow": [0.4, 260, 90, 0.4, 5, 0.35], "boom": [0.8, 90, 30, 0.7, 5, 0.9],
 	"command": [0.9, 220, 233, 0.03, 2, 0.4], "coin": [0.2, 1900, 2500, 0.0, 9, 0.2], "level": [0.9, 440, 880, 0.0, 2.5, 0.3], "hurt": [0.2, 200, 110, 0.5, 8, 0.5], "step": [0.07, 110, 60, 0.8, 9, 0.1],
 	"pin": [0.05, 1800, 1500, 0.3, 14, 0.2], "set": [0.1, 950, 640, 0.25, 9, 0.35], "unlock": [0.28, 420, 230, 0.45, 6, 0.5], "snap": [0.12, 2400, 500, 0.7, 9, 0.45], "knock": [0.14, 170, 100, 0.5, 8, 0.65], "creak": [0.5, 215, 340, 0.3, 3, 0.18], "click": [0.05, 700, 600, 0.1, 12, 0.15]}
-const SIGNALS := {"faith": "res://assets/audio/field/grace.wav", "command": "res://assets/audio/field/signal.wav", "level": "res://assets/audio/field/reward.wav"}
+const STRIKES := ["res://assets/audio/field/strike1.wav", "res://assets/audio/field/strike2.wav", "res://assets/audio/field/strike3.wav"]
+static var strikes: Array[AudioStreamWAV] = []
+const SIGNALS := {"swing": "res://assets/audio/field/swish.wav", "faith": "res://assets/audio/field/grace.wav", "command": "res://assets/audio/field/signal.wav", "level": "res://assets/audio/field/reward.wav"}
 static var signal_sources := {}
 static var _signal_ready := {}
 static var streams := {}
@@ -22,6 +24,12 @@ const SETTINGS := "user://audio.cfg"
 static func setup(owner: Node) -> void:
 	_rng.randomize()
 	signal_sources.clear()
+	_last_take.clear()
+	strikes.clear()
+	for path: String in STRIKES:
+		var strike := Tones.recording(path, false)
+		if strike: strikes.append(strike)
+	if strikes.size() != STRIKES.size(): strikes.clear()
 	_signal_ready.clear()
 	# Leave headroom when several close sounds peak on the same audio frame.
 	var limited := false
@@ -49,6 +57,9 @@ static func setup(owner: Node) -> void:
 				streams[k] = clip
 				signal_sources[k] = SIGNALS[k]
 				continue
+		if k == "hit" and not strikes.is_empty():
+			streams[k] = strikes[0]
+			continue
 		if k == "bow":
 			streams[k] = _bowstring()
 			continue
@@ -97,7 +108,7 @@ static func _impact(key: String) -> AudioStreamWAV:
 	for i in samples.size():
 		var t := float(i) / Tones.RATE
 		var noise := _rng.randf_range(-1, 1)
-		low += (noise - low) * (0.12 if hurt else 0.38)
+		low += (noise - low) * (0.055 if hurt else 0.38)
 		var x := low * exp(-24.0 * t)
 		if steel:
 			x = noise * 0.36 * exp(-105.0 * t)
@@ -119,7 +130,7 @@ static func save_levels() -> void:
 static func play(k: String, dist := 0.0, gain := 1.0) -> void:
 	if dist > 70.0 or pool.is_empty() or volume <= 0.01 or gain <= 0.0: return
 	# One cue for simultaneous rewards or orders, with independent cooldowns.
-	if SIGNALS.has(k) and (k != "faith" or dist > 0.0):
+	if k in ["command", "level"] or (k == "faith" and dist > 0.0):
 		var now := Time.get_ticks_msec()
 		if now < _signal_ready.get(k, 0): return
 		_signal_ready[k] = now + (350 if k == "faith" else 950 if k == "level" else 1100)
@@ -144,7 +155,7 @@ static func play(k: String, dist := 0.0, gain := 1.0) -> void:
 	var p := pool[next]
 	next = (next + 1) % pool.size()
 	var made: AudioStream = streams.get(k, Tones.made.get(k, streams.step)) # the country's own take a moment to make
-	var takes: Array = Tones.variants.get(k, [])
+	var takes: Array = strikes if k == "hit" else Tones.variants.get(k, [])
 	if not takes.is_empty():
 		var last: int = _last_take.get(k, -1)
 		var chosen := _rng.randi_range(0, takes.size() - 2) if takes.size() > 1 and last >= 0 else _rng.randi_range(0, takes.size() - 1)
@@ -152,6 +163,6 @@ static func play(k: String, dist := 0.0, gain := 1.0) -> void:
 		made = takes[chosen]
 		_last_take[k] = chosen
 	p.stream = made
-	p.pitch_scale = _rng.randf_range(0.97, 1.03) if k.begins_with("step_") or SIGNALS.has(k) else _rng.randf_range(0.92, 1.08)
+	p.pitch_scale = _rng.randf_range(0.97, 1.03) if k.begins_with("step_") or k in ["command", "level", "faith"] else _rng.randf_range(0.92, 1.08)
 	p.volume_db = linear_to_db(volume * gain) - dist * 0.42
 	p.play()
