@@ -2,9 +2,10 @@
 brazier() and sails(), and src/gfx/regional_building.gd lantern(). See README.md here. Into assets/parts/fine/yard.glb.
 
 The coals and the lit panes are drawn in code, as is the light. The brazier is a basket on three legs, with a tie ring,
-a thick rim and rivets where the bars meet it. The sails are the drawing's hub and four arms: tapering stocks, iron straps,
-the rungs and side rails of the lattice, canvas laced over the lower part of it (and seen from both sides), and the lacing.
-The lantern is the iron frame, base, cap, vent and bail ring, with thin bars across each pane.
+a thick rim, rivets where the bars meet it, and a shallow iron bowl that the bars hold. The sails are the drawing's hub
+and four arms (tapering stocks, iron straps, the lattice and its side rails), one sheet of canvas per arm lying behind the
+rungs, and an iron-bound cross of two timbers in front of the hub. The lantern is an iron frame with base, hipped cap,
+vent and bail ring, and bars across the panes.
 
 Paint slots: `iron` (the brazier and the lantern are painted Color("#352f2c")), `wood` (the sails' drawing colour is WOOD),
 `canvas` (the sails' cloth, Color(0.86, 0.82, 0.72)) and `cord` for the lacing.
@@ -74,6 +75,24 @@ def hoop(p, c, R, r, slot, a, b, n=12, m=4):
             p.quad(pt(t0, f0), pt(t1, f0), pt(t1, f1), pt(t0, f1), slot, mid)
 
 
+def lathe(p, prof, slot, n=12):
+    """A surface of revolution about the axis through the middle of the bowl. prof is (radius, height) points, walked so
+    that the iron is always on the left of the walk: the inside of each face is then known, and the faces are right
+    from both sides."""
+    rings = [[(r * math.cos(TAU * i / n), y, r * math.sin(TAU * i / n)) for i in range(n)] for r, y in prof]
+    for j in range(len(prof) - 1):
+        (r0, y0), (r1, y1) = prof[j], prof[j + 1]
+        dr, dy = r1 - r0, y1 - y0
+        L = math.hypot(dr, dy)
+        lr, ly = -dy / L, dr / L  # the left of the walk, in radius and height
+        mr, my = (r0 + r1) / 2 + lr * 0.004, (y0 + y1) / 2 + ly * 0.004
+        for i in range(n):
+            k = (i + 1) % n
+            tm = TAU * (i + 0.5) / n
+            inside = (mr * math.cos(tm), my, mr * math.sin(tm))
+            p.quad(rings[j][i], rings[j][k], rings[j + 1][k], rings[j + 1][i], slot, inside)
+
+
 def bead(p, c, r, slot, n=5):
     """A rivet head: a small dome, whole, with its middle ring at the height of its centre."""
     top, mid_ring, bottom = [], [], []
@@ -98,8 +117,8 @@ def polar(th, r, y):
 def brazier_part():
     p = Part("brazier")
     p.soft |= {"iron"}
-    # three legs: each goes up from a curled foot to the bowl. The code has them at 0, 2.1 and 4.2 radians.
-    leg = [(0.20, 0.90), (0.215, 0.80), (0.24, 0.62), (0.27, 0.44), (0.30, 0.26), (0.33, 0.12), (0.342, 0.055)]
+    # three legs: each goes up from a curled foot into the bottom ring. The code has them at 0, 2.1 and 4.2 radians.
+    leg = [(0.20, 0.92), (0.215, 0.80), (0.24, 0.62), (0.27, 0.44), (0.30, 0.26), (0.33, 0.12), (0.342, 0.055)]
     cx, cy, R = 0.375, 0.055, 0.033  # the curl at the foot
     for deg in (225, 270, 315, 360, 450):
         a = math.radians(deg)
@@ -110,24 +129,23 @@ def brazier_part():
         path = [polar(th, r, y) for r, y in leg]
         section(p, path, radii, radii, "iron", n=6, ref=(0.0, 0.0, 1.0))
     # the tie, half-way up the legs
-    hoop(p, (0.0, 0.5, 0.0), 0.255, 0.011, "iron", (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), n=12, m=4)
-    # the bottom ring and the floor the coals lie on
+    hoop(p, (0.0, 0.5, 0.0), 0.255, 0.011, "iron", (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), n=12, m=3)
+    # the bottom ring, which the legs run into
     hoop(p, (0.0, 0.93, 0.0), 0.2, 0.018, "iron", (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), n=12, m=3)
-    ring = [(0.2 * math.cos(TAU * i / 12), 0.93, 0.2 * math.sin(TAU * i / 12)) for i in range(12)]
-    p.fan(ring, (0.0, 0.93, 0.0), "iron", (0.0, 0.8, 0.0))  # underside of the bottom: normal down
-    floor = [(0.32 * math.cos(TAU * i / 16), 1.11, 0.32 * math.sin(TAU * i / 16)) for i in range(16)]
-    p.fan(floor, (0.0, 1.11, 0.0), "iron~1", (0.0, 1.0, 0.0))  # the top of the floor: normal up
-    # the basket: six bars from the bottom ring up to the rim, so the coals show between them
+    # the shallow bowl the coals lie in: an outside and an inside, rising from the bottom ring to y 1.10
+    lathe(p, [(0.0, 0.93), (0.20, 0.93), (0.33, 1.09), (0.335, 1.10), (0.315, 1.10), (0.30, 0.955), (0.0, 0.945)],
+          "iron~1", n=12)
+    # the basket above it: six bars from the bottom ring, outside the bowl, up to the rim
     for k in range(6):
         th = math.radians(30 + 60 * k)
-        bar = [polar(th, r, y) for r, y in [(0.20, 0.93), (0.26, 1.00), (0.32, 1.10), (0.355, 1.20)]]
+        bar = [polar(th, r, y) for r, y in [(0.21, 0.93), (0.28, 1.00), (0.345, 1.10), (0.36, 1.20)]]
         section(p, bar, 0.015, 0.015, "iron~-1", n=5, ref=(0.0, 0.0, 1.0))
     # the thick rim
-    hoop(p, (0.0, 1.22, 0.0), 0.36, 0.028, "iron~2", (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), n=16, m=4)
+    hoop(p, (0.0, 1.22, 0.0), 0.36, 0.028, "iron~2", (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), n=14, m=4)
     # rivets where the bars meet the rim
     for k in range(6):
         th = math.radians(30 + 60 * k)
-        bead(p, polar(th, 0.36, 1.25), 0.016, "iron~2", n=5)
+        bead(p, polar(th, 0.36, 1.25), 0.016, "iron~2", n=4)
     return p
 
 
@@ -138,6 +156,13 @@ def sails_part():
     section(p, [(0.0, 0.0, -0.15), (0.0, 0.0, 0.27)], [0.30, 0.24], [0.30, 0.24], "wood", n=10, ref=(1.0, 0.0, 0.0))
     section(p, [(0.0, 0.0, -0.12), (0.0, 0.0, -0.08)], 0.31, 0.31, "iron", n=12, ref=(1.0, 0.0, 0.0))
     section(p, [(0.0, 0.0, 0.20), (0.0, 0.0, 0.235)], 0.262, 0.262, "iron", n=12, ref=(1.0, 0.0, 0.0))
+    # the iron-bound cross in front of the hub: two timbers crossed at 45 degrees, 0.9 m long, each with two iron straps,
+    # and a boss of iron where they cross
+    for ang, zc in ((PI / 4, 0.30), (-PI / 4, 0.31)):
+        p.box((0.0, 0.0, zc), (0.9, 0.07, 0.07), "wood~1", rot=(0.0, 0.0, ang))
+        for s in (-0.3, 0.3):
+            p.box((s * math.cos(ang), s * math.sin(ang), 0.305), (0.095, 0.09, 0.09), "iron", rot=(0.0, 0.0, ang))
+    section(p, [(0.0, 0.0, 0.265), (0.0, 0.0, 0.35)], 0.075, 0.075, "iron", n=10, ref=(1.0, 0.0, 0.0))
     for i in range(4):
         th = i * PI / 2
         T = spin(th)
@@ -146,26 +171,25 @@ def sails_part():
                 "wood", n=8, phase=0.5, ref=(1.0, 0.0, 0.0), T=T)
         # the iron strap that binds the root of the arm to the hub
         p.box(T((0.0, 0.75, 0.0)), (0.22, 0.05, 0.19), "iron", rot=(0.0, 0.0, th))
-        # the lattice: eight rungs out from the stock, and the side rail that closes them
+        # the lattice: eight rungs, all one shade, out from the stock, and the side rail that closes them
         for k in range(8):
             y = 1.0 + 0.6 * k
-            p.box(T((0.45, y, 0.02)), (0.95, 0.06, 0.05), "wood~-2" if k % 2 else "wood", rot=(0.0, 0.0, th))
+            p.box(T((0.45, y, 0.02)), (0.95, 0.06, 0.05), "wood", rot=(0.0, 0.0, th))
         p.box(T((0.9325, 3.1, 0.015)), (0.055, 4.3, 0.05), "wood~1", rot=(0.0, 0.0, th))
-        # the canvas, over the lower part of the lattice, belly between the rungs, and seen from both sides
-        ys = [0.95] + [1.0 + 0.3 * j for j in range(14)]
+        # one sheet of canvas from 0.95 to 5.1 m, lying behind the rungs, with one gentle belly over its whole
+        # length and width: deepest about 0.08 m in the middle, none at the edges. Seen from both sides.
+        ys = [0.95 + 4.15 * j / 15 for j in range(16)]
         xs = [0.05 + 0.88 * j / 4 for j in range(5)]
 
-        def sag(x, y):
+        def cloth(x, y):
             u = (x - 0.05) / 0.88
-            if y < 1.0 or y > 4.6:
-                return 0.0
-            bay = ((y - 1.0) % 0.6) / 0.6
-            return -0.055 * math.sin(PI * bay) * math.sin(PI * u)
+            v = (y - 0.95) / 4.15
+            return -0.08 * math.sin(PI * u) * math.sin(PI * v)
 
         for a in range(len(ys) - 1):
             for b in range(len(xs) - 1):
                 corners = [(xs[b], ys[a]), (xs[b + 1], ys[a]), (xs[b + 1], ys[a + 1]), (xs[b], ys[a + 1])]
-                pts = [(x, y, sag(x, y)) for x, y in corners]
+                pts = [(x, y, cloth(x, y)) for x, y in corners]
                 mid = (sum(q[0] for q in pts) / 4, sum(q[1] for q in pts) / 4, sum(q[2] for q in pts) / 4)
                 for side in (0.3, -0.3):  # the back, then the front: a face is one-sided
                     inside = T((mid[0], mid[1], mid[2] + side))
@@ -181,31 +205,32 @@ def sails_part():
 def lantern_part():
     p = Part("lantern")
     p.soft |= {"iron"}
-    p.box((0.0, -0.18, 0.0), (0.27, 0.03, 0.27), "iron~1", chamfer=0.008)  # the base, with its lip
-    p.box((0.0, 0.15, 0.0), (0.25, 0.03, 0.25), "iron~1", chamfer=0.008)   # the top plate
+    p.box((0.0, -0.165, 0.0), (0.27, 0.06, 0.27), "iron~1", chamfer=0.008)  # the base, thick enough to meet the pane
+    p.box((0.0, 0.145, 0.0), (0.25, 0.03, 0.25), "iron~1", chamfer=0.008)   # the top plate, its top flush with the cap's foot
     for x in (-0.095, 0.095):
         for z in (-0.095, 0.095):
-            p.box((x, 0.0, z), (0.026, 0.34, 0.026), "iron")             # the corner posts, from base to top plate
+            p.box((x, -0.0075, z), (0.026, 0.325, 0.026), "iron")           # the corner posts, base to top plate
     for s in (-0.1, 0.1):  # a bar down the middle of each face, and two rails across each face
-        p.box((0.0, 0.0, s), (0.012, 0.34, 0.016), "iron~-1")
-        p.box((s, 0.0, 0.0), (0.016, 0.34, 0.012), "iron~-1")
+        p.box((0.0, -0.0075, s), (0.012, 0.325, 0.016), "iron~-1")
+        p.box((s, -0.0075, 0.0), (0.016, 0.325, 0.012), "iron~-1")
         for y in (-0.13, 0.13):
             p.box((0.0, y, s), (0.19, 0.014, 0.01), "iron")
             p.box((s, y, 0.0), (0.01, 0.014, 0.19), "iron")
-    # the cap: four pitched sides to a flat top, with a vent on it and a ring to hang it by. The room above the
-    # drawing's top is small, so the cap is low and the ring sits in the vent.
+    # the cap: four sides rising from the top plate to a flat top, a clean low pyramid
     base, top = 0.16, 0.195
     corners = [(-0.13, -0.13), (0.13, -0.13), (0.13, 0.13), (-0.13, 0.13)]
     tops = [(-0.035, -0.035), (0.035, -0.035), (0.035, 0.035), (-0.035, 0.035)]
+    inside = (0.0, 0.17, 0.0)
     for k in range(4):
         j = (k + 1) % 4
         b0 = (corners[k][0], base, corners[k][1])
         b1 = (corners[j][0], base, corners[j][1])
         t1 = (tops[j][0], top, tops[j][1])
         t0 = (tops[k][0], top, tops[k][1])
-        p.quad(b0, b1, t1, t0, "iron~1", (0.0, 0.2, 0.0))
+        p.quad(b0, b1, t1, t0, "iron~1", inside)
     t = [(x, top, z) for x, z in tops]
-    p.quad(t[0], t[1], t[2], t[3], "iron~1", (0.0, 0.2, 0.0))
+    p.fan(t, (0.0, top, 0.0), "iron~1", inside)
+    # the vent, standing on the flat top, and the ring to hang it by
     section(p, [(0.0, 0.19, 0.0), (0.0, 0.21, 0.0)], 0.016, 0.016, "iron", n=6, ref=(1.0, 0.0, 0.0))
     hoop(p, (0.0, 0.215, 0.0), 0.011, 0.0035, "iron~2", (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), n=10, m=3)
     return p
