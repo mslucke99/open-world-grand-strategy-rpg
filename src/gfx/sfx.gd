@@ -6,8 +6,18 @@ const DEFS := {"thunder": [2.8, 58, 26, 0.86, 1.7, 0.95], "swing": [0.16, 500, 1
 	"pin": [0.05, 1800, 1500, 0.3, 14, 0.2], "set": [0.1, 950, 640, 0.25, 9, 0.35], "unlock": [0.28, 420, 230, 0.45, 6, 0.5], "snap": [0.12, 2400, 500, 0.7, 9, 0.45], "knock": [0.14, 170, 100, 0.5, 8, 0.65], "creak": [0.5, 215, 340, 0.3, 3, 0.18], "click": [0.05, 700, 600, 0.1, 12, 0.15]}
 const STRIKES := ["res://assets/audio/field/strike1.wav", "res://assets/audio/field/strike2.wav", "res://assets/audio/field/strike3.wav"]
 static var strikes: Array[AudioStreamWAV] = []
-const SIGNALS := {"swing": "res://assets/audio/field/swish.wav", "faith": "res://assets/audio/field/grace.wav", "command": "res://assets/audio/field/signal.wav", "level": "res://assets/audio/field/reward.wav"}
-static var signal_sources := {}
+const EFFECT_RECORDINGS := {
+	"swing": "res://assets/audio/field/swish.wav",
+	"faith": "res://assets/audio/field/grace.wav",
+	"command": "res://assets/audio/field/signal.wav",
+	"level": "res://assets/audio/field/reward.wav",
+	"frost": "res://assets/audio/field/icecast.wav",
+	"fire": "res://assets/audio/field/flare.wav",
+	"storm": "res://assets/audio/field/spark.wav",
+}
+const SIGNAL_INTERVAL_MS := {"level": 950, "command": 1100}
+const REMOTE_CAST_MS := {"faith": 350, "frost": 155, "storm": 170, "fire": 150}
+static var effect_sources := {}
 static var _signal_ready := {}
 static var streams := {}
 static var pool: Array[AudioStreamPlayer] = []
@@ -23,7 +33,7 @@ const SETTINGS := "user://audio.cfg"
 
 static func setup(owner: Node) -> void:
 	_rng.randomize()
-	signal_sources.clear()
+	effect_sources.clear()
 	_last_take.clear()
 	strikes.clear()
 	for path: String in STRIKES:
@@ -51,11 +61,11 @@ static func setup(owner: Node) -> void:
 		holder.add_child(p)
 		pool.append(p)
 	for k in DEFS:
-		if SIGNALS.has(k):
-			var clip := Tones.recording(SIGNALS[k], false)
+		if EFFECT_RECORDINGS.has(k):
+			var clip := Tones.recording(EFFECT_RECORDINGS[k], false)
 			if clip:
 				streams[k] = clip
-				signal_sources[k] = SIGNALS[k]
+				effect_sources[k] = EFFECT_RECORDINGS[k]
 				continue
 		if k == "hit" and not strikes.is_empty():
 			streams[k] = strikes[0]
@@ -130,10 +140,12 @@ static func save_levels() -> void:
 static func play(k: String, dist := 0.0, gain := 1.0) -> void:
 	if dist > 70.0 or pool.is_empty() or volume <= 0.01 or gain <= 0.0: return
 	# One cue for simultaneous rewards or orders, with independent cooldowns.
-	if k in ["command", "level"] or (k == "faith" and dist > 0.0):
+	var interval: int = SIGNAL_INTERVAL_MS.get(k, 0)
+	if dist > 0.0: interval = REMOTE_CAST_MS.get(k, interval)
+	if interval > 0:
 		var now := Time.get_ticks_msec()
 		if now < _signal_ready.get(k, 0): return
-		_signal_ready[k] = now + (350 if k == "faith" else 950 if k == "level" else 1100)
+		_signal_ready[k] = now + interval
 	# Simultaneous incoming attacks share a thump. Distant routs cannot
 	# consume the player's damage cue.
 	if k == "hurt":

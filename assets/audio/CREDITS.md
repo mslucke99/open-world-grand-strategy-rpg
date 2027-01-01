@@ -13,8 +13,9 @@ See [the candidate manifest](candidates/manifest.json) for prompts, original WAV
 
 ## Field recordings
 
-The project generated twelve original effects with OpenAI Sound for these sixteen game exports. The private WAV and continuation masters stay outside the repository. Field exports use mono PCM16 at 48 kHz unless specified below, a 40 Hz high-pass and level limiting via tools/audio/prepare.py.
+The project generated fifteen original effects with OpenAI Sound for these nineteen game exports. The private WAV and continuation masters stay outside the repository. Field exports use mono PCM16 at 48 kHz unless specified below, a 40 Hz high-pass and level limiting via tools/audio/prepare.py.
 
+* icecast.wav, flare.wav and spark.wav use separate ice fracture, flame burst and electrical arc takes. Attack trimming and peak ceilings of -14, -12 and -15 dBFS respectively keep the releases brief. The fire spell and the looping hearth recording have separate sources.
 * strike1.wav through strike3.wav split a leather and mail foley recording into three 1.2 second windows, then trim the attacks and limit peaks to -11 dBFS. swish.wav mirrors the air movement before the contact in a sword take, plays at 38 kHz and peaks at -15 dBFS.
 * grace.wav uses a softened Sound shimmer with a low-pass filter, faded onset and three quiet fixed resonances. The peak ceiling is -16 dBFS.
 * signal.wav is a single war horn. The sustained middle was shortened by 43,000 samples with a 150 ms overlap to preserve the onset and outdoor decay. The peak ceiling is -15 dBFS.

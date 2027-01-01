@@ -93,7 +93,7 @@ func _ready() -> void:
 	add_child(_player)
 	_changed()
 	if "--self-check" in OS.get_cmdline_user_args():
-		assert(Sfx.signal_sources == Sfx.SIGNALS)
+		assert(Sfx.effect_sources == Sfx.EFFECT_RECORDINGS)
 		assert(Sfx.strikes.size() == 3)
 		var saved_volume := Sfx.volume
 		Sfx.volume = 0.02
@@ -158,7 +158,7 @@ func _changed() -> void:
 	var stream: AudioStreamWAV = Tones.made[key] if item.family == "world" else Sfx.streams[key]
 	_player.stream = stream
 	_player.pitch_scale = Tones.pitch(key) if item.family == "world" else 1.0
-	var source: String = Tones.sources[key] if item.family == "world" else Sfx.signal_sources.get(key, "synthesized")
+	var source: String = Tones.sources[key] if item.family == "world" else Sfx.effect_sources.get(key, "synthesized")
 	if item.family == "effect" and key == "hit" and not Sfx.strikes.is_empty():
 		source = "Recorded leather and mail. Replay to cycle three strikes."
 	_source.text = "%s\n%.2f seconds at %d Hz. Playback pitch %.2f. %s" % [source, stream.get_length(), stream.mix_rate, _player.pitch_scale, "Loops until stopped." if stream.loop_mode != AudioStreamWAV.LOOP_DISABLED else "One sound per press."]
@@ -196,7 +196,7 @@ func _save_note() -> void:
 		return
 	file.seek_end()
 	var item: Dictionary = _cue.get_selected_metadata()
-	var source: String = Tones.sources[item.key] if item.family == "world" else Sfx.signal_sources.get(item.key, "synthesized")
+	var source: String = Tones.sources[item.key] if item.family == "world" else Sfx.effect_sources.get(item.key, "synthesized")
 	if item.family == "world" and Tones.variants.has(item.key) and _played_take >= 0: source = Tones.BOOT_STEPS[item.key][_played_take]
 	if item.family == "effect" and item.key == "hit" and not Sfx.strikes.is_empty():
 		source = Sfx.STRIKES[maxi(0, _played_take)]
