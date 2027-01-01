@@ -379,14 +379,37 @@ static func belfry(b: MB, p: Vector3, yaw: float, h: float, col: Color) -> void:
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)
 	wheels(b, p, yaw, 1.95, 1.3, 0.7)
-	for sx in [-1, 1]: for sz in [-1, 1]: b.box(p + bs * Vector3(sx * 1.7, h * 0.62, sz * 1.5), Vector3(0.28, h * 1.3, 0.28), Dressing.WOOD.darkened(0.12), turn)
-	for y in 4: b.box(p + Vector3.UP * (0.8 + y * (h - 0.6) / 3.0), Vector3(3.5, 0.16, 3.1), Dressing.WOOD.lightened(0.08), turn)
-	for row in 4: for i in 4: # wet hides, overlapping, against fire
-		var y := 1.2 + row * h * 0.27
-		b.box(p + bs * Vector3((i - 1.5) * 0.92, y, 1.68 + 0.05 * ((i + row) % 2)), Vector3(1.0, h * 0.33, 0.06), Color(0.42, 0.31, 0.22).darkened(0.08 * ((i * 3 + row) % 4)), turn + Vector3(-0.05, 0, 0.04 * ((i + row) % 3 - 1)))
-		if i < 3: for s in [-1, 1]: b.box(p + bs * Vector3(s * 1.86, y, (i - 1) * 1.02), Vector3(0.06, h * 0.33, 1.1), Color(0.44, 0.33, 0.23).darkened(0.08 * ((i + row * 2) % 4)), turn)
-	b.box(p + bs * Vector3(0, h + 0.55, -2.3), Vector3(2.2, 0.12, 1.9), Dressing.WOOD.lightened(0.1), turn + Vector3(0.12, 0, 0))
-	for i in 9: b.box(p + bs * Vector3(0.9, 0.9 + i * h * 0.105, 1.35), Vector3(0.8, 0.07, 0.08), Dressing.WOOD.lightened(0.15), turn)
+	# the frame is parts: posts, hides and side hides stretch to the tower's height, the rest sit at their own height
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			if not Parts.add(b, "belfry", Transform3D(bs * Basis.from_scale(Vector3(1, h * 1.3, 1)), p + bs * Vector3(sx * 1.7, 0, sz * 1.5)), {"wood": Dressing.WOOD}, "post"):
+				b.box(p + bs * Vector3(sx * 1.7, h * 0.62, sz * 1.5), Vector3(0.28, h * 1.3, 0.28), Dressing.WOOD.darkened(0.12), turn)
+	for y in 4:
+		var fy := Vector3.UP * (0.8 + y * (h - 0.6) / 3.0)
+		if not Parts.add(b, "belfry", Transform3D(bs, p + fy), {"wood": Dressing.WOOD}, "floor"):
+			b.box(p + fy, Vector3(3.5, 0.16, 3.1), Dressing.WOOD.lightened(0.08), turn)
+	for row in 4:
+		for i in 4: # wet hides, overlapping, against fire
+			var y := 1.2 + row * h * 0.27
+			var at := p + bs * Vector3((i - 1.5) * 0.92, y, 1.68 + 0.05 * ((i + row) % 2))
+			var tilt := turn + Vector3(-0.05, 0, 0.04 * ((i + row) % 3 - 1))
+			var shade := Color(0.42, 0.31, 0.22).darkened(0.08 * ((i * 3 + row) % 4))
+			if not Parts.add(b, "belfry", Transform3D(Basis.from_euler(tilt) * Basis.from_scale(Vector3(1, h * 0.33, 1)), at), {"hide": shade}, "hide"):
+				b.box(at, Vector3(1.0, h * 0.33, 0.06), shade, tilt)
+			if i < 3:
+				for s in [-1, 1]:
+					var side := p + bs * Vector3(s * 1.86, y, (i - 1) * 1.02)
+					var side_shade := Color(0.44, 0.33, 0.23).darkened(0.08 * ((i + row * 2) % 4))
+					if not Parts.add(b, "belfry", Transform3D(bs * Basis.from_scale(Vector3(1, h * 0.33, 1)), side), {"hide": side_shade}, "hide_side"):
+						b.box(side, Vector3(0.06, h * 0.33, 1.1), side_shade, turn)
+	var roof := p + bs * Vector3(0, h + 0.55, -2.3)
+	var roof_turn := turn + Vector3(0.12, 0, 0)
+	if not Parts.add(b, "belfry", Transform3D(Basis.from_euler(roof_turn), roof), {"wood": Dressing.WOOD}, "roof"):
+		b.box(roof, Vector3(2.2, 0.12, 1.9), Dressing.WOOD.lightened(0.1), roof_turn)
+	for i in 9:
+		var rung := p + bs * Vector3(0.9, 0.9 + i * h * 0.105, 1.35)
+		if not Parts.add(b, "belfry", Transform3D(Basis.from_euler(turn), rung), {"wood": Dressing.WOOD}, "rung"):
+			b.box(rung, Vector3(0.8, 0.07, 0.08), Dressing.WOOD.lightened(0.15), turn)
 	b.cyl(p + bs * Vector3(1.6, h * 1.2, 1.4), 0.05, 0.04, 2.6, Dressing.WOOD, 5)
 	Dressing.flag(b, p + bs * Vector3(1.6, h * 1.2 + 2.5, 1.4), Vector3(0.94, 0, 0.34), 1.7, 0.8, col, Color(0.90, 0.85, 0.70), true)
 

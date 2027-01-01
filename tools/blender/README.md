@@ -104,6 +104,12 @@ to fit, and the rowboat's hull takes the `hull` paint. `-- outdoor` lines them u
 `stalls.py` makes the frame of a market stall (counter, cloth fringe, posts) into `assets/parts/fine/stalls.glb`. The fringe takes
 the stall colour as the `cloth` paint. The goods on the counter are still drawn in code. `-- stall` lines up two stalls.
 
+## Siege tower
+
+`belfry.py` makes the frame of a siege tower (posts, floors, wet hides, side hides, roof, rungs) into `assets/parts/fine/belfry.glb`.
+The pieces are made at unit size and `sites.gd` `belfry()` stretches the posts, hides and side hides to the tower's height. The
+hides take a `hide` paint, which `belfry()` darkens per hide. `-- belfry` lines one up beside the code (`old` for the code alone).
+
 ## Siege engines
 
 `siege.py` makes the ram, the counterweight thrower, the mantlet and the awning into `assets/parts/fine/siege.glb`, on the

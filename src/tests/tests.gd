@@ -3231,6 +3231,13 @@ func parts() -> void: # the detailed set stands in for the plain one: the same n
 	assert(stalls.has("stall"), "nobody modelled the stall frame")
 	for name: String in stalls:
 		for surface: Dictionary in stalls[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
+	Look.level = 0 # and the siege tower
+	assert(Parts.file("belfry").is_empty())
+	Look.level = 2
+	var belfry := Parts.file("belfry")
+	for name in ["post", "floor", "hide", "hide_side", "roof", "rung"]: assert(belfry.has(name), "nobody modelled the belfry %s" % name)
+	for name: String in belfry:
+		for surface: Dictionary in belfry[name]: assert(Parts.PAINT.has(surface.slot), "%s: nobody paints %s" % [name, surface.slot])
 	var joints := {"wolf": ["body", "tail", "leg_l", "leg_r", "hind_l", "hind_r"], "spider": ["body", "leg_l", "leg_r"]}
 	for look in ["wolf", "spider", "bones", "wraith", "troll"]:
 		var thing := Models.person(look, Color.DIM_GRAY, Color.RED)
