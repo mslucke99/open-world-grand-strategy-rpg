@@ -21,6 +21,7 @@ import arms        # noqa: E402
 import beasts      # noqa: E402
 import outdoor     # noqa: E402
 import siege       # noqa: E402
+import stalls      # noqa: E402
 
 out = os.path.normpath(os.path.join(here, "..", "..", "assets", "parts"))
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -47,6 +48,7 @@ kit.write(arms.pieces(), os.path.join(out, "fine", "arms.glb"))
 kit.write(beasts.pieces(), os.path.join(out, "fine", "beasts.glb"))
 kit.write(outdoor.pieces(), os.path.join(out, "fine", "outdoor.glb"))
 kit.write(siege.pieces(), os.path.join(out, "fine", "siege.glb"))
+kit.write(stalls.pieces(), os.path.join(out, "fine", "stalls.glb"))
 kit.Part.fine = False
 
 if "--view" in args:

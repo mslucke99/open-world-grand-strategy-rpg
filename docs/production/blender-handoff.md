@@ -47,6 +47,7 @@ Modelled in Blender, detailed set only unless noted:
 | Weapons, shields, tome, arrow, two tools (`arms.glb`) | `arms.py` | Grades 0–2 where the name says so |
 | Wolf, cave spider, skeleton, wraith, troll (`beasts.glb`) | `beasts.py` | On the code drawings' joints; `Figures.monster` draws the glowing eyes and hands |
 | Ram, counterweight thrower, mantlet, awning (`siege.glb`) | `siege.py` | Matches `sites.gd`. The thrower is about 2,700 triangles, the one prop above the usual limit |
+| Stall frame: counter, cloth fringe, posts (`stalls.glb`) | `stalls.py` | Matches `sites.gd` `stall()`. The goods on the counter stay in code |
 | Wheel, cart, wagon and its canvas, woodpile, hay, beehives, trough, scarecrow, fence panel, flower box, rowboat (`outdoor.glb`) | `outdoor.py` | Matches `dressing.gd` in local shape and orientation; the game stretches fence and woodpile to fit. Cargo, flowers and the scarecrow's cloth arms stay in code |
 
 Shelf and frame figures for these are in [chapter 27](../third-draft/27-made-of-parts.md). At Balanced the new sets cost about nothing in most places; sieges and one large town may be a few frames slower, inside run-to-run variation. Rich was not measured.
@@ -64,7 +65,7 @@ These are partial matches, not sign-offs.
 
 ## Still drawn in code
 
-The belfry (siege tower) frame and its hides, and the stall frames (`sites.gd`; the goods on them can stay in code). The mill's walls (regional surfaces, which parts cannot carry). Tents, ships, quays, barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Trees and small beasts. The four named bosses.
+The belfry (siege tower) frame and its hides (`sites.gd`). The goods on a stall counter stay in code, since they differ by trade. The mill's walls (regional surfaces, which parts cannot carry). Tents, ships, quays, barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Trees and small beasts. The four named bosses.
 
 ## Rules to keep
 

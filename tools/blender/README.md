@@ -99,6 +99,11 @@ flower box and a rowboat, into `assets/parts/fine/outdoor.glb`. Each keeps the s
 `dressing.gd`, so a part placed with the same yaw stands where the drawing did. The game stretches the fence and the woodpile
 to fit, and the rowboat's hull takes the `hull` paint. `-- outdoor` lines them up beside the code drawings (`old` for those alone).
 
+## Market stall
+
+`stalls.py` makes the frame of a market stall (counter, cloth fringe, posts) into `assets/parts/fine/stalls.glb`. The fringe takes
+the stall colour as the `cloth` paint. The goods on the counter are still drawn in code. `-- stall` lines up two stalls.
+
 ## Siege engines
 
 `siege.py` makes the ram, the counterweight thrower, the mantlet and the awning into `assets/parts/fine/siege.glb`, on the

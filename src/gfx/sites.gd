@@ -283,9 +283,10 @@ static func stall(b: MB, p: Vector3, yaw: float, col: Color, trade: String, r: R
 	var bs := Basis(Vector3.UP, yaw)
 	var turn := Vector3(0, yaw, 0)
 	awning(b, p, yaw, 3.8, 2.6, col)
-	b.box(p + bs * Vector3(0, 0.92, 0.35), Vector3(3.3, 0.08, 1.1), Dressing.WOOD.lightened(0.16), turn)
-	for i in 11: b.box(p + bs * Vector3((i - 5) * 0.29, 0.44, 0.88 + 0.02 * (i % 2)), Vector3(0.30, 0.92, 0.03), col.darkened(0.16 + 0.06 * (i % 2)), turn)
-	for s in [-1, 1]: b.box(p + bs * Vector3(s * 1.5, 0.44, 0.0), Vector3(0.09, 0.95, 0.09), Dressing.WOOD, turn)
+	if not Parts.add(b, "stalls", Transform3D(bs, p), {"cloth": col}, "stall"): # the counter, the fringe and the posts
+		b.box(p + bs * Vector3(0, 0.92, 0.35), Vector3(3.3, 0.08, 1.1), Dressing.WOOD.lightened(0.16), turn)
+		for i in 11: b.box(p + bs * Vector3((i - 5) * 0.29, 0.44, 0.88 + 0.02 * (i % 2)), Vector3(0.30, 0.92, 0.03), col.darkened(0.16 + 0.06 * (i % 2)), turn)
+		for s in [-1, 1]: b.box(p + bs * Vector3(s * 1.5, 0.44, 0.0), Vector3(0.09, 0.95, 0.09), Dressing.WOOD, turn)
 	var top := func(x: float, z := 0.35) -> Vector3: return p + bs * Vector3(x, 0.96, z)
 	match trade:
 		"food":
