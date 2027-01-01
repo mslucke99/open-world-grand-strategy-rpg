@@ -4,9 +4,10 @@ Each tree is one object (oak0, oak1, birch0, birch1, apple0), on the same places
 its roots, the boughs and twigs, and the clumps of leaves (or the apples). Into assets/parts/fine/leafy.glb.
 
 The trunk is one tube through all its points, swelling at the foot into the roots. The boughs start inside the trunk and
-bend a little. The leaves are clumps with a lumpy core (leaf_low inside), and over it many small leaves in tufts that lie
-on the surface like shingles and stick out at the edge. The colour of a leaf is picked from its height in the clump.
-A leaf is one triangle (birch, oak) or two (apple), with a fixed seed, so each build gives the same tree.
+bend a little. Each clump is a cauliflower of 5 to 7 overlapping lumps (3 to 4 for birch). Over the lumps, leaves grow
+out of them like roof tiles: each leaf is one triangle standing for a small bunch, its base a few centimetres inside a
+lump and its tip lifted outside it. The lumps are darker than the leaves, so the gaps read as shade.
+A fixed seed gives the same tree every build.
 
 Paint slots: bark, scar, leaf_low, leaf, leaf_high, fruit. See README.md here.
 """
@@ -22,15 +23,17 @@ from kit import Part, add, sub, mul, dot, cross, length, norm, lerp, spline
 TAU = math.tau
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "trees.json")
 
-# What each kind is like. Leaves are counted by the area of their clump: dens is leaves to the square metre of surface.
+# lumps: how many to a clump. per_m2: leaf bunches to the square metre of a clump's surface. leaf: length of a bunch (m).
 KINDS = {
-    "oak": dict(trunk=8, bough=7, root=7, leaf=(0.15, 0.35), tris=1, dens=6.8, core=0.72, tuft=(1, 1, 2, 3), soft_leaf=False,
+    "oak": dict(trunk=8, bough=7, root=7, lumps=(5, 7), per_m2=10.5, leaf=(0.35, 0.50), width=0.55,
                 trunk_slot="bark", twig_slot="bark", bough_slot="bark", root_slot="bark"),
-    "birch": dict(trunk=8, bough=6, root=6, leaf=(0.10, 0.16), tris=1, dens=15.0, core=0.72, tuft=(1, 2, 3), soft_leaf=False,
+    "birch": dict(trunk=8, bough=6, root=6, lumps=(3, 4), per_m2=40.0, leaf=(0.22, 0.32), width=0.55,
                   trunk_slot="bark", twig_slot="bark~-15", bough_slot="bark~-10", root_slot="bark~-2"),
-    "apple": dict(trunk=7, bough=6, root=6, leaf=(0.14, 0.22), tris=2, dens=12.0, core=0.72, tuft=(1, 2), soft_leaf=False,
+    "apple": dict(trunk=7, bough=6, root=6, lumps=(5, 7), per_m2=70.0, leaf=(0.35, 0.50), width=0.55,
                   trunk_slot="bark~2", twig_slot="bark", bough_slot="bark", root_slot="bark~-2"),
 }
+LIFT = (0.095, 0.195)  # how far a bunch's tip stands off the lump under it (m): 5 to 15 cm, as the brief asks
+UNDER = 0.045          # how far a bunch's base lies inside its lump (m)
 
 
 def _rng(name: str) -> random.Random:
@@ -124,70 +127,130 @@ def twig(p: Part, a, b, r0: float, r1: float, slot: str, rng: random.Random) -> 
             p.tri(ring0[k], ring0[(k + 1) % 3], b, slot, mid)
 
 
-def ball(p: Part, c, s, slot, rng: random.Random, rows: int = 4, seg: int = 8, jitter: float = 0.08) -> None:
-    """A lumpy ellipsoid: rows of rings, the interior rings pushed in and out a little."""
+def _inside(q, lump) -> float:
+    """How far inside an ellipsoid lump (centre, half-widths) the point is: below 1 is inside."""
+    c, r = lump
+    return math.sqrt(sum(((q[i] - c[i]) / r[i]) ** 2 for i in range(3)))
+
+
+def fruit(p: Part, c, r: float, rng: random.Random) -> None:
+    """An apple: a small lumpy ball, round enough."""
+    rows, seg = 3, 6
     f = [[1.0] * seg for _ in range(rows + 1)]
     for j in range(1, rows):
         for i in range(seg):
-            f[j][i] = 1.0 + rng.uniform(-jitter, jitter)
+            f[j][i] = 1.0 + rng.uniform(-0.04, 0.04)
 
     def at(i, j):
         th = math.pi * j / rows
         ph = TAU * (i % seg) / seg
         k = f[j][i % seg]
-        return add(c, (math.sin(th) * math.cos(ph) * s[0] * k, math.cos(th) * s[1] * k, math.sin(th) * math.sin(ph) * s[2] * k))
+        return add(c, (math.sin(th) * math.cos(ph) * r * k, math.cos(th) * r * k, math.sin(th) * math.sin(ph) * r * k))
 
     for j in range(rows):
         for i in range(seg):
             for t in ((at(i, j), at(i + 1, j), at(i + 1, j + 1)), (at(i, j), at(i + 1, j + 1), at(i, j + 1))):
-                sl = slot(mul(add(add(t[0], t[1]), t[2]), 1.0 / 3.0)) if callable(slot) else slot
-                p.tri(t[0], t[1], t[2], sl, c)
+                p.tri(t[0], t[1], t[2], "fruit", c)
 
 
-def leaves(p: Part, c, s, cfg: dict, rng: random.Random, dens: float) -> None:
-    """A clump: a lumpy core, and over it leaf tufts that lie on the surface like shingles and stick out at the edge."""
-    def core_slot(q):  # the core is darker inside and lower down, with some of the leaf colour breaking through
-        h = (q[1] - c[1]) / s[1]
-        if h < -0.2: return "leaf_low"
-        if h > 0.35 and rng.random() < 0.6: return "leaf_high"
-        return "leaf"
-    ball(p, c, mul(s, cfg["core"]), core_slot, rng, rows=4, seg=8, jitter=0.14)
-    n = max(1, round(_area(s) * dens))
-    for _ in range(n):
+def lumps_of(c, s, rng: random.Random, cfg: dict):
+    """The lumps of a clump: one in the middle at 0.75 of its size, the rest at 0.5 of it, out at 0.45 of the way,
+    mostly up and to the sides, so that the outline is a cauliflower over about 0.92 of the room."""
+    out = [(c, mul(s, 0.75))]
+    for _ in range(rng.randint(*cfg["lumps"]) - 1):
         u = _unit(rng)
-        k = 0.92 + rng.uniform(0.0, 0.06)
-        P = add(c, (u[0] * s[0] * k, u[1] * s[1] * k, u[2] * s[2] * k))
-        N = norm((u[0] / s[0], u[1] / s[1], u[2] / s[2]))
-        h = (P[1] - c[1]) / s[1]
-        slot = "leaf_low" if h < -0.25 else ("leaf_high" if h > 0.45 else "leaf")
-        if rng.random() < 0.35:
-            slot += rng.choice(["~1", "~-1", "~2", "~-2"])
-        B = sub(P, mul(N, 0.012))
+        u = norm((u[0], u[1] + 0.35, u[2]))
+        centre = add(c, (u[0] * s[0] * 0.45, u[1] * s[1] * 0.45, u[2] * s[2] * 0.45))
+        k = 0.5 * rng.uniform(0.9, 1.1)
+        out.append((centre, mul(s, k)))
+    return out
+
+
+def lump_mesh(p: Part, lump, others, rng: random.Random, clump_c, s) -> None:
+    """One lump, low-poly, with the triangles that lie wholly inside another lump of the clump left out."""
+    c, r = lump
+    rows, seg = 3, 6
+    f = [[1.0] * seg for _ in range(rows + 1)]
+    for j in range(1, rows):
+        for i in range(seg):
+            f[j][i] = 1.0 + rng.uniform(-0.07, 0.07)
+
+    def at(i, j):
+        th = math.pi * j / rows
+        ph = TAU * (i % seg) / seg
+        k = f[j][i % seg]
+        return add(c, (math.sin(th) * math.cos(ph) * r[0] * k, math.cos(th) * r[1] * k, math.sin(th) * math.sin(ph) * r[2] * k))
+
+    def hidden(t):
+        return any(all(_inside(v, o) < 1.0 for v in t) for o in others)
+
+    def band(q):
+        h = (q[1] - clump_c[1]) / s[1]
+        return "leaf_low" if h < -0.2 else ("leaf_high" if h > 0.5 else "leaf")
+
+    for j in range(rows):
+        for i in range(seg):
+            for t in ((at(i, j), at(i + 1, j), at(i + 1, j + 1)), (at(i, j), at(i + 1, j + 1), at(i, j + 1))):
+                if hidden(t):
+                    continue
+                cen = mul(add(add(t[0], t[1]), t[2]), 1.0 / 3.0)
+                p.tri(t[0], t[1], t[2], band(cen) + "~-1", c)  # one step under the bunches on it
+
+
+def bunches(p: Part, lumps, clump_c, s, n: int, cfg: dict, rng: random.Random) -> None:
+    """Leaves growing out of the lumps, like roof tiles: base inside a lump, tip lifted 5 to 15 cm off it."""
+    weights = [_area(r) for _, r in lumps]
+    for _ in range(n):
+        pick = rng.uniform(0, sum(weights))
+        idx = 0
+        while idx < len(weights) - 1 and pick > weights[idx]:
+            pick -= weights[idx]
+            idx += 1
+        c, r = lumps[idx]
+        P = None
+        for _try in range(6):  # a point on the lump's surface that no other lump covers
+            u = _unit(rng)
+            q = add(c, (u[0] * r[0], u[1] * r[1], u[2] * r[2]))
+            if all(_inside(q, o) >= 1.0 for j, o in enumerate(lumps) if j != idx):
+                P = q
+                break
+        if P is None:
+            continue
+        N = norm((u[0] / r[0], u[1] / r[1], u[2] / r[2]))
+        # downhill along the surface, so the bunches hang like tiles; any tangent where the surface is level
+        down = (0.0, -1.0, 0.0)
+        g = sub(down, mul(N, dot(down, N)))
         ref = (1.0, 0.0, 0.0) if abs(N[0]) < 0.9 else (0.0, 0.0, 1.0)
         T1 = norm(cross(N, ref))
         T2 = cross(N, T1)
-        a0 = rng.uniform(0, TAU)
-        for _j in range(rng.choice(cfg["tuft"])):
-            a = a0 + rng.uniform(-0.5, 0.5)
-            tang = add(mul(T1, math.cos(a)), mul(T2, math.sin(a)))
-            # lying over the surface, tips lifted a little outward and hanging down a little
-            D = norm(add(add(tang, mul(N, 0.15)), (0.0, -0.30, 0.0)))
-            L = rng.uniform(*cfg["leaf"])
-            Perp = norm(cross(D, N))
-            if cfg["tris"] == 1:
-                w = L * 0.28
-                p.tri(add(B, mul(Perp, -w)), add(B, mul(Perp, w)), add(B, mul(D, L)), slot, c)
-            else:
-                mid = add(B, mul(D, L * 0.45))
-                w = L * 0.30
-                sm, sp = add(mid, mul(Perp, -w)), add(mid, mul(Perp, w))
-                tip = add(B, mul(D, L))
-                p.tri(B, sm, sp, slot, c)
-                p.tri(sm, tip, sp, slot, c)
+        a = rng.uniform(0, TAU)
+        side = add(mul(T1, math.cos(a)), mul(T2, math.sin(a)))
+        if length(g) < 0.25:
+            g = side
+        T = norm(add(g, mul(side, 0.35)))
+        L = rng.uniform(*cfg["leaf"])
+        h = rng.uniform(*LIFT)
+        sin_t = min(h / L, 0.9)
+        cos_t = math.sqrt(1.0 - sin_t * sin_t)
+        D = norm(add(mul(T, cos_t), mul(N, sin_t)))
+        B = sub(P, mul(N, UNDER))
+        Perp = norm(cross(D, N))
+        w = L * cfg["width"] * 0.5
+        hgt = (P[1] - clump_c[1]) / s[1]
+        slot = "leaf_low" if hgt < -0.25 else ("leaf_high" if hgt > 0.45 else "leaf")
+        slot += rng.choice(["", "", "~1"])
+        p.tri(add(B, mul(Perp, -w)), add(B, mul(Perp, w)), add(B, mul(D, L)), slot, clump_c)
 
 
-def fruit(p: Part, c, r: float, rng: random.Random) -> None:
-    ball(p, c, (r, r, r), "fruit", rng, rows=3, seg=6, jitter=0.0)
+def crown(p: Part, c, s, fine: bool, cfg: dict, rng: random.Random) -> list:
+    """One clump: its lumps, then its bunches. Returns the lumps (so that apples can find them)."""
+    lumps = lumps_of(c, s, rng, cfg)
+    for i, lump in enumerate(lumps):
+        others = [o for j, o in enumerate(lumps) if j != i]
+        lump_mesh(p, lump, others, rng, c, s)
+    n = round(cfg["per_m2"] * _area(s) * (1.0 if fine else 0.5))
+    bunches(p, lumps, c, s, n, cfg, rng)
+    return lumps
 
 
 def build(name: str, tree: dict) -> Part:
@@ -195,7 +258,7 @@ def build(name: str, tree: dict) -> Part:
     cfg = KINDS[kind]
     rng = _rng(name)
     p = Part(name)
-    p.soft = {"bark", "scar", "fruit", "leaf_low", "leaf", "leaf_high"} if cfg["soft_leaf"] else {"bark", "scar", "fruit"}
+    p.soft = {"bark", "scar", "fruit"}
     pieces = tree["pieces"]
 
     # the trunk: one tube through all its points, with a flare at the foot
@@ -237,21 +300,40 @@ def build(name: str, tree: dict) -> Part:
              sub_n=2, jitter=0.05, cap0=False, cap1=True)
 
     mark.append(len(p.tris))  # the boughs
+
+    # the clumps (and for the apple, the apples): found first, as the apple twigs and apples are placed by them
+    clumps = [(tuple(q["at"]), tuple(q["size"]), q.get("fine", True)) for q in pieces if q["is"] == "leaves" and max(q["size"]) > 0.15]
+    apples = [tuple(q["at"]) for q in pieces if q["is"] == "leaves" and max(q["size"]) <= 0.15]
+
+    def ratio(pt, c, s):
+        return length(((pt[0] - c[0]) / s[0], (pt[1] - c[1]) / s[1], (pt[2] - c[2]) / s[2]))
+
+    def nearest(pt):
+        return min(clumps, key=lambda k: ratio(pt, k[0], k[1]))
+
     for q in [q for q in pieces if q["is"] == "twig"]:
-        twig(p, tuple(q["from"]), tuple(q["to"]), q["r0"], q["r1"], cfg["twig_slot"], rng)
+        a, b = tuple(q["from"]), tuple(q["to"])
+        if kind == "apple" and clumps:  # the apple's twigs end inside its clump, not sticking out of the top like thorns
+            c, s, _ = nearest(b)
+            k = ratio(b, c, s)
+            if k > 0.8:
+                b = add(c, mul(sub(b, c), 0.75 / k))
+        twig(p, a, b, q["r0"], q["r1"], cfg["twig_slot"], rng)
 
     mark.append(len(p.tris))  # the twigs
-    # leaves and apples
-    for q in [q for q in pieces if q["is"] == "leaves"]:
-        c, s = tuple(q["at"]), tuple(q["size"])
-        if max(s) <= 0.15:
-            fruit(p, c, s[0], rng)
-            continue
-        dens = cfg["dens"] * (1.0 if q.get("fine", True) else 0.35)
-
-        leaves(p, c, s, cfg, rng, dens)
+    lumps_made = []
+    for c, s, fine in clumps:
+        lumps_made.append((c, s, crown(p, c, s, fine, cfg, rng)))
+    for a in apples:
+        if clumps:  # an apple touches the nearest clump, with its top 5 cm into the leaves
+            c, s, _ = nearest(a)
+            k = ratio(a, c, s)
+            surf = add(c, mul(sub(a, c), 1.0 / max(k, 1e-6)))
+            nrm = norm((sub(surf, c)[0] / (s[0] * s[0]), sub(surf, c)[1] / (s[1] * s[1]), sub(surf, c)[2] / (s[2] * s[2])))
+            a = add(surf, mul(nrm, 0.05))
+        fruit(p, a, 0.1, rng)
     mark.append(len(p.tris))
-    print("TRIS %s: trunk+roots %d, boughs %d, twigs %d, leaves %d, total %d" % (name, mark[1] - mark[0], mark[2] - mark[1], mark[3] - mark[2], mark[4] - mark[3], mark[4]))
+    print("TRIS %s: trunk+roots %d, boughs %d, twigs %d, crowns %d, total %d" % (name, mark[1] - mark[0], mark[2] - mark[1], mark[3] - mark[2], mark[4] - mark[3], mark[4]))
     return p
 
 
