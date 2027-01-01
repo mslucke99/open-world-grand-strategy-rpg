@@ -11,7 +11,7 @@ import random
 from kit import Part, spline, add, sub, mul, cross, norm, lerp
 
 TAU = math.tau
-FOLDS = 12  # pleats round the robe
+FOLDS = 10  # pleats round the robe
 
 
 def _ring(c, u, v, ru, rv, n):
@@ -24,8 +24,8 @@ def _frame(t):
     return u, norm(cross(t, u))
 
 
-def sweep(p, path, radii, slot, n=8):
-    """A tube along a path, radii (across, along) at each point. The path is inside it."""
+def sweep(p, path, radii, slot, n=8, cap0=None, cap1=None):
+    """A tube along a path, radii (across, along) at each point. The path is inside it. cap0 and cap1 paint its ends."""
     rings = []
     for i, c in enumerate(path):
         t = norm(sub(path[min(i + 1, len(path) - 1)], path[max(i - 1, 0)]))
@@ -37,8 +37,24 @@ def sweep(p, path, radii, slot, n=8):
         for i in range(n):
             k = (i + 1) % n
             p.quad(a[i], a[k], b[k], b[i], slot, mid)
-    p.fan(rings[0], path[0], slot, lerp(path[0], path[1], 0.2))
-    p.fan(rings[-1], path[-1], slot, lerp(path[-1], path[-2], 0.2))
+    p.fan(rings[0], path[0], cap0 or slot, lerp(path[0], path[1], 0.2))
+    p.fan(rings[-1], path[-1], cap1 or slot, lerp(path[-1], path[-2], 0.2))
+
+
+def loop_tube(p, path, radii, slot, n=8):
+    """A closed tube round a loop of points (no ends), radii (across, along) at each point."""
+    rings = []
+    m = len(path)
+    for i, c in enumerate(path):
+        t = norm(sub(path[(i + 1) % m], path[(i - 1) % m]))
+        u, v = _frame(t)
+        rings.append(_ring(c, u, v, radii[i][0], radii[i][1], n))
+    for j in range(m):
+        a, b = rings[j], rings[(j + 1) % m]
+        mid = lerp(path[j], path[(j + 1) % m], 0.5)
+        for i in range(n):
+            k = (i + 1) % n
+            p.quad(a[i], a[k], b[k], b[i], slot, mid)
 
 
 def blob(p, c, r, slot, nseg=10, nrow=4):
@@ -89,10 +105,10 @@ def _robe(y, rx, rz, amp, n):
 def figure_part():
     p = Part("figure", seed=1)
     p.soft |= {"stone"}
-    n = 40
+    n = 48
     # the robe: from the steps up to the shoulders, wider at the hem
     rows = [(0.46, 0.66, 0.61, 0.10), (0.56, 0.62, 0.58, 0.09), (0.75, 0.58, 0.54, 0.08), (0.98, 0.54, 0.50, 0.07),
-            (1.20, 0.49, 0.46, 0.06), (1.46, 0.45, 0.42, 0.05), (1.70, 0.42, 0.39, 0.04), (1.92, 0.40, 0.38, 0.03),
+            (1.20, 0.49, 0.46, 0.06), (1.46, 0.45, 0.42, 0.05), (1.92, 0.40, 0.38, 0.03),
             (2.02, 0.42, 0.40, 0.02), (2.12, 0.40, 0.38, 0.0), (2.20, 0.33, 0.31, 0.0), (2.28, 0.24, 0.24, 0.0)]
     rings = [_robe(y, rx, rz, amp, n) for y, rx, rz, amp in rows]
 
@@ -111,28 +127,35 @@ def figure_part():
     p.fan(brings[0], (0.0, 1.13, 0.0), "stone~-2", (0.0, 1.18, 0.0))
     p.fan(brings[-1], (0.0, 1.30, 0.0), "stone~-2", (0.0, 1.25, 0.0))
 
-    # the sash, hanging from the girdle to the hem at the front
-    p.box((0.0, 0.86, 0.49), (0.11, 0.76, 0.05), "stone~-1", chamfer=0.01)
+    # the sash, hanging from the girdle and tilted with the flare of the robe
+    p.box((0.0, 0.86, 0.49), (0.11, 0.76, 0.05), "stone~-1", rot=(-0.18, 0.0, 0.0), chamfer=0.01)
 
-    # the hood: its front opening is the shadowed ink, and a pale face sits in it
+    # the hood, with its opening at the front: a dark hollow, and a pale face standing in it
     hood = [(2.14, 0.33, 0.31), (2.20, 0.31, 0.29), (2.30, 0.28, 0.27), (2.42, 0.29, 0.28), (2.54, 0.25, 0.24),
             (2.63, 0.17, 0.16), (2.70, 0.07, 0.07)]
-    hr = [_robe(y, rx, rz, 0.0, 32) for y, rx, rz in hood]
+    hr = [_robe(y, rx, rz, 0.0, 24) for y, rx, rz in hood]
     lathe(p, hr, lambda j, i: "stone~1", lambda j: (0.0, (hood[j - 1][0] + hood[j][0]) / 2, 0.0))
     p.fan(hr[0], (0.0, 2.14, 0.0), "stone~1", (0.0, 2.20, 0.0))
     p.fan(hr[-1], (0.0, 2.70, 0.0), "stone~1", (0.0, 2.63, 0.0))
-    blob(p, (0.0, 2.42, 0.24), (0.15, 0.17, 0.08), "ink", nseg=12, nrow=5)
-    blob(p, (0.0, 2.41, 0.25), (0.10, 0.12, 0.09), "stone~-1", nseg=12, nrow=5)
+    blob(p, (0.0, 2.42, 0.22), (0.15, 0.17, 0.065), "ink", nseg=12, nrow=5)
+    blob(p, (0.0, 2.42, 0.29), (0.09, 0.115, 0.025), "stone~-1", nseg=12, nrow=4)
     for s in (-1, 1):
-        blob(p, (s * 0.045, 2.46, 0.335), (0.02, 0.02, 0.02), "ink", nseg=6, nrow=3)
+        blob(p, (s * 0.035, 2.46, 0.305), (0.018, 0.018, 0.012), "ink", nseg=6, nrow=3)
+    p.box((0.0, 2.40, 0.33), (0.025, 0.07, 0.04), "stone~-1", chamfer=0.005)
 
-    # the arms, raised to hold the light: the upper arm, the forearm, a wide sleeve falling from the elbow, a cupped hand
+    # the arms, raised to hold the light: one arm from shoulder to wrist, a wide sleeve falling from the elbow
     for s in (-1, 1):
-        sweep(p, [(s * 0.38, 2.20, 0.0), (s * 0.42, 2.62, 0.05)], [(0.12, 0.12), (0.10, 0.10)], "stone", n=12)
-        sweep(p, [(s * 0.42, 2.62, 0.05), (s * 0.24, 3.00, 0.12)], [(0.10, 0.10), (0.075, 0.07)], "stone~1", n=12)
-        sweep(p, [(s * 0.42, 2.58, 0.04), (s * 0.47, 2.28, -0.02), (s * 0.48, 1.98, -0.10)],
-              [(0.11, 0.11), (0.15, 0.14), (0.22, 0.20)], "stone~-1", n=16)
-        blob(p, (s * 0.20, 3.05, 0.11), (0.085, 0.05, 0.095), "stone", nseg=10, nrow=4)
+        sweep(p, [(s * 0.38, 2.20, 0.0), (s * 0.42, 2.62, 0.05), (s * 0.24, 3.00, 0.12)],
+              [(0.12, 0.12), (0.10, 0.10), (0.07, 0.07)], "stone", n=10)
+        sweep(p, [(s * 0.42, 2.62, 0.05), (s * 0.46, 2.30, -0.02), (s * 0.50, 1.98, -0.14)],
+              [(0.125, 0.125), (0.16, 0.15), (0.24, 0.20)], "stone~-1", n=16, cap0="ink", cap1="stone~-1")
+        # the cupped hand under the light: a palm, three fingers curling up, and a thumb
+        blob(p, (s * 0.20, 3.04, 0.11), (0.085, 0.045, 0.095), "stone", nseg=10, nrow=4)
+        for z in (0.06, 0.11, 0.16):
+            sweep(p, [(s * 0.25, 3.02, z), (s * 0.23, 3.10, z + 0.01), (s * 0.18, 3.07, z + 0.01)],
+                  [(0.022, 0.022), (0.02, 0.02), (0.016, 0.016)], "stone~1", n=5)
+        sweep(p, [(s * 0.26, 3.00, 0.08), (s * 0.24, 3.05, 0.04), (s * 0.20, 3.08, 0.03)],
+              [(0.026, 0.026), (0.022, 0.022), (0.018, 0.018)], "stone~1", n=5)
     return p
 
 
@@ -140,8 +163,8 @@ def figure_part():
 
 def offering_part():
     p = Part("offering", seed=2)
-    p.soft |= {"glaze"}
-    n = 16
+    p.soft |= {"glaze", "dye", "straw"}
+    n = 14
     # the bowl, as (radius, height) round its outline, solid on the left as it goes: foot, outside, rim, inside, floor
     prof = [(0.0, 0.0), (0.08, 0.0), (0.10, 0.008), (0.105, 0.02), (0.10, 0.032), (0.07, 0.038), (0.10, 0.05),
             (0.135, 0.07), (0.18, 0.095), (0.22, 0.118), (0.238, 0.132), (0.246, 0.14), (0.222, 0.14), (0.222, 0.128),
@@ -169,12 +192,17 @@ def offering_part():
             k = (i + 1) % n
             am = TAU * (i + 0.5) / n
             p.quad(a[i], a[k], b[k], b[i], slot(idx), (mr * math.cos(am), my, mr * math.sin(am)))
-    # fruit heaped in the bowl, and a few flowers on top
-    for c, r in [((0.0, 0.115, 0.0), 0.08), ((0.09, 0.11, 0.03), 0.075), ((-0.07, 0.11, 0.07), 0.07),
-                 ((-0.05, 0.11, -0.09), 0.075), ((0.07, 0.11, -0.08), 0.07)]:
-        blob(p, c, (r, r, r), "dye", nseg=8, nrow=4)
-    for c, r in [((0.02, 0.17, 0.02), 0.045), ((-0.06, 0.16, -0.02), 0.045), ((0.10, 0.13, -0.03), 0.04)]:
-        blob(p, c, (r, r, r), "straw", nseg=6, nrow=3)
+    # fruit heaped in the bowl (resting on the floor at 0.052), and a flower on top
+    for c, r in [((0.0, 0.135, 0.0), 0.08), ((0.09, 0.125, 0.03), 0.075), ((-0.07, 0.125, 0.07), 0.07),
+                 ((-0.05, 0.125, -0.09), 0.075), ((0.07, 0.125, -0.08), 0.07)]:
+        blob(p, c, (r, r, r), "dye", nseg=5, nrow=3)
+    for c, r in [((-0.06, 0.16, -0.02), 0.045), ((0.10, 0.13, -0.03), 0.04)]:
+        blob(p, c, (r, r, r), "straw", nseg=5, nrow=3)
+    cx, cy, cz = 0.02, 0.215, 0.02
+    for k in range(5):
+        a = TAU * k / 5
+        blob(p, (cx + math.cos(a) * 0.04, cy, cz + math.sin(a) * 0.04), (0.03, 0.012, 0.03), "dye", nseg=5, nrow=3)
+    blob(p, (cx, cy + 0.005, cz), (0.022, 0.022, 0.022), "straw", nseg=5, nrow=3)
     return p
 
 
@@ -184,27 +212,27 @@ def vertebra_part():
     p = Part("vertebra", seed=3)
     p.soft |= {"bone"}
     n = 18
-    # the body: round about the back's length (z), waisted, with flared rims
+    # the body: round about the back's length (z), waisted, with flared rims; its ends dished a little
     body = [(-1.05, 0.80, 0.68), (-0.95, 0.98, 0.83), (-0.75, 0.86, 0.73), (-0.40, 0.74, 0.63), (0.0, 0.70, 0.60),
             (0.40, 0.74, 0.63), (0.75, 0.86, 0.73), (0.95, 0.98, 0.83), (1.05, 0.80, 0.68)]
     rings = [[(rx * math.cos(TAU * i / n), ry * math.sin(TAU * i / n), z) for i in range(n)] for z, rx, ry in body]
     lathe(p, rings, lambda j, i: "bone", lambda j: (0.0, 0.0, (body[j - 1][0] + body[j][0]) / 2))
-    p.fan(rings[0], (0.0, 0.0, -1.05), "bone", (0.0, 0.0, -0.9))
-    p.fan(rings[-1], (0.0, 0.0, 1.05), "bone", (0.0, 0.0, 0.9))
-    # the hollow arch over it, from one side to the other
-    arch = [(-0.80, 0.05, 0.0)]
+    p.fan(rings[0], (0.0, 0.0, -0.93), "bone", (0.0, 0.0, -0.8))
+    p.fan(rings[-1], (0.0, 0.0, 0.93), "bone", (0.0, 0.0, 0.8))
+    # the hollow arch over the body: its legs on the body's top, its crown 0.45 above the middle
+    arch = [(-0.45, 0.35, 0.0)]
     for deg in (180, 150, 120, 90, 60, 30, 0):
         t = math.radians(deg)
-        arch.append((0.74 * math.cos(t), 0.62 + 0.74 * math.sin(t), 0.0))
-    arch.append((0.80, 0.05, 0.0))
-    sweep(p, arch, [(0.18, 0.26)] * len(arch), "bone~-2", n=8)
-    # the spine, leaning back to the tail, thick at the tip
-    spine = [(0.0, 0.45, 0.30), (0.0, 1.25, 0.02), (0.0, 1.85, -0.18), (0.0, 2.14, -0.33)]
-    sweep(p, spine, [(0.15, 0.36), (0.16, 0.38), (0.18, 0.40), (0.26, 0.46)], "bone~-2", n=8)
-    # two short wings at the sides
+        arch.append((0.45 * math.cos(t), 0.75 + 0.45 * math.sin(t), 0.0))
+    arch.append((0.45, 0.35, 0.0))
+    sweep(p, arch, [(0.12, 0.40)] * len(arch), "bone~-2", n=8)
+    # the spine from the crown of the arch, leaning back to the tail, thick at the tip
+    spine = [(0.0, 1.15, 0.0), (0.0, 1.55, -0.06), (0.0, 1.88, -0.18), (0.0, 2.14, -0.33)]
+    sweep(p, spine, [(0.15, 0.34), (0.16, 0.37), (0.18, 0.40), (0.26, 0.46)], "bone~-2", n=8)
+    # two flat wings at the sides
     for s in (-1, 1):
-        wing = [(s * 0.50, 0.18, 0.0), (s * 0.92, 0.36, -0.12), (s * 1.08, 0.42, -0.22)]
-        sweep(p, wing, [(0.20, 0.24), (0.12, 0.22), (0.05, 0.14)], "bone", n=8)
+        wing = [(s * 0.55, 0.12, 0.0), (s * 0.82, 0.30, -0.10), (s * 1.03, 0.36, -0.20)]
+        sweep(p, wing, [(0.10, 0.24), (0.07, 0.24), (0.035, 0.18)], "bone", n=8)
     return p
 
 
@@ -223,25 +251,6 @@ def _sg(v):
     return 1.0 if v >= 0 else -1.0
 
 
-def _disp(P, cy):
-    """The sculpting: sockets sunk in, a brow over each, a sagittal crest, all pushed along the outline."""
-    x, y, z = P
-    out = inn = 0.0
-    for s in (-1, 1):
-        if x * s <= 0.0:
-            continue
-        d = math.dist(P, (s * 2.75, 3.6, 2.2))
-        if d < SOCKET_R:
-            inn += SOCKET_DEPTH * (1 - (d / SOCKET_R) ** 2) ** 2
-        brow_side = min(1.0, max(0.0, (abs(x) - 1.5) / 0.5))
-        out += 0.40 * math.exp(-((y - 4.75) / 0.45) ** 2) * math.exp(-((z - 2.2) / 0.9) ** 2) * brow_side
-    if abs(x) < 1.2 and y > cy:
-        ramp = min(1.0, max(0.0, (2.0 - z) / 1.5)) * min(1.0, max(0.0, (z + 4.0) / 1.0))
-        out += 0.35 * math.exp(-(x / 0.4) ** 2) * ramp
-    n = norm((x, y - cy, 0.0))
-    return add(P, mul(n, out - inn))
-
-
 def _section(z):
     for a, b in zip(SECT, SECT[1:]):
         if a[0] <= z <= b[0]:
@@ -255,15 +264,33 @@ def _bottom(z):
     return cy - hh
 
 
+def _disp(P, cy):
+    """The sculpting: sockets sunk in, a brow over each, a sagittal crest, all pushed along the outline."""
+    x, y, z = P
+    out = inn = 0.0
+    for s in (-1, 1):
+        if x * s <= 0.0:
+            continue
+        d = math.dist(P, (s * 2.75, 3.6, 2.2))
+        if d < SOCKET_R:
+            inn += SOCKET_DEPTH * (1 - (d / SOCKET_R) ** 2) ** 2
+        brow_side = min(1.0, max(0.0, (abs(x) - 1.5) / 0.5))
+        out += 0.30 * math.exp(-((y - 4.75) / 0.5) ** 2) * math.exp(-((z - 2.2) / 0.9) ** 2) * brow_side
+    if abs(x) < 1.2 and y > cy:
+        ramp = min(1.0, max(0.0, (2.0 - z) / 1.5)) * min(1.0, max(0.0, (z + 4.0) / 1.0))
+        out += 0.35 * math.exp(-(x / 0.4) ** 2) * ramp
+    n = norm((x, y - cy, 0.0))
+    return add(P, mul(n, out - inn))
+
+
 def _skull_slot(c, rng):
+    """Paint by where the point was before it was sculpted."""
     x, y, z = c
     for s in (-1, 1):
-        if x * s > 0 and math.dist(c, (s * 2.75, 3.6, 2.2)) < 0.95:
-            return "ink"
-    if abs(x) > 2.75 and 2.1 < y < 3.2 and -0.7 < z < 1.3:
-        return "ink"  # the gap behind the cheek
+        if x * s > 0 and math.dist(c, (s * 2.75, 3.6, 2.2)) < 1.0:
+            return "ink"  # the socket
     if abs(x) > 1.8 and y > 4.2:
-        return "bone~1"  # the brows
+        return "bone~1"
     if y < 1.3:
         return "bone~-2"
     if rng.random() < 0.03:
@@ -278,7 +305,7 @@ def _horn(p, s):
         t = i / (len(pts) - 1)
         r = _interp([0.85, 0.6, 0.3, 0.05], t) * (1 + 0.10 * math.cos(TAU * 9 * t))  # the rings of the horn
         radii.append((r, r))
-    sweep(p, pts, radii, "bone~-6", n=12)
+    sweep(p, pts, radii, "bone~-6", n=10)
 
 
 def _jaw(p, s):
@@ -287,32 +314,47 @@ def _jaw(p, s):
     sweep(p, pts, radii, "bone~-3", n=8)
 
 
-def _tooth(p, x, z, base, length, fang):
-    tip = base - length
-    path = [(x, base, z), (x * 0.97, base - 0.5 * length, z + 0.05), (x * 0.94, tip, z + 0.12)]
-    radii = [(0.20, 0.20), (0.13, 0.13), (0.03, 0.03)]
-    sweep(p, path, radii, "bone~1", n=6)
+def _brow(p, s):
+    """A closed ridge of bone round each socket, thickest over the top: the brow."""
+    centre = (s * 2.75, 3.6, 2.2)
+    nv = norm((s * 1.0, 0.0, 0.3))
+    u = norm(cross((0.0, 1.0, 0.0), nv))
+    v = norm(cross(nv, u))
+    m = 16
+    path, radii = [], []
+    for i in range(m):
+        th = TAU * i / m
+        path.append(add(centre, add(mul(u, math.cos(th) * 1.12), mul(v, math.sin(th) * 1.12))))
+        r = 0.12 + 0.12 * max(0.0, math.sin(th))
+        radii.append((r, r))
+    loop_tube(p, path, radii, "bone~1", n=8)
 
 
 def great_skull_part():
     p = Part("great_skull", seed=4)
     p.soft |= {"bone"}
     rng = random.Random(11)
-    n = 56
-    rings = []
-    for z, w, hh, cy in SECT:
-        ring = []
+    n = 48
+    # the sections: the ones above, and more between the back of the brow and the end of the snout
+    extra = [1.0, 1.4, 1.8, 2.2, 2.6, 3.0, 3.6]
+    sect = sorted(SECT + [(z,) + _section(z) for z in extra])
+    raw, rings = [], []
+    for z, w, hh, cy in sect:
+        rr, ring = [], []
         for i in range(n):
             a = TAU * i / n
             c, s = math.cos(a), math.sin(a)
-            ring.append(_disp((w * _sg(c) * abs(c) ** EXP, cy + hh * _sg(s) * abs(s) ** EXP, z), cy))
+            q = (w * _sg(c) * abs(c) ** EXP, cy + hh * _sg(s) * abs(s) ** EXP, z)
+            rr.append(q)
+            ring.append(_disp(q, cy))
+        raw.append(rr)
         rings.append(ring)
-    cys = [cy for _, _, _, cy in SECT]
-    zs = [z for z, _, _, _ in SECT]
+    cys = [cy for _, _, _, cy in sect]
+    zs = [z for z, _, _, _ in sect]
 
     def slot_of(j, i):
         k = (i + 1) % n
-        quad = [rings[j - 1][i], rings[j - 1][k], rings[j][k], rings[j][i]]
+        quad = [raw[j - 1][i], raw[j - 1][k], raw[j][k], raw[j][i]]
         c = tuple(sum(q[m] for q in quad) / 4.0 for m in range(3))
         return _skull_slot(c, rng)
 
@@ -321,20 +363,22 @@ def great_skull_part():
     p.fan(rings[-1], (0.0, cys[-1], zs[-1]), "bone", (0.0, cys[-1], zs[-1] - 0.3))
 
     for s in (-1, 1):
-        # the nostrils, dark ovals on the front of the snout
-        blob(p, (s * 0.8, 2.9, 9.05), (0.36, 0.34, 0.26), "ink", nseg=10, nrow=4)
-        # the cheekbone, out at the side under the gap
-        sweep(p, [(s * 2.75, 2.0, 2.7), (s * 3.35, 1.75, 1.2), (s * 3.3, 1.7, -0.3)],
-              [(0.22, 0.22), (0.26, 0.26), (0.24, 0.24)], "bone", n=8)
+        _brow(p, s)
+        # the nostrils: dark holes sunk in the front of the snout, with the code's positions
+        blob(p, (s * 0.8, 3.1, 8.5), (0.30, 0.28, 0.30), "ink", nseg=10, nrow=4)
+        # the cheekbone, standing off the skull with room behind it, both ends sunk in
+        sweep(p, [(s * 2.55, 2.0, 2.9), (s * 3.45, 1.8, 1.3), (s * 3.4, 1.75, -0.4)],
+              [(0.24, 0.24), (0.26, 0.26), (0.24, 0.24)], "bone", n=8)
         _jaw(p, s)
         _horn(p, s)
-        # seven teeth a side, the fang the longest
+        # seven curved teeth a side, the fang the longest, rooted at the code's height and kept inside the jaw
         for i in range(7):
-            x, z = s * (2.0 - i * 0.08), 2.6 + i * 0.95
+            z = 2.6 + i * 0.95
+            x = s * min(2.0 - i * 0.08, _section(z)[0] * 0.8 - 0.05)
             fang = i == 5
-            length = 1.0 if fang else 0.6
-            base = _bottom(z) + 0.3
-            _tooth(p, x, z, base, length, fang)
+            length = 1.9 if fang else 1.1
+            path = [(x, 1.5, z), (x * 0.98, 1.5 - 0.5 * length, z + 0.06), (x * 0.9, 1.5 - length, z + 0.2)]
+            sweep(p, path, [(0.20, 0.20), (0.13, 0.13), (0.03, 0.03)], "bone~1", n=6)
     return p
 
 
