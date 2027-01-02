@@ -26,8 +26,10 @@ func _run(one: String) -> void:
 ## A failed assert leaves only the function that it is in, so the sections after it still run.
 func _section(one: String) -> void:
 	var was := [World.usual, Look.level, Parts.on, Prefs.mouse, Prefs.invert, Prefs.full]
+	var began := Time.get_ticks_msec()
 	print("=== begin ", one)
 	_run(one)
+	print("took %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
 	print("=== end ", one)
 	G.world = null
 	G.hero = null
@@ -61,6 +63,23 @@ func _queue(at: String) -> void:
 		_until = INF
 	done[0] = true
 	dog.wait_to_finish()
+
+## These only print figures to compare, and are run by name. Everything else has to be in both lists of run_tests.sh.
+const MEASURES := ["kingdom", "march", "duel", "pressure", "pressure_wide", "city", "raids", "loads", "escort", "ringworth", "same_war"]
+const LONG_ONLY := ["hero", "sway", "sound", "courts", "cost", "patrols", "story_soak"] # and what they say at everyday length is "nothing tried"
+func listed() -> void:
+	var parts := FileAccess.get_file_as_string("res://run_tests.sh").split("elif [ $# -eq 0 ]")
+	assert(parts.size() == 2, "run_tests.sh has changed its shape")
+	var named := func(one: String, text: String) -> bool: return RegEx.create_from_string("[ \"]%s[ :;\\n]" % one).search(text) != null
+	var n := 0
+	for m in (get_script() as GDScript).get_script_method_list():
+		var one: String = m.name
+		if one.begins_with("_") or one.begins_with("@") or not m.args.is_empty() or one in MEASURES: continue
+		n += 1
+		assert(named.call(one, parts[1]), "%s is not in the long list" % one)
+		assert(one in LONG_ONLY or named.call(one, parts[0]), "%s is not in the everyday list" % one)
+	assert(n > 90)
+	print("listed ok: %d checks, and %d that only measure" % [n, MEASURES.size()])
 
 ## Unattended wars, watched for 160 days. `sim` has three realms, `duel` the two of the first draft.
 func kingdom() -> void: _watch(3, 2)
@@ -575,7 +594,7 @@ func raids() -> void:
 				w.advance(24.0)
 				if w.s.winner >= 0: break
 				if every > 0 and day % every == 0:
-					var pick: Array = w.s.setts.filter(func(t): return t.owner == 1 and t.type < 2 and t.battle < 0 and w.defenders(t.id, 1).is_empty())
+					var pick: Array = w.s.setts.filter(func(t): return t.owner == 1 and t.type < 2 and t.battle < 0 and w.at_war(0, 1) and w.defenders(t.id, 1).is_empty())
 					pick.sort_custom(func(a, b): return a.garrison < b.garrison)
 					if pick.is_empty(): continue
 					var b := w.raid(pick[0].id, 0, 0.2)
@@ -1160,7 +1179,7 @@ func people() -> void:
 
 ## Three nights of custody, a promise broken after the handover, and somebody who makes them keep it. Then risings, councils and a peace.
 func crowns() -> void:
-	for sd in [77, 4242]:
+	for sd: int in [77, 4242].slice(0, _few(1, 2)):
 		if shards > 1 and [77, 4242].find(sd) % shards != shard: continue
 		var w := World.create(sd, 0, 1, false)
 		w.rng.seed = sd
@@ -1999,7 +2018,7 @@ func skirts() -> void:
 
 ## Every realm has something in its capital that you can see from the square, walk up to, and find again after the city has changed hands.
 func crowning() -> void:
-	for seed_ in [4242, 77, 19]:
+	for seed_: int in [4242, 77, 19].slice(0, _few(1, 3)):
 		var w := World.create(seed_, 0, 1, false, 10)
 		var got := {}
 		for t in w.s.setts:
@@ -4189,7 +4208,7 @@ func companies() -> void:
 	for c in a.companies: print("    ", Companies.line(w, a, c), "   ", Companies.feel(w, a, c))
 	var most := 0.0
 	var t0 := Time.get_ticks_usec()
-	for day in 40:
+	for day in _few(20, 40):
 		w.advance(24.0)
 		for x in w.s.armies:
 			if x.get("patrol", false) or x.state == "fight": continue
@@ -4254,7 +4273,7 @@ func cast_files() -> void:
 
 func ten_worlds() -> void: # every one of them finds Berta her gate, or says why it has none
 	var found := 0
-	for s in [4242, 7, 19, 88, 101, 256, 777, 1234, 2024, 31337]:
+	for s: int in [4242, 7, 19, 88, 101, 256, 777, 1234, 2024, 31337].slice(0, _few(4, 10)):
 		var w := World.create(s, 0, 1, false)
 		var a := People.stage(w)
 		if a.has("none"):
@@ -4270,8 +4289,8 @@ func ten_worlds() -> void: # every one of them finds Berta her gate, or says why
 		print("  %d: %s (%s) and %s, %d m, gate %d%s, village %s" % [s, f.name, w.nation(f.home).adj, u.name, f.pos.distance_to(u.pos), a.gate, " by water" if a.water else "", w.s.setts[a.village].name])
 		assert(g.distance_to(w.s.setts[a.fair].pos) < u.pos.distance_to(f.pos) + World.radius(u))
 		assert(People.stage(World.restore(w.to_save())) == a, "and it is the same town tomorrow")
-	assert(found >= 7, "%d of ten have both towns" % found)
-	print("ten_worlds ok: %d of 10" % found)
+	assert(found >= _few(2, 7), "only %d have both towns" % found)
+	print("ten_worlds ok: %d of %d" % [found, _few(4, 10)])
 
 func fords() -> void: # where the story can begin at the water, and where it goes straight to the fair
 	var n := 0
@@ -4445,6 +4464,9 @@ func half_storm() -> void:
 		w.end_battle(b, false)
 	print("half_storm: %d of %d that failed kept the ditch. They stopped: %s" % [held, tried, stops])
 	assert(tried > 5 and held > 0)
+	if not long:
+		print("half_storm ok")
+		return
 	w = World.create(1234, 0, 1, false) # and the country does not come apart because of it
 	var falls := 0
 	var seen := {}
@@ -4459,7 +4481,7 @@ func half_storm() -> void:
 func capitals() -> void: # every realm of every sort of world has somewhere to rule it from
 	var worst := {}
 	var t0 := Time.get_ticks_msec()
-	for i in 1200:
+	for i in _few(12, 1200):
 		if i % shards != shard: continue
 		if Time.get_ticks_msec() - t0 > 60000: break
 		for size in 3: for realms in World.choices_of(size):
@@ -4485,8 +4507,7 @@ func eight_days() -> void: # the first autumn, in worlds where nobody is watchin
 	var doors := {}
 	var said := []
 	var h_print := OS.has_environment("SAY")
-	for i in 6:
-		if i % shards != shard: continue
+	for i: int in _mine(range(_few(1, 6))):
 		var ten: bool = i >= 3
 		var w := World.create([4242, 77, 1234, 4242, 77, 9][i], i % 3, 1, false, 10 if ten else 3)
 		if People.stage(w).has("none"): continue
@@ -4512,8 +4533,7 @@ func eight_days() -> void: # the first autumn, in worlds where nobody is watchin
 func banners() -> void: # the second autumn, in worlds where nobody is watching: who comes for her, how long they stay, and who goes home first
 	var ends := {}
 	var said := []
-	for i in 6:
-		if i % shards != shard: continue
+	for i: int in _mine(range(_few(1, 6))):
 		World.begin_at = 24.0 * (FourBanners.CALL - 24.0) + 8.0
 		var w := World.create([4242, 77, 1234, 4242, 77, 9][i], i % 3, 1, false, 10 if i >= 3 else 3)
 		World.begin_at = 8.0
@@ -4721,6 +4741,9 @@ func three_years() -> void: # the big days, with nobody coming to any of them, a
 ## Whatever the war has done, every day that opens has a place, every scene can be told to its end with nothing left blank, and the last night comes.
 const BREAKS := ["nothing", "everybody_dead", "both_towns_burned", "peace_in_spring", "one_crown", "your_realm_gone", "no_realm_of_yours", "famine"]
 func story_soak() -> void:
+	if not long:
+		print("story_soak ok: nothing tried at everyday length, ./run_tests.sh long story_soak:0/16")
+		return
 	for i in range(shard, BREAKS.size() * 2, shards): _soak_one(BREAKS[i / 2], [4242, 77, 1009, 256, 1234, 2024, 88, 777][i / 2] + 5000 * (i % 2), 10 if i % 2 else 3)
 	print("story_soak ok")
 func _soak_one(how: String, seed_: int, realms: int) -> void:
@@ -4899,14 +4922,14 @@ func powers() -> void: # whoever can change what happens to a realm and does not
 		assert(Powers.settle(w).size() == some.size() and w.s.slow.size() >= 2)
 		var n0: int = w.s.news.size()
 		var told := {}
-		for d in 48:
+		for d in _few(16, 48):
 			w.advance(24.0)
 			for x in w.s.news: if x.kind == "power": told[x.text] = x.data.power
 		var by := {}
 		for x in told.values(): by[x] = by.get(x, 0) + 1
-		print("    in 48 days they were heard of %d times: %s" % [told.size(), by])
+		print("    in %d days they were heard of %d times: %s" % [_few(16, 48), told.size(), by])
 		for x in told: assert(not "{" in x, x)
-		assert(told.size() >= 12 and n0 >= 0, "They are always doing something")
+		assert(told.size() >= _few(4, 12) and n0 >= 0, "They are always doing something")
 	print("  gifts that found a use: %d of %d" % [seen.size(), Powers.all().size()])
 	assert(seen.size() >= Powers.all().size() - 1)
 	# orders that cannot agree with themselves
@@ -4952,7 +4975,7 @@ func ten_realms() -> void: # three years with nobody playing. Most of the small 
 	var fell := {}
 	var good := 0
 	var runs := 0
-	for i in range(shard, 8, shards):
+	for i: int in _mine(range(_few(1, 8))):
 		var w := World.create(500 + i * 37, 0, 1, false, 10)
 		var q: Array = Crowns.quotas(w)
 		print("%d: %s" % [w.s.seed, ", ".join(w.s.nations.map(func(n): return "%s %d/%d (%d)" % [n.kind.left(4), w.s.counties.filter(func(c): return c.home == n.id).size(), q[n.id], Crowns.hosts(w, n.id)]))])
@@ -4964,7 +4987,7 @@ func ten_realms() -> void: # three years with nobody playing. Most of the small 
 		var last: Array = w.s.setts.map(func(t): return t.owner)
 		var t0 := Time.get_ticks_msec()
 		var kinds := {}
-		for d in 288:
+		for d in _few(30, 288):
 			w.advance(24.0)
 			for t in w.s.setts: if t.owner != last[t.id]:
 				taken += 1
@@ -4988,7 +5011,7 @@ func deeds() -> void:
 	var kinds := {"battle": 0, "deed": 0}
 	var famous := 0
 	var hosts := 0
-	for seed_ in [11, 12, 13]:
+	for seed_: int in [11, 12, 13].slice(0, _few(1, 3)):
 		var w := World.create(seed_, 0, 1, true, World.realms_of(1), 1)
 		w.event.connect(func(kind: String, text: String, _d: Dictionary) -> void:
 			if kind in ["field", "held", "capture"]: kinds.battle += 1
@@ -5001,13 +5024,13 @@ func deeds() -> void:
 		hosts += w.s.armies.filter(func(a): return a.has("captain") and not a.has("patrol")).size()
 		for a in named.slice(0, 4): print("  %s, who is %s: %s. (%+.2f)" % [Captains.title(a.captain), Comrades.TEMPER[Comrades.temper(a.captain)].is, Turns.fame(a.captain), Turns.soft(a.captain)])
 	print("  %d battles, %d deeds, %d of %d captains with a name for something" % [kinds.battle, kinds.deed, famous, hosts])
-	assert(famous > 5, "somebody has a reputation")
+	assert(famous > _few(1, 5), "somebody has a reputation")
 	print("deeds ok")
 
 func manners() -> void: # each way of building turns up in some world, one to a place, and every house in it stands up
 	TownHouses.warm_up()
 	var seen := {}
-	for s in [4242, 77, 19]:
+	for s: int in [4242, 77, 19].slice(0, _few(1, 3)):
 		var w := World.create(s, 0, 1, false, 10)
 		w.land.bake(w)
 		var here := {}
@@ -5038,7 +5061,7 @@ const SHAPED := {"town": "Harl", "taker": "Drakhan", "lost": "Sarn", "captain": 
 	"hosts": "three", "there": "Harl", "hamlet": "Nether Oston", "left": "40"}
 func shapes() -> void: # the war writes stories by itself, and every shape of them turns up in one war or another
 	var got := {}
-	for s in [4242, 77, 19, 8]:
+	for s: int in [4242, 8, 77, 19].slice(0, _few(2, 4)):
 		var w := World.create(s, 0, 1, false, 10 if s != 8 else 3)
 		w.land.bake(w)
 		Tale.begin(w)
@@ -5109,7 +5132,7 @@ func between() -> void: # what the counties have going on: every story hangs tog
 	print("between ok: %d stories, %d ways to end" % [Between.all().size(), ways.size()])
 
 func kethra() -> void: # the big stairs are somewhere on every far shore, and the matter that is on them can be finished
-	for q in [[4242, 3], [77, 10], [9, 3], [19, 10], [1234, 3], [5, 6]]:
+	for q: Array in [[4242, 3], [77, 10], [9, 3], [19, 10], [1234, 3], [5, 6]].slice(0, _few(2, 6)):
 		World.begin_at = 24.0 * 100.0 + 8.0
 		var w := World.create(q[0], 1, 1, false, q[1])
 		World.begin_at = 8.0
@@ -5179,10 +5202,15 @@ func old_tales() -> void:
 		"regent": ["coach+laugh+still", "exposed", "home"], "ledger": ["trusted", "run", "shares", "buy+read+audited"], "hunt": ["night+night+night", "berta+berta+berta", "caught+stay+harbour", "caught+alone"],
 		"hands": ["sure+renounced", "rule", "rewritten"], "bought": ["stop", "all", "keep"], "victors": ["one", "two", "split", "town+asked", "salt"], "grudge": ["paid", "sorry", "dismissed", "empty"], "reply": ["voice+turns", "me", "crown", "berta"]}
 	assert(ways.keys() == OldTales.IDS)
-	var i := -1
+	var cases := [] # everyday: the first way that each of them can end
+	var all := 0
 	for id in OldTales.IDS: for way in ways[id]:
-		i += 1
-		if i % shards != shard: continue
+		if long or way == ways[id][0]: cases.append([all, id, way])
+		all += 1
+	for one in _mine(cases):
+		var i: int = one[0]
+		var id: String = one[1]
+		var way: String = one[2]
 		var w := World.create([77, 4242][i % 2], 0, 1)
 		Tale.begin(w)
 		w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": 72.0, "clues": [], "rival": -1, "ending": "", "acts": 0}]
@@ -5190,7 +5218,7 @@ func old_tales() -> void:
 		var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
 		h.gold = 900
 		if Fate.ALL[id].kind == "aftermath":
-			w.advance(24.0 * 30.0)
+			w.advance(24.0 * _few(3, 30))
 			Congress.settle(w, {"kind": "balance"}, [])
 			w.s["epilogue"] = true
 		if id == "bought": h["waits"] = {"who": ["mother", "owed", "nobody"][i % 3], "sid": 4, "nat": 0}
@@ -5236,7 +5264,7 @@ func old_tales() -> void:
 			var after := [OldTales.fell(w, 0), OldTales.fell(w, 1)]
 			assert(after[0].has("hours") == (way == "stop") and after[0].is_empty() == (way == "all"), "%s: %s" % [way, after])
 		print("  %s by %s, %s: %s" % [id, way, "yours" if Fate.yours(f) else "nobody's", f.get("tale", "still walking").left(90)])
-		w.advance(24.0 * 12.0)
+		w.advance(24.0 * _few(3, 12))
 	print("old_tales ok")
 
 ## What a country keeps of you: a thing behind the counter, a habit that turns into a custom, what a field is called, who lives in the empty village, and all of it sixty years on.
