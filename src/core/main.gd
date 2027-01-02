@@ -4,7 +4,12 @@ func _ready() -> void:
 	for a in args: if a.begins_with("--realms="): World.usual = int(a.get_slice("=", 1))
 	for a in args:
 		if a.begins_with("--test"):
-			var t: Node = load("res://src/tests/tests.gd").new()
+			var s: GDScript = load("res://src/tests/tests.gd")
+			if s == null or not s.can_instantiate(): # nobody else would ever end it
+				print("FAILED: the checks themselves do not compile")
+				get_tree().quit(1)
+				return
+			var t: Node = s.new()
 			t.mode = a.get_slice("=", 1)
 			add_child(t)
 			return
