@@ -400,14 +400,26 @@ def agave_pieces():
 def lavender_pieces():
     rng = random.Random(61)
     p = Part("lavender0", 61)
-    spots = bush(p, (0.0, 0.11, 0.0), (0.26, 0.14, 0.26), 110, 0.09, 0.016, rng, lumps=2, core=0.7)
-    for k in range(60):  # the stalks grow out of the mound like the pins of a cushion, each with a spike of two buds
-        at, out = spots[rng.randrange(len(spots))]
-        d = norm(add(out, (0.0, 0.6, 0.0)))
-        top = add(at, mul(d, rng.uniform(0.24, 0.34)))
-        stem(p, [at, top], 0.004, 0.0025, "stem", sides=3)
-        bud(p, top, UP, 0.05, 0.011, "petal", sides=3)
-        bud(p, add(top, (0.0, 0.045, 0.0)), UP, 0.05, 0.011, "petal~3", sides=3)
+
+    def dome(r):  # the height of the mound at the distance r from its middle
+        return 0.16 * math.sqrt(max(0.0, 1.0 - (r / 0.27) ** 2))
+
+    for k in range(40):  # the grey-green mound: 40 upright blades
+        r = 0.27 * math.sqrt((k + 0.5) / 40)
+        a = k * GOLDEN
+        foot = (math.cos(a) * r, 0.0, math.sin(a) * r)
+        blade(p, foot, (math.cos(a) * 0.12, 1.0, math.sin(a) * 0.12), 0.16, 0.024, "leaf" + rng.choice(["", "", "~-1", "~1"]), droop=0.3, steps=2)
+    for k in range(70):  # 70 stalks rise from the mound in sunflower order, leaning out, and end in one even dome of violet
+        r = 0.24 * math.sqrt((k + 0.5) / 70)
+        a = k * GOLDEN
+        lean = 0.75 * min(1.0, r / 0.24)  # nothing leans down
+        foot = (math.cos(a) * r, 0.02 + dome(r), math.sin(a) * r)
+        d = norm((math.cos(a) * math.sin(lean), math.cos(lean), math.sin(a) * math.sin(lean)))
+        L = rng.uniform(0.20, 0.26)
+        base = add(foot, mul(d, L - 0.14))
+        stem(p, [foot, base], 0.004, 0.0035, "stem", sides=3)
+        for n in range(4):  # a spike of four fat buds, one on the other, in petal and petal_low in turns
+            bud(p, add(base, mul(d, 0.035 * n)), d, 0.035, 0.020, "petal" if n % 2 == 0 else "petal_low", sides=3)
     return [p]
 
 
@@ -498,6 +510,9 @@ def pear_pieces():
         blossom(p, edge, q[1], 5, 0.035, 0.04, "petal", heart="heart", heart_r=0.009, cup=0.2, turn=rng.uniform(0, 1))
     edge = add(tops[2][0], mul(tops[2][1], 0.14))
     bud(p, edge, tops[2][1], 0.05, 0.014, "fruit", sides=4)
+    for c, up, f, _s in pads:  # the list the plain drawing copies: foot, long axis, face
+        foot = sub(c, mul(up, 0.13))
+        print("PEARPAD [Vector3%s, Vector3%s, Vector3%s]," % (tuple(round(v, 4) for v in foot), tuple(round(v, 4) for v in up), tuple(round(v, 4) for v in f)))
     return [p]
 
 
