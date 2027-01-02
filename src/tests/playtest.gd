@@ -10,7 +10,7 @@ func _ready() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
 		if a == "--say": G.toast.connect(func(said, _c = null, _d = null): print("  \"%s\"" % said))
-	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route", "siege_mix", "breach_mix"] else 180.0 if mode in ["tracks", "sounds", "battle_mix", "caravan_mix"] else 75.0
+	var limit := 1e6 if mode in ["battle", "raid", "oldfight", "tactics", "boss", "regional_route", "siege_mix", "breach_mix", "arrow_mix", "gear_mix", "room_mix"] else 180.0 if mode in ["tracks", "sounds", "battle_mix", "caravan_mix"] else 75.0
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func(): # long battle runs watch the wall clock themselves
 		print("PLAYTEST TIMEOUT")
 		get_tree().quit(1))
@@ -3591,6 +3591,7 @@ func audio_transitions() -> void: await EnvironmentAudio.world(self, int(case) i
 
 func caravan_mix() -> void: await EnvironmentAudio.caravan_mix(self)
 func breach_mix() -> void: await EnvironmentAudio.breach_mix(self)
+func arrow_mix() -> void: await EnvironmentAudio.arrows(self)
 func siege_mix() -> void: await EnvironmentAudio.battle_mix(self, true)
 func battle_mix() -> void: await EnvironmentAudio.battle_mix(self)
 func walking_audio() -> void: await EnvironmentAudio.walking(self, int(case) if case.is_valid_int() else 77)

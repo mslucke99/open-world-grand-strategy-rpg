@@ -18,6 +18,10 @@ var _next_crowd_hit := 0
 var _next_player_hit := 0
 var _hoof := 0.0
 var _cart_contact := 0.0
+var _drawing := false
+var _string: AudioStreamPlayer
+var _next_pass := 0
+var _next_land := 0
 var _river_spot := Vector3.ZERO
 var _falls_spot := Vector3.ZERO
 var _fire_spot := Vector3.ZERO
@@ -42,6 +46,7 @@ func tick(dt: float) -> void:
 	if not Tones.ready():
 		Tones.begin()
 		return
+	_bow_draw()
 	if _filter == null: _set_up_filter()
 	_wait -= dt
 	if _wait <= 0.0:
@@ -215,16 +220,15 @@ func _fires(me: Vector3) -> void:
 		_place("fire", spot)
 
 ## One sound from one place.
-func call_out(nm: String, at: Vector3, loud := 1.0, reach := 120.0) -> void:
-	var gain := loud * Sfx.volume * Sfx.ambience
+func call_out(nm: String, at: Vector3, loud := 1.0, reach := 120.0, effect := false) -> void:
+	var gain := loud * Sfx.volume * (1.0 if effect else Sfx.ambience)
 	if gain < 0.004 or not Tones.made.has(nm) or reach <= 0.0 or at.distance_squared_to(f.player.position) > reach * reach: return
 	_update_calls()
 	if _calls.size() >= MAX_CALLS:
 		var oldest := _calls.pop_front() as AudioStreamPlayer3D
 		oldest.stop()
 		oldest.queue_free()
-	heard.append(nm)
-	if heard.size() > 60: heard.pop_front()
+	_note(nm)
 	var p := AudioStreamPlayer3D.new()
 	p.stream = Tones.made[nm]
 	p.position = at
@@ -233,7 +237,8 @@ func call_out(nm: String, at: Vector3, loud := 1.0, reach := 120.0) -> void:
 	p.pitch_scale = _rng.randf_range(0.93, 1.07) if nm != "bell" else 1.0
 	p.volume_db = linear_to_db(gain)
 	p.set_meta("gain", loud)
-	if nm != "drip": p.bus = OUTSIDE
+	p.set_meta("effect", effect)
+	if not effect and nm != "drip": p.bus = OUTSIDE
 	p.finished.connect(p.queue_free)
 	f.add_child(p)
 	_calls.append(p)
@@ -243,7 +248,7 @@ func _update_calls() -> void:
 	var active: Array[AudioStreamPlayer3D] = []
 	for p in _calls:
 		if not is_instance_valid(p) or p.is_queued_for_deletion(): continue
-		var gain: float = p.get_meta("gain") * Sfx.volume * Sfx.ambience
+		var gain: float = p.get_meta("gain") * Sfx.volume * (1.0 if p.get_meta("effect") else Sfx.ambience)
 		if gain < 0.004 or not p.playing:
 			p.stop()
 			p.queue_free()
@@ -349,6 +354,43 @@ func impact(distance: float, by_player: bool) -> void:
 		_next_crowd_hit = now + _rng.randi_range(175, 330)
 		Sfx.play("hit", distance, _rng.randf_range(0.24, 0.45))
 
+func _bow_draw() -> void:
+	var p: Player = f.player
+	var pulling := p.using_bow and p.draw > 0.0 and not p.dead and not p.disabled()
+	if _string and (not pulling or Sfx.volume <= 0.01): _string.stop()
+	if pulling and not _drawing and Sfx.volume > 0.01:
+		if not _string:
+			_string = AudioStreamPlayer.new()
+			_string.stream = Tones.made.bow_draw
+			f.add_child(_string)
+		_string.pitch_scale = clampf(p.aspd(), 0.85, 1.4)
+		_string.volume_db = linear_to_db(Sfx.volume)
+		_string.play()
+		_note("bow_draw")
+	_drawing = pulling
+
+func _note(cue: String) -> void:
+	heard.append(cue)
+	if heard.size() > 60: heard.pop_front()
+
+# Test the segment crossing the listener, even if a fast arrow spans several metres.
+func arrow_pass(shot: Dictionary, a: Vector3, b: Vector3) -> void:
+	var ear: Vector3 = f.player.chest() + Vector3.UP * 0.4
+	var dir := b - a
+	if dir.dot(ear - a) <= 0.0 or dir.dot(ear - b) > 0.0: return
+	shot.passed = true
+	var at := Geometry3D.get_closest_point_to_segment(ear, a, b)
+	var now := Time.get_ticks_msec()
+	if now < _next_pass or at.distance_squared_to(ear) > 12.25: return
+	_next_pass = now + 220
+	call_out("arrow_pass", at, 1.2, 12.0, true)
+
+func arrow_land(at: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _next_land or at.distance_squared_to(f.player.position) > 34.0 ** 2: return
+	_next_land = now + 90
+	call_out("arrow_land", at, 1.15, 34.0, true)
+
 func _hooves(dt: float) -> void:
 	var going := Vector2(f.player.vel.x, f.player.vel.z).length()
 	if going < 1.0 or f.player.airborne: return
@@ -373,8 +415,7 @@ func footstep(from: Vector3, previous_phase: float, dt: float) -> void:
 	var cue := "step_" + footing(p.position)
 	var gain := lerpf(0.42, 0.85, smoothstep(1.2, 8.0, speed))
 	Sfx.play(cue, 0.0, gain)
-	heard.append(cue)
-	if heard.size() > 60: heard.pop_front()
+	_note(cue)
 
 func footing(p: Vector3) -> String:
 	if f.dungeon: return "wood" if f.dungeon.indoors and f.dungeon.isle(p) != HousePlan.CELLAR else "stone"

@@ -1929,6 +1929,10 @@ func _tick_shots(dt: float) -> void:
 				else: lands = s.g > 0.0
 				if s.g == 0.0: sparks.burst(a, s.col, 9, 3.5)
 				gone = true
+		if s.g > 0.0:
+			if lands: soundscape.arrow_land(a)
+			elif not gone and s.att != player and not s.has("passed") and not player in s.hit:
+				soundscape.arrow_pass(s, a, b)
 		if gone:
 			if lands: sparks.stick(s.node, s.v)
 			else: s.node.queue_free()

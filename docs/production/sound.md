@@ -48,8 +48,12 @@ On `third-draft`, distinguish `bells.gd` retreat patterns from hourly settlement
 
 Review `Sfx` settings and current menu owners. Keep master and environment levels. Add effects and optional voice controls, a quieter dynamic range, caption size and meaningful non-speech captions. Group rain and exterior sounds under the shelter filter, leave interface cues dry, and reduce incidental chatter briefly for conversations. Restore levels on skip, interruption and reload. Test muted, mono, headphones and speakers.
 
+## Later - original music
+
+Defer composition until a separate creative review. Plan space for silence on the road, a separate volume control, and transitions between exploration, settlement, battle and aftermath. Check that the score leaves speech and combat signals audible.
+
 ## S5 · Decide what earns wider use
 
 Run [Q3–Q5](review.md) with an active market, siege and quiet return. Compare cue counts, missing sounds, overlapping voices, memory, startup time and frame spikes. Log a separate listening judgment. Passing signal checks alone cannot establish whether the mix is pleasant.
 
-Keep Godot audio buses and the existing simulation hooks. Consider an FMOD or Wwise pilot only if a specific remaining issue, such as authoring many spatial transitions, costs more than maintaining an integration. Compare the same inn and siege for editing time, performance, packaging, licensing and fallback. Defer music production until its own creative review. No middleware or speech service is needed for environmental work.
+Keep Godot audio buses and the existing simulation hooks. Consider an FMOD or Wwise pilot only if a specific remaining issue, such as authoring many spatial transitions, costs more than maintaining an integration. Compare the same inn and siege for editing time, performance, packaging, licensing and fallback. No middleware or speech service is needed for environmental work.

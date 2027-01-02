@@ -105,6 +105,36 @@ static func breach_mix(t: Node) -> void:
 	print("fortification sounds ", sc.heard)
 	assert("gate_hit" in sc.heard and sc.heard.count("gate_break") == 1 and sc.heard.count("wall_fall") == 1)
 
+static func arrows(t: Node) -> void:
+	G.new_game(77, 0, 1, "ranger", "Arrow audio")
+	var f := G.field
+	var p: Player = f.player
+	while not Tones.ready():
+		Tones.begin()
+		await t.wait(0.1)
+	await t.wait(1.0)
+	var sc: Soundscape = f.soundscape
+	sc.heard.clear()
+	var rec := _record()
+	p.using_bow = true
+	p.show_gear()
+	p.pitch = -0.45
+	p.script_input = {"attack": true}
+	await t.wait(1.4)
+	p.script_input = {"none": true}
+	await t.wait(1.2)
+	assert(sc.heard.count("bow_draw") == 1 and not sc._string.playing)
+	assert("arrow_pass" not in sc.heard)
+	var archer: Actor = f.spawn("militia", p.side, p.position + Vector3.RIGHT * 8.0)
+	archer.calm = true
+	for offset in [1.6, 5.0, -1.6]:
+		var from := p.chest() + Vector3(-2.0, 0.5, offset)
+		f.shoot(archer, from, Vector3(30, -3, 0), 1.0, {"skill":"archery"}, "arrow")
+		await t.wait(1.3)
+	_save(rec, t.out.path_join("arrows.wav"))
+	print("arrow cues ", sc.heard)
+	assert(sc.heard.count("arrow_pass") == 2 and "arrow_land" in sc.heard)
+
 static func caravan_mix(t: Node) -> void:
 	G.new_game(77, 0, 1, "knight", "Caravan mix")
 	var f := G.field

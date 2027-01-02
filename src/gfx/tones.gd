@@ -3,6 +3,9 @@ class_name Tones extends RefCounted
 const RATE := 22050
 const LOOPS := ["wind", "rain", "river", "cascade", "surf", "crickets", "bustle", "fire", "deep", "fray", "cart"]
 const FIELD_RECORDINGS := {
+	"bow_draw": "res://assets/audio/field/draw.wav",
+	"arrow_pass": "res://assets/audio/field/pass.wav",
+	"arrow_land": "res://assets/audio/field/shaft.wav",
 	"gate_hit": "res://assets/audio/field/gate_hit.wav",
 	"gate_break": "res://assets/audio/field/gate_break.wav",
 	"wall_fall": "res://assets/audio/field/wall_fall.wav",
@@ -146,6 +149,9 @@ static func _all() -> void:
 	out.gate_hit = _tread(r, 0.47, 630.0, 12.0, 83.0, 0.68, 0.54)
 	out.gate_break = _tread(r, 0.86, 2400.0, 6.0, 96.0, 0.36, 0.64)
 	out.wall_fall = _tread(r, 1.4, 560.0, 3.6, 64.0, 0.18, 0.65)
+	out.bow_draw = _tread(r, 0.5, 950.0, 6.0, 160.0, 0.12, 0.22)
+	out.arrow_pass = _tread(r, 0.20, 2400.0, 20.0, 540.0, 0.08, 0.26)
+	out.arrow_land = _tread(r, 0.18, 900.0, 32.0, 180.0, 0.55, 0.40)
 	_raw = out
 
 static func _k(hz: float) -> float: return 1.0 - exp(-TAU * hz / RATE)
