@@ -1408,6 +1408,9 @@ func tales_said() -> void:
 		for beat in ["first", "named", "rising", "late"]:
 			assert(x[beat].has("who") and x[beat].has("say") and x[beat].has("take") and x[beat].has("took") and (beat == "late" or x[beat].has("later") and x[beat].has("wait")), "%s: %s is missing a line" % [id, beat])
 			for k in x[beat]: if k not in ["as", "coat"]: filled.call(x[beat][k], "%s, %s %s" % [id, beat, k])
+			for k in ["take", "later", "leave"]: # these are put on the buttons as they are written, with nothing filled in
+				var button := String(x[beat].get(k, ""))
+				assert(not "{" in button and not "*" in button, "%s, %s %s is shown as written: %s" % [id, beat, k, button])
 		if OldTales.has(id):
 			var g := f.duplicate()
 			if id == "victors": g.merge({"a": 0, "b": 1, "names": ["Ann", "Bo"]})
