@@ -112,7 +112,7 @@ static func blade(b: MB, foot: Vector3, dir: Vector2, h: float, w: float, col: C
 	b.tri(mid - side * 0.62, mid + side * 0.62, top, from, tip)
 
 # ---------------------------------------------------------------- kinds
-const TREES := ["oak", "birch", "apple", "spruce", "pine", "willow", "dead", "poplar", "cypress", "palm", "olive"]
+const TREES := ["oak", "birch", "apple", "spruce", "pine", "willow", "dead", "poplar", "cypress", "palm", "olive", "beech", "larch", "alder", "hawthorn", "rowan"]
 static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 	var key := [kind, variant, far]
 	if _meshes.has(key): return _meshes[key]
@@ -439,6 +439,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 					var side := Vector2(-d.y, d.x) * 0.55
 					b.tri(foot + Vector3(0, h, 0), foot + Vector3(d.x + side.x, h + 0.03, d.y + side.y), foot + Vector3(d.x - side.x, h + 0.03, d.y - side.y), foot, of(Color.WHITE, PETAL))
 				b.cyl(foot + Vector3(0, h + 0.004, 0), 0.026, 0.018, 0.02, of(Color(0.94, 0.78, 0.30), PETAL), 5)
+		_: Plants.draw(b, kind, variant, far, r)
 	_meshes[key] = made.mesh()
 	return _meshes[key]
 
@@ -457,7 +458,7 @@ static func close(kind: String, variant := 0) -> Mesh:
 	return m
 
 static func close_into(b: MB, kind: String, variant: int) -> bool:
-	if not CLOSE.has(kind): return false
+	if not CLOSE.has(kind): return Plants.close(b, kind, variant)
 	var sort := NEEDLE if CLOSE[kind] == "needled" else LEAF # the shader knows by this what falls in autumn and what does not
 	var c: Array = LEAVES[kind]
 	var bark: Color = {"birch": Color(0.80, 0.78, 0.72), "pine": Color(0.47, 0.30, 0.20), "spruce": BARK.darkened(0.1)}.get(kind, BARK)
@@ -516,4 +517,4 @@ static func pick(biome: Land.Biome, luck: float) -> Array:
 
 ## How wide a trunk or stone is at a size of 1. 0 for what you walk through.
 static func girth(kind: String) -> float:
-	return {"oak": 0.36, "birch": 0.2, "apple": 0.22, "poplar": 0.28, "spruce": 0.28, "pine": 0.30, "willow": 0.46, "cypress": 0.24, "palm": 0.24, "olive": 0.40, "dead": 0.28, "rock": 1.0, "stack": 1.4}.get(kind, 0.0)
+	return {"oak": 0.36, "birch": 0.2, "apple": 0.22, "poplar": 0.28, "spruce": 0.28, "pine": 0.30, "willow": 0.46, "cypress": 0.24, "palm": 0.24, "olive": 0.40, "dead": 0.28, "beech": 0.44, "larch": 0.28, "alder": 0.24, "hawthorn": 0.20, "rowan": 0.16, "rock": 1.0, "stack": 1.4}.get(kind, 0.0)
