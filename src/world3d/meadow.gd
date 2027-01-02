@@ -121,9 +121,10 @@ func _grow(k: Vector2i) -> void:
 				var d := sin(turn) * s
 				var tone := r.randf_range(0.86, 1.08)
 				low_.get_or_add([what[0], r.randi() % Plants.forms(what[0])], []).append_array([c, 0.0, d, at.x, 0.0, s, 0.0, land.ground(corner.x + at.x, corner.y + at.y) - 0.04, -d, 0.0, c, at.y, tone, tone, tone, 1.0])
+		var shift := Vector2(r.randf(), r.randf())
 		for q in many:
-			var u := r.randf()
-			var v := r.randf()
+			var u := fposmod(shift.x + q * 0.7548777, 1.0) # spread evenly, however many there are: chance leaves bald patches
+			var v := fposmod(shift.y + q * 0.5698403, 1.0)
 			var road := lerpf(lerpf(roads[a], roads[a + 1], u), lerpf(roads[a + 6], roads[a + 7], u), v)
 			if road > 0.16: continue
 			var lane := lanes[a].lerp(lanes[a + 1], u).lerp(lanes[a + 6].lerp(lanes[a + 7], u), v)

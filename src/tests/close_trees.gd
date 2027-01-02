@@ -35,13 +35,13 @@ static func check() -> void:
 		for level in [1, 2]:
 			Look.level = level
 			assert(Flora.close(kind, 0) != null, "no close %s" % kind)
-	assert(Flora.close("willow", 0) == null)
+	assert(Flora.close("rock", 0) == null and Flora.close("willow", 0) != null)
 	var g := Ground.new()
 	var all := []
 	for i in 2: for j in 2: # four pieces of land of 200 m about the middle
 		var mi := Node3D.new()
 		mi.position = Vector3(i * 200.0 - 200.0, 0, j * 200.0 - 200.0)
-		for kind in ["oak", "spruce", "willow", "bush"]:
+		for kind in ["oak", "spruce", "willow", "bush", "rock"]:
 			var list := []
 			for k in 60: list.append([Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.3)), Vector3(r.randf() * 200.0, 0, r.randf() * 200.0)), Color.WHITE])
 			var n := g._multi(Flora.mesh(kind, 0), list, 0.0)
@@ -68,7 +68,7 @@ static func check() -> void:
 		Look.level = 1
 		g.player.position = at
 		t.update()
-		var due := all.filter(func(q): return q[0] in Flora.CLOSE and Vector2(q[1].x - at.x, q[1].z - at.z).length() < t.REACH).size()
+		var due := all.filter(func(q): return q[0] in Flora.TREES and Vector2(q[1].x - at.x, q[1].z - at.z).length() < t.REACH).size()
 		var got := 0
 		for q: Array in t._out:
 			assert(q[1].size() == q[2].multimesh.instance_count and q[1].size() == q[3].size())
