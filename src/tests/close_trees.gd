@@ -27,6 +27,7 @@ static func _low(t) -> int: # how many smaller plants are drawn finer
 	return n
 
 static func check() -> void:
+	_tables()
 	var was := Look.level
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
@@ -99,3 +100,16 @@ static func check() -> void:
 	g.free()
 	Look.level = was
 	print("closetrees ok")
+
+static func _tables() -> void: # what the country is planted with can all be drawn, and there is room for it
+	for table: Dictionary in [Flora.GROWS, Flora.GROWS_FAR, Flora.BETWEEN, Flora.BETWEEN_FAR]:
+		for biome: int in table:
+			var sum := 0.0
+			for q: Array in table[biome]:
+				sum += q[2]
+				assert(q[1] < Plants.forms(q[0]) or Plants.known(q[0]).is_empty(), "there is no %s%d" % [q[0], q[1]])
+				assert(Flora.mesh(q[0], q[1]).get_surface_count() > 0, "%s has no drawing" % q[0])
+			if table == Flora.BETWEEN or table == Flora.BETWEEN_FAR: assert(sum <= Flora.TRIES, "more plants than places in %d" % biome)
+			else: assert(absf(sum - 1.0) < 0.005, "the shares in %d come to %.2f" % [biome, sum])
+	for table: Dictionary in [Plants.SPREAD, Plants.SPREAD_FAR]: for list: Array in table.values(): for q: Array in list:
+		assert(Flora.mesh(q[0]).get_surface_count() > 0 and q[4] < q[5], "%s has no drawing or no season" % q[0])

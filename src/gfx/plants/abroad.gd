@@ -99,7 +99,7 @@ static func draw(b: MB, kind: String, _variant: int, _far: bool, r: RandomNumber
 			var paint: Dictionary = KINDS.pricklypear.paint
 			for pad: Array in PEAR_PADS: # the detailed plant's sixteen pads: six-sided plates, 0.05 thick
 				_plate(b, pad[0], pad[1], pad[2], paint)
-		"cypress": # a spindle, 8 sides, following the detailed outline; flora.gd's own branch draws the cypress until it is taken out
+		"cypress": # a spindle, 8 sides, following the detailed outline; flora.gd draws the stem
 			var paint: Dictionary = KINDS.cypress.paint
 			var rings := [[0.86, 0.42], [2.15, 0.676], [4.3, 0.732], [6.45, 0.54], [7.9, 0.41]]
 			var ring_pts: Array = []

@@ -179,7 +179,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 			if far: clump(b, Vector3(0, 4.6, 0), Vector3(0.75, 4.3, 0.75), low, high, r, false, 0.08)
 			else:
 				limb(b, Vector3(0, -0.2, 0), Vector3(0, 1.2, 0), 0.2, 0.17, BARK, 6)
-				for i in 7: clump(b, Vector3(r.randf_range(-0.07, 0.07), 1.3 + i * 1.12, r.randf_range(-0.07, 0.07)), Vector3(0.80, 1.05, 0.80) * (1.0 - absf(i - 2.0) * 0.125), low, high, r, true, 0.12)
+				Plants.draw(b, kind, variant, far, r)
 		"palm":
 			var top := Vector3(0.9, 6.2, 0.2)
 			if far: limb(b, Vector3.ZERO, top, 0.2, 0.14, BARK.lightened(0.15), 3)
@@ -393,7 +393,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 		"mushrooms":
 			for i in 7:
 				var o := Vector2.from_angle(i * 2.4) * (0.1 + i * 0.07)
-				mushroom(b, Vector3(o.x, 0, o.y), 0.13 + (i % 3) * 0.06, [Color(0.74, 0.17, 0.11), Color(0.70, 0.55, 0.36)][variant % 2])
+				mushroom(b, Vector3(o.x, 0, o.y), 0.13 + (i % 3) * 0.06, [Color(0.74, 0.17, 0.11), Color(0.42, 0.26, 0.15)][variant % 2])
 		"grass": # what lies thick over the meadows: drawn white, coloured by the ground it grows from
 			for i in 18:
 				var o := Vector2.from_angle(i * 2.4) * (0.05 + i * 0.041)
