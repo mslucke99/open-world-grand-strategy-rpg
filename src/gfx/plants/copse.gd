@@ -3,15 +3,15 @@ extends RefCounted
 ## (its alpha says what it is: see flora.gd), and the most triangles. fern, bluebells and mushrooms have their plain drawing in
 ## flora.gd mesh(); the rest are drawn here.
 const KINDS := {
-	"fern": {"forms": 1, "most": 1800, "paint": {
+	"fern": {"forms": 1, "most": 2000, "paint": {
 		"leaf_low": Color(0.16, 0.32, 0.13, Flora.REED), "leaf": Color(0.25, 0.43, 0.19, Flora.REED), "leaf_high": Color(0.37, 0.53, 0.25, Flora.REED),
 		"stem": Color(0.34, 0.40, 0.20, Flora.REED)}},
-	"bracken": {"forms": 1, "most": 1800, "paint": {
+	"bracken": {"forms": 1, "most": 2000, "paint": {
 		"leaf_low": Color(0.30, 0.40, 0.16, Flora.REED), "leaf": Color(0.42, 0.50, 0.20, Flora.REED), "leaf_high": Color(0.55, 0.58, 0.25, Flora.REED),
 		"stem": Color(0.42, 0.40, 0.20, Flora.REED), "scar": Color(0.50, 0.36, 0.18, Flora.REED)}},
-	"bluebells": {"forms": 1, "most": 900, "paint": {
+	"bluebells": {"forms": 1, "most": 1200, "paint": {
 		"stem": Color(0.30, 0.42, 0.18, Flora.BLADE), "leaf": Color(0.36, 0.50, 0.24, Flora.BLADE), "leaf_low": Color(0.26, 0.38, 0.17, Flora.BLADE),
-		"petal": Color(0.38, 0.40, 0.80, Flora.PETAL), "petal_low": Color(0.60, 0.62, 0.92, Flora.PETAL)}},
+		"petal": Color(0.38, 0.40, 0.80, Flora.PETAL), "petal_low": Color(0.76, 0.78, 0.96, Flora.PETAL)}},
 	"anemone": {"forms": 1, "most": 720, "paint": {
 		"stem": Color(0.36, 0.42, 0.22, Flora.BLADE), "leaf": Color(0.30, 0.44, 0.20, Flora.BLADE), "leaf_high": Color(0.42, 0.54, 0.26, Flora.BLADE),
 		"leaf_low": Color(0.22, 0.36, 0.16, Flora.BLADE), "petal": Color(0.95, 0.94, 0.90, Flora.PETAL), "heart": Color(0.95, 0.80, 0.28, Flora.PETAL)}},
@@ -44,6 +44,17 @@ static func draw(b: MB, kind: String, variant: int, far: bool, r: RandomNumberGe
 					var under := top + Vector3.DOWN * 9.0
 					b.tri(top, mid + side, tip, under, paint.leaf)
 					b.tri(top, tip, mid - side, under, paint.leaf_high)
+				for f: float in [0.45, 0.7]: # two more tiers of fronds, lower and wider down the stalk
+					var at := Vector3(o.x, 0, o.y).lerp(top, f)
+					for j in 2:
+						var d := Vector2.from_angle(i * 2.4 + (j * 2 - 1) * 1.2 + f)
+						var ln := 0.3 - f * 0.1
+						var tip := at + Vector3(d.x * ln, 0.0, d.y * ln)
+						var side := Vector3(-d.y, 0, d.x) * 0.06
+						var mid := at + Vector3(d.x * ln * 0.5, 0.0, d.y * ln * 0.5)
+						var under := at + Vector3.DOWN * 9.0
+						b.tri(at, mid + side, tip, under, paint.leaf)
+						b.tri(at, tip, mid - side, under, paint.leaf_high)
 		"anemone":
 			var paint: Dictionary = KINDS.anemone.paint
 			for i in 8: # stalks of wood anemone, each with one star
@@ -74,7 +85,7 @@ static func draw(b: MB, kind: String, variant: int, far: bool, r: RandomNumberGe
 			var paint: Dictionary = KINDS.holly.paint
 			var low: Color = paint.leaf_low
 			var high: Color = paint.leaf_high
-			Flora.clump(b, Vector3(0, 0.30, 0), Vector3(0.62, 0.42, 0.62), low, high, r, false, 0.12)
+			Flora.clump(b, Vector3(0, 0.30, 0), Vector3(0.55, 0.42, 0.55), low, high, r, false, 0.12)
 			Flora.clump(b, Vector3(0, 0.72, 0), Vector3(0.48, 0.40, 0.48), low, high, r, false, 0.12)
 			Flora.clump(b, Vector3(0, 1.12, 0), Vector3(0.36, 0.36, 0.36), low, high, r, false, 0.12)
 			Flora.clump(b, Vector3(0, 1.48, 0), Vector3(0.24, 0.30, 0.24), low, high, r, false, 0.12)

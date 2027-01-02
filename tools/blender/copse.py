@@ -58,27 +58,40 @@ def feather(p, rib, pairs, lmax, wide, rng, base, side_only=True):
             yield at, dr, ln, slot
 
 
+def arch(foot, a, rise, L1, L2, end, nsteep, narch):
+    """A frond: steep for L1 (rising at rise radians), then arching over for L2, its last piece going down to about end."""
+    pts = [foot]
+    pos = foot
+    for _ in range(nsteep):
+        pos = add(pos, mul(way(a, rise), L1 / nsteep))
+        pts.append(pos)
+    a0 = rise - 0.5
+    for k in range(narch):
+        ang = a0 + (end - a0) * (k + 0.5) / narch
+        pos = add(pos, mul(way(a, ang), L2 / narch))
+        pts.append(pos)
+    return pts
+
+
 def fern(name, seed):
-    """A shuttlecock: thirteen fronds from one crown, rising and arching over, each a closed feather of pairs of leaflets that
-    stand out sideways and overlap. The lower fronds lie out flatter and darker, the inner ones stand up and are lighter.
-    Two young fronds in the middle are still rolled up like a crozier, thicker."""
+    """A shuttlecock: eleven long fronds in an outer ring, rising at 65 to 75 degrees, arching over with their tips down, and five
+    shorter, steeper ones inside. Each is a closed feather: leaflets on both sides, longest two fifths of the way along."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(13):
+    for k in range(16):
         a = k * GOLDEN + rng.uniform(-0.12, 0.12)
         foot = (math.cos(a) * 0.03, 0.01, math.sin(a) * 0.03)
-        if k in (4, 9):
-            rib = bend(foot, way(a, 1.3), 0.3, 5.0, 6)
-            stem(p, rib, 0.010, 0.006, "stem", sides=3)
-            for at, dr, ln, slot in feather(p, rib, 6, 0.06, 0.03, rng, "leaf_high"):
-                leaf(p, at, dr, ln * 0.5, 0.03, slot, droop=0.3, fold=0.15, widest=0.4, steps=1)
-            continue
-        lean = rng.uniform(1.15, 1.3)
-        rib = bend(foot, way(a + rng.uniform(-0.08, 0.08), lean), rng.uniform(0.75, 0.95), 1.5, 4)
-        stem(p, rib, 0.0045, 0.0018, "stem", sides=3)
-        base = "leaf_low" if lean > 1.22 else "leaf_high"
-        for at, dr, ln, slot in feather(p, rib, 14, 0.17, 0.055, rng, base):
-            leaf(p, at, dr, ln, 0.055, slot, droop=0.3, fold=0.15, widest=0.4, steps=1)
+        if k < 11:
+            rib = arch(foot, a + rng.uniform(-0.08, 0.08), rng.uniform(1.2, 1.3), 0.55, 0.62, -0.35, 1, 3)
+            stem(p, rib, 0.0045, 0.0018, "stem", sides=3)
+            base = "leaf_low" if k % 2 else "leaf"
+            for at, dr, ln, slot in feather(p, rib, 14, 0.17, 0.055, rng, base):
+                leaf(p, at, dr, ln, 0.055, slot, droop=0.3, fold=0.15, widest=0.4, steps=1)
+        else:
+            rib = arch(foot, a, rng.uniform(1.35, 1.45), 0.4, 0.35, -0.2, 1, 2)
+            stem(p, rib, 0.0045, 0.0018, "stem", sides=3)
+            for at, dr, ln, slot in feather(p, rib, 9, 0.15, 0.05, rng, "leaf_high"):
+                leaf(p, at, dr, ln, 0.05, slot, droop=0.3, fold=0.15, widest=0.4, steps=1)
     return p
 
 
@@ -90,25 +103,28 @@ def bracken(name, seed):
     p = Part(name, seed)
     for k in range(5):
         foot = ((k - 2) * 0.15, 0.0, rng.uniform(-0.04, 0.04))
-        a = rng.uniform(-0.3, 0.3)
+        a = rng.uniform(0.0, TAU)
         H = rng.uniform(0.7, 1.1)
-        stalk = bend(foot, way(a, 1.45), H, 0.2, 3)
+        lean = rng.uniform(0.05, 0.11)  # the stalk leans at most about 0.11 rad, so the sideways shift is lean times its height
+        stalk = [(foot[0] + math.cos(a) * lean * H * f, foot[1] + H * f, foot[2] + math.sin(a) * lean * H * f) for f in (0.0, 0.25, 0.5, 0.75, 1.0)]
         stem(p, stalk, 0.017, 0.009, "stem", sides=3)
+        top = stalk[-1]
         fronds = []
-        for j in range(3):
-            t = 0.32 + 0.16 * j
-            for s in (-1.0, 1.0):
-                fronds.append((t, a + s * (1.2 + 0.1 * j), 0.45 - 0.08 * j))
-        fronds.append((1.0, a + rng.uniform(-0.2, 0.2), 0.25))
+        for t, ln in ((0.35, 0.42), (0.55, 0.38), (0.75, 0.32), (0.9, 0.26)):
+            for s in (-1.0, 1.0):  # opposite pairs, the upper ones shorter
+                fronds.append((t, a + s * 1.3, ln))
+        fronds.append((1.0, a, 0.24))  # the top frond starts at the end of the stalk and goes on with its curve
         for n, (t, phi, ln) in enumerate(fronds):
-            at = along(stalk, t)
-            rib = bend(at, way(phi, rng.uniform(-0.05, 0.05)), ln, 0.25, 2)
+            if t < 1.0:
+                rib = bend(along(stalk, t), way(phi, rng.uniform(0.08, 0.15)), ln, 0.6, 2)
+            else:
+                rib = bend(top, way(phi, 0.3), ln, 0.9, 2)
             stem(p, rib, 0.004, 0.002, "stem", sides=3)
             brown = k == 2 and n == 0
-            for at2, dr, lf, slot in feather(p, rib, 7, 0.13, 0.05, rng, "leaf"):
-                base = "scar" if brown else ("leaf_low" if t < 0.6 else "leaf_high" if t > 0.95 else "leaf")
+            for at2, dr, lf, slot in feather(p, rib, 7, 0.17 * ln / 0.4, 0.05, rng, "leaf"):
+                base = "scar" if brown else ("leaf_low" if t < 0.45 else "leaf_high" if t > 0.8 else "leaf")
                 slot = base + slot[len("leaf"):]
-                lobe(p, at2, dr, lf, lf * 0.3, slot, add(at2, (0.0, -1.0, 0.0)))
+                lobe(p, at2, dr, lf, lf * 0.5, slot, add(at2, (0.0, -1.0, 0.0)))
     return p
 
 
@@ -117,25 +133,24 @@ def bluebells(name, seed):
     all on the side it bends to. Fourteen strap leaves, blue-green, rise and bend over."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(7):
+    for k in range(8):
         a = k * GOLDEN + rng.uniform(-0.2, 0.2)
-        r = 0.03 + 0.10 * math.sqrt((k + 0.5) / 7)
+        r = 0.04 + 0.24 * math.sqrt((k + 0.5) / 8)
         foot = (math.cos(a) * r, 0.0, math.sin(a) * r)
-        H = rng.uniform(0.40, 0.50)
-        m1 = (foot[0], foot[1] + H * 0.35, foot[2])
-        m2 = (foot[0], foot[1] + H * 0.68, foot[2])
-        bent = bend(m2, way(a, 1.2), H * 0.32, 1.3, 2)
-        pts = [foot, m1, m2] + bent[1:]
+        H = rng.uniform(0.50, 0.62)
+        m = (foot[0], foot[1] + H * 0.75, foot[2])
+        bent = bend(m, way(a, 1.3), H * 0.25, 1.1, 2)  # upright for three quarters, then arching over
+        pts = [foot, (foot[0], foot[1] + H * 0.375, foot[2]), m] + bent[1:]
         stem(p, pts, 0.0085, 0.0045, "stem", sides=3)
-        for j in range(6):
-            t = 0.55 + 0.08 * j
-            ang = a + rng.uniform(-0.25, 0.25)
-            d = norm((math.cos(ang) * 0.35, -1.0, math.sin(ang) * 0.35))
-            bell(p, along(pts, t), d, 0.055, 0.012, 0.024, "petal~%d" % rng.randint(0, 1), lip="petal_low", sides=3)
+        for j in range(5):  # five bells hanging separately, each 0.075 long
+            t = 0.4 + 0.15 * j
+            d = norm((math.cos(a) * 0.2, -1.0, math.sin(a) * 0.2))
+            bell(p, along(pts, t), d, 0.075, 0.010, 0.022, "petal~%d" % rng.randint(0, 1), lip="petal_low", sides=3)
         bud(p, pts[-1], way(a, 0.4), 0.03, 0.008, "petal", sides=3)
     for k in range(14):
         a = k * 2.4 + rng.uniform(-0.3, 0.3)
-        blade(p, (math.cos(a) * 0.02, 0.0, math.sin(a) * 0.02), way(a, 0.9), 0.30, 0.022, "leaf" if k % 2 else "leaf_low", droop=0.9, steps=2)
+        blade(p, (math.cos(a) * 0.02, 0.0, math.sin(a) * 0.02), way(a, 0.9), rng.uniform(0.35, 0.45), 0.022,
+              "leaf" if k % 2 else "leaf_low", droop=1.2, steps=2)
     return p
 
 
@@ -226,7 +241,7 @@ def holly(name, seed):
 
 def toadstool(p, at, h, cap, rng, under_slot, radii, tilt=0.0, skirt=False, warts=False, button=False, bolete=False, n=8):
     """A toadstool or bolete of height h at `at`. radii: the stalk at its foot, its belly and its top, in units of h. A fly agaric
-    has a dome cap with a rim, an underside, a skirt and nine warts; a bolete a half ball, pale pores under. Eight sides."""
+    has a dome cap with a rim, an underside, a skirt and seven warts; a bolete a half ball, pale pores under. Eight sides."""
     def pos(x, y, z):
         return (at[0] + x + tilt * y, at[1] + y, at[2] + z)
 
@@ -262,13 +277,13 @@ def toadstool(p, at, h, cap, rng, under_slot, radii, tilt=0.0, skirt=False, wart
     if not button:
         under = ring(0.80 * h if not bolete else 0.86 * h, 0.50 * h)
         p.fan(under, pos(0.0, (0.76 if not bolete else 0.84) * h, 0.0), under_slot, pos(0.0, 1.3 * h, 0.0))
-    if warts:
-        for i in range(9):
-            a = TAU * i / 9 + rng.uniform(-0.2, 0.2)
-            rr = 0.36 * h
-            w = pos(math.cos(a) * rr, 0.99 * h, math.sin(a) * rr)
-            ws = [pos(math.cos(a) * rr + math.cos(TAU * q / 3) * 0.045 * h, 0.99 * h, math.sin(a) * rr + math.sin(TAU * q / 3) * 0.045 * h) for q in range(3)]
-            p.fan(ws, add(w, (0.0, 0.045 * h, 0.0)), under_slot, sub(w, (0.0, 1.0, 0.0)))
+    if warts:  # seven white warts: flat four-sided patches 0.018 across, lying on the cap
+        for i in range(7):
+            a = TAU * i / 7 + rng.uniform(-0.25, 0.25)
+            cx, cz = math.cos(a) * 0.34 * h, math.sin(a) * 0.34 * h
+            y, hw = 1.05 * h + 0.002, 0.009
+            corners = [pos(cx - hw, y, cz - hw), pos(cx + hw, y, cz - hw), pos(cx + hw, y, cz + hw), pos(cx - hw, y, cz + hw)]
+            p.quad(corners[0], corners[1], corners[2], corners[3], under_slot, pos(cx, 0.5 * h, cz))
 
 
 def moss(p, at, r, rng):
