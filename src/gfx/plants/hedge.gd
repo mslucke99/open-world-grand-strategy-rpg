@@ -10,7 +10,7 @@ const KINDS := {
 	"rowan": {"forms": 1, "most": 5600, "paint": {
 		"bark": Color(0.46, 0.44, 0.41), "leaf_low": Color(0.22, 0.33, 0.15, Flora.LEAF), "leaf": Color(0.33, 0.44, 0.20, Flora.LEAF),
 		"leaf_high": Color(0.45, 0.55, 0.26, Flora.LEAF), "fruit": Color(0.86, 0.38, 0.14, Flora.NEEDLE), "seed": Color(0.40, 0.34, 0.24, Flora.NEEDLE)}},
-	"gorse": {"forms": 2, "most": 2800, "paint": {
+	"gorse": {"forms": 2, "most": 3000, "paint": {
 		"leaf_low": Color(0.14, 0.22, 0.12, Flora.NEEDLE), "leaf": Color(0.20, 0.30, 0.16, Flora.NEEDLE), "leaf_high": Color(0.28, 0.38, 0.19, Flora.NEEDLE),
 		"petal": Color(0.88, 0.72, 0.14, Flora.NEEDLE), "petal_low": Color(0.56, 0.30, 0.46, Flora.NEEDLE)}},
 	"broom": {"forms": 1, "most": 1870, "paint": {

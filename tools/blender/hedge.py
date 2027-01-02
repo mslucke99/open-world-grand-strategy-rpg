@@ -50,11 +50,11 @@ def feather(p, root, d, far, rng, slot, pairs=6):
     for k in range(pairs):
         t = 0.18 + k * (0.62 / max(pairs - 1, 1))
         at = lerp(root, tip, t)
-        size = far * 0.36 * (1.0 - 0.4 * t)
+        size = far * 0.42 * (1.0 - 0.4 * t)
         for sgn in (1.0, -1.0):
             ld = norm(add(mul(side, sgn), add(mul(d, 0.6), mul(up, 0.2))))
             nrm = norm(cross(d, ld))
-            p.tri(sub(at, mul(d, 0.012)), add(at, mul(d, 0.012)), add(at, mul(ld, size)), slot, sub(at, mul(nrm, 0.02)))
+            p.tri(sub(at, mul(d, 0.026)), add(at, mul(d, 0.026)), add(at, mul(ld, size)), slot, sub(at, mul(nrm, 0.02)))
     last = norm(add(d, mul(up, 0.25)))
     p.tri(sub(tip, mul(d, 0.012)), add(tip, mul(d, 0.012)), add(tip, mul(last, far * 0.3)), slot, sub(tip, mul(up, 0.02)))
 
@@ -104,8 +104,8 @@ def hawthorn(name, seed, form):
     fork = (-0.02, 0.95, 0.0)
     tube(p, [(0.0, 0.0, 0.0), (0.05, 0.40, -0.03), (-0.03, 0.70, 0.04), fork], [0.20, 0.17, 0.15, 0.12], "bark", 6, rng,
          sub_n=2, jitter=0.05, cap0=False, cap1=True)
-    masses = [((0.10, 2.35, 0.00), (1.19, 0.60, 1.00)), ((0.85, 2.75, 0.28), (1.06, 0.62, 0.88)),
-              ((-0.80, 2.85, -0.38), (0.94, 0.56, 0.81)), ((0.33, 3.30, -0.38), (0.94, 0.62, 0.75)),
+    masses = [((0.10, 2.35, 0.00), (1.19, 0.78, 1.05)), ((0.85, 2.75, 0.28), (1.06, 0.74, 0.95)),
+              ((-0.80, 2.85, -0.38), (1.00, 0.72, 0.92)), ((0.33, 3.30, -0.38), (0.94, 0.62, 0.75)),
               ((-0.22, 3.35, 0.50), (0.88, 0.56, 0.69))]
     for c, h in masses:  # boughs from the fork up into the bottom of each mass, with a little bow
         target = (c[0] + rng.uniform(-0.2, 0.2), c[1] - h[1] * 0.7, c[2] + rng.uniform(-0.2, 0.2))
@@ -118,7 +118,7 @@ def hawthorn(name, seed, form):
         twig(p, a, add(a, mul(norm(sub(b, a)), 0.15)), 0.010, 0.0, "bark", rng)
     spots = []
     for c, h in masses:
-        spots += bush(p, c, h, 110, 0.11, 0.07, rng, lumps=3, slots=("leaf_low", "leaf", "leaf_high"), lift=0.4, core=0.6, hang=0.4)
+        spots += bush(p, c, mul(h, 1.06), 110, 0.17, 0.11, rng, lumps=3, slots=("leaf_low", "leaf", "leaf_high"), lift=0.4, core=0.84, hang=0.4)
     if form == 0:
         top = [s for s in spots if s[1][1] > 0.05]
         for q, out in rng.choices(top, k=450):
@@ -141,21 +141,21 @@ def rowan(name, seed):
     clumps = []
     for i in range(7):
         t = i / 6.0
-        c = (math.cos(i * GOLDEN) * 0.22, 3.0 + i * 0.26, math.sin(i * GOLDEN) * 0.22)
-        hw = 0.9 - 0.15 * t
-        h = (hw, rng.uniform(0.55, 0.70), hw)
+        c = (math.cos(i * GOLDEN) * (0.55 - 0.45 * t), 2.9 + i * 0.36, math.sin(i * GOLDEN) * (0.55 - 0.45 * t))
+        hw = 0.92 - 0.30 * t
+        h = (hw, rng.uniform(0.60, 0.74), hw)
         clumps.append((c, h))
-        bush(p, c, h, 45, 0.10, 0.06, rng, lumps=2, core=0.6, hang=0.3)
+        bush(p, c, h, 60, 0.26, 0.11, rng, lumps=3, core=0.86, hang=0.5)
     for c, h in clumps:
-        for n in range(18):
+        for n in range(22):
             q, out = on_shell(rng, c, h, 0.9)
             d = add(mul(out, 0.5), (0.0, -0.9, 0.0))
             feather(p, sub(q, mul(out, 0.01)), d, rng.uniform(0.32, 0.38), rng, "leaf", pairs=5)
     for n in range(12):  # the berries, on the lower outside of the clumps
         c, h = clumps[n % 7]
         for _ in range(60):
-            q, out = on_shell(rng, c, h, 0.95)
-            if out[1] < -0.1:
+            q, out = on_shell(rng, c, h, 0.97)
+            if -0.75 < out[1] < 0.1:
                 break
         cluster(p, q, out, rng)
     return p
@@ -174,24 +174,18 @@ def gorse(name, seed, form):
         hx = rng.uniform(0.68, 0.74)
         c = (math.cos(a) * r, hy - 0.05, math.sin(a) * r)  # sunk 5 cm into the ground
         h = (hx, hy, hx)
-        bush(p, c, h, 0, 0.0, 0.0, rng, lumps=1, core=0.6, hang=0.0)  # the dark core
-        for i in range(46):  # the shoots in sunflower order over the whole mass
-            y = 1.0 - 2.0 * (i + 0.5) / 46.0
+        bush(p, c, h, 100, 0.20, 0.13, rng, lumps=1, slots=("leaf_low", base, base), lift=0.55, core=0.94, hang=-0.5)  # a closed roof of flowers
+        for i in range(30):  # and short spikes of them standing out of it, in sunflower order
+            y = 1.0 - 1.3 * (i + 0.5) / 30.0
             th = i * GOLDEN + k
             rr = math.sqrt(max(0.0, 1.0 - y * y))
             d = (math.cos(th) * rr, y, math.sin(th) * rr)
-            q = (c[0] + d[0] * hx, c[1] + d[1] * hy, c[2] + d[2] * hx)
-            out = norm((d[0] / hx, d[1] / hy, d[2] / hx))
-            foot = sub(q, mul(out, 0.03))
-            dirn = norm(add(out, mul(UP, 0.4)))
-            L = rng.uniform(0.18, 0.25)
-            upper = (q[1] - (c[1] - hy)) / (2.0 * hy) > 0.33
-            if upper:  # the shoot is itself the flower spike: three fat lumps up its length, touching
-                for j in range(3):
-                    slot = base if j < 2 else base + "~2"
-                    bud(p, add(foot, mul(dirn, L * (0.25 + 0.25 * j))), dirn, 0.07, 0.035, slot, sides=3, fat=0.5)
+            q = (c[0] + d[0] * hx * 0.9, c[1] + d[1] * hy * 0.9, c[2] + d[2] * hx * 0.9)
+            dirn = norm(add((d[0] / hx, d[1] / hy, d[2] / hx), mul(UP, 0.7)))
+            if y > -0.05:
+                bud(p, q, dirn, rng.uniform(0.20, 0.28), 0.042, base + rng.choice(["", "~1", "~3", "~-2"]), sides=4, fat=0.35)
             else:
-                twig(p, foot, add(foot, mul(dirn, L)), 0.025, 0.0, "leaf_low" if rng.random() < 0.5 else "leaf", rng)
+                twig(p, q, add(q, mul(dirn, 0.24)), 0.030, 0.0, rng.choice(["leaf_low", "leaf"]), rng)
     return p
 
 
@@ -236,12 +230,13 @@ def juniper(name, seed):
               ((-0.08, 0.90, 0.14), (0.16, 0.90, 0.15))]
     slots = ("leaf_low", "leaf", "leaf_high")
     for c, h in flames:
-        bush(p, c, h, 0, 0.0, 0.0, rng, lumps=2, core=0.6, hang=0.0)
+        bush(p, c, h, 0, 0.0, 0.0, rng, lumps=1, core=0.88, hang=0.0)
         for i in range(100):  # needle tufts, pointing up and out at 60 to 75 degrees, in three tones
-            q, out = on_shell(rng, c, h, 0.9)
+            q, out = on_shell(rng, c, h, 0.86)
+            q = lerp(q, c, 0.08)
             e = math.radians(rng.uniform(60.0, 75.0))
             d = add(mul(out, math.cos(e)), mul(UP, math.sin(e)))
-            leaf(p, sub(q, mul(out, 0.01)), d, 0.12, 0.035, rng.choice(slots), droop=0.15, fold=0.3, steps=1)
+            leaf(p, sub(q, mul(out, 0.01)), d, 0.17, 0.055, rng.choice(slots), droop=0.15, fold=0.3, steps=1)
         for q, out in rng.sample([on_shell(rng, c, h, 0.95) for _ in range(30)], 6):
             bud(p, q, out, 0.014, 0.007, "seed", sides=4)
     for k in range(6):  # the skirt: low shoots leaning out from among the columns, near the ground
