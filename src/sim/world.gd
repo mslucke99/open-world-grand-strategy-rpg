@@ -628,7 +628,7 @@ func _hour() -> void:
 		elif a.state == "muster" and s.hour >= a.until:
 			a.state = "march"
 			if a.path.is_empty(): _arrive(a)
-		elif a.state == "siege" and s.hour >= a.until: _siege_ready(a)
+		elif a.state == "siege" and (s.hour >= a.until or not at_war(s.setts[a.target].owner, a.nation)): _siege_ready(a)
 		if a.state in ["muster", "march"] and a.order == "attack" and not at_war(s.setts[a.target].owner, a.nation):
 			if s.setts[a.target].owner == a.nation or a.state == "muster": _idle(a, 2.0)
 			else: _retreat(a)
@@ -847,7 +847,8 @@ func _siege_ready(a: Dictionary) -> void:
 	if a.supply < 12.0 or waited >= patience and odds < bold * 0.55:
 		log_event("held", "The %s %s lifts the siege of %s%s." % [nation(a.nation).adj, a.name, t.name, ", its stores empty" if a.supply < 12.0 else ""], {"sid": a.target, "hungry": a.supply < 12.0})
 		_retreat(a)
-	elif odds >= bold and not (coming and waited < 48.0 and odds < 0.8) or waited >= patience: start_assault(a)
+	elif odds >= bold and not (coming and waited < 48.0 and odds < 0.8) or waited >= patience:
+		if start_assault(a).is_empty() and a.state == "siege": a.until = s.hour + 1.0 # nobody begins anything here tonight, so they ask again in an hour
 	else: # the works go on
 		a["waited"] = waited + 6.0
 		a.until = s.hour + 6.0
@@ -1341,6 +1342,7 @@ func end_battle(b: Dictionary, atk_won: bool) -> void:
 
 func set_owner(sid: int, nat: int) -> void:
 	s.setts[sid]["taken"] = s.hour
+	for a in s.armies: if a.state == "siege" and a.target == sid and a.nation != nat and not at_war(a.nation, nat): _retreat(a) # it belongs to somebody they have a truce with now
 	if nat == s.setts[sid].home and s.setts[sid].owner != nat: s.setts[sid]["retaken"] = s.hour
 	var was: int = s.setts[sid].owner
 	s.setts[sid].owner = nat

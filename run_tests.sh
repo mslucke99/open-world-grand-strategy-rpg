@@ -1,14 +1,22 @@
 #!/bin/sh
-# Headless checks. usage: ./run_tests.sh [test ...]   e.g. ./run_tests.sh loop sim:0/12
-# With no arguments it runs everything, including every seed of the war balance checks (a few minutes).
+# Headless checks. Ends with a list of what failed, and with 1 if anything did.
+#   ./run_tests.sh              every check at its everyday length, in under three minutes
+#   ./run_tests.sh long         every check at full length, every seed and every day: before a release, or after changing the balance
+#   ./run_tests.sh fates houses        only these, everyday length
+#   ./run_tests.sh long fates sim:0/12   only these, full length; name:0/12 is the first twelfth of one
 # Starting Godot costs more than most checks do, so JOBS processes (12) start once each and take sections from a queue
-# until it is empty. A section that runs for more than TEST_LIMIT seconds (150) is stopped, and another process goes on.
+# until it is empty. A section that runs for more than TEST_LIMIT seconds is stopped, and another process goes on.
 GODOT="${GODOT:-$HOME/Downloads/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe}"
+T0=$(date +%s)
 JOBS="${JOBS:-12}"
-export TEST_LIMIT="${TEST_LIMIT:-150}"
+LONG=
+if [ "$1" = long ]; then LONG=--long; shift; fi
+export TEST_LIMIT="${TEST_LIMIT:-$([ -n "$LONG" ] && echo 400 || echo 150)}"
 OUT=$(mktemp -d)
-"$GODOT" --headless --path . --import 2>&1 | grep -A3 "SCRIPT ERROR\|Parse Error"
-if [ $# -eq 0 ]; then # the long ones first, so that no process is left with one at the end
+"$GODOT" --headless --path . --import 2>&1 | grep -A3 "SCRIPT ERROR\|Parse Error" > "$OUT/_import" || rm -f "$OUT/_import"
+if [ $# -eq 0 ] && [ -z "$LONG" ]; then # the slow ones first
+  set -- QUICKLIST
+elif [ $# -eq 0 ]; then # the long ones first, so that no process is left with one at the end
   for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do set -- "$@" hero:$i/16; done
   for i in 0 1 2 3 4 5 6 7 8; do set -- "$@" callers:$i/9; done
   for i in 0 1 2 3 4 5 6 7 8 9 10 11; do set -- "$@" sim:$i/12; done
@@ -28,7 +36,7 @@ worker() { # a process that dies takes only the section in hand with it: another
   run=0
   while left=$(ls $Q/todo | wc -l); [ $left -gt 0 ]; do
     run=$((run+1))
-    "$GODOT" --headless --path . -- --test=@$Q > $Q/log/$1.$run 2>&1
+    "$GODOT" --headless --path . -- --test=@$Q $LONG > $Q/log/$1.$run 2>&1
     printf '\n=== exit %s\n' $? >> $Q/log/$1.$run
     [ $(ls $Q/todo | wc -l) -lt $left ] || break # it took nothing, so the next would not either
   done
@@ -51,3 +59,9 @@ done
 for f in $Q/todo/*; do [ -e "$f" ] && echo "FAILED: never run" >> "$OUT/$(tr ':/' '__' < $f)"; done
 rm -rf $Q
 for f in "$OUT"/*; do echo "== $(basename $f)"; grep -v "^Godot Engine\|^$" "$f"; done
+
+# A failed assert only prints, and Godot still ends with 0: so what was said is what counts.
+bad=$(grep -l "SCRIPT ERROR\|Parse Error\|FAILED\|TIMED OUT\|a process left" "$OUT"/* | sed 's|.*/||')
+echo
+if [ -n "$bad" ]; then echo "FAILED:" $bad; exit 1; fi
+echo "all $# passed in $(($(date +%s) - T0)) s"

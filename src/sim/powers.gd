@@ -189,7 +189,7 @@ static func turn(w: World, x: Dictionary, nat: int, sid: int, you := false) -> S
 					out.append("The truce between %s and %s has been made %s days longer." % [w.nation(nat).name, near.name, Story.spell(int(n))])
 					continue
 				var foe: Dictionary = foes.reduce(func(a, b): return b if w.share(b.id) > w.share(a.id) else a)
-				w.s.truces[Realms.pair(foe.id, nat)] = w.s.hour + n * 24.0
+				if not Realms.sign_truce(w, foe.id, nat, n): continue # which also sends the besiegers home
 				w.s.version += 1
 				out.append("For %s days there is a truce between %s and %s." % [Story.spell(int(n)), w.nation(nat).name, foe.name])
 			"linger":

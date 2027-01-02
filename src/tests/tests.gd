@@ -2,6 +2,8 @@ extends Node
 var mode := "sim"
 var shard := 0
 var shards := 1
+var long := "--long" in OS.get_cmdline_user_args() # every seed and every day, or the few that an everyday run has time for
+func _few(few: int, all: int) -> int: return all if long else few
 var _until := INF # when the section in hand is taken to have hung
 func _ready() -> void: # --test=name or name:shard/shards, several with commas, or @folder to take them from a queue there
 	get_tree().quit.call_deferred() # quits even if the test errors out
@@ -17,7 +19,8 @@ func _run(one: String) -> void:
 		shard = int(one.get_slice(":", 1).get_slice("/", 0))
 		shards = int(one.get_slice("/", 1))
 		one = one.get_slice(":", 0)
-	call(one)
+	if not has_method(one): print("FAILED: there is no test called ", one)
+	else: call(one)
 
 ## One of several in a process: marked, so that what it says can be filed under its name, and nothing it leaves set is passed on.
 ## A failed assert leaves only the function that it is in, so the sections after it still run.
@@ -820,6 +823,7 @@ func sound() -> void:
 			for c in w.s.caravans: if w.s.setts[c.dest].owner != c.nation and c.kind == "trade" and w.at_war(w.s.setts[c.dest].owner, c.nation) and c.leg == c.path.size() - 2 and c.progress > 0.9: note.call("trading with the enemy")
 			if w.s.winner >= 0: break
 		print("sound seed %d: %s" % [sd, "nothing wrong" if bad.is_empty() else str(bad)])
+		assert(bad.is_empty(), "world %d: %s" % [6000 + sd, bad])
 
 ## The same world over again, for a check that tries several things in it: World.create(seed_, 0, 1) and `hours` of the war,
 ## made once and copied from then on. A copy goes on number for number as the world it was taken from does.
