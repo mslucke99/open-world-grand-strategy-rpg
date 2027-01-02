@@ -220,16 +220,24 @@ The capital has 4.1 million triangles against 3.2 million, yet draws at about th
 
 ### Trees
 
-There are hundreds in sight, so they were measured first. Detailed trees everywhere cost 4 to 6 thousandths of a second a picture, which is too much. Detailed trees only near you cost far less, so that is what the game does: oak, birch, apple, spruce and pine within 34 metres are the detailed ones. **[exists]**
+There are hundreds in sight, so they were measured first. Detailed trees everywhere cost 4 to 6 thousandths of a second a picture, which is too much. Detailed trees only near you cost far less, so that is what the game does: every tree within 27 metres is a detailed one. **[exists]**
 
-| Where, at Balanced on one computer | A picture takes | The near trees add |
-|---|---|---|
-| A thick wood | 9.3 ms | 1.3 ms |
-| A meadow with a few trees | 11.0 ms | 0.4 ms |
+| Where, at Balanced on one computer | Before the new plants | Now | Of that, what is close to you |
+|---|---|---|---|
+| A thick wood | 10.5 ms | 13.3 ms | 2.5 ms |
+| A meadow with a few trees | 12.6 ms | 14.0 ms | 1.5 ms |
 
-In a thick wood that is about 88 pictures a second instead of 101. Light graphics has none of them. Repeat it with `--play=trees --look=1 --quick`.
+These are the graphics chip's share, measured with other programs running. A whole picture takes about 1.5 ms more, and it may take 16.7 ms to keep 60 pictures a second. In a battle the small plants are detailed only within 8 metres, because a battle has nothing to spare. Light graphics has none of them. Repeat it with `--play=trees --look=1 --quick`.
 
-Still drawn only in code: willows, trees further off, and the four with names at the end of long roads.
+Still drawn only in code: trees and plants further off, and the four with names at the end of long roads.
+
+### Plants
+
+Every kind of country has plants of its own, and most of them come up in patches and have a season: bluebells and anemones in the woods in spring, poppies and daisies in the meadows in summer, heather on the moor. There were 20 kinds and there are now about 50, trees included. **[exists]**
+
+- **Two drawings each.** A plain one for far away and for Light graphics, a detailed one within 16 metres of you (27 for trees).
+- **A little at a time.** Changing plants as you walk is spread over several pictures, so that nothing stutters.
+- **More to find.** A copper beech among the beeches, a white foxglove, a snow-white hawthorn.
 
 Still to try: a borrowed skeleton, so that people bend as well as swing, and a borrowed shelf beside ours.
 

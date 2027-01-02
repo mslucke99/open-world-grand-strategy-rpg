@@ -11,7 +11,7 @@ func _ready() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--case="): case = a.substr(7)
 		if a == "--say": G.toast.connect(func(said, _c = null, _d = null): print("  \"%s\"" % said))
-	var limit := 1e6 if mode in ["trees", "battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds", "citywork", "kethra", "nights", "olden"] else 75.0
+	var limit := 1e6 if mode in ["trees", "plants", "battle", "raid", "oldfight", "tactics", "boss", "regional_route"] else 180.0 if mode in ["tracks", "sounds", "citywork", "kethra", "nights", "olden"] else 75.0
 	get_tree().create_timer(limit, true, false, true).timeout.connect(func(): # long battle runs watch the wall clock themselves
 		print("PLAYTEST TIMEOUT")
 		get_tree().quit(1))
@@ -491,6 +491,7 @@ func waterfall() -> void:
 
 func saves() -> void: await preload("res://src/tests/saves_playtest.gd").new(self).run()
 func trees() -> void: await preload("res://src/tests/tree_playtest.gd").new(self).run() # what they cost to draw
+func plants() -> void: await preload("res://src/tests/plant_playtest.gd").new(self).run() # pictures of what grows
 func title() -> void:
 	G.ui.show_title()
 	await wait(2.5)
@@ -4364,14 +4365,14 @@ func meadow_seasons() -> void:
 	var f := G.field
 	f.world.s.hour = 20.0 * 24.0 + 12.0
 	f.meadow.update()
-	assert(f.meadow._flowering)
+	assert(f.meadow._season == Plants.season(20.0 / Country.YEAR))
 	var old_tile := Node3D.new()
 	f.outdoors.add_child(old_tile)
 	var key := Vector2i(-999, -999)
 	f.meadow.tiles[key] = old_tile
 	f.world.s.hour = 80.0 * 24.0 + 12.0
 	f.meadow.update()
-	assert(not f.meadow._flowering and not f.meadow.tiles.has(key))
+	assert(f.meadow._season == Plants.season(80.0 / Country.YEAR) and f.meadow._season != Plants.season(20.0 / Country.YEAR) and not f.meadow.tiles.has(key))
 	assert(old_tile.is_queued_for_deletion())
 	print("meadow ok: flowering ground cover refreshes for winter")
 

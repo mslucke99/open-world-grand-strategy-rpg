@@ -43,7 +43,7 @@ static func list() -> Dictionary:
 		"spruce0": ["needled", ["spruce0"], 4000, func(b: MB, _r): _tree(b, "spruce", 0)],
 		"spruce1": ["needled", ["spruce1"], 4000, func(b: MB, _r): _tree(b, "spruce", 1)],
 		"pine0": ["needled", ["pine0"], 4000, func(b: MB, _r): _tree(b, "pine", 0)],
-	}.merged(_beasts())
+	}.merged(_beasts()).merged(_plants())
 
 static func _beasts() -> Dictionary: # the small beasts of critters.gd, which face -z
 	var all := {}
@@ -57,6 +57,14 @@ static func _beasts() -> Dictionary: # the small beasts of critters.gd, which fa
 			b.c.append_array(a[Mesh.ARRAY_COLOR])]
 	return all
 
+static func _plants() -> Dictionary: # every form of every plant that comes in a set
+	var all := {}
+	for set_name: String in Plants.SETS:
+		var kinds: Dictionary = Plants.SETS[set_name].KINDS
+		for kind: String in kinds: for i: int in kinds[kind].forms:
+			all[kind + str(i)] = [set_name, [kind + str(i)], kinds[kind].most, func(b: MB, _r): _tree(b, kind, i)]
+	return all
+
 static func _tree(b: MB, kind: String, variant: int) -> void: # the one close to you, or the one further off
 	if Parts.on and Flora.close_into(b, kind, variant): return
 	var a := Flora.mesh(kind, variant).surface_get_arrays(0)
@@ -66,7 +74,7 @@ static func _tree(b: MB, kind: String, variant: int) -> void: # the one close to
 
 static func look_of(name: String, b: MB) -> Mesh: # for a picture of it
 	var m := b.mesh()
-	if list()[name][0] in ["leafy", "needled"]: m.surface_set_material(0, Flora.material())
+	if list()[name][0] in ["leafy", "needled"] or Plants.SETS.has(list()[name][0]): m.surface_set_material(0, Flora.material())
 	return m
 
 static func draw(name: String, with_parts: bool) -> Array: # [what was drawn, where the dice stand afterwards]
@@ -125,7 +133,7 @@ static func check() -> void:
 		if corners(code[0]) == corners(part[0]): wrong.append("the part is not used: both ways draw the same")
 		var a := around(code[0])
 		var b := around(part[0])
-		var slack := maxf(0.04, a.get_longest_axis_size() * 0.05)
+		var slack := maxf(0.04, a.get_longest_axis_size() * (0.3 if Plants.SETS.has(line[0]) else 0.05)) # a plant may spread a little
 		if not a.grow(slack).encloses(b) or not b.grow(slack).encloses(a): wrong.append("it takes other room than the drawing: %s, and the drawing %s" % [b, a])
 		print("alike %s: %d triangles in code, %d with the part%s" % [name, corners(code[0]).size() / 3, corners(part[0]).size() / 3, "" if wrong.is_empty() else " | FAIL: " + "; ".join(wrong)])
 		bad += wrong.size()

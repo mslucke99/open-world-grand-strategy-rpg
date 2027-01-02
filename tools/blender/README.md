@@ -165,10 +165,45 @@ drawing, front and back, in `builds/blender/`. `--test=alike` checks that they t
 
 ## Trees
 
-`leafy.py` (oak, birch, apple) and `needled.py` (spruce, pine) make the trees that are drawn within 34 m of the player. They read
+`leafy.py` (oak, birch, apple) and `needled.py` (spruce, pine) make the first five trees that are drawn within 27 m of the player. They read
 `data/trees.json`, which holds where `flora.gd` puts each trunk, bough and crown, so that a tree keeps its shape when
 `src/world3d/thicket.gd` changes it for the detailed one. Change a tree in `flora.gd` and the file must be measured again.
 The leaves are solid triangles; the foliage shader turns and drops them in autumn.
+
+## Plants
+
+The plants come in sets, each with one script here and one in `src/gfx/plants/`:
+
+| Set | What is in it |
+| --- | --- |
+| `sward` | meadow grass (two forms), sedge |
+| `glade` | foxgloves (purple, white), the hazel bush and the one in flower |
+| `blooms` | poppy, ox-eye daisy, cornflower, buttercup, cow parsley, thistle |
+| `copse` | fern, bracken, bluebells, wood anemones, bramble, holly, fly agarics and boletes |
+| `hedge` | hawthorn in flower and in berry, rowan, gorse, broom, juniper |
+| `mere` | reeds, bulrush, yellow iris, kingcup, bog cotton, alder, willow |
+| `heath` | heather (in flower, and brown), bilberry, thrift, marram grass, sea holly, edelweiss, moss campion |
+| `wold` | beech and copper beech, larch, poplar, dead tree, log, stump |
+| `abroad` | date palms, olives, cypresses, agave, lavender, oleander, prickly pear |
+
+**The script here** has `pieces()`, which returns one part per form, named kind and number: `fern0`, `poppy1`. `green.py` holds what
+they share: leaf, blade, stem, blossom, bell, bud, bush. Draw fewer and bigger leaves: a plant is seen from standing height, and a
+leaf under 2 cm across is a speck. Sizes are about one and a half times life. Ornaments grow out of a surface, never beside it.
+
+**The script in `src/gfx/plants/`** says how many forms a kind has, the colour of every slot, and the most triangles a form may have. Its `draw()` is
+the plain drawing, for Light graphics and for whatever stands further off. Both must fill the same room and have the same colours from
+afar, or the change shows when you walk up to it. `--test=alike` checks the room, `sheet.gd` shows the colours.
+
+The alpha of a colour says what it is made of, and the foliage shader goes by it: 1 is wood, `NEEDLE` keeps its colour in winter, `LEAF`
+turns and falls, `REED`, `BLADE` and `PETAL` bend in the wind and shrink away in the distance. Soft plants use only the last three.
+Every face is one sheet of triangles and is seen from both sides.
+
+**Where they grow:** `GROWS` and `BETWEEN` in `flora.gd` for what stands in the land for good, and `SPREAD` in `plants.gd` for what comes up in
+patches and has a season. `src/world3d/thicket.gd` swaps near ones for detailed ones: trees within 27 m, small plants within 16 m.
+`--play=plants --look=1` takes three pictures in every kind of country (`--far-shore` for the other side of the sea, `--year=0.7` for
+autumn, `--time` for what it costs).
+
+`measure.gd` writes `data/trees.json` afresh after a tree in `flora.gd` has changed.
 
 ## Soft shading
 

@@ -59,7 +59,8 @@ Modelled in Blender, detailed set only unless noted:
 | Praying statue, offering bowl, and the vertebra and skull of the giant skeleton (`holy.glb`) | `holy.py` | Matches `marvels.gd`. The great skull is about 5,600 triangles; there is one |
 | Armchair, side table, lectern, poor box, anvil, vault door, bale (`home.glb`) | `home.py` | The six things `furnish.gd` still drew with boxes |
 | Brazier, windmill sails, hanging lantern (`yard.glb`) | `yard.py` | Matches `dressing.gd` and `regional_building.gd` |
-| Oak, birch and apple (`leafy.glb`); spruce and pine (`needled.glb`) | `leafy.py`, `needled.py` | 2,500 to 4,000 triangles a tree, so only those within 34 m of the player: `src/world3d/thicket.gd` takes them out of the drawn-many-times trees and puts these in the same place. Layouts are in `data/trees.json`, measured from `flora.gd` |
+| Oak, birch and apple (`leafy.glb`); spruce and pine (`needled.glb`) | `leafy.py`, `needled.py` | 2,500 to 4,000 triangles a tree, so only those within 27 m of the player: `src/world3d/thicket.gd` takes them out of the drawn-many-times trees and puts these in the same place. Layouts are in `data/trees.json`, measured from `flora.gd` |
+| Nine sets of plants, 48 kinds in all: meadow grass and flowers, woodland floor, shrubs, waterside, heath and high ground, great trees and fallen wood, the far shore (`sward`, `glade`, `blooms`, `copse`, `hedge`, `mere`, `heath`, `wold`, `abroad`) | the same names, with `green.py` for leaves, stems and flowers | Each set has a plain drawing and its colours in `src/gfx/plants/`. Small plants are swapped within 16 m, trees within 27 m. 300 to 2,500 triangles a small plant, up to 5,200 a tree. See "Plants" in `tools/blender/README.md` |
 
 Shelf and frame figures for these are in [chapter 27](../third-draft/27-made-of-parts.md). At Balanced the new sets cost about nothing in most places; sieges and one large town may be a few frames slower, inside run-to-run variation. Rich was not measured.
 
@@ -76,7 +77,7 @@ These are partial matches, not sign-offs.
 
 ## Still drawn in code
 
-The goods on a stall counter stay in code, since they differ by trade. The mill's walls (regional surfaces, which parts cannot carry). Quays: their planks, piles, barrels, crates, sacks, lanterns and nets vary with the length of the pier, so they stay in code; only the crane is a part. Barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Willows, and every tree more than 34 m away. The four named bosses, which are ordinary actors with existing figures, so their looks are a design choice.
+The goods on a stall counter stay in code, since they differ by trade. The mill's walls (regional surfaces, which parts cannot carry). Quays: their planks, piles, barrels, crates, sacks, lanterns and nets vary with the length of the pier, so they stay in code; only the crane is a part. Barrows, caves and ruins, which are large and mostly built from terrain-like shapes; they were judged not worth it yet. Every tree more than 34 m away and every small plant more than 20 m away. The four named bosses, which are ordinary actors with existing figures, so their looks are a design choice.
 
 ## Rules to keep
 

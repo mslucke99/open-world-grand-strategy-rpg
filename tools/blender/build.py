@@ -32,7 +32,8 @@ import critters    # noqa: E402
 import importlib  # noqa: E402
 
 # the newer detailed sets: each is a script here with pieces(), and goes to fine/<name>.glb
-NEWER = ["camp", "delve", "holy", "home", "yard", "leafy", "needled"]
+NEWER = ["camp", "delve", "holy", "home", "yard", "leafy", "needled",
+         "sward", "glade", "blooms", "copse", "hedge", "mere", "heath", "wold", "abroad"]  # the last nine are plants
 
 out = os.path.normpath(os.path.join(here, "..", "..", "assets", "parts"))
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

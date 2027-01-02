@@ -112,7 +112,7 @@ static func blade(b: MB, foot: Vector3, dir: Vector2, h: float, w: float, col: C
 	b.tri(mid - side * 0.62, mid + side * 0.62, top, from, tip)
 
 # ---------------------------------------------------------------- kinds
-const TREES := ["oak", "birch", "apple", "spruce", "pine", "willow", "dead", "poplar", "cypress", "palm", "olive"]
+const TREES := ["oak", "birch", "apple", "spruce", "pine", "willow", "dead", "poplar", "cypress", "palm", "olive", "beech", "larch", "alder", "hawthorn", "rowan"]
 static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 	var key := [kind, variant, far]
 	if _meshes.has(key): return _meshes[key]
@@ -179,7 +179,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 			if far: clump(b, Vector3(0, 4.6, 0), Vector3(0.75, 4.3, 0.75), low, high, r, false, 0.08)
 			else:
 				limb(b, Vector3(0, -0.2, 0), Vector3(0, 1.2, 0), 0.2, 0.17, BARK, 6)
-				for i in 7: clump(b, Vector3(r.randf_range(-0.07, 0.07), 1.3 + i * 1.12, r.randf_range(-0.07, 0.07)), Vector3(0.80, 1.05, 0.80) * (1.0 - absf(i - 2.0) * 0.125), low, high, r, true, 0.12)
+				Plants.draw(b, kind, variant, far, r)
 		"palm":
 			var top := Vector3(0.9, 6.2, 0.2)
 			if far: limb(b, Vector3.ZERO, top, 0.2, 0.14, BARK.lightened(0.15), 3)
@@ -393,16 +393,16 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 		"mushrooms":
 			for i in 7:
 				var o := Vector2.from_angle(i * 2.4) * (0.1 + i * 0.07)
-				mushroom(b, Vector3(o.x, 0, o.y), 0.13 + (i % 3) * 0.06, [Color(0.74, 0.17, 0.11), Color(0.70, 0.55, 0.36)][variant % 2])
+				mushroom(b, Vector3(o.x, 0, o.y), 0.13 + (i % 3) * 0.06, [Color(0.74, 0.17, 0.11), Color(0.42, 0.26, 0.15)][variant % 2])
 		"grass": # what lies thick over the meadows: drawn white, coloured by the ground it grows from
-			for i in 9:
-				var o := Vector2.from_angle(i * 2.4) * (0.06 + i * 0.062)
+			for i in 12: # not one more than it takes: this is drawn some 35,000 times
+				var o := Vector2.from_angle(i * 2.4) * (0.05 + i * 0.063)
 				var g := 0.72 + (i % 3) * 0.07
-				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4 + 1.0),  0.27 + (i % 4) * 0.10, 0.036, of(Color(g, g, g), BLADE), of(Color(1.0, 1.0, 0.93), BLADE))
+				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4 + 1.0 + variant), 0.27 + (i % 4) * 0.09, 0.044, of(Color(g, g, g), BLADE), of(Color(1.0, 1.0, 0.93), BLADE))
 		"sedge":
-			for i in 11:
-				var o := Vector2.from_angle(i * 2.4) * (0.03 + i * 0.022)
-				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4), 0.44 + (i % 3) * 0.15, 0.028, of(Color(0.70, 0.70, 0.64), BLADE), of(Color(1.0, 0.97, 0.80), BLADE))
+			for i in 14:
+				var o := Vector2.from_angle(i * 2.4) * (0.03 + i * 0.019)
+				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4), 0.44 + (i % 3) * 0.15, 0.018, of(Color(0.70, 0.70, 0.64), BLADE), of(Color(1.0, 0.97, 0.80), BLADE))
 		"bluebells":
 			for i in 7:
 				var o := Vector2.from_angle(i * 2.4) * (0.05 + i * 0.065)
@@ -427,18 +427,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 					var d := Vector2.from_angle(j * TAU / 3.0 + i) * 0.10
 					var side := Vector2(-d.y, d.x) * 0.5
 					b.tri(foot + Vector3(0, h, 0), foot + Vector3(d.x + side.x, h + 0.06, d.y + side.y), foot + Vector3(d.x - side.x, h + 0.06, d.y - side.y), foot, of(Color(0.93, 0.75, 0.20), PETAL))
-		"flowers": # white petals, coloured one by one
-			for i in 6:
-				var o := Vector2.from_angle(i * 2.4) * (0.06 + i * 0.075)
-				var h := 0.27 + (i % 3) * 0.09
-				var foot := Vector3(o.x, 0, o.y)
-				blade(b, foot, Vector2.from_angle(i), h * 0.7, 0.02, of(Color(0.33, 0.46, 0.22), BLADE), of(Color(0.42, 0.55, 0.26), BLADE))
-				limb(b, foot, foot + Vector3(0, h, 0), 0.009, 0.007, of(Color(0.33, 0.46, 0.22), BLADE), 3)
-				for k in 5:
-					var d := Vector2.from_angle(TAU * k / 5.0 + i) * 0.078
-					var side := Vector2(-d.y, d.x) * 0.55
-					b.tri(foot + Vector3(0, h, 0), foot + Vector3(d.x + side.x, h + 0.03, d.y + side.y), foot + Vector3(d.x - side.x, h + 0.03, d.y - side.y), foot, of(Color.WHITE, PETAL))
-				b.cyl(foot + Vector3(0, h + 0.004, 0), 0.026, 0.018, 0.02, of(Color(0.94, 0.78, 0.30), PETAL), 5)
+		_: Plants.draw(b, kind, variant, far, r)
 	_meshes[key] = made.mesh()
 	return _meshes[key]
 
@@ -457,7 +446,7 @@ static func close(kind: String, variant := 0) -> Mesh:
 	return m
 
 static func close_into(b: MB, kind: String, variant: int) -> bool:
-	if not CLOSE.has(kind): return false
+	if not CLOSE.has(kind): return Plants.close(b, kind, variant)
 	var sort := NEEDLE if CLOSE[kind] == "needled" else LEAF # the shader knows by this what falls in autumn and what does not
 	var c: Array = LEAVES[kind]
 	var bark: Color = {"birch": Color(0.80, 0.78, 0.72), "pine": Color(0.47, 0.30, 0.20), "spruce": BARK.darkened(0.1)}.get(kind, BARK)
@@ -472,36 +461,37 @@ static func mushroom(b: MB, p: Vector3, h: float, cap: Color) -> void:
 ## The main growth of a kind of country: [mesh, variant, share, size, stops you]. Taken by luck, one roll a plant.
 const GROWS := {
 	Land.Biome.COAST: [["dune", 0, 0.88, 1.0], ["rock", 1, 0.12, 0.8]],
-	Land.Biome.MARSH: [["reeds", 0, 0.84, 1.0], ["willow", 0, 0.09, 1.0], ["dead", 0, 0.07, 1.0]],
-	Land.Biome.MEADOW: [["oak", 0, 0.36, 1.0], ["oak", 1, 0.30, 1.05], ["birch", 0, 0.14, 1.0], ["apple", 0, 0.12, 1.1], ["poplar", 0, 0.08, 1.0]],
-	Land.Biome.WOODLAND: [["spruce", 0, 0.30, 0.95], ["spruce", 1, 0.20, 0.95], ["oak", 0, 0.16, 1.15], ["oak", 1, 0.12, 1.2], ["birch", 0, 0.12, 1.05], ["birch", 1, 0.07, 1.1], ["dead", 0, 0.03, 1.1]],
-	Land.Biome.MOOR: [["gorse", 0, 0.34, 1.0], ["gorse", 1, 0.46, 1.0], ["rock", 0, 0.14, 0.7], ["stack", 0, 0.06, 0.8]],
-	Land.Biome.HIGHLAND: [["rock", 0, 0.26, 1.2], ["rock", 1, 0.26, 1.4], ["stack", 0, 0.20, 1.1], ["pine", 0, 0.20, 0.9], ["dead", 0, 0.08, 0.8]],
-	Land.Biome.SNOW: [["spruce", 0, 0.66, 0.8], ["rock", 1, 0.24, 1.2], ["pine", 0, 0.10, 0.8]],
+	Land.Biome.MARSH: [["reeds", 0, 0.64, 1.0], ["bulrush", 0, 0.12, 1.1], ["willow", 0, 0.08, 1.0], ["alder", 0, 0.11, 1.0], ["dead", 0, 0.05, 1.0]],
+	Land.Biome.MEADOW: [["oak", 0, 0.25, 1.0], ["oak", 1, 0.20, 1.05], ["birch", 0, 0.10, 1.0], ["apple", 0, 0.09, 1.1], ["poplar", 0, 0.07, 1.0], ["hawthorn", 0, 0.11, 1.1], ["hawthorn", 1, 0.08, 1.1], ["beech", 0, 0.07, 1.0], ["rowan", 0, 0.03, 1.1]],
+	Land.Biome.WOODLAND: [["spruce", 0, 0.19, 0.95], ["spruce", 1, 0.13, 0.95], ["beech", 0, 0.17, 1.05], ["beech", 1, 0.02, 1.0], ["oak", 0, 0.12, 1.15], ["oak", 1, 0.09, 1.2], ["birch", 0, 0.09, 1.05], ["birch", 1, 0.05, 1.1], ["larch", 0, 0.07, 1.0], ["rowan", 0, 0.04, 1.1], ["dead", 0, 0.03, 1.1]],
+	Land.Biome.MOOR: [["gorse", 0, 0.28, 1.0], ["gorse", 1, 0.30, 1.0], ["broom", 0, 0.08, 1.0], ["juniper", 0, 0.09, 1.0], ["hawthorn", 1, 0.04, 0.9], ["rowan", 0, 0.03, 0.9], ["rock", 0, 0.13, 0.7], ["stack", 0, 0.05, 0.8]],
+	Land.Biome.HIGHLAND: [["rock", 0, 0.26, 1.2], ["rock", 1, 0.26, 1.4], ["stack", 0, 0.18, 1.1], ["pine", 0, 0.13, 0.9], ["larch", 0, 0.09, 0.9], ["rowan", 0, 0.03, 0.9], ["dead", 0, 0.05, 0.8]],
+	Land.Biome.SNOW: [["spruce", 0, 0.54, 0.8], ["larch", 0, 0.12, 0.8], ["rock", 1, 0.24, 1.2], ["pine", 0, 0.10, 0.8]],
 }
 ## Smaller things between: [mesh, variant, how many to a piece of land 200 m square]. Nobody bumps into these.
+const TRIES := 400 # a piece of land is asked this often: no country may have more than that in its list
 const BETWEEN := {
 	Land.Biome.COAST: [["dune", 0, 60], ["rock", 0, 6], ["wrack", 0, 13], ["wrack", 1, 6], ["shells", 0, 24]],
-	Land.Biome.MARSH: [["reeds", 0, 84], ["bush", 0, 8], ["cotton", 0, 46], ["log", 0, 4]],
-	Land.Biome.MEADOW: [["bush", 0, 14], ["bush", 1, 8], ["rock", 0, 5]],
-	Land.Biome.WOODLAND: [["fern", 0, 110], ["bush", 0, 26], ["log", 0, 7], ["stump", 0, 6], ["mushrooms", 0, 9], ["mushrooms", 1, 9]],
-	Land.Biome.MOOR: [["gorse", 0, 22], ["gorse", 1, 18], ["heather", 0, 120], ["heather", 1, 44], ["cotton", 0, 10], ["rock", 0, 8]],
-	Land.Biome.HIGHLAND: [["rock", 1, 26], ["scree", 0, 34], ["scree", 1, 34], ["heather", 0, 22], ["heather", 1, 18], ["bush", 0, 8]],
+	Land.Biome.MARSH: [["reeds", 0, 84], ["bulrush", 0, 30], ["bush", 0, 8], ["cotton", 0, 40], ["log", 0, 4]],
+	Land.Biome.MEADOW: [["bush", 0, 12], ["bush", 1, 8], ["bramble", 0, 10], ["broom", 0, 4], ["parsley", 0, 14], ["rock", 0, 5]],
+	Land.Biome.WOODLAND: [["fern", 0, 110], ["bracken", 0, 44], ["bramble", 0, 44], ["holly", 0, 18], ["bush", 0, 24], ["log", 0, 10], ["stump", 0, 9], ["mushrooms", 0, 14], ["mushrooms", 1, 14], ["foxglove", 0, 12], ["foxglove", 1, 12]],
+	Land.Biome.MOOR: [["gorse", 0, 22], ["gorse", 1, 18], ["juniper", 0, 6], ["broom", 0, 5], ["bracken", 0, 26], ["bilberry", 0, 24], ["heather", 0, 120], ["heather", 1, 44], ["cotton", 0, 10], ["rock", 0, 8]],
+	Land.Biome.HIGHLAND: [["rock", 1, 26], ["scree", 0, 34], ["scree", 1, 34], ["heather", 0, 22], ["heather", 1, 18], ["juniper", 0, 12], ["bilberry", 0, 20], ["bush", 0, 6]],
 	Land.Biome.SNOW: [["rock", 1, 16], ["scree", 0, 26], ["rock", 0, 8]],
 }
 
 ## What the far shore plants on its terraces, where it differs.
 const GROWS_FAR := {
 	Land.Biome.COAST: [["palm", 0, 0.46, 1.0], ["palm", 1, 0.30, 1.1], ["dune", 0, 0.16, 1.0], ["rock", 1, 0.08, 0.8]],
-	Land.Biome.MEADOW: [["olive", 0, 0.40, 1.0], ["olive", 1, 0.24, 1.1], ["cypress", 0, 0.24, 1.0], ["palm", 0, 0.12, 1.0]],
+	Land.Biome.MEADOW: [["olive", 0, 0.40, 1.0], ["olive", 1, 0.24, 1.1], ["cypress", 0, 0.20, 1.0], ["palm", 0, 0.10, 1.0], ["oleander", 0, 0.06, 1.1]],
 	Land.Biome.WOODLAND: [["cypress", 0, 0.34, 1.1], ["cypress", 1, 0.22, 1.2], ["pine", 0, 0.24, 1.0], ["olive", 0, 0.20, 1.2]],
-	Land.Biome.MOOR: [["agave", 0, 0.52, 1.5], ["rock", 0, 0.22, 0.8], ["stack", 0, 0.12, 0.9], ["olive", 1, 0.14, 0.8]],
+	Land.Biome.MOOR: [["agave", 0, 0.34, 1.5], ["pricklypear", 0, 0.18, 1.2], ["rock", 0, 0.22, 0.8], ["stack", 0, 0.12, 0.9], ["olive", 1, 0.14, 0.8]],
 }
 const BETWEEN_FAR := {
-	Land.Biome.COAST: [["dune", 0, 40], ["agave", 0, 14], ["wrack", 0, 10], ["shells", 0, 22]],
-	Land.Biome.MEADOW: [["agave", 0, 10], ["bush", 0, 10], ["rock", 0, 9]],
-	Land.Biome.WOODLAND: [["fern", 0, 40], ["bush", 0, 26], ["rock", 0, 10]],
-	Land.Biome.MOOR: [["agave", 0, 44], ["rock", 0, 20]],
+	Land.Biome.COAST: [["dune", 0, 40], ["agave", 0, 12], ["oleander", 0, 4], ["pricklypear", 0, 6], ["wrack", 0, 10], ["shells", 0, 22]],
+	Land.Biome.MEADOW: [["agave", 0, 8], ["oleander", 0, 12], ["pricklypear", 0, 6], ["lavender", 0, 26], ["bush", 0, 8], ["rock", 0, 9]],
+	Land.Biome.WOODLAND: [["fern", 0, 40], ["oleander", 0, 14], ["lavender", 0, 20], ["bush", 0, 20], ["rock", 0, 10]],
+	Land.Biome.MOOR: [["agave", 0, 36], ["pricklypear", 0, 24], ["lavender", 0, 26], ["rock", 0, 20]],
 }
 
 static func between(biome: Land.Biome) -> Array:
@@ -516,4 +506,4 @@ static func pick(biome: Land.Biome, luck: float) -> Array:
 
 ## How wide a trunk or stone is at a size of 1. 0 for what you walk through.
 static func girth(kind: String) -> float:
-	return {"oak": 0.36, "birch": 0.2, "apple": 0.22, "poplar": 0.28, "spruce": 0.28, "pine": 0.30, "willow": 0.46, "cypress": 0.24, "palm": 0.24, "olive": 0.40, "dead": 0.28, "rock": 1.0, "stack": 1.4}.get(kind, 0.0)
+	return {"oak": 0.36, "birch": 0.2, "apple": 0.22, "poplar": 0.28, "spruce": 0.28, "pine": 0.30, "willow": 0.46, "cypress": 0.24, "palm": 0.24, "olive": 0.40, "dead": 0.28, "beech": 0.44, "larch": 0.28, "alder": 0.24, "hawthorn": 0.20, "rowan": 0.16, "rock": 1.0, "stack": 1.4}.get(kind, 0.0)
