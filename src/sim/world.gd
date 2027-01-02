@@ -37,7 +37,9 @@ var _shelf_at := -1
 var shores := {}             # places with a beach: see Crowns.beaches
 
 const RADII := [38.0, 64.0, 118.0]
-static func radius(t: Dictionary) -> float: return t.r if t.has("r") else [34.0, 48.0, 68.0][t.type] # places in older saves keep their size
+const RADIUS := [34.0, 48.0, 68.0] # constants, so that asking does not make a list each time
+const WEIGHT := [1, 2, 4]
+static func radius(t: Dictionary) -> float: return t.r if t.has("r") else RADIUS[t.type] # places in older saves keep their size
 func far(d: float) -> float: return d * (1.45 if land.terrain_version >= 3 else 1.0) * land.scale # "nearby" on a sparser map
 # On the wide maps places lie four times as far apart. Hosts march at a walk that looks right and a day lasts three times as long.
 static var usual := 0        # set by --realms=N, for trying things out
@@ -49,7 +51,7 @@ func pace() -> float: return 2.25 if wide() else 1.0
 func hours_per_second() -> float: return 0.04 / (3.0 if wide() else 1.0) # a day is ten real minutes, or thirty
 func siege_hours(type: int) -> float: return ([24.0, 90.0, 180.0] if wide() else SIEGE_H)[type]
 func thrift() -> float: return 1.85 if wide() else 1.0 # longer roads: stores last longer, or nobody could hold out until help came
-static func weight(t: Dictionary) -> int: return [1, 2, 4][t.type]
+static func weight(t: Dictionary) -> int: return WEIGHT[t.type]
 
 # ---------------------------------------------------------------- generation
 static var begin_at := 8.0 # the hour a new world starts at. The far shore is made late, and keeps the same clock
@@ -331,6 +333,7 @@ func army(id: int) -> Dictionary:
 		if a.id == id: return a
 	return {}
 func battle(id: int) -> Dictionary:
+	if id < 0: return {} # most places have none, and this is asked of every one of them every hour
 	for b in s.battles:
 		if b.id == id: return b
 	return {}
@@ -748,7 +751,7 @@ func _patrol_orders() -> void:
 		if a.get("clash_after", 0.0) <= s.hour: # scouts bring word of enemies nearby, and riders go to meet them
 			var trail := far(600.0) ** 2
 			for e in s.armies:
-				if not at_war(e.nation, a.nation) or e.state != "march" or e.men > a.men * 1.4 or e.get("clash_after", 0.0) > s.hour: continue
+				if e.state != "march" or not at_war(e.nation, a.nation) or e.men > a.men * 1.4 or e.get("clash_after", 0.0) > s.hour: continue
 				var dd: float = e.pos.distance_squared_to(a.pos)
 				if dd < trail:
 					trail = dd
@@ -777,14 +780,16 @@ func _patrol_orders() -> void:
 		a["probe"] = probe
 		a.erase("road_leg")
 
+const FIELDED := ["march", "siege", "idle"] # out of doors, where somebody can come upon them
 func _field_clashes() -> void:
 	if not daylight(s.hour): return # both sides sleep, with sentries out
-	var candidates: Array = s.armies.filter(func(a): return a.state in ["march", "siege", "idle"] and a.get("clash_after", 0.0) <= s.hour)
+	var candidates: Array = s.armies.filter(func(a): return a.state in FIELDED and a.get("clash_after", 0.0) <= s.hour)
+	var reach := 260.0 * pace()
 	for a in candidates:
 		if a.state != "march" or at_sea(a): continue
 		for d in candidates:
-			if not at_war(d.nation, a.nation) or not d.state in ["march", "siege", "idle"] or at_sea(d): continue
-			if absf(d.pos.x - a.pos.x) > 260.0 * pace(): continue
+			if absf(d.pos.x - a.pos.x) > reach: continue # the cheapest question first: nearly all are a long way off
+			if not at_war(d.nation, a.nation) or not d.state in FIELDED or at_sea(d): continue
 			if d.state == "march" and d.id <= a.id: continue
 			if minf(a.men, d.men) < maxf(a.men, d.men) * 0.45 and (a.get("patrol", false) or d.get("patrol", false)): continue # riders keep clear of a full host
 			var relieving: bool = d.state == "siege" and a.order == "defend" and d.target == a.target
@@ -853,7 +858,7 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 	pool *= 3.0 * s.setts.size() / 84.0 * 2.0 / Realms.crowns(self)
 	pool *= diff().own_levy if nat == s.player_nation else diff().enemy_levy
 	pool *= Relics.levy(self, nat) * Crowns.levy(self, nat)
-	var cap := army_cap(nat)
+	var cap := _cap(sh)
 	for a in s.armies:
 		if a.nation == nat and a.get("patrol", false) and a.state == "idle" and s.setts[a.loc].owner == nat: a.men = minf(a.men + 2.0, PATROL_MAX)
 	var need: Array = s.armies.filter(func(a): return a.nation == nat and a.state in ["idle", "muster"] and a.men < cap and not a.get("patrol", false))
@@ -861,13 +866,17 @@ func _levy(nat: int, blockaded: Dictionary) -> void:
 		var local: Dictionary = s.setts[a.loc]
 		if local.owner != nat or blockaded.has(local.id): continue
 		a.men = minf(a.men + pool * 0.62 / need.size() * logistics.settlement_strength(local) * (1.5 if Seats.has(self, local, "yard") else 1.0) * (1.4 if Warden.has(self, local, "levy") else 1.0) * (1.0 + 0.25 * Guilds.gift(self, local, "wagoners")) * Strike.ranks(self, a), cap)
-	var weak: Array = s.setts.filter(func(t): return t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < full(t) * (1.4 if t.id == nation(nat).capital else 1.0))
+	var weak := []
+	var capital: int = nation(nat).capital
+	for t in s.setts:
+		if t.owner == nat and t.battle < 0 and not blockaded.has(t.id) and t.garrison < full(t) * (1.4 if t.id == capital else 1.0): weak.append(t)
 	for t in weak:
 		t.garrison += pool * 0.5 / weak.size() * weight(t) * logistics.settlement_strength(t) * (1.0 + 0.35 * Guilds.gift(self, t, "smiths"))
 
 # ---------------------------------------------------------------- nation AI
 ## Land feeds armies: a nation reduced to a corner cannot keep four full hosts in the field.
-func army_cap(nat: int) -> float: return ARMY_MAX * clampf(0.25 + standing(nat) * 2.0, 0.3, 1.0)
+func army_cap(nat: int) -> float: return _cap(standing(nat))
+static func _cap(sh: float) -> float: return ARMY_MAX * clampf(0.25 + sh * 2.0, 0.3, 1.0)
 
 func defenders(sid: int, nat: int) -> Array:
 	return s.armies.filter(func(a): return a.nation == nat and a.loc == sid and a.state in ["idle", "muster"])

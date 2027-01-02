@@ -187,7 +187,7 @@ static func hop(w: World, dest: int, nat: int, from: Array) -> Dictionary:
 
 static func trails(w: World, sid: int) -> Array: # places joined to this one by feet alone
 	var out := []
-	for e in w.s.ways: if w.s.ways[e].trail and (e.x == sid or e.y == sid): out.append(e.y if e.x == sid else e.x)
+	for e in w.s.ways: if (e.x == sid or e.y == sid) and w.s.ways[e].trail: out.append(e.y if e.x == sid else e.x)
 	return out
 
 # ---------------------------------------------------------------- hour by hour

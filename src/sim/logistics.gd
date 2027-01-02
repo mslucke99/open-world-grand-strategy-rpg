@@ -37,15 +37,25 @@ func weather() -> int:
 	if fixed.get("until", -INF) > world().s.hour: return fixed.is
 	return weather_at(world().s.hour)
 
+var _asked := INF # the hour and the birth day last asked about: nearly everybody asks about the same one
+var _born := INF
+var _sky := 0
 func weather_at(hour: float) -> int:
 	var w := world()
+	var born: float = w.s.get("born", 0.0)
+	if hour == _asked and born == _born: return _sky
+	_asked = hour
+	_born = born
 	var window := floori(hour / 18.0)
 	var roll := posmod(hash([w.s.seed, window, "weather"]), 10)
 	var day := fmod(hour / 24.0 + w.s.get("born", 0.0), Country.YEAR)
 	var season := int(day / (Country.YEAR / 4.0)) % 4
 	var table: Array = Country.SKIES[season]
-	for i in 3: if roll < table[i]: return i
-	return 3
+	_sky = 3
+	for i in 3: if roll < table[i]:
+		_sky = i
+		break
+	return _sky
 
 func road_factor(on_road: bool) -> float:
 	var sky := weather()

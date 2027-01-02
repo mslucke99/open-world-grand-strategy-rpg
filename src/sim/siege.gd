@@ -142,8 +142,13 @@ static func lift(w: World, t: Dictionary) -> void:
 	t.erase("siege")
 	Skirts.over(w, t)
 
+static func _whole(a: Array) -> bool:
+	for v in a: if v != 1.0: return false
+	return true
+
 static func _mend(w: World, t: Dictionary, speed: float) -> void: # towns patch themselves up over a season; money makes it quicker
 	var f: Dictionary = t.fort
+	if _whole(f.walls) and _whole(f.gates) and _whole(f.lanterns): return # nothing to mend, which is nearly always
 	var rate: float = speed * (0.0009 + 0.0009 * t.trade) * (6.0 if f.get("funded", 0.0) > w.s.hour else 1.0) * (3.0 if Seats.has(w, t, "lodge") else 1.0) * (2.0 if Warden.has(w, t, "walls") else 1.0) * (1.0 + Guilds.gift(w, t, "masons"))
 	for i in f.walls.size():
 		f.walls[i] = minf(f.walls[i] + rate, 1.0)

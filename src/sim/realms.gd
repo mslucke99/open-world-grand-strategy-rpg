@@ -189,12 +189,11 @@ static func sign_truce(w: World, a: int, b: int, days: float, why := "") -> bool
 ## Called every hour. A broken realm is shared out among its neighbours and the war goes on, until one is left or yours is gone.
 static func reckon(w: World) -> void:
 	for n in living(w):
-		var alive := living(w)
 		if n.has("small") or Crowns.on(w):
 			if Crowns.stands(w, n): continue
 		elif w.share(n.id) >= BREAKING / crowns(w) and w.s.setts.any(func(t): return t.owner == n.id and t.type == 2): continue
 		if w.s.battles.any(func(b): return b.live and n.id in w.parties(b)): continue # let the fight you are in finish
-		var rest: Array = alive.filter(func(x): return x.id != n.id)
+		var rest: Array = living(w).filter(func(x): return x.id != n.id)
 		if rest.is_empty(): return
 		if rest.size() == 1 or n.id == w.s.player_nation and not Crowns.on(w): # one of ten goes down without taking the war with it, or you
 			rest.sort_custom(func(x, y): return w.share(x.id) > w.share(y.id))

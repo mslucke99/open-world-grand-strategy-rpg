@@ -46,7 +46,9 @@ static func other(q: Dictionary, k: String) -> String: return q.b if k == q.a el
 static func liked(t: Dictionary, k: String) -> float: return t.get("guilds", {}).get("like", {}).get(k, 0.0)
 ## What they are worth here: 1 when they hold the street, a half when they share it, less than nothing when their tools are down.
 static func gift(w: World, t: Dictionary, k: String) -> float:
-	if not t.has("guilds") or not k in holders(t): return 0.0
+	if not t.has("guilds"): return 0.0
+	var won: String = t.guilds.get("won", "")
+	if won == "" or (k != t.guilds.a and k != t.guilds.b if won == "both" else k != won): return 0.0
 	return (0.5 if t.guilds.won == "both" else 1.0) * (-1.0 if t.guilds.out > w.s.hour else 1.0)
 
 static func dawn(w: World) -> void:

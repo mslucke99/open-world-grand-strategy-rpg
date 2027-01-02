@@ -130,10 +130,16 @@ static func dawn(w: World) -> void:
 		var shut: bool = t.has("siege") or t.battle >= 0
 		var fed: float = t.food / Logistics.STORAGE[t.type]
 		var worry := 0.0
+		var under := {} # who lives under which roof, sorted once
+		for p in q.people: under.get_or_add(p.hh, []).append(p)
 		for hh in q.homes:
 			if hh.get("gone", false): continue
-			var hands: Array = q.people.filter(func(p): return p.hh == hh.id and p.state == "here" and p.age > 14)
-			var mouths: int = hands.size() + q.people.filter(func(p): return p.hh == hh.id and p.state == "here" and p.age <= 14).size()
+			var hands := []
+			var mouths := 0
+			for p in under.get(hh.id, []):
+				if p.state != "here": continue
+				mouths += 1
+				if p.age > 14: hands.append(p)
 			var pay := 0.0
 			var able: bool = hands.any(func(p): return p.trade == hh.trade)
 			match hh.trade:
