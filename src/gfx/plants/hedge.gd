@@ -41,13 +41,17 @@ static func draw(b: MB, kind: String, variant: int, far: bool, r: RandomNumberGe
 		"rowan":
 			var paint: Dictionary = KINDS.rowan.paint
 			Flora.limb(b, Vector3.ZERO, Vector3(0.0, 2.6, 0.0), 0.14, 0.10, paint.bark, 6)
+			Flora.limb(b, Vector3(0.0, 2.5, 0.0), Vector3(0.05, 4.6, 0.0), 0.10, 0.03, paint.bark, 4)
 			for i in 7: # one upright oval of clumps, narrower at the top
 				var t := i / 6.0
 				var c := Vector3(cos(i * 2.39996) * 0.22, 3.0 + i * 0.26, sin(i * 2.39996) * 0.22)
 				var hw := 0.9 - 0.15 * t
 				Flora.clump(b, c, Vector3(hw, 0.62, hw), paint.leaf_low, paint.leaf_high, r, not far, 0.2)
-			for i in 3: # the berries, on the lower side
-				Flora.clump(b, Vector3(cos(i * 2.1) * 0.7, 2.9 + i * 0.5, sin(i * 2.1) * 0.7), Vector3.ONE * 0.11, paint.fruit, paint.fruit, r, false, 0.2)
+			for i in 3: # the berries, on the lower side, each at the end of a bough
+				var at := Vector3(cos(i * 2.1) * 0.7, 2.9 + i * 0.5, sin(i * 2.1) * 0.7)
+				Flora.limb(b, Vector3(0.0, at.y - 0.6, 0.0), at, 0.05, 0.02, paint.bark, 3)
+				if not far: Flora.twigs(b, at, 3, 0.8, paint.bark, 0.5)
+				Flora.clump(b, at, Vector3.ONE * 0.11, paint.fruit, paint.fruit, r, false, 0.2)
 		"broom":
 			var paint: Dictionary = KINDS.broom.paint
 			for i in 10: # a fountain of whips, three-sided, arching out at the top, each with two yellow lumps

@@ -75,8 +75,8 @@ static func draw(b: MB, kind: String, variant: int, far: bool, r: RandomNumberGe
 						var base := Vector3(0, h, 0)
 						var mid := base + o * L * 0.5 + Vector3(0, 0.15 * L / 2.6, 0)
 						var end := base + o * L - Vector3(0, 0.25 * L / 2.6, 0)
-						Flora.limb(b, base, mid, 0.024, 0.014, wood, 3)
-						Flora.limb(b, mid, end, 0.014, 0.005, wood, 3)
+						Flora.limb(b, base, mid, 0.045, 0.030, wood, 3)
+						Flora.limb(b, mid, end, 0.030, 0.012, wood, 3)
 						for f: float in [0.25, 0.55, 0.88]: # the fringe of soft needles: a flat spray each side, hanging a little
 							var tuft := base.lerp(mid, f * 2.0) if f < 0.5 else mid.lerp(end, f * 2.0 - 1.0)
 							for s: float in [-1.0, 1.0]:
