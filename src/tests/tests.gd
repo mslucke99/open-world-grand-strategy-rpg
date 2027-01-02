@@ -295,7 +295,7 @@ func cost() -> void:
 	if not long:
 		print("cost ok: nothing tried at everyday length, ./run_tests.sh long cost")
 		return
-	var w:= World.create(4242, 0, 1, true, 3, 2)
+	var w := World.create(4242, 0, 1, true, 3, 2)
 	w.advance(240.0)
 	var all := []
 	var dawn := 0.0
@@ -729,7 +729,7 @@ func patrols() -> void:
 	if not long:
 		print("patrols ok: nothing tried at everyday length, ./run_tests.sh long patrols")
 		return
-	var w:= World.create(1003 + shard, 0, 1, true)
+	var w := World.create(1003 + shard, 0, 1, true)
 	var met := [0]
 	w.event.connect(func(k, _t, d): if k == "field" and d.has("battle"): met[0] += 1)
 	var tally := {}
@@ -879,6 +879,7 @@ func _fray(w: World) -> void:
 	assert(w.s.battles.any(func(q): return q.get("clash", false) and w.parties(q) == [2, 0]))
 
 func _truce(w: World) -> void:
+	_told(World.restore(bytes_to_var(var_to_bytes(w.to_save()))))
 	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == 2 and x.type == 1)[0]
 	var a: Dictionary = w.s.armies[0]
 	a.order = "attack"
@@ -898,6 +899,16 @@ func _truce(w: World) -> void:
 	assert(not loaded.at_war(0, 2))
 	w.advance(24.0 * 7.0)
 	assert(w.at_war(0, 2) or w.s.truces.values()[0] > w.s.hour)
+
+## A story that writes its peace straight into the book ends the fighting too, within the hour.
+func _told(w: World) -> void:
+	var t: Dictionary = w.s.setts.filter(func(x): return x.owner == 2 and x.type == 1)[0]
+	var a: Dictionary = w.s.armies[0]
+	a.merge({"order": "attack", "target": t.id, "state": "siege", "loc": t.id, "pos": t.pos + World.camp_offset(t)}, true)
+	w.start_assault(a)
+	w.s.truces[Realms.pair(0, 2)] = INF
+	w.advance(1.0)
+	assert(not w.s.battles.any(func(b): return not w.at_war(b.atk, b.def)) and t.owner == 2 and t.battle < 0 and a.state in ["retreat", "idle"], "they fight on under a truce")
 
 func _falls(w: World) -> void:
 	for t in w.s.setts: if t.owner == 1 and t.type == 2: w.set_owner(t.id, 0)

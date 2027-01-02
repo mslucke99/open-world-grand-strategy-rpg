@@ -164,19 +164,24 @@ static func _end_truce(w: World, k: Vector2i) -> void:
 	w.s.truces.erase(k)
 	w.log_event("war", "The truce between the %s and the %s is over." % [w.nation(k.x).name, w.nation(k.y).name], {"between": [k.x, k.y]})
 
+## Nobody fights on once there is a truce. The war asks every hour, because many stories write their peace down themselves.
+static func lay_down(w: World) -> void:
+	for x in w.s.battles.duplicate():
+		if x.live: continue
+		if not w.at_war(x.atk, x.def):
+			x["truce"] = true
+			w.end_battle(x, false)
+		else:
+			for g in x.get("others", []):
+				if not g.gone and not (w.at_war(g.nation, x.atk) and w.at_war(g.nation, x.def)): w.leave_fray(x, g)
+
 ## Hosts marching on each other turn for home and sieges are lifted. Nobody signs while you stand in a battle between the two.
 static func sign_truce(w: World, a: int, b: int, days: float, why := "") -> bool:
 	if a == b or not w.at_war(a, b): return false
 	if w.s.battles.any(func(x): return x.live and a in w.parties(x) and b in w.parties(x)): return false
 	w.s.truces[pair(a, b)] = w.s.hour + days * 24.0
 	w.log_event("truce", "The %s and the %s agree a truce of %d days%s." % [w.nation(a).name, w.nation(b).name, days, ", " + why if why != "" else ""], {"between": [a, b]})
-	for x in w.s.battles.duplicate():
-		if pair(x.atk, x.def) == pair(a, b):
-			x["truce"] = true
-			w.end_battle(x, false)
-		else:
-			for g in x.get("others", []):
-				if not g.gone and g.nation in [a, b] and not (w.at_war(g.nation, x.atk) and w.at_war(g.nation, x.def)): w.leave_fray(x, g)
+	lay_down(w)
 	for h in w.s.armies:
 		if not h.nation in [a, b]: continue
 		if h.has("chase") and not w.at_war(h.nation, w.army(h.chase).get("nation", h.nation)): h.erase("chase")

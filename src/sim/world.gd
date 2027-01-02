@@ -621,6 +621,7 @@ func _hour() -> void:
 		_dawn()
 	_patrol_orders()
 	for n in s.nations: _levy(n.id, blockaded)
+	Realms.lay_down(self)
 	for b in s.battles.duplicate():
 		if not b.live: _auto_battle(b)
 	for a in s.armies:
