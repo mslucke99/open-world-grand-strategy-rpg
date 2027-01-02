@@ -68,7 +68,7 @@ func _queue(at: String) -> void:
 const MEASURES := ["kingdom", "march", "duel", "pressure", "pressure_wide", "city", "raids", "loads", "escort", "ringworth", "same_war"]
 const LONG_ONLY := ["hero", "sway", "sound", "courts", "cost", "patrols", "story_soak"] # and what they say at everyday length is "nothing tried"
 func listed() -> void:
-	var parts := FileAccess.get_file_as_string("res://run_tests.sh").split("elif [ $# -eq 0 ]")
+	var parts := FileAccess.get_file_as_string("res://run_tests.sh").replace("\r", "").split("elif [ $# -eq 0 ]")
 	assert(parts.size() == 2, "run_tests.sh has changed its shape")
 	var named := func(one: String, text: String) -> bool: return RegEx.create_from_string("[ \"]%s[ :;\\n]" % one).search(text) != null
 	var n := 0
