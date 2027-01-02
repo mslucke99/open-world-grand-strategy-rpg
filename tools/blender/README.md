@@ -165,7 +165,7 @@ drawing, front and back, in `builds/blender/`. `--test=alike` checks that they t
 
 ## Trees
 
-`leafy.py` (oak, birch, apple) and `needled.py` (spruce, pine) make the first five trees that are drawn within 34 m of the player. They read
+`leafy.py` (oak, birch, apple) and `needled.py` (spruce, pine) make the first five trees that are drawn within 27 m of the player. They read
 `data/trees.json`, which holds where `flora.gd` puts each trunk, bough and crown, so that a tree keeps its shape when
 `src/world3d/thicket.gd` changes it for the detailed one. Change a tree in `flora.gd` and the file must be measured again.
 The leaves are solid triangles; the foliage shader turns and drops them in autumn.
@@ -199,7 +199,7 @@ turns and falls, `REED`, `BLADE` and `PETAL` bend in the wind and shrink away in
 Every face is one sheet of triangles and is seen from both sides.
 
 **Where they grow:** `GROWS` and `BETWEEN` in `flora.gd` for what stands in the land for good, and `SPREAD` in `plants.gd` for what comes up in
-patches and has a season. `src/world3d/thicket.gd` swaps near ones for detailed ones: trees within 34 m, small plants within 20 m.
+patches and has a season. `src/world3d/thicket.gd` swaps near ones for detailed ones: trees within 27 m, small plants within 16 m.
 `--play=plants --look=1` takes three pictures in every kind of country (`--far-shore` for the other side of the sea, `--year=0.7` for
 autumn, `--time` for what it costs).
 

@@ -395,10 +395,10 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 				var o := Vector2.from_angle(i * 2.4) * (0.1 + i * 0.07)
 				mushroom(b, Vector3(o.x, 0, o.y), 0.13 + (i % 3) * 0.06, [Color(0.74, 0.17, 0.11), Color(0.42, 0.26, 0.15)][variant % 2])
 		"grass": # what lies thick over the meadows: drawn white, coloured by the ground it grows from
-			for i in 18:
-				var o := Vector2.from_angle(i * 2.4) * (0.05 + i * 0.041)
+			for i in 12: # not one more than it takes: this is drawn some 35,000 times
+				var o := Vector2.from_angle(i * 2.4) * (0.05 + i * 0.063)
 				var g := 0.72 + (i % 3) * 0.07
-				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4 + 1.0 + variant), 0.27 + (i % 4) * 0.09, 0.034, of(Color(g, g, g), BLADE), of(Color(1.0, 1.0, 0.93), BLADE))
+				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4 + 1.0 + variant), 0.27 + (i % 4) * 0.09, 0.044, of(Color(g, g, g), BLADE), of(Color(1.0, 1.0, 0.93), BLADE))
 		"sedge":
 			for i in 14:
 				var o := Vector2.from_angle(i * 2.4) * (0.03 + i * 0.019)

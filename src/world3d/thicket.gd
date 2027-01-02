@@ -2,8 +2,8 @@ extends RefCounted
 ## What you are standing among, drawn finer than the rest (tools/blender: the trees and the sets of plants). Every stand of one kind goes on being one
 ## mesh drawn many times over; those close to you are taken out of it and drawn from the detailed part instead, in the same place.
 ## Why only those: finer trees everywhere would cost a laptop four to six milliseconds a picture in a wood, these about one. --play=trees measures it.
-const REACH := 34.0 # for trees
-const LOW := 20.0 # for what is smaller than a tree
+const REACH := 27.0 # for trees
+const LOW := 16.0 # for what is smaller than a tree
 const STEP := 6.0 # how far you go before it is worked out again
 const LOW_STEP := 3.0
 var f: Node3D

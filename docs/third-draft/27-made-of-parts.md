@@ -235,7 +235,7 @@ Still drawn only in code: trees and plants further off, and the four with names 
 
 Every kind of country has plants of its own, and most of them come up in patches and have a season: bluebells and anemones in the woods in spring, poppies and daisies in the meadows in summer, heather on the moor. There were 20 kinds and there are now about 50, trees included. **[exists]**
 
-- **Two drawings each.** A plain one for far away and for Light graphics, a detailed one within 20 metres of you (34 for trees).
+- **Two drawings each.** A plain one for far away and for Light graphics, a detailed one within 16 metres of you (27 for trees).
 - **A little at a time.** Changing plants as you walk is spread over several pictures, so that nothing stutters.
 - **More to find.** A copper beech among the beeches, a white foxglove, a snow-white hawthorn.
 
