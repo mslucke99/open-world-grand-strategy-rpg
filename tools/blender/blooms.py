@@ -142,7 +142,7 @@ def parsley_head(p, at, d, rng):
         c = add(at, add(add(mul(u, x), mul(v, y)), mul(d, lift)))
         p.tri(at, add(c, mul(u, 0.004)), sub(c, mul(u, 0.004)), "stem", sub(at, d))
         turn = i * 0.5
-        ring = [add(c, add(mul(u, 0.025 * math.cos(TAU * k / 6 + turn)), mul(v, 0.025 * math.sin(TAU * k / 6 + turn)))) for k in range(6)]
+        ring = [add(c, add(mul(d, -0.014), add(mul(u, 0.030 * math.cos(TAU * k / 6 + turn)), mul(v, 0.030 * math.sin(TAU * k / 6 + turn))))) for k in range(6)]  # a little roof, seen from the side too
         p.fan(ring, c, "petal~%d" % (-2 + (i * 3) % 5), sub(c, d))
 
 

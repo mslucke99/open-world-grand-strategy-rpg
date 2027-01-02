@@ -57,11 +57,12 @@ static func _flower(b: MB, c: Vector3, n: int, R: float, col: Color, turn: float
 		var a1 := turn + TAU * (k + 1) / n
 		b.tri(c, c + Vector3(cos(a0) * R, lift * R, sin(a0) * R), c + Vector3(cos(a1) * R, lift * R, sin(a1) * R), c + Vector3.DOWN * R * 0.3, col)
 
-# the plain foliage: six upright blades to 0.4 of the height, in place of the one dark wedge
+# the plain foliage: a clump of broad blades, half of them upright to 0.45 of the height and half leaning out
 static func _blades(b: MB, paint: Dictionary, form: int, tall: float) -> void:
-	for k in 6:
-		var a: float = form * 0.7 + (k + 0.5) * TAU / 6.0
-		Flora.blade(b, _foot(a, 0.2), Vector2.from_angle(a) * 0.25, tall * 0.4, 0.03, paint.leaf, paint.leaf_high)
+	for k in 9:
+		var a: float = form * 0.7 + k * 2.4
+		var out := k % 2 == 1
+		Flora.blade(b, _foot(a, 0.05), Vector2.from_angle(a) * (1.6 / tall if out else 0.45), tall * (0.26 if out else 0.45), 0.038, paint.leaf, paint.leaf_high)
 
 static func _poppy(b: MB, variant: int) -> void:
 	var paint: Dictionary = KINDS.poppy.paint
@@ -129,3 +130,4 @@ static func _thistle(b: MB) -> void:
 		for i in 6:
 			b.tri(ring[i], ring[(i + 1) % 6], top + Vector3.UP * 0.045, top, paint.seed)
 			b.tri(ring[i], ring[(i + 1) % 6], top + Vector3.DOWN * 0.035, top, paint.seed)
+		_flower(b, top + Vector3.UP * 0.035, 6, 0.045, paint.petal, 0.2, 0.9) # the purple brush
