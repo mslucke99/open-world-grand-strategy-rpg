@@ -10,7 +10,7 @@ import os
 import random
 
 from kit import Part, spline, add, sub, mul, dot, cross, length, norm, lerp
-from green import TAU, GOLDEN, UP, bud, blossom, stem, blade
+from green import TAU, GOLDEN, UP, bud, blossom, stem, blade, bush
 from leafy import tube as ltube, twig as ltwig
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "trees.json")
@@ -102,7 +102,7 @@ def palm_trunk(p, pts, radii, rng, sides=10, cuts=3):
     return path[-1]
 
 
-def palm_frond(p, foot, az, e0, kc, L, rng, pairs, slot_rib="leaf_low", slot_a="leaf", slot_b="leaf_high", lenf=0.46, w=0.026):
+def palm_frond(p, foot, az, e0, kc, L, rng, pairs, slot_rib="leaf_low", slot_a="leaf", slot_b="leaf_high", lenf=0.46, w=0.036):
     """One frond: a rib that rises, arches over and hangs, and 2 by 2 pairs of narrow leaflets in a V along it."""
     n = 6
     pts = arc(foot, az, e0, kc, L, n)
@@ -223,27 +223,12 @@ def olive_trunk(p, pts, radii, rng, phase, holes, sides=10, cuts=3):
     return path[-1]
 
 
-def olive_clump(p, c, s, rng, n_leaves, n_fruit):
-    """A clump of narrow silver leaves round a dark core: each leaf two triangles, a quarter of them showing their pale backs."""
-    blob(p, c, mul(s, 0.45), "leaf_low", seg=8, rows=4)  # a dark core, so the crown has depth
-    for _ in range(n_leaves):
-        u = norm((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1)))
-        rho = 0.95 * rng.random() ** (1.0 / 3.0)  # filled through, not only on the shell
-        P = add(c, (u[0] * s[0] * rho, u[1] * s[1] * rho, u[2] * s[2] * rho))
-        N = norm((u[0] / s[0], u[1] / s[1], u[2] / s[2]))
-        T = norm(cross(N, (1.0, 0.0, 0.0) if abs(N[0]) < 0.9 else (0.0, 0.0, 1.0)))
-        a = rng.uniform(0, TAU)
-        side = add(mul(T, math.cos(a)), mul(cross(N, T), math.sin(a)))
-        D = norm(add(mul(N, 0.6), mul(side, 0.8)))
-        D = norm(add(D, mul(UP, -0.18)))
-        L = rng.uniform(0.11, 0.15)
-        r = rng.random()
-        slot = "leaf_high" if r < 0.25 else ("leaf_low" if r < 0.45 else "leaf")
-        leaf2(p, P, D, L, 0.012, slot, c, lift=0.0, N=N)
-    for _ in range(n_fruit):  # a few dark olives
-        u = norm((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1)))
-        P = add(c, (u[0] * s[0] * 1.02, u[1] * s[1] * 1.02, u[2] * s[2] * 1.02))
-        bud(p, P, u, 0.035, 0.012, "fruit", sides=3)
+def olive_clump(p, c, s, rng):
+    """A crown: a bush of narrow silver sprays, ragged, with a few dark olives on its outside."""
+    spots = bush(p, c, s, 190, 0.30, 0.10, rng, lumps=4, core=0.72, lift=0.45, hang=0.2)
+    for _ in range(4):
+        at, out = spots[rng.randrange(len(spots))]
+        bud(p, at, out, 0.05, 0.02, "fruit", sides=4)
 
 
 def olive_form(name, seed, trunk_pieces, clumps):
@@ -266,8 +251,9 @@ def olive_form(name, seed, trunk_pieces, clumps):
 
     for q in [q for q in trunk_pieces if q["is"] == "root"]:
         a, b = tuple(q["from"]), tuple(q["to"])
-        mid = add(lerp(a, b, 0.5), (0.0, -0.02, 0.0))
-        ltube(p, [a, mid, b], [q["r0"], (q["r0"] + q["r1"]) * 0.5, q["r1"]], "bark", 6, rng, sub_n=2, jitter=0.05, cap0=True, cap1=False)
+        a = add(lerp(a, b, 0.35), (0.0, -0.04, 0.0))  # shorter and thinner: it starts near the foot, not out on the sand
+        mid = add(lerp(a, b, 0.5), (0.0, -0.01, 0.0))
+        ltube(p, [a, mid, b], [q["r0"] * 0.6, (q["r0"] + q["r1"]) * 0.3, q["r1"] * 0.6], "bark", 6, rng, sub_n=2, jitter=0.05, cap0=True, cap1=False)
 
     boughs = [q for q in trunk_pieces if q["is"] == "bough"]
     for q in boughs:
@@ -279,7 +265,7 @@ def olive_form(name, seed, trunk_pieces, clumps):
             ltwig(p, b, tw_end, 0.022, 0.008, "bark", rng)
 
     for q in [q for q in trunk_pieces if q["is"] == "leaves"]:
-        olive_clump(p, tuple(q["at"]), tuple(q["size"]), rng, n_leaves=260, n_fruit=4)
+        olive_clump(p, tuple(q["at"]), tuple(q["size"]), rng)
     return p
 
 
@@ -414,112 +400,104 @@ def agave_pieces():
 def lavender_pieces():
     rng = random.Random(61)
     p = Part("lavender0", 61)
-    for k in range(80):  # the grey-green mound of narrow leaves
-        a = rng.uniform(0, TAU)
-        r = 0.03 + 0.13 * math.sqrt(rng.random())
-        foot = (math.cos(a) * r, 0.01, math.sin(a) * r)
-        blade(p, foot, (math.cos(a) * 0.8, 0.5, math.sin(a) * 0.8), 0.16 + rng.uniform(-0.02, 0.04), 0.022, "leaf" + rng.choice(["", "", "~-1"]),
-              droop=0.6, steps=2)
-    for k in range(60):  # the stalks, each with its spike
-        a = rng.uniform(0, TAU)
-        r = 0.03 + 0.17 * math.sqrt(rng.random())
-        foot = (math.cos(a) * r, 0.0, math.sin(a) * r)
-        H = rng.uniform(0.55, 0.65)
-        lean = rng.uniform(0.02, 0.06)
-        top = (foot[0] + math.cos(a) * lean, H, foot[2] + math.sin(a) * lean)
-        stem(p, [foot, top], 0.004, 0.0025, "stem", sides=3)
-        bud(p, top, UP, 0.07, 0.012, "petal", sides=3, fat=0.6)
+    spots = bush(p, (0.0, 0.11, 0.0), (0.26, 0.14, 0.26), 110, 0.09, 0.016, rng, lumps=2, core=0.7)
+    for k in range(60):  # the stalks grow out of the mound like the pins of a cushion, each with a spike of two buds
+        at, out = spots[rng.randrange(len(spots))]
+        d = norm(add(out, (0.0, 0.6, 0.0)))
+        top = add(at, mul(d, rng.uniform(0.24, 0.34)))
+        stem(p, [at, top], 0.004, 0.0025, "stem", sides=3)
+        bud(p, top, UP, 0.05, 0.011, "petal", sides=3)
+        bud(p, add(top, (0.0, 0.045, 0.0)), UP, 0.05, 0.011, "petal~3", sides=3)
     return [p]
 
 
 def oleander_pieces():
     rng = random.Random(71)
     p = Part("oleander0", 71)
-    H = [2.0 + 0.3 * rng.random() for _ in range(14)]
-    for k in range(14):  # the stems, many upright from the ground
+    masses = [((0.0, 1.35, 0.0), (0.65, 0.60, 0.60)), ((0.35, 0.85, 0.2), (0.5, 0.5, 0.45)),
+              ((-0.35, 0.80, -0.15), (0.5, 0.5, 0.45)), ((0.05, 0.55, -0.35), (0.5, 0.5, 0.45))]
+    spots = []
+    for at, size in masses:
+        spots += bush(p, at, size, 130, 0.20, 0.05, rng, lumps=3, core=0.6, lift=0.6, hang=-0.2)
+    for k in range(8):  # eight thin stems below: only the bottom 0.4 m shows
         a = k * GOLDEN
-        base = (math.cos(a) * 0.18 * rng.uniform(0.2, 1.0), 0.0, math.sin(a) * 0.18 * rng.uniform(0.2, 1.0))
-        lean = (math.cos(a + 0.5), 0.0, math.sin(a + 0.5))  # the stems splay out
-        pts = [base]
-        for j in range(1, 4):
-            t = j / 3.0
-            pts.append((base[0] + lean[0] * 0.25 * t * H[k], H[k] * t, base[2] + lean[2] * 0.25 * t * H[k]))
-        stem(p, pts, 0.024, 0.010, "bark", sides=3)
-        top = pts[-1]
-        for node in range(7):  # whorls of three leaves on the stem
-            h = 0.3 + 0.28 * node
-            if h > H[k] - 0.25:
-                break
-            at = lerp(pts[max(0, min(2, int(h / H[k] * 3)))], pts[min(3, int(h / H[k] * 3) + 1)], rng.random())
-            for j in range(3):
-                b = a + node * 0.7 + j * TAU / 3.0
-                d = norm((math.cos(b), 0.25, math.sin(b)))
-                leaf2(p, at, d, rng.uniform(0.15, 0.19), 0.024, rng.choice(["leaf_low", "leaf", "leaf_high"]), at, lift=0.01)
-        for f in range(8):  # loose bunches of blossom at the top
-            b = a + f * 0.8
-            at = add(top, (math.cos(b) * 0.07, rng.uniform(-0.05, 0.05), math.sin(b) * 0.07))
-            d = norm((math.cos(b), 0.6, math.sin(b)))
-            blossom(p, at, d, 5, 0.03, 0.034, "petal~%d" % rng.randint(0, 1), heart="heart", heart_r=0.008, cup=0.3, turn=rng.uniform(0, 1))
+        r = 0.25 * rng.uniform(0.4, 1.0)
+        base = (math.cos(a) * r, 0.0, math.sin(a) * r)
+        stem(p, [base, (base[0] * 1.1, 0.2, base[2] * 1.1), (base[0] * 1.2, 0.4, base[2] * 1.2)], 0.02, 0.012, "bark", sides=3)
+    high = [q for q in spots if q[0][1] > 0.8]
+    for _ in range(16):  # bunches of six blossoms on the upper two thirds, pushed out from the surface
+        at, out = high[rng.randrange(len(high))]
+        for _j in range(6):
+            o = norm(add(out, (rng.uniform(-0.3, 0.3), rng.uniform(-0.2, 0.2), rng.uniform(-0.3, 0.3))))
+            q = add(add(at, (rng.uniform(-0.06, 0.06), rng.uniform(-0.04, 0.04), rng.uniform(-0.06, 0.06))), mul(o, 0.04))
+            blossom(p, q, o, 5, 0.035, 0.04, "petal~%d" % rng.randint(0, 1), blunt=0.6, cup=0.3, turn=rng.uniform(0, 1))
     return [p]
 
 
 def pear_pieces():
     rng = random.Random(81)
     p = Part("pricklypear0", 81)
-    pads = []  # [centre, u, v, n]
+    pads = []  # (centre, up, face, side) of every pad standing
 
-    def make_pad(c, n, rx, rz):
-        u = norm(cross(n, UP if abs(n[1]) < 0.95 else (1.0, 0.0, 0.0)))
-        v = cross(n, u)
-        rings = []
-        for h, s in ((0.015, 0.8), (0.0, 1.0), (-0.015, 0.8)):
-            ring = []
-            for k in range(9):
-                a = TAU * k / 9
-                ring.append(add(add(c, mul(n, h)), (u[0] * math.cos(a) * rx * s + v[0] * math.sin(a) * rz * s,
-                                                    u[1] * math.cos(a) * rx * s + v[1] * math.sin(a) * rz * s,
-                                                    u[2] * math.cos(a) * rx * s + v[2] * math.sin(a) * rz * s)))
-            rings.append(ring)
-        for j in range(2):
-            for k in range(9):
-                k1 = (k + 1) % 9
-                p.quad(rings[j][k], rings[j][k1], rings[j + 1][k1], rings[j + 1][k], "leaf" + rng.choice(["", "~-1", "~1"]), c)
-        for j, h in ((0, 1.0), (2, -1.0)):
-            mid = add(c, mul(n, 0.02 * h))
-            for k in range(9):
-                p.tri(rings[j][k], rings[j][(k + 1) % 9], mid, "leaf_high" if h > 0 else "leaf_low", add(c, mul(n, -0.1 * h)))
-        pads.append([c, u, v, n, rx, rz])
+    def make_pad(foot, up, level):
+        """An egg-shaped paddle standing on foot, its long axis up, its flat side towards the face from level."""
+        f = norm(cross(up, level))
+        s = cross(f, up)
+        c = add(foot, mul(up, 0.13))
+        ring = []
+        for k in range(12):
+            t = TAU * k / 12
+            y = 0.14 * math.cos(t)
+            x = 0.095 * math.sin(t) * (1.0 + 0.25 * math.cos(t))
+            ring.append(add(c, add(mul(up, y), mul(s, x))))
+        front = [add(q, mul(f, 0.0175)) for q in ring]
+        back = [add(q, mul(f, -0.0175)) for q in ring]
+        fc, bc = add(c, mul(f, 0.0175)), add(c, mul(f, -0.0175))
+        for k in range(12):
+            k1 = (k + 1) % 12
+            p.tri(fc, front[k], front[k1], "leaf_high", c)
+            p.tri(bc, back[k1], back[k], "leaf_low", c)
+            p.quad(front[k], front[k1], back[k1], back[k], "leaf", c)
+        for sgn in (1.0, -1.0):  # spines in rows on both flat faces
+            for _ in range(8):
+                y, x = rng.uniform(-0.11, 0.11), rng.uniform(-0.06, 0.06)
+                q = add(add(c, mul(f, sgn * 0.0175)), add(mul(up, y), mul(s, x)))
+                dd = norm(add(mul(f, sgn), mul(up, 0.2)))
+                tip = add(q, mul(dd, 0.02))
+                p.tri(add(q, mul(s, 0.003)), add(q, mul(s, -0.003)), tip, "seed", c)
+        pads.append((c, up, f, s))
+        return pads[-1]
 
-    root_n = norm((0.2, 1.0, 0.1))
-    make_pad((0.0, 0.05, 0.0), root_n, 0.15, 0.11)
-    for k in range(13):  # each new pad grows out of the edge of one of the ones before it
-        par = pads[max(0, len(pads) - 1 - rng.randint(0, 2))]
-        c0, u0, v0, n0, rx0, rz0 = par
-        a = rng.uniform(0, TAU)
-        d = norm(add(mul(u0, math.cos(a)), mul(v0, math.sin(a))))
-        d = norm(add(d, (0.0, 0.6, 0.0)))  # the pads lean up, as the plant grows
-        rx, rz = 0.14 * rng.uniform(0.9, 1.05), 0.10 * rng.uniform(0.95, 1.05)
-        top_y = max(q[0][1] for q in pads)
-        c = add(c0, (d[0] * 0.12, top_y - c0[1] + rng.uniform(0.08, 0.11), d[2] * 0.12))
-        c = (max(-0.2, min(0.2, c[0])), c[1], max(-0.2, min(0.2, c[2])))
-        n = norm(add(add(mul(d, rng.uniform(0.5, 0.9)), mul(n0, rng.uniform(0.2, 0.4))), (0.0, 0.6, 0.0)))
-        make_pad(c, n, rx, rz)
-        # spines: single triangles standing on the new pad's upper face
-        _, u1, v1, n1, rx1, _rz1 = pads[-1]
-        for _ in range(10):
-            ang = rng.uniform(0, TAU)
-            r = rng.uniform(0.3, 0.9) * rx1
-            q = add(add(c, mul(n1, 0.03)), add(mul(u1, math.cos(ang) * r), mul(v1, math.sin(ang) * r)))
-            tip = add(q, mul(add(n1, mul(u1, math.cos(ang) * 0.3)), 0.03))
-            side = norm(cross(n1, u1))
-            p.tri(add(q, mul(side, 0.006)), add(q, mul(side, -0.006)), tip, "seed", c)
+    def child(par):
+        c, up, f, s = par
+        a = rng.uniform(-0.9, 0.9)
+        foot = add(add(c, mul(up, 0.13 * math.cos(a))), mul(s, 0.09 * math.sin(a)))
+        o = norm(sub(foot, c))
+        up2 = norm(add(add(mul(up, 0.6), mul(o, 0.7)), (0.0, 0.3, 0.0)))
+        psi = rng.uniform(0, TAU)
+        return make_pad(foot, up2, (math.cos(psi), 0.0, math.sin(psi)))
 
-    for k in range(4):  # a few yellow flowers and red fruits along the upper edges
-        c, u, v, n = pads[k * 3 + 1][:4]
-        at = add(c, mul(n, 0.03))
-        blossom(p, at, norm(add(n, (0.0, 0.5, 0.0))), 5, 0.035, 0.04, "petal", heart="heart", heart_r=0.009, cup=0.2, turn=rng.uniform(0, 1))
-        fr = add(add(c, mul(u, 0.12)), (0.0, 0.05, 0.0))
-        bud(p, fr, (0.0, 1.0, 0.0), 0.05, 0.015, "fruit", sides=4)
+    grounds = []
+    for i in range(3):  # three on the ground, leaning apart
+        phi = i * TAU / 3 + 0.4
+        o = (math.cos(phi), 0.0, math.sin(phi))
+        th = rng.uniform(0.2, 0.6)
+        up = norm(add(mul(o, math.sin(th)), mul(UP, math.cos(th))))
+        psi = rng.uniform(0, TAU)
+        grounds.append(make_pad(mul(o, 0.04), up, (math.cos(psi), 0.0, math.sin(psi))))
+    kids = []
+    for g, n in zip(grounds, (3, 2, 3)):
+        for _ in range(n):
+            kids.append(child(g))
+    for idx in (0, 2, 4, 5, 7):  # five grandchildren
+        child(kids[idx])
+
+    tops = sorted(pads, key=lambda q: -q[0][1])[:3]
+    for q in tops[:2]:  # flowers on the upper edge of the top pads
+        edge = add(q[0], mul(q[1], 0.14))
+        blossom(p, edge, q[1], 5, 0.035, 0.04, "petal", heart="heart", heart_r=0.009, cup=0.2, turn=rng.uniform(0, 1))
+    edge = add(tops[2][0], mul(tops[2][1], 0.14))
+    bud(p, edge, tops[2][1], 0.05, 0.014, "fruit", sides=4)
     return [p]
 
 
