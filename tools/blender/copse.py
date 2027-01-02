@@ -3,7 +3,7 @@ import math
 import random
 
 from kit import Part, add, sub, mul, norm, cross
-from green import TAU, GOLDEN, UP, way, across, bend, leaf, blade, stem, bell, bud, blossom
+from green import TAU, GOLDEN, UP, way, across, bend, leaf, blade, stem, bell, bud, blossom, bush
 
 
 def along(pts, t):
@@ -21,7 +21,7 @@ def tangent(pts, t):
 
 
 def lobe(p, foot, d, far, wide, slot, under):
-    """A pointed lobe of a cut leaf, two triangles: a V from foot to its tip, widest halfway."""
+    """A pointed lobe, two triangles: a V from foot to its tip, widest halfway. wide is the half width."""
     d = norm(d)
     side = across(d)
     tip = add(foot, mul(d, far))
@@ -39,138 +39,145 @@ def spiny(p, foot, d, far, wide, slot, under):
     for s in (-1.0, 1.0):
         m = add(add(foot, mul(d, far * 0.45)), mul(side, s * wide))
         spine = add(add(foot, mul(d, far * 0.72)), mul(side, s * wide * 1.45))
-        p.tri(foot, m, tip, slot, under) if s > 0 else p.tri(foot, tip, m, slot, under)
+        p.tri(foot, m, tip, slot, under)
         p.tri(m, spine, tip, slot, under)
 
 
+def feather(p, rib, pairs, lmax, wide, rng, base, side_only=True):
+    """Leaflets down both sides of a rib, evenly spaced, each standing out sideways and a little forward: a closed feather."""
+    for j in range(pairs):
+        t = 0.06 + 0.9 * j / (pairs - 1)
+        at = along(rib, t)
+        run = tangent(rib, t)
+        side = across(run)
+        ln = lmax * math.sin(math.pi * t ** 0.75) + 0.02
+        for s in (-1.0, 1.0):
+            dr = norm(add(add(mul(side, s), mul(run, 0.35)), mul(UP, 0.1)))
+            k2 = rng.randint(-1, 1) + (1 if t > 0.8 else 0)
+            slot = base + ("~%d" % k2 if k2 else "")
+            yield at, dr, ln, slot
+
+
 def fern(name, seed):
-    """A shuttlecock: long fronds from one crown, rising steeply and arching over, each a rib with pairs of narrow pointed
-    leaflets, longest a third of the way along. Two young fronds in the middle are still rolled up like a crozier."""
+    """A shuttlecock: thirteen fronds from one crown, rising and arching over, each a closed feather of pairs of leaflets that
+    stand out sideways and overlap. The lower fronds lie out flatter and darker, the inner ones stand up and are lighter.
+    Two young fronds in the middle are still rolled up like a crozier, thicker."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(11):
-        a = k * GOLDEN + rng.uniform(-0.15, 0.15)
-        young = k in (3, 7)
-        foot = (math.cos(a) * 0.02, 0.01, math.sin(a) * 0.02)
-        if young:
-            pts = bend(foot, way(a, 1.3), 0.26, 5.0, 6)
-            lmax, pairs = 0.05, 6
-        else:
-            pts = bend(foot, way(a + rng.uniform(-0.1, 0.1), rng.uniform(1.1, 1.25)), rng.uniform(1.0, 1.1), rng.uniform(0.85, 0.95), 4)
-            lmax, pairs = 0.14, 10
-        stem(p, pts, 0.0045, 0.0018, "stem", sides=3)
-        for j in range(pairs):
-            t = 0.08 + 0.9 * j / (pairs - 1)
-            at = along(pts, t)
-            run = tangent(pts, t)
-            side = across(run)
-            shape = t / 0.33 if t < 0.33 else 1.0 - 0.85 * (t - 0.33) / 0.67
-            ln = lmax * max(0.12, shape)
-            for s in (-1.0, 1.0):
-                dr = norm(add(add(mul(run, 0.8), mul(side, s * 0.7)), mul(UP, 0.12 if young else 0.15)))
-                base = "leaf_low" if t < 0.3 else "leaf_high" if t > 0.82 else "leaf"
-                k2 = rng.randint(-1, 1)
-                slot = base + ("~%d" % k2 if k2 else "")
-                leaf(p, at, dr, ln, ln * 0.5, slot, droop=0.7, fold=0.18, widest=0.3, steps=1)
+    for k in range(13):
+        a = k * GOLDEN + rng.uniform(-0.12, 0.12)
+        foot = (math.cos(a) * 0.03, 0.01, math.sin(a) * 0.03)
+        if k in (4, 9):
+            rib = bend(foot, way(a, 1.3), 0.3, 5.0, 6)
+            stem(p, rib, 0.010, 0.006, "stem", sides=3)
+            for at, dr, ln, slot in feather(p, rib, 6, 0.06, 0.03, rng, "leaf_high"):
+                leaf(p, at, dr, ln * 0.5, 0.03, slot, droop=0.3, fold=0.15, widest=0.4, steps=1)
+            continue
+        lean = rng.uniform(1.15, 1.3)
+        rib = bend(foot, way(a + rng.uniform(-0.08, 0.08), lean), rng.uniform(0.75, 0.95), 1.5, 4)
+        stem(p, rib, 0.0045, 0.0018, "stem", sides=3)
+        base = "leaf_low" if lean > 1.22 else "leaf_high"
+        for at, dr, ln, slot in feather(p, rib, 14, 0.17, 0.055, rng, base):
+            leaf(p, at, dr, ln, 0.055, slot, droop=0.3, fold=0.15, widest=0.4, steps=1)
     return p
 
 
 def bracken(name, seed):
-    """Four upright stalks, each dividing near the top into three fronds that lie nearly level, in a triangle. The fronds are
-    finely cut: pairs of small pinnules along each rib. One frond on one stalk is turning brown."""
+    """Five stalks, 0.7 to 1.1 m, from feet 0.15 m apart. Each carries three pairs of side fronds, and one at the end, from half
+    its height up. The fronds lie nearly level, longest lowest, each a closed feather of seven pairs of small leaflets. Together
+    they make a layered roof. Leaflets are two triangles each, so that the whole plant stays within its budget."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(4):
-        a = k * GOLDEN * 1.3 + rng.uniform(-0.15, 0.15)
-        foot = (math.cos(a) * 0.06, 0.0, math.sin(a) * 0.06)
-        stalk = bend(foot, way(a, 1.45), rng.uniform(0.8, 1.1), 0.25, 3)
-        stem(p, stalk, 0.012, 0.006, "stem", sides=3)
-        top = stalk[-1]
+    for k in range(5):
+        foot = ((k - 2) * 0.15, 0.0, rng.uniform(-0.04, 0.04))
+        a = rng.uniform(-0.3, 0.3)
+        H = rng.uniform(0.7, 1.1)
+        stalk = bend(foot, way(a, 1.45), H, 0.2, 3)
+        stem(p, stalk, 0.017, 0.009, "stem", sides=3)
+        fronds = []
         for j in range(3):
-            phi = a + (j - 1) * 1.05 + rng.uniform(-0.12, 0.12)
-            ln = rng.uniform(0.28, 0.32) if j == 1 else rng.uniform(0.22, 0.26)
-            rib = bend(top, way(phi, rng.uniform(-0.05, 0.05)), ln, 0.3, 2)
-            stem(p, rib, 0.006, 0.002, "stem", sides=3)
-            brown = k == 2 and j == 0
-            for q in range(8):
-                t = 0.14 + 0.84 * q / 7
-                at = along(rib, t)
-                run = tangent(rib, t)
-                side = across(run)
-                size = 0.11 * max(0.45, math.sin(math.pi * min(t * 0.9 + 0.1, 1.0)))
-                for s in (-1.0, 1.0):
-                    dr = norm(add(add(mul(run, 0.6), mul(side, s)), mul(UP, 0.3)))
-                    if brown and q > 2:
-                        base = "scar"
-                    else:
-                        base = "leaf_low" if t < 0.35 else "leaf_high" if t > 0.8 else "leaf"
-                    k2 = rng.randint(-1, 1)
-                    slot = base + ("~%d" % k2 if k2 else "")
-                    leaf(p, at, dr, size, size * 0.42, slot, droop=0.3, fold=0.2, widest=0.35, steps=1)
+            t = 0.32 + 0.16 * j
+            for s in (-1.0, 1.0):
+                fronds.append((t, a + s * (1.2 + 0.1 * j), 0.45 - 0.08 * j))
+        fronds.append((1.0, a + rng.uniform(-0.2, 0.2), 0.25))
+        for n, (t, phi, ln) in enumerate(fronds):
+            at = along(stalk, t)
+            rib = bend(at, way(phi, rng.uniform(-0.05, 0.05)), ln, 0.25, 2)
+            stem(p, rib, 0.004, 0.002, "stem", sides=3)
+            brown = k == 2 and n == 0
+            for at2, dr, lf, slot in feather(p, rib, 7, 0.13, 0.05, rng, "leaf"):
+                base = "scar" if brown else ("leaf_low" if t < 0.6 else "leaf_high" if t > 0.95 else "leaf")
+                slot = base + slot[len("leaf"):]
+                lobe(p, at2, dr, lf, lf * 0.3, slot, add(at2, (0.0, -1.0, 0.0)))
     return p
 
 
 def bluebells(name, seed):
-    """Six stalks that droop at the top to one side, each with four open bells hanging from the bend and a bud at the tip,
-    over a tuft of long strap leaves."""
+    """Seven stalks, 0.40 to 0.50 m, standing upright and bending over only in the last third. Six narrow bells hang from each,
+    all on the side it bends to. Fourteen strap leaves, blue-green, rise and bend over."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(6):
+    for k in range(7):
         a = k * GOLDEN + rng.uniform(-0.2, 0.2)
-        r = 0.03 + 0.10 * math.sqrt((k + 0.5) / 6)
+        r = 0.03 + 0.10 * math.sqrt((k + 0.5) / 7)
         foot = (math.cos(a) * r, 0.0, math.sin(a) * r)
-        pts = bend(foot, way(a, 1.5), rng.uniform(0.55, 0.62), 1.2, 2)
+        H = rng.uniform(0.40, 0.50)
+        m1 = (foot[0], foot[1] + H * 0.35, foot[2])
+        m2 = (foot[0], foot[1] + H * 0.68, foot[2])
+        bent = bend(m2, way(a, 1.2), H * 0.32, 1.3, 2)
+        pts = [foot, m1, m2] + bent[1:]
         stem(p, pts, 0.0085, 0.0045, "stem", sides=3)
-        lean = a + rng.uniform(-0.3, 0.3)
-        for j in range(4):
-            t = 0.42 + 0.17 * j
-            ang = lean + rng.uniform(-0.4, 0.4)
-            d = norm((math.cos(ang) * 0.45, -1.0, math.sin(ang) * 0.45))
-            bell(p, along(pts, t), d, 0.026, 0.0055, 0.0125, "petal~%d" % rng.randint(0, 1), lip="petal_low", sides=3)
-        bud(p, pts[-1], way(lean, 0.6), 0.028, 0.006, "petal", sides=3)
-    for k in range(5):
-        a = k * 1.3 + rng.uniform(-0.3, 0.3)
-        blade(p, (math.cos(a) * 0.02, 0.0, math.sin(a) * 0.02), way(a, 0.25), 0.30, 0.035, "leaf" if k % 2 else "leaf_high", droop=0.9, steps=2)
+        for j in range(6):
+            t = 0.55 + 0.08 * j
+            ang = a + rng.uniform(-0.25, 0.25)
+            d = norm((math.cos(ang) * 0.35, -1.0, math.sin(ang) * 0.35))
+            bell(p, along(pts, t), d, 0.055, 0.012, 0.024, "petal~%d" % rng.randint(0, 1), lip="petal_low", sides=3)
+        bud(p, pts[-1], way(a, 0.4), 0.03, 0.008, "petal", sides=3)
+    for k in range(14):
+        a = k * 2.4 + rng.uniform(-0.3, 0.3)
+        blade(p, (math.cos(a) * 0.02, 0.0, math.sin(a) * 0.02), way(a, 0.9), 0.30, 0.022, "leaf" if k % 2 else "leaf_low", droop=0.9, steps=2)
     return p
 
 
 def anemone(name, seed):
-    """Wood anemone: eight stalks, each with a collar of three deeply cut leaves two thirds of the way up, and one white flower
-    of six pointed petals and a yellow heart, over a carpet of leaves at the foot."""
+    """Wood anemone: thirteen stalks, each with a collar of three deeply cut leaves two thirds of the way up, and one white flower
+    of six pointed petals and a yellow heart. Two basal leaves at each foot make the carpet."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(8):
+    for k in range(13):
         a = k * GOLDEN + rng.uniform(-0.2, 0.2)
-        r = 0.05 + 0.18 * math.sqrt((k + 0.5) / 8)
+        r = 0.03 + 0.10 * math.sqrt((k + 0.5) / 13)
         foot = (math.cos(a) * r, 0.0, math.sin(a) * r)
         pts = bend(foot, way(a + rng.uniform(-0.3, 0.3), 1.4), rng.uniform(0.12, 0.17), 0.15, 2)
         stem(p, pts, 0.0032, 0.0022, "stem", sides=3)
         c = along(pts, 0.62)
-        for j in range(3):  # the collar: three leaves, each cut into two lobes
+        for j in range(3):
             psi = a + rng.uniform(-0.3, 0.3) + j * TAU / 3
             for s in (-0.3, 0.3):
                 lobe(p, c, way(psi + s, 0.05), 0.06, 0.014, "leaf" if j != 1 else "leaf_high", add(c, (0.0, -1.0, 0.0)))
-        for s in (-0.5, 0.0, 0.5):  # a basal leaf, cut in three, lying on the ground
-            lobe(p, foot, way(a + s, 0.08), 0.06, 0.014, "leaf_low", add(foot, (0.0, -1.0, 0.0)))
+        for lf in (0.0, 2.1):
+            for s in (-0.4, 0.0, 0.4):
+                lobe(p, foot, way(a + lf + s, 0.08), 0.07, 0.016, "leaf_low", add(foot, (0.0, -1.0, 0.0)))
         top = pts[-1]
         d = norm((math.cos(a) * 0.3, 1.0, math.sin(a) * 0.3))
-        blossom(p, top, d, 6, 0.024, 0.020, "petal", heart="heart", heart_r=0.0055, cup=0.2, turn=rng.uniform(0, 1), blunt=0.0)
+        blossom(p, top, d, 6, 0.034, 0.028, "petal", heart="heart", heart_r=0.008, cup=0.2, turn=rng.uniform(0, 1), blunt=0.0)
     return p
 
 
 def bramble(name, seed):
-    """Seven long thorny canes (wood) that leap up and arch over to the ground, with leaves in threes all along them, a few white
-    five-petalled flowers, and clusters of berries, red and black."""
+    """A low thicket, 1.6 m across and 0.8 m high, that you cannot see through: a dense bush of leaves with nine long canes leaping
+    out of it and touching the ground, each with leaves in threes, twelve white blossoms and nine bunches of berries outside."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(7):
+    spots = bush(p, (0.0, 0.32, 0.0), (0.65, 0.36, 0.60), 260, 0.11, 0.075, rng, core=0.5)
+    for k in range(9):
         a = k * GOLDEN + rng.uniform(-0.3, 0.3)
-        foot = (math.cos(a) * 0.05, 0.0, math.sin(a) * 0.05)
-        pts = bend(foot, way(a + rng.uniform(-0.25, 0.25), rng.uniform(1.3, 1.4)), rng.uniform(1.7, 1.85), rng.uniform(2.6, 2.8), 6)
+        foot = (math.cos(a) * 0.08, 0.02, math.sin(a) * 0.08)
+        pts = bend(foot, way(a + rng.uniform(-0.25, 0.25), rng.uniform(1.3, 1.4)), rng.uniform(1.35, 1.5), rng.uniform(2.6, 2.8), 6)
         pts = [(q[0], max(q[1], 0.0), q[2]) for q in pts]
-        stem(p, pts, 0.014, 0.005, "bark", sides=3)
-        for j in range(7):
-            t = 0.1 + 0.85 * j / 6 + rng.uniform(-0.03, 0.03)
+        stem(p, pts, 0.024, 0.008, "bark", sides=3)
+        for j in range(9):
+            t = 0.12 + 0.85 * j / 8 + rng.uniform(-0.02, 0.02)
             at = along(pts, t)
             run = tangent(pts, t)
             side = across(run)
@@ -180,111 +187,88 @@ def bramble(name, seed):
                 th = turn + n * TAU / 3
                 d = norm(add(mul(run, 0.25), add(mul(side, math.cos(th)), mul(up, math.sin(th)))))
                 base = ("leaf_low", "leaf", "leaf", "leaf_high")[rng.randint(0, 3)]
-                k2 = rng.randint(-1, 1)
-                leaf(p, at, d, 0.1, 0.07, base + ("~%d" % k2 if k2 else ""), droop=0.6, fold=0.2, widest=0.45, steps=1)
-        for j in range(2):
-            t = 0.3 + 0.5 * j + rng.uniform(-0.05, 0.05)
-            at = along(pts, t)
-            d = norm((math.cos(a + j) * 0.5, 1.0, math.sin(a + j) * 0.5))
-            blossom(p, add(at, mul(d, 0.01)), d, 5, 0.022, 0.02, "petal", cup=0.2, turn=rng.uniform(0, 1), blunt=0.0)
-        for j in range(2):
-            t = 0.5 + 0.35 * rng.random()
-            at = along(pts, t)
-            hang = norm((math.cos(a + 2.0 * j) * 0.4, -1.0, math.sin(a + 2.0 * j) * 0.4))
-            for q in range(3):
-                off = (rng.uniform(-0.02, 0.02), -0.024 * q, rng.uniform(-0.02, 0.02))
-                bud(p, add(at, off), hang, 0.026, 0.012, "fruit" if (k + j) % 2 else "seed", sides=4)
+                leaf(p, at, d, 0.12, 0.08, base, droop=0.6, fold=0.2, widest=0.45, steps=1)
+    for q, out in rng.sample(spots, 12):
+        blossom(p, add(q, mul(out, 0.02)), out, 5, 0.03, 0.03, "petal", cup=0.2, turn=rng.uniform(0, 1), blunt=0.7)
+    for q, out in rng.sample(spots, 9):
+        for n in range(5):
+            off = (rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02))
+            bud(p, add(add(q, mul(out, 0.02)), off), norm(add(out, (0.0, -0.6, 0.0))), 0.03, 0.016, "fruit" if n % 2 else "seed", sides=4)
     return p
 
 
-def shell(p, at, size, slot, n=8):
-    """A dark lump inside the leaves: two bands of an ellipsoid between two poles. 40 triangles."""
-    def ring(lat):
-        c, s = math.cos(lat), math.sin(lat)
-        return [(at[0] + math.cos(TAU * i / n) * c * size[0], at[1] + s * size[1], at[2] + math.sin(TAU * i / n) * c * size[2]) for i in range(n)]
-    hi, lo = ring(math.radians(45)), ring(math.radians(-45))
-    top = (at[0], at[1] + size[1] * 0.95, at[2])
-    bot = (at[0], at[1] - size[1] * 0.95, at[2])
-    for i in range(n):
-        j = (i + 1) % n
-        p.tri(top, hi[i], hi[j], slot, at)
-        p.quad(hi[i], hi[j], lo[j], lo[i], slot, at)
-        p.tri(bot, lo[j], lo[i], slot, at)
+def spines_and_berries_on(p, spots, rng, slots):
+    """Holly: spiny leaves and berry bunches on the outside, at the places green.bush returns."""
+    for q, out in rng.sample(spots, 120):
+        d = norm(add(out, (rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.1), rng.uniform(-0.3, 0.3))))
+        spiny(p, add(q, mul(out, 0.01)), d, 0.13, 0.05, slots(out), add(q, mul(out, -0.5)))
+    for q, out in rng.sample(spots, 12):
+        for n in range(5):
+            off = (rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03))
+            bud(p, add(add(q, mul(out, 0.03)), off), out, 0.04, 0.02, "fruit", sides=4)
 
 
 def holly(name, seed):
-    """A dense dark cone of four tiers of glossy leaves with spiny edges, and clusters of red berries."""
+    """A dark bush shaped like an egg with a pointed top, two metres high and 1.4 m wide: four overlapping masses of uneven size
+    and place, leaves down to 0.15 m, spiny leaves over the outside, and bunches of red berries. Two thin trunks below."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    tiers = [(0.30, 0.62, 0.44), (0.72, 0.50, 0.40), (1.12, 0.38, 0.36), (1.48, 0.24, 0.30)]
-    for y, w, hgt in tiers:
-        at = (0.0, y, 0.0)
-        size = (w, hgt, w)
-        shell(p, at, (w * 0.8, hgt * 0.8, w * 0.8), "leaf_low")
-        for _ in range(80):  # leaves on the outside and well inside, so the dark core does not show as a column
-            a = rng.uniform(0, TAU)
-            yy = rng.uniform(-0.5, 0.95)
-            o = (math.cos(a) * math.sqrt(1 - yy * yy), yy, math.sin(a) * math.sqrt(1 - yy * yy))
-            s = rng.uniform(0.55, 1.0)
-            q = (at[0] + o[0] * size[0] * s, at[1] + o[1] * size[1] * s, at[2] + o[2] * size[2] * s)
-            out = norm((o[0] / size[0], o[1] / size[1], o[2] / size[2]))
-            d = norm(add(mul(out, 0.9), (rng.uniform(-0.4, 0.4), rng.uniform(-0.35, 0.2), rng.uniform(-0.4, 0.4))))
-            ln = rng.uniform(0.14, 0.17)
-            base = "leaf_high" if out[1] > 0.3 else "leaf_low" if out[1] < -0.2 else "leaf"
-            k2 = rng.randint(-1, 1)
-            spiny(p, add(q, mul(out, 0.01)), d, ln, ln * 0.45, base + ("~%d" % k2 if k2 else ""), add(q, mul(out, -0.5)))
-        for _ in range(4):
-            a = rng.uniform(0, TAU)
-            yy = rng.uniform(-0.1, 0.8)
-            o = (math.cos(a) * math.sqrt(1 - yy * yy), yy, math.sin(a) * math.sqrt(1 - yy * yy))
-            q = (at[0] + o[0] * size[0], at[1] + o[1] * size[1], at[2] + o[2] * size[2])
-            out = norm((o[0] / size[0], o[1] / size[1], o[2] / size[2]))
-            bud(p, add(q, mul(out, 0.03)), out, 0.034, 0.016, "fruit", sides=4)
+    for x, z in ((0.05, 0.0), (-0.04, 0.04)):
+        stem(p, [(x, 0.0, z), (x + 0.01, 0.35, z), (x + 0.02, 0.7, z)], 0.018, 0.010, "bark", sides=3)
+    spots = []
+    masses = [((0.08, 0.62, -0.05), (0.66, 0.50, 0.62), 150), ((-0.10, 1.05, 0.06), (0.58, 0.50, 0.56), 120),
+              ((0.05, 1.45, 0.08), (0.44, 0.42, 0.44), 100), ((0.00, 1.80, 0.00), (0.26, 0.28, 0.26), 50)]
+    for at, size, n in masses:
+        spots += bush(p, at, size, n, 0.13, 0.07, rng, lumps=4, core=0.72)
+    spines_and_berries_on(p, spots, rng, lambda out: "leaf_high" if out[1] > 0.3 else "leaf")
     return p
 
 
-def toadstool(p, at, h, cap, rng, stalk_slot, under_slot, tilt=0.0, fat=1.0, skirt=False, warts=False, button=False):
-    """A toadstool or bolete of height h at `at`: a stalk thick at the foot, a rounded cap with a rim, an underside (unless it is
-    still a button), and on a fly agaric a skirt and white warts. Five sides to the stalk and cap."""
-    n = 5
-
+def toadstool(p, at, h, cap, rng, under_slot, radii, tilt=0.0, skirt=False, warts=False, button=False, bolete=False, n=8):
+    """A toadstool or bolete of height h at `at`. radii: the stalk at its foot, its belly and its top, in units of h. A fly agaric
+    has a dome cap with a rim, an underside, a skirt and nine warts; a bolete a half ball, pale pores under. Eight sides."""
     def pos(x, y, z):
         return (at[0] + x + tilt * y, at[1] + y, at[2] + z)
 
     def ring(y, r, phase=0.0):
         return [pos(math.cos(TAU * i / n + phase) * r, y, math.sin(TAU * i / n + phase) * r) for i in range(n)]
 
+    stalk_rows = [ring(0.0, radii[0] * h), ring(0.45 * h, radii[1] * h), ring(0.86 * h, radii[2] * h)]
     inside_stalk = pos(0.0, 0.4 * h, 0.0)
-    rows = [ring(0.0, 0.16 * h * fat), ring(0.5 * h, 0.11 * h * fat), ring(0.86 * h, 0.12 * h * fat)]
     for k in range(2):
         for i in range(n):
             j = (i + 1) % n
-            p.quad(rows[k][i], rows[k][j], rows[k + 1][j], rows[k + 1][i], stalk_slot, inside_stalk)
+            p.quad(stalk_rows[k][i], stalk_rows[k][j], stalk_rows[k + 1][j], stalk_rows[k + 1][i], "stem", inside_stalk)
     if skirt:
-        inner, outer = ring(0.6 * h, 0.12 * h * fat), ring(0.52 * h, 0.24 * h)
+        inner, outer = ring(0.62 * h, 0.10 * h), ring(0.56 * h, 0.20 * h)
         for i in range(n):
             j = (i + 1) % n
-            p.quad(inner[i], inner[j], outer[j], outer[i], "petal_low", pos(0.0, 0.3 * h, 0.0))
+            p.quad(inner[i], inner[j], outer[j], outer[i], "petal_low", pos(0.0, 0.4 * h, 0.0))
+    inside_cap = pos(0.0, 0.7 * h, 0.0)
     if button:
-        caprows = [ring(0.84 * h, 0.46 * h), ring(0.93 * h, 0.44 * h), ring(1.0 * h, 0.30 * h), ring(1.05 * h, 0.12 * h)]
+        caprows = [ring(0.80 * h, 0.30 * h), ring(0.93 * h, 0.34 * h), ring(1.04 * h, 0.24 * h)]
+        apex = pos(0.0, 1.10 * h, 0.0)
+    elif bolete:
+        caprows = [ring(0.86 * h, 0.50 * h), ring(1.04 * h, 0.45 * h), ring(1.22 * h, 0.30 * h)]
+        apex = pos(0.0, 1.36 * h, 0.0)
     else:
-        caprows = [ring(0.84 * h, 0.60 * h), ring(0.90 * h, 0.62 * h), ring(0.97 * h, 0.52 * h), ring(1.04 * h, 0.30 * h)]
-    for k in range(3):
+        caprows = [ring(0.80 * h, 0.50 * h), ring(0.88 * h, 0.52 * h), ring(1.00 * h, 0.44 * h), ring(1.10 * h, 0.26 * h)]
+        apex = pos(0.0, 1.15 * h, 0.0)
+    for k in range(len(caprows) - 1):
         for i in range(n):
             j = (i + 1) % n
-            p.quad(caprows[k][i], caprows[k][j], caprows[k + 1][j], caprows[k + 1][i], cap, pos(0.0, 0.7 * h, 0.0))
-    apex = pos(0.0, 1.08 * h if not button else 1.1 * h, 0.0)
-    p.fan(caprows[3], apex, cap, pos(0.0, 0.7 * h, 0.0))
+            p.quad(caprows[k][i], caprows[k][j], caprows[k + 1][j], caprows[k + 1][i], cap, inside_cap)
+    p.fan(caprows[-1], apex, cap, inside_cap)
     if not button:
-        under = ring(0.84 * h, 0.60 * h)
-        p.fan(under, pos(0.0, 0.80 * h, 0.0), under_slot, pos(0.0, 1.2 * h, 0.0))
+        under = ring(0.80 * h if not bolete else 0.86 * h, 0.50 * h)
+        p.fan(under, pos(0.0, (0.76 if not bolete else 0.84) * h, 0.0), under_slot, pos(0.0, 1.3 * h, 0.0))
     if warts:
-        for _ in range(3):
-            a = rng.uniform(0, TAU)
+        for i in range(9):
+            a = TAU * i / 9 + rng.uniform(-0.2, 0.2)
             rr = 0.36 * h
             w = pos(math.cos(a) * rr, 0.99 * h, math.sin(a) * rr)
-            ws = [pos(math.cos(a) * rr + math.cos(TAU * i / 3) * 0.05 * h, 0.99 * h, math.sin(a) * rr + math.sin(TAU * i / 3) * 0.05 * h) for i in range(3)]
-            p.fan(ws, add(w, (0.0, 0.05 * h, 0.0)), under_slot, sub(w, (0.0, 1.0, 0.0)))
+            ws = [pos(math.cos(a) * rr + math.cos(TAU * q / 3) * 0.045 * h, 0.99 * h, math.sin(a) * rr + math.sin(TAU * q / 3) * 0.045 * h) for q in range(3)]
+            p.fan(ws, add(w, (0.0, 0.045 * h, 0.0)), under_slot, sub(w, (0.0, 1.0, 0.0)))
 
 
 def moss(p, at, r, rng):
@@ -293,17 +277,17 @@ def moss(p, at, r, rng):
 
 
 def mushrooms(name, seed, kind):
-    """A troop of eight at different ages. kind 0: red fly agarics with white warts and a skirt, some still buttons. kind 1:
-    brown boletes with fat stalks and round cushioned caps, pale pores under."""
+    """A troop of eight at different ages, the tallest about 0.30 m. kind 0: red fly agarics with white warts and a skirt, two of
+    them still buttons. kind 1: dark chestnut boletes, half-ball caps and fat pale stalks."""
     rng = random.Random(seed)
     p = Part(name, seed)
     if kind == 0:
-        heights = [0.20, 0.17, 0.13, 0.22, 0.10, 0.16, 0.19, 0.08]
+        heights = [0.26, 0.22, 0.14, 0.24, 0.12, 0.19, 0.23, 0.10]
         buttons = {4, 7}
-        tilts = {1: 0.25, 5: -0.3}
+        tilts = {1: 0.2, 5: -0.25}
     else:
-        heights = [0.16, 0.20, 0.14, 0.22, 0.18, 0.12, 0.20, 0.09]
-        buttons = {5}
+        heights = [0.20, 0.17, 0.13, 0.19, 0.15, 0.11, 0.18, 0.10]
+        buttons = set()
         tilts = {2: 0.2, 6: -0.25}
     for i in range(8):
         a = i * GOLDEN + rng.uniform(-0.3, 0.3)
@@ -311,9 +295,10 @@ def mushrooms(name, seed, kind):
         at = (math.cos(a) * r, 0.0, math.sin(a) * r)
         h = heights[i]
         if kind == 0:
-            toadstool(p, at, h, "petal", rng, "stem", "petal_low", tilt=tilts.get(i, 0.0), skirt=i not in buttons, warts=i not in buttons, button=i in buttons)
+            toadstool(p, at, h, "petal", rng, "petal_low", (0.11, 0.09, 0.07), tilt=tilts.get(i, 0.0),
+                      skirt=i not in buttons, warts=i not in buttons, button=i in buttons)
         else:
-            toadstool(p, at, h, "seed", rng, "stem", "petal_low", tilt=tilts.get(i, 0.0), fat=1.25, button=i in buttons)
+            toadstool(p, at, h, "seed", rng, "petal_low", (0.14, 0.16, 0.11), tilt=tilts.get(i, 0.0), bolete=True)
     moss(p, (0.0, 0.0, 0.0), 0.06, rng)
     return p
 
