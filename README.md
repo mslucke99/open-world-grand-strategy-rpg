@@ -140,9 +140,16 @@ Good knobs to turn: `DIFFS` in `src/data/db.gd`, `HOURS_PER_SEC` in `game.gd` (w
 
 ## Tests
 
-`./run_tests.sh fates:0/18 shore ages fair` are the checks for the stories, the sea, the Second Age and the opening; `./playtest.sh OUTDIR fate sea age opening` plays them.
+From Git Bash, without opening a window:
+
+- `./run_tests.sh` runs every check at its everyday length, in under three minutes. Use it after every change.
+- `./run_tests.sh long` runs all of them at full length, with every seed and every day of war. Use it before a release and after changing the balance, the stories or the maps.
+- `./run_tests.sh loaf houses` or `./run_tests.sh long loaf houses` runs only those.
+
+It ends with a list of what failed, and with exit code 1 if anything did. A check is a function in `src/tests/tests.gd`. Where it has two lengths it asks `long` or `_few(few, all)`, so there is one copy of each. Use `_world(seed, hours)` for a world that is needed more than once: it is made once and copied.
+
+`./run_tests.sh fates shore ages fair` are the checks for the stories, the sea, the Second Age and the opening; `./playtest.sh OUTDIR fate sea age opening` plays them.
 `./bosses.sh NEW_OUTDIR` sends classes against the bosses and prints wins, length and phases. What is built and what is not is in [docs/design/PROGRESS.md](docs/design/PROGRESS.md).
-From Git Bash: `./run_tests.sh` runs headless checks in parallel (war balance, petitions, save/load, difficulty), every seed, in two to three minutes.
 `./playtest.sh OUTDIR towns melee mage bow explore input deeds soak ride cav raidend` plays the real game by script and saves screenshots.
 `./playtest.sh OUTDIR saves` checks playthroughs, slots, going back to an older save, and damaged and older files.
 `./playtest.sh OUTDIR journey` checks terrain coverage, foraging and camp interactions, and save/load.
