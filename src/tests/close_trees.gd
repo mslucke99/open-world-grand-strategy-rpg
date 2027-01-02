@@ -1,10 +1,14 @@
 extends RefCounted
-## The trees near you are drawn from the detailed parts (thicket.gd): each one taken out of its stand has exactly one finer one in its place,
+## What grows near you is drawn from the detailed parts (thicket.gd): each one taken out of its stand has exactly one finer one in its place,
 ## whoever is left behind gets the plain one back, and Light graphics have none.
+class Tiles: # and of the meadow
+	var list := []
+	func around(_p: Vector2, _reach: float) -> Array: return list.filter(func(n): return is_instance_valid(n))
 class Ground extends Node3D: # as much of the field as the thicket asks for
 	var player := Node3D.new()
 	var land := {"hx": 400.0, "hz": 400.0}
 	var _chunks := {}
+	var meadow := Tiles.new()
 	func flat(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
 	func _multi(m: Mesh, list: Array, _far: float) -> MultiMeshInstance3D:
 		var mm := MultiMesh.new()
@@ -16,6 +20,11 @@ class Ground extends Node3D: # as much of the field as the thicket asks for
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		return mi
+
+static func _low(t) -> int: # how many smaller plants are drawn finer
+	var n := 0
+	for g in t._low: for q: Array in t._low[g]: n += q[1].size()
+	return n
 
 static func check() -> void:
 	var was := Look.level
@@ -31,7 +40,7 @@ static func check() -> void:
 	for i in 2: for j in 2: # four pieces of land of 200 m about the middle
 		var mi := Node3D.new()
 		mi.position = Vector3(i * 200.0 - 200.0, 0, j * 200.0 - 200.0)
-		for kind in ["oak", "spruce", "willow"]:
+		for kind in ["oak", "spruce", "willow", "bush"]:
 			var list := []
 			for k in 60: list.append([Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.3)), Vector3(r.randf() * 200.0, 0, r.randf() * 200.0)), Color.WHITE])
 			var n := g._multi(Flora.mesh(kind, 0), list, 0.0)
@@ -40,12 +49,25 @@ static func check() -> void:
 			for q in list: all.append([kind, mi.position + q[0].origin])
 		g.add_child(mi)
 		g._chunks[Vector2i(i + 1, j + 1)] = mi
+	var tile := Node3D.new() # a piece of meadow with two tufts of grass, one of them by your feet
+	var tufts := PackedFloat32Array([1, 0, 0, 2, 0, 1, 0, 0, 0, 0, 1, 3, 1, 1, 1, 1, 1, 0, 0, 90, 0, 1, 0, 0, 0, 0, 1, 3, 1, 1, 1, 1])
+	var grass := MultiMeshInstance3D.new()
+	grass.multimesh = MultiMesh.new()
+	grass.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	grass.multimesh.use_colors = true
+	grass.multimesh.mesh = Flora.mesh("grass")
+	grass.multimesh.instance_count = 2
+	grass.multimesh.buffer = tufts
+	grass.set_meta("stand", [["grass", 0], tufts])
+	tile.add_child(grass)
+	g.add_child(tile)
+	g.meadow.list = [tile]
 	var t = preload("res://src/world3d/thicket.gd").new(g)
 	for at: Vector3 in [Vector3.ZERO, Vector3(40, 0, -60), Vector3(150, 0, 150)]:
 		Look.level = 1
 		g.player.position = at
 		t.update()
-		var due := all.filter(func(q): return q[0] != "willow" and Vector2(q[1].x - at.x, q[1].z - at.z).length() < t.REACH).size()
+		var due := all.filter(func(q): return q[0] in Flora.CLOSE and Vector2(q[1].x - at.x, q[1].z - at.z).length() < t.REACH).size()
 		var got := 0
 		for q: Array in t._out:
 			assert(q[1].size() == q[2].multimesh.instance_count and q[1].size() == q[3].size())
@@ -53,6 +75,8 @@ static func check() -> void:
 			for k in q[1].size(): assert(q[3][k] == stand[q[1][k]][0])
 			got += q[1].size()
 		assert(due > 0 and got == due, "%d finer trees, %d due" % [got, due])
+		t.update(true)
+		assert(_low(t) == all.filter(func(q): return q[0] == "bush" and Vector2(q[1].x - at.x, q[1].z - at.z).length() < t.LOW).size() + int(at == Vector3.ZERO), "the bushes, and one tuft of grass")
 		var before: Array = t._out.map(func(q): return q[2])
 		t.update() # nobody moved: nothing is made again
 		assert(before == t._out.map(func(q): return q[2]))
@@ -69,7 +93,8 @@ static func check() -> void:
 	assert(not t._out.is_empty())
 	Look.level = 0
 	t.update()
-	assert(t._out.is_empty())
+	assert(t._out.is_empty() and t._low.is_empty())
+	assert(grass.multimesh.get_instance_transform(0).origin == Vector3(2, 0, 3))
 	g.player.free()
 	g.free()
 	Look.level = was

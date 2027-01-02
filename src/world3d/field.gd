@@ -461,11 +461,11 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 		plant.call(what, x, z, g, size, r.randf() * TAU, r.randf(), r.randf_range(-0.05, 0.05))
 		if first and not young and Flora.girth(what[0]) > 0.0: add_obstacle([x - origin.x, z - origin.y, size * Flora.girth(what[0])])
 	r.seed = hash([world.s.seed, c.x, c.y, "undergrowth"])
-	for k in 240: # brambles, ferns, fallen wood
+	for k in Flora.TRIES: # brambles, ferns, fallen wood
 		var x := ox + r.randf() * 200.0
 		var z := oz + r.randf() * 200.0
 		var g := land.ground(x, z)
-		var luck := r.randf() * 240.0
+		var luck := r.randf() * Flora.TRIES
 		var small: Array = Flora.between(land.biome(x, z, g))
 		for q in small:
 			luck -= q[2]
@@ -478,8 +478,8 @@ func _scatter(c: Vector2i, parent: Node3D) -> void:
 		var big: bool = tree or key[0] in ["rock", "stack"]
 		var near := _multi(Flora.mesh(key[0], key[1]), by[key], NEAR if big else 215.0)
 		parent.add_child(near)
-		if tree: near.set_meta("stand", [key, by[key]])
-		if key[0] in ["fern", "mushrooms", "reeds", "dune", "heather", "wrack", "shells", "scree", "cotton"]: near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		near.set_meta("stand", [key, by[key]]) # see thicket.gd
+		if key[0] in ["fern", "bracken", "parsley", "foxglove", "lavender", "bilberry", "mushrooms", "reeds", "bulrush", "dune", "heather", "wrack", "shells", "scree", "cotton"]: near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not big: continue
 		var far := _multi(Flora.mesh(key[0], key[1], true), by[key], 1500.0 if tree else 700.0)
 		far.visibility_range_begin = NEAR

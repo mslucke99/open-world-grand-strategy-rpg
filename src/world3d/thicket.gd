@@ -10,39 +10,55 @@ var f: Node3D
 var _at := Vector2.INF
 var _low_at := Vector2.INF
 var _known := 0
+var _low_known := 0
 var _out := [] # the trees: [the stand's MultiMesh, which were taken from it, the node that draws them, where they stood]
-var _low := [] # and the smaller plants
+var _low := {} # and the smaller plants, the same by the piece of land they stand on
+var _due := [] # the pieces whose small plants are still to be worked out again: a few in every picture, or walking would stutter
+const AT_ONCE := 900 # how many millionths of a second that may take in one picture
 
 func _init(field: Node3D) -> void: f = field
 
-func update() -> void:
+func update(all := false) -> void:
 	var here: Vector2 = f.flat(f.player.position)
 	var c := Vector2i(((here + Vector2(f.land.hx, f.land.hz)) / 200.0).floor())
 	var round_you := []
-	var ids := [Look.level]
 	for j in range(-1, 2): for i in range(-1, 2):
 		var ground = f._chunks.get(c + Vector2i(i, j))
-		if ground == null or not is_instance_valid(ground): continue
-		round_you.append(ground)
-		ids.append(ground.get_instance_id())
-	ids.append(f.meadow.made)
-	var known := hash(ids)
-	var new_ground := known != _known
-	_known = known
-	if new_ground or here.distance_to(_at) >= STEP:
+		if ground != null and is_instance_valid(ground): round_you.append(ground)
+	var tiles: Array = f.meadow.around(here, LOW)
+	var now := _names(round_you)
+	var fresh := now != _known
+	if fresh or here.distance_to(_at) >= STEP:
+		_known = now
 		_at = here
 		_back(_out)
 		if Look.level > 0: for ground: Node3D in round_you: _among(ground, REACH, true, _out)
-	elif here.distance_to(_low_at) < LOW_STEP: return
-	_low_at = here
-	_back(_low)
-	if Look.level == 0: return
-	for ground: Node3D in round_you: _among(ground, LOW, false, _low)
-	for tile in f.meadow.around(here, LOW): _among(tile, LOW, false, _low)
+	now = _names(round_you + tiles)
+	if now != _low_known or here.distance_to(_low_at) >= LOW_STEP:
+		_low_known = now
+		_low_at = here
+		_due = tiles + round_you
+		for g in _low.keys(): # left behind, or gone
+			if is_instance_valid(g) and g in _due and Look.level > 0: continue
+			_back(_low[g])
+			_low.erase(g)
+		if Look.level == 0: _due.clear()
+	var until := Time.get_ticks_usec() + AT_ONCE
+	while not _due.is_empty() and (all or Time.get_ticks_usec() < until):
+		var ground = _due.pop_front()
+		if not is_instance_valid(ground): continue
+		if _low.has(ground): _back(_low[ground])
+		_low[ground] = []
+		_among(ground, LOW, false, _low[ground])
+
+func _names(list: Array) -> int: return hash([Look.level, list.map(func(n: Node) -> int: return n.get_instance_id())])
 
 func clear() -> void:
 	_back(_out)
-	_back(_low)
+	for g in _low: _back(_low[g])
+	_low.clear()
+	_due.clear()
+	_low_known = 0
 
 func _back(list: Array) -> void: # everybody back where they stood
 	for q: Array in list:
@@ -67,11 +83,25 @@ func _take(ground: Node3D, n: MultiMeshInstance3D, fine: Mesh, list, reach: floa
 		var z: float = (list[i * 16 + 11] if numbers else list[i][0].origin.z) - here.z
 		if x * x + z * z < reach * reach: near.append(i)
 	if near.is_empty(): return
-	var taken: Array = near.map(func(i: int) -> Array: return list[i]) if not numbers else near.map(func(i: int) -> Array:
-		var a: PackedFloat32Array = list.slice(i * 16, i * 16 + 16)
-		return [Transform3D(Vector3(a[0], a[4], a[8]), Vector3(a[1], a[5], a[9]), Vector3(a[2], a[6], a[10]), Vector3(a[3], a[7], a[11])), Color(a[12], a[13], a[14], a[15])])
-	var node: MultiMeshInstance3D = f._multi(fine, taken, 0.0)
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if not numbers else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var were := [] # where each of them stands
+	var node: MultiMeshInstance3D
+	if numbers:
+		var some := PackedFloat32Array()
+		for i: int in near:
+			some.append_array(list.slice(i * 16, i * 16 + 16))
+			were.append(n.multimesh.get_instance_transform(i))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = fine
+		mm.instance_count = near.size()
+		mm.buffer = some
+		node = MultiMeshInstance3D.new()
+		node.multimesh = mm
+	else:
+		node = f._multi(fine, near.map(func(i: int) -> Array: return list[i]), 0.0)
+		for i: int in near: were.append(list[i][0])
+	node.cast_shadow = n.cast_shadow
 	ground.add_child(node)
-	for k in near.size(): n.multimesh.set_instance_transform(near[k], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), taken[k][0].origin - Vector3.UP * 20.0)) # a speck under the ground
-	into.append([n.multimesh, near, node, taken.map(func(q: Array) -> Transform3D: return q[0])])
+	for k in near.size(): n.multimesh.set_instance_transform(near[k], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), were[k].origin - Vector3.UP * 20.0)) # a speck under the ground
+	into.append([n.multimesh, near, node, were])
