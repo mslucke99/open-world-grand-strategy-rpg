@@ -65,7 +65,7 @@ func _queue(at: String) -> void:
 ## Unattended wars, watched for 160 days. `sim` has three realms, `duel` the two of the first draft.
 func kingdom() -> void: _watch(3, 2)
 func march() -> void: _watch(2, 1)
-func sim() -> void: _watch(3)
+func sim() -> void: _watch(3, 0, true)
 func duel() -> void: _watch(2)
 
 func watch_reports() -> void:
@@ -109,9 +109,16 @@ func watch_reports() -> void:
 	assert(saved.s.watch_reports.is_empty())
 	print("WATCH PASS: weather, occlusion, in-transit reports, save and independent sighting")
 
-func _watch(realms: int, size := 0) -> void:
-	for sd in 24:
+## `sim` is `checked`: every hour it asks what `sound` asks, and it holds each world to limits on what changes hands. At everyday
+## length it takes 6 worlds for 60 days. The others only print.
+func _watch(realms: int, size := 0, checked := false) -> void:
+	var sums := [0.0, 0.0, 0.0] # captures by day 60, for the mean, which only a process that had every world can judge
+	var worlds := _few(6, 24) if checked else 24
+	for sd in worlds:
 		if sd % shards != shard: continue
+		var bad := {}
+		var note := func(what: String) -> void: bad[what] = bad.get(what, 0) + 1
+		var early := []
 		var t0 := Time.get_ticks_msec()
 		var w := World.create(1000 + sd, 0, 1, true, realms, size)
 		var n := {}
@@ -131,9 +138,14 @@ func _watch(realms: int, size := 0) -> void:
 		var line := "/".join(w.s.nations.map(func(x): return "%d" % roundi(w.share(x.id) * 100)))
 		var year := w.share(0)
 		var truce_days := 0
-		for day in 160:
+		for day in (_few(60, 160) if checked else 160):
 			if day == 0 and shard == 0: print("made in %d ms: setts %s, pois %d, edges %d median %.0f, rivers %d, posts %d" % [Time.get_ticks_msec() - t0, range(3).map(func(k): return w.s.setts.filter(func(x): return x.type == k).size()), w.s.pois.size(), w.s.edges.size(), _median(w.s.edges.map(func(e): return w.s.setts[e[0]].pos.distance_to(w.s.setts[e[1]].pos))), w.land.rivers.size(), w.s.posts.size()])
-			w.advance(24.0)
+			if checked:
+				for h in 24:
+					w.advance(1.0)
+					_faults(w, note)
+			else: w.advance(24.0)
+			if day == 59: early = kinds.duplicate()
 			truce_days += w.s.truces.size()
 			if day == 119: year = w.share(0) - year
 			if day % 20 == 19: line += " " + "/".join(w.s.nations.map(func(x): return "%d" % roundi(w.share(x.id) * 100)))
@@ -143,6 +155,64 @@ func _watch(realms: int, size := 0) -> void:
 		print("ends seed %d tried %d " % [sd, n.get("relief", 0)], ["stormed", "terms", "repelled", "lifted", "hungry", "relieved"].map(func(e): return "%s %s" % [e, "/".join(range(3).map(func(ty): return str(n.get("%s%d" % [e, ty], 0))))]))
 		print("seed %d caps %s distinct %d clashes %d frays %d dawns %d truces %d (%d pair-days) falls %d convoys sent %d lost %d seized %d prizes home %d men %s | %s (%d ms)" % [sd, kinds, flips.size(), n.get("clash", 0), n.get("fray", 0), n.get("dawn", 0), n.get("truce", 0), truce_days, n.get("fall", 0), n.get("convoy", 0), n.get("convoy_lost", 0), n.get("seized", 0), n.get("prize", 0),
 			"/".join(w.s.nations.map(func(x): return "%d" % w.s.armies.filter(func(a): return a.nation == x.id and not a.has("patrol")).reduce(func(v, a): return v + a.men, 0.0))), line, Time.get_ticks_msec() - t0])
+		if not checked: continue
+		var cut_short := early.is_empty()
+		if cut_short: early = kinds.duplicate() # the war was over first
+		for k in 3: sums[k] += early[k]
+		var lead: float = w.s.nations.map(func(x): return w.share(x.id)).max()
+		print("war seed %d: villages/towns/cities taken by day 60 %s, by day %d %s, the leader holds %.0f%%, winner %d, %s" % [1000 + sd, early, int(w.s.hour / 24.0), kinds, lead * 100.0, w.s.winner, "nothing wrong" if bad.is_empty() else str(bad)])
+		_clean(1000 + sd, bad)
+		assert(not cut_short, "world %d: the war was over inside 60 days" % (1000 + sd))
+		# about four standard deviations either side of what 24 worlds did
+		_within("world %d, villages taken by day 60" % (1000 + sd), early[0], 22, 90)
+		_within("world %d, towns taken by day 60" % (1000 + sd), early[1], 2, 32)
+		_within("world %d, cities taken by day 60" % (1000 + sd), early[2], 0, 11)
+		_within("world %d, the leader's share in a hundred" % (1000 + sd), lead * 100.0, 0, 65 if w.s.winner < 0 else 100)
+		if long and w.s.winner < 0:
+			_within("world %d, villages taken in 160 days" % (1000 + sd), kinds[0], 40, 220)
+			_within("world %d, towns taken in 160 days" % (1000 + sd), kinds[1], 5, 60)
+			_within("world %d, cities taken in 160 days" % (1000 + sd), kinds[2], 1, 20)
+	if checked and shards == 1:
+		print("war means by day 60: %.1f villages, %.1f towns, %.1f cities" % [sums[0] / worlds, sums[1] / worlds, sums[2] / worlds])
+		_within("villages taken by day 60, on average", sums[0] / worlds, 42, 70)
+		_within("towns taken by day 60, on average", sums[1] / worlds, 9, 22)
+		_within("cities taken by day 60, on average", sums[2] / worlds, 2, 6)
+	if checked: print("sim ok")
+
+## A number that a change to the game must not move out of bounds.
+func _within(what: String, got: float, lo: float, hi: float) -> void:
+	assert(got >= lo and got <= hi, "%s: %s, and it should be %s to %s" % [what, got, lo, hi])
+
+## Apart, so that a world with something wrong in it does not keep the next from being tried.
+func _clean(world: int, bad: Dictionary) -> void: assert(bad.is_empty(), "world %d: %s" % [world, bad])
+
+## The ones of a list that fall to this part of a run. A part with nothing in it would say ok having tried nothing.
+func _mine(list: Array) -> Array:
+	var out := range(shard, list.size(), shards).map(func(i): return list[i])
+	assert(not out.is_empty(), "nothing to try in part %d of %d" % [shard, shards])
+	return out
+
+var _trading := {} # wagons seen an hour ago on their way into an enemy town
+## What must hold at any hour of a war, whoever is winning. The last is what a tavern would say of a siege.
+func _faults(w: World, note: Callable) -> void:
+	for a in w.s.armies:
+		var there: Array = w.s.battles.filter(func(b): return a.id in b.armies or a.id in b.defenders or b.others.any(func(g): return a.id in g.armies and not g.gone))
+		if a.state == "fight" and there.size() != 1: note.call("fighting in %d battles" % there.size())
+		if a.state != "fight" and not there.is_empty(): note.call("in a battle but %s" % a.state)
+		if a.state == "siege" and not w.at_war(a.nation, w.s.setts[a.target].owner): note.call("besieging a friend")
+		if is_nan(a.men) or a.men < 0.0: note.call("bad strength")
+	for b in w.s.battles:
+		if not w.at_war(b.atk, b.def): note.call("battle under truce")
+		if b.sid >= 0 and w.s.setts[b.sid].battle != b.id: note.call("orphan battle")
+	for t in w.s.setts: if t.battle >= 0 and w.battle(t.battle).is_empty(): note.call("ghost battle")
+	# a town taken within the hour has wagons at its gate that nobody has told yet, so it counts from the second hour
+	for c in w.s.caravans: if w.s.setts[c.dest].owner != c.nation and c.kind == "trade" and w.at_war(w.s.setts[c.dest].owner, c.nation) and c.leg == c.path.size() - 2 and c.progress > 0.9:
+		var key := [w.get_instance_id(), c.id]
+		if _trading.get(key, -9.0) >= w.s.hour - 1.5: note.call("trading with the enemy")
+		_trading[key] = w.s.hour
+	G.world = w
+	for a in w.s.armies: if a.state == "siege" and absf(G.eta_hours(a) - (a.until - w.s.hour)) > 1.01: note.call("a siege past its hour")
+	G.world = null
 
 ## What a year does to the side of a player who does nothing. Target: even on Story, a tenth lost on Adventurer, a quarter on Warlord.
 func pressure() -> void: _pressure(0)
@@ -164,8 +234,9 @@ func odds() -> void:
 	var w := World.create(77, 0, 1, false)
 	w.s.erase("tale") # nobody starts a siege while the Ride is going by, and three hundred of them take in a good many weeks
 	for n in w.s.nations: n.think = INF
-	for type in 3:
-		if shards > 1 and type != shard: continue
+	var trials := _few(100, 300)
+	for type: int in _mine(range(3)):
+		var got := [[], []]
 		var line := "%s:" % World.TYPE_NAMES[type]
 		var t: Dictionary = w.s.setts.filter(func(x): return x.type == type and x.owner == 1 and x.id != w.nation(1).capital)[0]
 		for ready in [0, 1]:
@@ -173,7 +244,7 @@ func odds() -> void:
 			for ratio in ([1.0, even, even * 1.6] if ready == 0 else [even, even * 1.6]):
 				var won := 0
 				var hours := 0.0
-				for i in 300:
+				for i in trials:
 					t.erase("siege")
 					t.erase("fort")
 					t.owner = 1
@@ -206,12 +277,25 @@ func odds() -> void:
 						hours += 1.0
 						if not b in w.s.battles: break
 					won += int(t.owner == 0)
-				line += "  %s %.1f to 1: %d%% (%.0f h)" % [["bare", "ready"][ready], ratio, won / 3.0, hours / 300.0]
+				got[ready].append(won * 100.0 / trials)
+				line += "  %s %.1f to 1: %d%% (%.0f h)" % [["bare", "ready"][ready], ratio, won * 100.0 / trials, hours / trials]
 		print(line)
+		# wide enough for four standard errors of so many trials, and for the design being a little out
+		var name_: String = World.TYPE_NAMES[type]
+		var slack := 25.0 if not long else 20.0
+		var equal: Array = [[8, 42], [0, 22], [0, 7]][type] if not long else [[12, 36], [1, 18], [0, 5]][type] # the design says 30, 10 and 2
+		_within("%s, bare, equal numbers" % name_, got[0][0], equal[0], equal[1])
+		_within("%s, bare, at its even ratio" % name_, got[0][1], 50.0 - slack, 50.0 + slack)
+		_within("%s, everything ready, at its even ratio" % name_, got[1][0], 50.0 - slack, 50.0 + slack)
+		for list in got: for i in list.size() - 1: assert(list[i + 1] >= list[i] - 5.0, "%s: more men win less often, %s" % [name_, list])
+	print("odds ok")
 
 ## How long one simulated hour holds a frame up on the biggest map.
 func cost() -> void:
-	var w := World.create(4242, 0, 1, true, 3, 2)
+	if not long:
+		print("cost ok: nothing tried at everyday length, ./run_tests.sh long cost")
+		return
+	var w:= World.create(4242, 0, 1, true, 3, 2)
 	w.advance(240.0)
 	var all := []
 	var dawn := 0.0
@@ -236,15 +320,18 @@ func cost() -> void:
 					w._move_armies(0.0)
 					w.logistics.move(0.0, Vector2.INF)
 		print("  %s %.2f ms" % [part, (Time.get_ticks_usec() - t0) / 20000.0])
+	print("cost ok")
 
 func sway() -> void:
 	# Same seed with and without one petition: does the target get attacked and taken more often?
+	if not long:
+		print("sway ok: nothing tried at everyday length, ./run_tests.sh long sway")
+		return
 	var hits := [0, 0]
 	var taken := [0, 0]
 	var odds := 0.0
 	var n := 0
-	for sd in 40:
-		if sd % shards != shard: continue
+	for sd: int in _mine(range(40)):
 		for on in 2:
 			var w := _world(2000 + sd)
 			var opts := w.options(0).filter(func(o): return o.kind == "attack")
@@ -262,6 +349,10 @@ func sway() -> void:
 			if seen: hits[on] += 1
 			if w.s.setts[o.sid].owner == 0: taken[on] += 1
 	print("petition targets: %d. attacked without/with petition: %s  taken: %s  shown odds: %.2f" % [n, hits, taken, odds / n])
+	# half the worlds are enough to see that being asked shows. Fewer are too few for more than "it did no harm"
+	if n >= 15: assert(hits[1] > hits[0] and taken[1] > taken[0], "a petition changes nothing: attacked %s, taken %s" % [hits, taken])
+	else: assert(taken[1] >= taken[0] - 1, "with a petition it is taken less often: %s" % [taken])
+	print("sway ok")
 
 func campaign() -> void:
 	var w := World.create(77, 0, 1, false)
@@ -350,8 +441,11 @@ func loop() -> void:
 
 ## A stand-in for a good player: every 30h they tip one battle their way. The war should be winnable, but not quickly.
 func hero() -> void:
-	for sd in 16:
-		if sd % shards != shard: continue
+	if not long:
+		print("hero ok: nothing tried at everyday length, ./run_tests.sh long hero")
+		return
+	var won := 0
+	for sd: int in _mine(range(16)):
 		var w := World.create(3000 + sd, 0, sd % 4, true)
 		var next := 0.0
 		var day := 0.0
@@ -370,6 +464,11 @@ func hero() -> void:
 					next = day * 24.0 + 30.0
 					break
 		print("hero seed %d diff %d: winner %d on day %d, share %.2f | each half year: %s" % [sd, sd % 4, w.s.winner, int(day), w.share(0), line])
+		won += int(w.s.winner == 0)
+		assert(w.s.winner != 0 or day >= 100.0, "world %d is won too quickly, on day %d" % [3000 + sd, day])
+		assert(w.s.winner == 0 or w.share(0) >= 0.15, "world %d: a good player is left with %.2f of the land" % [3000 + sd, w.share(0)])
+	if shards == 1: _within("wars won of 16", won, 3, 13)
+	print("hero ok")
 
 func audio_assets() -> void: EnvironmentAudio.assets()
 
@@ -393,11 +492,15 @@ func compile() -> void:
 func fit() -> void:
 	for df in 4:
 		var line := "%s: " % DB.DIFFS[df].name
+		var worlds := range(6).map(func(sd): return World.create(500 + sd, 0, df, false))
+		var dice := worlds.map(func(w): return w.rng.state) # the same for the second hero as for the first
+		var felt := []
 		for held in [true, false]:
 			var out := 0.0
 			var ehp := 0.0
 			for sd in 6:
-				var w := World.create(500 + sd, 0, df, false)
+				var w: World = worlds[sd]
+				w.rng.state = dice[sd]
 				for t in w.s.setts:
 					if t.theme == "fire" and t.id != w.s.nations[0].capital and t.id != w.s.nations[1].capital: w.s.setts[t.id].owner = 0 if held else 1
 				for c in w.s.counties:
@@ -409,7 +512,10 @@ func fit() -> void:
 				out += h.base_damage("fire") * h.power("fire") * w.diff().out * (1.0 - minf(w.boons(1).wards.fire * w.diff().ward, 0.6)) / 6.0
 				ehp += h.st("max_hp") * (100.0 + h.st("armor")) / 100.0 / w.diff().in / 6.0
 			line += "  %s fire land: %d per bolt, %d effective health" % ["with" if held else "without", out, ehp]
+			felt.append([out, ehp])
 		print(line)
+		assert(felt[0][0] > felt[1][0] * 1.05 and felt[0][1] >= felt[1][1], "%s: holding the fire land is not felt, %s" % [DB.DIFFS[df].name, felt])
+	print("fit ok")
 
 ## What a tavern says must match what then happens.
 func rumor() -> void:
@@ -418,7 +524,7 @@ func rumor() -> void:
 	for sd in 6:
 		var w := World.create(700 + sd, 0, 1, true)
 		G.world = w
-		for k in 20:
+		for k in _few(20, 107): # a week, or forty days
 			w.advance(9.0)
 			for a in w.s.armies:
 				if a.state == "siege":
@@ -426,6 +532,8 @@ func rumor() -> void:
 					if absf(G.eta_hours(a) - (a.until - w.s.hour)) > 1.01: bad += 1
 	G.world = null
 	print("sieges heard of: %d, wrong hour: %d" % [n, bad])
+	assert(n > 50 and bad == 0, "sieges heard of: %d, wrong hour: %d" % [n, bad])
+	print("rumor ok")
 
 ## Can a determined player get a particular city taken? Petition every six days for 24 days, with no fighting.
 func city() -> void:
@@ -618,7 +726,10 @@ func logistics() -> void:
 
 ## What the roaming warbands spend their time on, and how often armies meet.
 func patrols() -> void:
-	var w := World.create(1003 + shard, 0, 1, true)
+	if not long:
+		print("patrols ok: nothing tried at everyday length, ./run_tests.sh long patrols")
+		return
+	var w:= World.create(1003 + shard, 0, 1, true)
 	var met := [0]
 	w.event.connect(func(k, _t, d): if k == "field" and d.has("battle"): met[0] += 1)
 	var tally := {}
@@ -631,6 +742,8 @@ func patrols() -> void:
 	var near: Array = []
 	for a in w.s.armies: if a.has("patrol") and a.nation == 0: near.append(roundi(w.s.armies.filter(func(e): return e.nation == 1 and e.has("patrol")).map(func(e): return e.pos.distance_to(a.pos)).min()))
 	print("clashes in 30 days %d; patrol hours %s; nearest enemy patrol %s" % [met[0], tally, near])
+	assert(not tally.is_empty(), "no patrol was ever out")
+	print("patrols ok")
 
 ## What becomes of the wagons over 80 days: how many sail, are taken, and arrive, and how many places go hungry.
 func loads() -> void:
@@ -668,6 +781,7 @@ func realms() -> void:
 				for c in seen: for x in near[c]: if x in mine and not x in seen: seen.append(x)
 				joined += int(seen.size() == mine.size())
 			line += "%s%s " % [size, "" if joined == n else " split!"]
+			assert(joined == n, "world %d: %d of %d realms are in one piece" % [400 + sd, joined, n])
 			assert(size.max() - size.min() <= 3)
 		print("world %d counties %s" % [400 + sd, line])
 	var w := World.create(77, 0, 1, false)
@@ -807,27 +921,20 @@ func _falls(w: World) -> void:
 
 ## Things that must hold on every day of a long war, whoever is winning.
 func sound() -> void:
-	for sd in 12:
-		if sd % shards != shard: continue
+	if not long:
+		print("sound ok: nothing tried at everyday length, where sim asks the same every hour")
+		return
+	for sd: int in _mine(range(12)):
 		var w := World.create(6000 + sd, 0, 1, true)
 		var bad := {}
 		var note := func(what: String) -> void: bad[what] = bad.get(what, 0) + 1
 		for h in 24 * 70:
 			w.advance(1.0)
-			for a in w.s.armies:
-				var there: Array = w.s.battles.filter(func(b): return a.id in b.armies or a.id in b.defenders or b.others.any(func(g): return a.id in g.armies and not g.gone))
-				if a.state == "fight" and there.size() != 1: note.call("fighting in %d battles" % there.size())
-				if a.state != "fight" and not there.is_empty(): note.call("in a battle but %s" % a.state)
-				if a.state == "siege" and not w.at_war(a.nation, w.s.setts[a.target].owner): note.call("besieging a friend")
-				if is_nan(a.men) or a.men < 0.0: note.call("bad strength")
-			for b in w.s.battles:
-				if not w.at_war(b.atk, b.def): note.call("battle under truce")
-				if b.sid >= 0 and w.s.setts[b.sid].battle != b.id: note.call("orphan battle")
-			for t in w.s.setts: if t.battle >= 0 and w.battle(t.battle).is_empty(): note.call("ghost battle")
-			for c in w.s.caravans: if w.s.setts[c.dest].owner != c.nation and c.kind == "trade" and w.at_war(w.s.setts[c.dest].owner, c.nation) and c.leg == c.path.size() - 2 and c.progress > 0.9: note.call("trading with the enemy")
+			_faults(w, note)
 			if w.s.winner >= 0: break
 		print("sound seed %d: %s" % [sd, "nothing wrong" if bad.is_empty() else str(bad)])
-		assert(bad.is_empty(), "world %d: %s" % [6000 + sd, bad])
+		_clean(6000 + sd, bad)
+	print("sound ok")
 
 ## The same world over again, for a check that tries several things in it: World.create(seed_, 0, 1) and `hours` of the war,
 ## made once and copied from then on. A copy goes on number for number as the world it was taken from does.
@@ -1122,8 +1229,10 @@ func crowns() -> void:
 
 ## A year and more of war with nobody at the wheel: what the courts, the towns and the other Freehands did with it.
 func courts() -> void:
-	for sd in 8:
-		if sd % shards != shard: continue
+	if not long:
+		print("courts ok: nothing tried at everyday length, ./run_tests.sh long courts")
+		return
+	for sd: int in _mine(range(8)):
 		var w := World.create(5000 + sd, 0, 1, sd % 2 == 0)
 		var n := {}
 		var notes := []
@@ -1136,6 +1245,11 @@ func courts() -> void:
 		print("seed %d, day %d: %s" % [sd, int(w.s.hour / 24.0), w.s.get("peace", {}).get("kind", "no peace")], "  weary ", Realms.living(w).map(func(x): return "%s %.2f %d%%" % [x.adj, Court.of(w, x.id).weary, w.share(x.id) * 100]), "  log ", n,
 			"  clauses ", w.s.get("clauses", []).size(), "  freehands ", w.s.rivals.map(func(q): return "%.0f" % q.level), "  save %d KB" % (var_to_bytes(w.to_save()).size() / 1024))
 		for x in notes.slice(0, 14): print("    ", x)
+		# peace does not yet come within three years, so it is only printed
+		assert(w.s.winner >= 0 or w.s.hour >= 288 * 24, "world %d stopped on day %d" % [5000 + sd, w.s.hour / 24])
+		assert(not w.s.setts.any(func(t): return w.nation(t.owner).has("fallen")), "world %d: a fallen realm still holds land" % (5000 + sd))
+		assert(var_to_bytes(w.to_save()).size() < 4 * 1024 * 1024, "world %d: the save has grown past 4 MB" % (5000 + sd))
+	print("courts ok")
 
 ## Teach one technique, lose the stone it came from, and meet the pupil later. Then crafts, orders, sentences and names.
 func deeper() -> void:
@@ -1239,8 +1353,8 @@ func fates() -> void:
 		var plays: Array = ids.map(func(i): return Fate.ALL[i].play)
 		assert(plays.all(func(p): return plays.count(p) == 1))
 	var ids: Array = Fate.ALL.keys()
-	for i in ids.size() * 2:
-		if i % shards != shard: continue
+	# every destiny on both worlds, or every fourth destiny on the first. tales_said reads the words of all of them
+	for i: int in _mine(range(ids.size() * 2) if long else [0, 8, 16, 24, 32]):
 		var id: String = ids[i / 2]
 		var w := _world([77, 4242][i % 2])
 		w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": 72.0, "clues": [], "rival": 0, "ending": "", "acts": 0}]
@@ -1272,6 +1386,59 @@ func fates() -> void:
 				if c.has("fact"): facts[c.fact] = true
 			for q in f.suspects: q.seen = true
 			assert(facts.size() == 4 and Fate.left(f).size() <= 1) # twelve threads name one person, or somebody already accused
+	print("fates ok")
+
+## Every word of every destiny, filled in the way the game fills it, without playing any of them: no name left as {name}, no
+## half of a *voice*, and no %s that nobody filled.
+func tales_said() -> void:
+	var w := _world(77)
+	var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
+	h.retinue.append(Company.sign_on(w, {"type": "spearman", "name": "Edda Pike"}))
+	w.s["fire"] = w.s.setts[0].pos
+	var said := [0]
+	var read := func(s: String, where: String) -> void:
+		said[0] += 1
+		assert(not "{" in s and not "}" in s and not "%s" in s and not "%d" in s and s.count("*") % 2 == 0, "%s says: %s" % [where, s])
+	var extra := {"hanged": ["hanged"], "a3": ["other"], "again": ["dead"], "voice": ["voice"], "taken": ["taken"]} # what a line is handed besides the usual names
+	assert(Callers.words().size() == Fate.ALL.size() and Fate.ALL.keys().all(func(id): return Callers.words().has(id)))
+	for id in Fate.ALL:
+		var f := {"id": id, "stage": "rising", "h": 0.0, "omens": 0.0, "clues": [], "rival": 0, "ending": "", "acts": 0}
+		read.call(Fate.ALL[id].name + " " + Fate.ALL[id].page, id)
+		var x: Dictionary = Callers.words()[id]
+		var n := Callers.names(w, h, f)
+		var filled := func(s: String, where: String) -> void:
+			said[0] += 1
+			assert(s.count("*") % 2 == 0, "%s has half a voice: %s" % [where, s]) # before fill makes italics of a pair
+			var out := Callers.fill(s, n)
+			assert(not "{" in out and not "}" in out and not "%s" in out and not "%d" in out, "%s says: %s" % [where, out])
+		for key in ["yours", "after", "won", "lost"]: filled.call(x[key], "%s, %s" % [id, key])
+		for s in x.touch: filled.call(s, id + ", touch")
+		for beat in ["first", "named", "rising", "late"]:
+			assert(x[beat].has("who") and x[beat].has("say") and x[beat].has("take") and x[beat].has("took") and (beat == "late" or x[beat].has("later") and x[beat].has("wait")), "%s: %s is missing a line" % [id, beat])
+			for k in x[beat]: if k not in ["as", "coat"]: filled.call(x[beat][k], "%s, %s %s" % [id, beat, k])
+			for k in ["take", "later", "leave"]: # these are put on the buttons as they are written, with nothing filled in
+				var button := String(x[beat].get(k, ""))
+				assert(not "{" in button and not "*" in button, "%s, %s %s is shown as written: %s" % [id, beat, k, button])
+		if OldTales.has(id):
+			var g := f.duplicate()
+			if id == "victors": g.merge({"a": 0, "b": 1, "names": ["Ann", "Bo"]})
+			if id == "regent": g["nid"] = 1
+			var lines := OldTales.names(w, g)
+			for k in x.lines:
+				var more := lines.duplicate()
+				for name_ in extra.get(k, []): more[name_] = "Somebody"
+				if id == "hunt" and k == "rise": more["taken"] = "Somebody"
+				var out := String(x.lines[k]).format(more)
+				read.call(out, "%s, line %s" % [id, k])
+			for k in x.ends:
+				var more := lines.duplicate()
+				if id == "reply" and k == "crown": more["crown"] = "the crown"
+				read.call(String(x.ends[k]).format(more), "%s, end %s" % [id, k])
+		Fate._sow(w, f) # the twelve threads, some of which are written in the code
+		assert(f.clues.size() == 12, "%s has %d threads" % [id, f.clues.size()])
+		for c in f.clues: read.call(c.text, id + ", a thread")
+	print("%d things said by %d destinies" % [said[0], Fate.ALL.size()])
+	print("tales_said ok")
 
 
 # ---------------------------------------------------------------- stage 8: the sea
@@ -1625,8 +1792,7 @@ func chamber() -> void:
 
 ## Terms of office watched for two seasons in ordinary wars: does business come up, do votes split, do seats change hands.
 func terms() -> void:
-	for sd in 9:
-		if sd % shards != shard: continue
+	for sd: int in _mine(range(9) if long else [2]): # 2 has a seat, votes and an order that is carried out
 		var nat: int = sd % 3
 		var w := World.create(5000 + sd, nat, 1, true)
 		w.s["warrant"] = 75.0
@@ -1653,6 +1819,8 @@ func terms() -> void:
 		var ends := {}
 		for k in sent.values(): ends[k] = ends.get(k, 0) + 1
 		print("terms %d %s: votes %s, orders %s, empty-chair days %d, seat %s" % [sd, Court.of(w, nat).charter, tally, ends, empty, "kept, %d in %d out" % [w.s.seal.kept, w.s.seal.lost] if not w.s.seal.has("ended") else "ended day %d: %s" % [w.s.seal.ended / 24.0, w.s.seal.why]])
+		assert(long or tally.carried + tally.lost + tally.dropped > 0 and not sent.is_empty(), "world %d: the council never voted, or never gave an order" % (5000 + sd))
+	print("terms ok")
 
 ## A Seat at the Breach on many worlds: is there a hill, does the siege settle, who gets the seal, and does anybody take credit they did not earn.
 func breach() -> void:
@@ -1663,8 +1831,9 @@ func breach() -> void:
 	var ends := {}
 	var got := {}
 	var list := [77, 4242, 5, 19, 101, 333, 1234, 9001]
-	for i_ in 27: # eight small worlds from three sides each, and three wide ones
-		if i_ % shards != shard: continue
+	# eight small worlds from three sides each, and three wide ones. Everyday, one of each way of taking the seat
+	var which := range(27) if long else [4, 13, 22]
+	for i_: int in _mine(which):
 		var sd: int = list[i_ / 3] if i_ < 24 else [77, 4242, 31][i_ - 24]
 		var me: int = i_ % 3 if i_ < 24 else 0
 		var size := 0 if i_ < 24 else 1 + i_ % 2
@@ -1730,6 +1899,8 @@ func breach() -> void:
 			got[how + ": " + fate.left(40)] = got.get(how + ": " + fate.left(40), 0) + 1
 			if true: print("%d/%d %s, %d men against %d, rise %.0f from %.0f m, steepest %.2f, sees %s, %s; votes alone %d to 5; %s" % [sd, me, t.name, foes, inside, q.rise, q.at.distance_to(t.pos), q.steep, q.sees, q.fate, q.ballot.filter(func(v): return v.says > 0).size(), fate])
 	print("breach: %d begun, %d with no such place, %d see the town, rises %s\n   ends %s\n   seals %s" % [n, none, seen, rise, ends, got])
+	assert(n > 0 or long, "there was nowhere to begin")
+	print("breach ok")
 
 ## The parts one at a time: how many of the three jobs it takes to be chosen.
 func ballot() -> void:
@@ -2060,7 +2231,7 @@ func warden() -> void:
 ## A campaign laid by you: the more of its work is done, the more hosts march and the oftener the place falls.
 func campaigns() -> void:
 	var tally := {}
-	for i in 2:
+	for i in _few(1, 2):
 		for work in ["none", "all", "left"]: # left: nobody lays anything, to see what the council would have done by itself
 			var w := _world(900 + shard * 10 + i, 48.0)
 			var me: int = w.s.player_nation
@@ -2094,6 +2265,7 @@ func campaigns() -> void:
 			k.days += days
 			print("%s %s (%s): %s after %d days, %d hosts of %d wanted. %s" % [work, t.name, World.TYPE_NAMES[t.type], "taken" if t.owner == me else "not taken", days, went, w.s.get("campaign", {}).get("want", 0), w.s.get("campaign", {}).get("said", "")])
 	print(tally)
+	assert(long or tally.all.hosts > 0, "with everything laid, nobody marched")
 	print("campaigns ok")
 
 ## Captains of ours: trust is won, is worth something, and can be lost with them.
@@ -3796,63 +3968,67 @@ func _sweep(at: String) -> void: # only what `renamed` made
 func callers() -> void:
 	assert(Callers.words().keys().size() == Fate.ALL.size() and Callers.words().keys().all(func(k): return Fate.ALL.has(k)))
 	var ids: Array = Fate.ALL.keys()
-	for i in ids.size():
-		if i % shards != shard: continue
+	# every destiny answered three ways. Everyday: five are taken up, one of them is also put off and one handed over
+	var which := [[0, "take"], [4, "take"], [8, "take"], [12, "take"], [16, "take"], [0, "later"], [12, "leave"]]
+	if long:
+		which = []
+		for i in ids.size(): for way in ["take", "later", "leave"]: which.append([i, way])
+	for pair in _mine(which):
+		var i: int = pair[0]
+		var way: String = pair[1]
 		var id: String = ids[i]
-		for way in ["take", "later", "leave"]:
-			var w := _world(77 if i % 2 == 0 else 4242)
-			w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": Fate.ARRIVE + 30.0, "clues": [], "rival": 0, "ending": "", "acts": 0}]
-			var f: Dictionary = w.s.fates[0]
-			var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
-			for n in 3: h.retinue.append(Company.sign_on(w, {"type": "spearman", "name": ["Edda Pike", "Tam Oakes", "Bel Rook"][n]}))
-			h.gold = 500
-			w.s["fire"] = w.s.setts[0].pos
-			if Fate.ALL[id].kind == "aftermath":
-				Congress.settle(w, {"kind": "balance"}, [])
-				w.s["epilogue"] = true
-			for k in ["battle", "bury"]: Deeds.keep(w, h, k, w.s.fire)
-			assert(Callers.due(w, h).is_empty(), "Nobody comes before there is anything to come about")
-			var seen := []
-			var refused := 0
-			for d in 100:
-				w.advance(24.0)
-				if id == "oath": f["who"] = "Edda Pike"
-				if way == "take" and d % 3 == 2 and Callers.mine(f) and not Callers.lead(w, f).is_empty(): Fate.find(w, f, Callers.lead(w, f)) # you go and ask
-				for hour in 3:
-					var q := Callers.due(w, h)
-					if q.is_empty(): break
-					var b: String = q.beat
-					seen.append(b)
-					if b == "end":
-						Callers._asked(f, "end")
-						continue
-					var list := Callers.answers(w, f, b)
-					var x: Dictionary = Callers.of(f)[b]
-					var n := Callers.names(w, h, f)
-					for s in [x.who, x.say, x.take, x.took]: assert(not "{" in Callers.fill(s, n) and not "*" in Callers.fill(s, n), s)
-					assert(list.size() >= 2 or Callers.rival(w, f).is_empty() and b != "late")
-					var does: String = way if list.any(func(a): return a.do == way) else "take"
-					var knew := Fate.found(f).size()
-					var got := Callers.answer(w, h, f, b, does)
-					assert(got.said != "" and not "{" in got.said + got.cost and not "*" in got.said + got.cost)
-					if does == "take":
-						assert(Callers.mine(f) and (Fate.found(f).size() > knew or knew >= 11))
-						var on := Callers.goal(w, f)
-						assert(on.text != "" and not Callers.shown(w).is_empty())
-					elif does == "later":
-						refused += 1
-						assert(got.cost != "")
-				if f.stage == "resolved" and "end" in f.get("asked", []): break
-				if f.stage == "resolved" and way == "later" and f.get("asked", []).is_empty(): break
-				if "late" in seen or way == "leave" and d > 70: break
-			if way == "take": assert("first" in seen and "named" in seen and "rising" in seen, "%s: %s" % [id, seen])
-			if way == "later":
-				assert(refused == Callers.PATIENCE and f.has("rose") and Callers.mine(f) or f.stage == "resolved", "%s: %s" % [id, seen])
-			if way == "leave" and f.has("settled_by"): assert(f.stance == "theirs")
-			assert(h.gold >= 0 and h.influence >= 0.0 and h.retinue.size() >= 2)
-			print("  %s, %s: rose on day %d, %s. Came with %s" % [id, way, int(f.get("rose", 0.0) / 24.0), (f.ending if f.stage == "resolved" else f.stage) + (", by somebody else" if f.has("settled_by") else ""), " ".join(seen)])
-	for sd in 12: # something finds you before the third day, wherever you are
-		if sd % shards != shard: continue
+		var w := _world(77 if i % 2 == 0 else 4242)
+		w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": Fate.ARRIVE + 30.0, "clues": [], "rival": 0, "ending": "", "acts": 0}]
+		var f: Dictionary = w.s.fates[0]
+		var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
+		for n in 3: h.retinue.append(Company.sign_on(w, {"type": "spearman", "name": ["Edda Pike", "Tam Oakes", "Bel Rook"][n]}))
+		h.gold = 500
+		w.s["fire"] = w.s.setts[0].pos
+		if Fate.ALL[id].kind == "aftermath":
+			Congress.settle(w, {"kind": "balance"}, [])
+			w.s["epilogue"] = true
+		for k in ["battle", "bury"]: Deeds.keep(w, h, k, w.s.fire)
+		assert(Callers.due(w, h).is_empty(), "Nobody comes before there is anything to come about")
+		var seen := []
+		var refused := 0
+		for d in 100:
+			w.advance(24.0)
+			if id == "oath": f["who"] = "Edda Pike"
+			if way == "take" and d % 3 == 2 and Callers.mine(f) and not Callers.lead(w, f).is_empty(): Fate.find(w, f, Callers.lead(w, f)) # you go and ask
+			for hour in 3:
+				var q := Callers.due(w, h)
+				if q.is_empty(): break
+				var b: String = q.beat
+				seen.append(b)
+				if b == "end":
+					Callers._asked(f, "end")
+					continue
+				var list := Callers.answers(w, f, b)
+				var x: Dictionary = Callers.of(f)[b]
+				var n := Callers.names(w, h, f)
+				for s in [x.who, x.say, x.take, x.took]: assert(not "{" in Callers.fill(s, n) and not "*" in Callers.fill(s, n), s)
+				assert(list.size() >= 2 or Callers.rival(w, f).is_empty() and b != "late")
+				var does: String = way if list.any(func(a): return a.do == way) else "take"
+				var knew := Fate.found(f).size()
+				var got := Callers.answer(w, h, f, b, does)
+				assert(got.said != "" and not "{" in got.said + got.cost and not "*" in got.said + got.cost)
+				if does == "take":
+					assert(Callers.mine(f) and (Fate.found(f).size() > knew or knew >= 11))
+					var on := Callers.goal(w, f)
+					assert(on.text != "" and not Callers.shown(w).is_empty())
+				elif does == "later":
+					refused += 1
+					assert(got.cost != "")
+			if f.stage == "resolved" and "end" in f.get("asked", []): break
+			if f.stage == "resolved" and way == "later" and f.get("asked", []).is_empty(): break
+			if "late" in seen or way == "leave" and d > 70: break
+		if way == "take": assert("first" in seen and "named" in seen and "rising" in seen, "%s: %s" % [id, seen])
+		if way == "later":
+			assert(refused == Callers.PATIENCE and f.has("rose") and Callers.mine(f) or f.stage == "resolved", "%s: %s" % [id, seen])
+		if way == "leave" and f.has("settled_by"): assert(f.stance == "theirs")
+		assert(h.gold >= 0 and h.influence >= 0.0 and h.retinue.size() >= 2)
+		print("  %s, %s: rose on day %d, %s. Came with %s" % [id, way, int(f.get("rose", 0.0) / 24.0), (f.ending if f.stage == "resolved" else f.stage) + (", by somebody else" if f.has("settled_by") else ""), " ".join(seen)])
+	for sd: int in _mine(range(_few(3, 12))): # something finds you before the third day, wherever you are
 		var w := World.create(sd * 37 + 5, 0, 1, true, 3 if sd % 3 != 1 else 2, sd % 3)
 		var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
 		w.s["fire"] = w.s.setts[0].pos
