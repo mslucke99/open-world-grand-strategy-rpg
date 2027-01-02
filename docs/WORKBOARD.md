@@ -21,6 +21,7 @@ Saves need not stay compatible with anything before this branch.
 
 | Who | Area | Files | State |
 |---|---|---|---|
+| Codex (`bonus/listening`) | S4 arrows, S2 gear and S3 interiors | field.gd and player.gd hooks, soundscape.gd, tones.gd, sfx.gd, environment_audio.gd, playtest.gd hooks, assets/audio and notes | active |
 | Codex (`bonus/listening`) | S4 full siege review, gates and masonry, S3 siege ambience | ramparts.gd, tones.gd, soundscape.gd, environment_audio.gd, playtest.gd hook, assets/audio and notes | joined. Full siege heard through victory, three positional breach sounds, longer crowd loop and quieter town and night layers during combat. |
 | Codex (`bonus/listening`) | S4 healing, melee and adjacent combat cues | sfx.gd, audio_review.gd, soundscape.gd, audio exports and notes | joined. Healing, three strikes, swish, spell volleys, shield and bow. |
 | Codex (`bonus/listening`) | S4 command, reward and complete siege listening | sfx.gd, audio_review.gd, environment_audio.gd, playtest.gd hooks, audio exports and notes | joined. Horn and silver bell, duplicate suppression and a full city assault recording test. |
