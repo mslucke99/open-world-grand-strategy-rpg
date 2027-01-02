@@ -2,13 +2,62 @@ extends Node
 var mode := "sim"
 var shard := 0
 var shards := 1
-func _ready() -> void: # --test=name or --test=name:shard/shards
+var _until := INF # when the section in hand is taken to have hung
+func _ready() -> void: # --test=name or name:shard/shards, several with commas, or @folder to take them from a queue there
 	get_tree().quit.call_deferred() # quits even if the test errors out
-	if ":" in mode:
-		shard = int(mode.get_slice(":", 1).get_slice("/", 0))
-		shards = int(mode.get_slice("/", 1))
-		mode = mode.get_slice(":", 0)
-	call(mode)
+	if mode.begins_with("@"): _queue("res://" + mode.substr(1))
+	elif "," in mode:
+		for one in mode.split(","): _section(one)
+	else: _run(mode)
+
+func _run(one: String) -> void:
+	shard = 0
+	shards = 1
+	if ":" in one:
+		shard = int(one.get_slice(":", 1).get_slice("/", 0))
+		shards = int(one.get_slice("/", 1))
+		one = one.get_slice(":", 0)
+	call(one)
+
+## One of several in a process: marked, so that what it says can be filed under its name, and nothing it leaves set is passed on.
+## A failed assert leaves only the function that it is in, so the sections after it still run.
+func _section(one: String) -> void:
+	var was := [World.usual, Look.level, Parts.on, Prefs.mouse, Prefs.invert, Prefs.full]
+	print("=== begin ", one)
+	_run(one)
+	print("=== end ", one)
+	G.world = null
+	G.hero = null
+	World.usual = was[0]
+	Look.level = was[1]
+	Parts.on = was[2]
+	Prefs.mouse = was[3]
+	Prefs.invert = was[4]
+	Prefs.full = was[5]
+	World.begin_at = 8.0
+	Fair.ESCORT = 1.9
+	Fate.d_print = false
+
+## The queue is a folder of small files, each with the name of a section. Whoever can move one away has it.
+func _queue(at: String) -> void:
+	var limit := int(OS.get_environment("TEST_LIMIT")) * 1000
+	var dog := Thread.new()
+	var done := [false]
+	dog.start(func():
+		while not done[0]:
+			if Time.get_ticks_msec() > _until:
+				print("TIMED OUT")
+				OS.kill(OS.get_process_id())
+			OS.delay_msec(200))
+	var waiting := Array(DirAccess.get_files_at(at + "/todo"))
+	waiting.sort()
+	for f: String in waiting:
+		if DirAccess.rename_absolute(at + "/todo/" + f, at + "/taken/" + f) != OK: continue
+		if limit > 0: _until = Time.get_ticks_msec() + limit
+		_section(FileAccess.get_file_as_string(at + "/taken/" + f))
+		_until = INF
+	done[0] = true
+	dog.wait_to_finish()
 
 ## Unattended wars, watched for 160 days. `sim` has three realms, `duel` the two of the first draft.
 func kingdom() -> void: _watch(3, 2)
