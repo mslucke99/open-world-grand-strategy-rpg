@@ -150,6 +150,26 @@ hides take a `hide` paint, which `belfry()` darkens per hide. `-- belfry` lines 
 shapes of [`sites.gd`](../../src/gfx/sites.gd). The awning takes its cloth colour as the `cloth` paint. `-- siege` lines them up
 beside the code (`old` for the code alone).
 
+## Camp, dungeon, shrine, home and yard
+
+| Script | Makes | Matches |
+|---|---|---|
+| `camp.py` | spears, shields, fire and pot, target, gabion | `sites.gd` |
+| `delve.py` | skull, bone, urn, bandit's bed, warden, fire basket, sconce | `deeps.gd` |
+| `holy.py` | praying statue, offering, giant vertebra and skull | `marvels.gd` |
+| `home.py` | armchair, side table, lectern, poor box, anvil, vault door, bale | `furnish.gd` |
+| `yard.py` | brazier, windmill sails, lantern | `dressing.gd`, `regional_building.gd` |
+
+`build.py -- --only home` builds one of these. `godot --path . -s tools/blender/sheet.gd -- home` puts each beside its code
+drawing, front and back, in `builds/blender/`. `--test=alike` checks that they take the same room.
+
+## Trees
+
+`leafy.py` (oak, birch, apple) and `needled.py` (spruce, pine) make the trees that are drawn within 34 m of the player. They read
+`data/trees.json`, which holds where `flora.gd` puts each trunk, bough and crown, so that a tree keeps its shape when
+`src/world3d/thicket.gd` changes it for the detailed one. Change a tree in `flora.gd` and the file must be measured again.
+The leaves are solid triangles; the foliage shader turns and drops them in autumn.
+
 ## Soft shading
 
 `kit.py` darkens each corner of a part by how much of its own piece stands close over it, and writes that as vertex colour.

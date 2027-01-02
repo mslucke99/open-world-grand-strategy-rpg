@@ -216,7 +216,20 @@ One more siege run with the new sets stalled when the computer went to sleep, an
 
 The capital has 4.1 million triangles against 3.2 million, yet draws at about the same speed. The siege and the large town may be a few pictures slower, but one run differs from the next by as much as that. A weaker computer has Light graphics, which draws none of these.
 
-Still drawn only in code: carts, stalls, woodpiles and the rest out of doors, the small beasts, trees, and the four with names at the end of long roads.
+**Since then** the same was done out of doors and below ground: carts, stalls, tents, siege engines, the trader's ship, the small beasts, camp things, dungeon things, shrines, and the last furniture that was boxes. **[exists]**
+
+### Trees
+
+There are hundreds in sight, so they were measured first. Detailed trees everywhere cost 4 to 6 thousandths of a second a picture, which is too much. Detailed trees only near you cost far less, so that is what the game does: oak, birch, apple, spruce and pine within 34 metres are the detailed ones. **[exists]**
+
+| Where, at Balanced on one computer | A picture takes | The near trees add |
+|---|---|---|
+| A thick wood | 9.3 ms | 1.3 ms |
+| A meadow with a few trees | 11.0 ms | 0.4 ms |
+
+In a thick wood that is about 88 pictures a second instead of 101. Light graphics has none of them. Repeat it with `--play=trees --look=1 --quick`.
+
+Still drawn only in code: willows, trees further off, and the four with names at the end of long roads.
 
 Still to try: a borrowed skeleton, so that people bend as well as swing, and a borrowed shelf beside ours.
 
@@ -225,4 +238,4 @@ Still to try: a borrowed skeleton, so that people bend as well as swing, and a b
 - Whether borrowed things can be made to match. Step 1 is there to find out.
 - What two hundred people with skeletons cost to draw. The game [runs at 59 pictures a second in a full battle](01-what-we-have.md) now, so there is nothing to spare.
 - Whether the free sets include riding.
-- How big the game gets. Our own parts now take 9.6 MB, 8.7 of it the detailed set.
+- How big the game gets. Our own parts now take 15.5 MB, 14.6 of it the detailed set.
