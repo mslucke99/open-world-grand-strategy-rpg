@@ -243,7 +243,7 @@ func sway() -> void:
 	for sd in 40:
 		if sd % shards != shard: continue
 		for on in 2:
-			var w := World.create(2000 + sd, 0, 1, true)
+			var w := _world(2000 + sd)
 			var opts := w.options(0).filter(func(o): return o.kind == "attack")
 			if opts.size() < 5: break
 			var o: Dictionary = opts[opts.size() / 2] # a middling idea the council would usually pass over
@@ -428,7 +428,7 @@ func city() -> void:
 		if sd % shards != shard: continue
 		var pick := -1
 		for on in 2:
-			var w := World.create(5000 + sd, 0, 1, true)
+			var w := _world(5000 + sd)
 			var c: Array = w.s.setts.filter(func(t): return t.type == 2 and t.owner == 1 and w.links[t.id].any(func(q): return w.s.setts[q].owner == 0))
 			if c.is_empty(): break
 			pick = c[0].id
@@ -820,6 +820,19 @@ func sound() -> void:
 			for c in w.s.caravans: if w.s.setts[c.dest].owner != c.nation and c.kind == "trade" and w.at_war(w.s.setts[c.dest].owner, c.nation) and c.leg == c.path.size() - 2 and c.progress > 0.9: note.call("trading with the enemy")
 			if w.s.winner >= 0: break
 		print("sound seed %d: %s" % [sd, "nothing wrong" if bad.is_empty() else str(bad)])
+
+## The same world over again, for a check that tries several things in it: World.create(seed_, 0, 1) and `hours` of the war,
+## made once and copied from then on. A copy goes on number for number as the world it was taken from does.
+var _worlds := {}
+func _world(seed_: int, hours := 0.0) -> World:
+	var key := [seed_, hours]
+	if not _worlds.has(key):
+		var made := World.create(seed_, 0, 1)
+		if hours > 0.0: made.advance(hours)
+		_worlds[key] = [var_to_bytes(made.to_save()), made._used]
+	var w := World.restore(bytes_to_var(_worlds[key][0]))
+	w._used = _worlds[key][1].duplicate() # names already given, which a save does not keep
+	return w
 
 func _median(a: Array) -> float:
 	a.sort()
@@ -1217,7 +1230,7 @@ func fates() -> void:
 	for i in ids.size() * 2:
 		if i % shards != shard: continue
 		var id: String = ids[i / 2]
-		var w := World.create([77, 4242][i % 2], 0, 1)
+		var w := _world([77, 4242][i % 2])
 		w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": 72.0, "clues": [], "rival": 0, "ending": "", "acts": 0}]
 		var f: Dictionary = w.s.fates[0]
 		if Fate.ALL[id].kind == "aftermath":
@@ -2024,8 +2037,7 @@ func campaigns() -> void:
 	var tally := {}
 	for i in 2:
 		for work in ["none", "all", "left"]: # left: nobody lays anything, to see what the council would have done by itself
-			var w := World.create(900 + shard * 10 + i, 0, 1)
-			w.advance(48.0)
+			var w := _world(900 + shard * 10 + i, 48.0)
 			var me: int = w.s.player_nation
 			var home: Dictionary = w.s.provinces.map(func(p): return Warden.capital(w, p.id)).filter(func(x): return x.owner == me)[0]
 			var list := Campaign.targets(w, me, home.id)
@@ -2101,8 +2113,7 @@ func menace() -> void:
 	var tally := {}
 	for i in 3:
 		for work in ["nothing", "undone"]:
-			var w := World.create(1000 + shard * 10 + i, 0, 1)
-			w.advance(48.0)
+			var w := _world(1000 + shard * 10 + i, 48.0)
 			var me: int = w.s.player_nation
 			var pick := []
 			for t in w.s.setts: if pick.is_empty() and t.seat and t.type > 0 and t.owner == me and t.battle < 0:
@@ -2616,7 +2627,7 @@ func accord() -> void:
 		var n := 0
 		for i in (48 if shards > 1 else 4):
 			if i % shards != shard: continue
-			var w := World.create(820 + i, 0, 1)
+			var w := _world(820 + i)
 			var me: int = w.s.player_nation
 			w.advance(24.0 * 4.0)
 			var home: int = w.nation(me).capital
@@ -2691,8 +2702,7 @@ func letters() -> void:
 	for i in 24:
 		if i % shards != shard: continue
 		for task in ["take", "hold"]: for stop in ["none", "third", "bread", "many", "never"]:
-			var w := World.create(860 + i, 0, 1)
-			w.advance(24.0 * 3.0)
+			var w := _world(860 + i, 24.0 * 3.0)
 			var a: Dictionary = {}
 			for x in Letter.hosts(w, w.s.setts[w.nation(w.s.player_nation).capital].pos): if not Letter.places(w, x, task).is_empty() and (task == "hold" or x.men / w.defence(Letter.places(w, x, task)[0].id) > 0.5):
 				a = x
@@ -2739,7 +2749,7 @@ func satchel() -> void:
 	for i in 32:
 		if i % shards != shard: continue
 		for what in ["nothing", "keep", "warn", "place"]:
-			var w := World.create(900 + i, 0, 1)
+			var w := _world(900 + i)
 			for h in 24 * 12:
 				if not Satchel.now(w).is_empty(): break
 				w.advance(1.0)
@@ -2981,8 +2991,7 @@ func loaf() -> void:
 	for i in 12:
 		if i % shards != shard: continue
 		for how in out:
-			var w := World.create(500 + i, 0, 1)
-			w.advance(30.0)
+			var w := _world(500 + i, 30.0)
 			var me: int = w.s.player_nation
 			var t: Dictionary = w.s.setts.filter(func(x): return x.type == 2 and x.owner == me and x.battle < 0 and not x.has("siege"))[0]
 			var foe: Dictionary = w.s.armies.filter(func(a): return w.at_war(a.nation, me) and not a.get("patrol", false))[0]
@@ -3653,7 +3662,7 @@ func callers() -> void:
 		if i % shards != shard: continue
 		var id: String = ids[i]
 		for way in ["take", "later", "leave"]:
-			var w := World.create(77 if i % 2 == 0 else 4242, 0, 1)
+			var w := _world(77 if i % 2 == 0 else 4242)
 			w.s.fates = [{"id": id, "stage": "buried", "h": 0.0, "omens": Fate.ARRIVE + 30.0, "clues": [], "rival": 0, "ending": "", "acts": 0}]
 			var f: Dictionary = w.s.fates[0]
 			var h: Dictionary = Hero.create("knight", "Wren Halloway", w.rng).h
