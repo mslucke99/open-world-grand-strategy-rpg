@@ -398,7 +398,7 @@ static func mesh(kind: String, variant := 0, far := false) -> Mesh:
 			for i in 18:
 				var o := Vector2.from_angle(i * 2.4) * (0.05 + i * 0.041)
 				var g := 0.72 + (i % 3) * 0.07
-				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4 + 1.0 + variant), 0.27 + (i % 4) * 0.09, 0.025, of(Color(g, g, g), BLADE), of(Color(1.0, 1.0, 0.93), BLADE))
+				blade(b, Vector3(o.x, -0.03, o.y), Vector2.from_angle(i * 2.4 + 1.0 + variant), 0.27 + (i % 4) * 0.09, 0.034, of(Color(g, g, g), BLADE), of(Color(1.0, 1.0, 0.93), BLADE))
 		"sedge":
 			for i in 14:
 				var o := Vector2.from_angle(i * 2.4) * (0.03 + i * 0.019)

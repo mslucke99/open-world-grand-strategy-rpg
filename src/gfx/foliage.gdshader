@@ -57,6 +57,9 @@ void fragment() {
 		color = mix(color, turned * (0.38 + dot(color, vec3(0.62))), smoothstep(luck * 0.45, luck * 0.45 + 0.5, autumn) * 0.88);
 		color = mix(color, color * vec3(1.05, 1.12, 0.82), spring * 0.7);
 	} else if (kind > 0.22 && kind < 0.42) {
+		float green = clamp((color.g - max(color.r * 0.86, color.b)) * 7.0, 0.0, 1.0); // as green as the ground it grows from: see terrain.gdshader
+		color = mix(color, vec3(0.74, 1.0, 0.46) * color.g, green * 0.5);
+		color = mix(color, color * vec3(0.90, 1.08, 0.84), green * spring * 0.8);
 		color = mix(color, vec3(0.70, 0.56, 0.29) * (0.45 + color.g), autumn * (0.45 + luck * 0.4));
 		color = mix(color, mix(vec3(0.56, 0.52, 0.42), vec3(0.83, 0.86, 0.90), smoothstep(0.35, 0.8, luck)), snow * 0.8);
 	}

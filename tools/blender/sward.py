@@ -36,7 +36,7 @@ def tuft(name, seed, blades, spread, far, wide, droop, seeds=0, clover=0):
 
 def pieces():
     return [
-        tuft("grass0", 5, 76, 0.72, 0.38, 0.021, 0.75, clover=9),
-        tuft("grass1", 6, 66, 0.72, 0.42, 0.020, 0.8, seeds=5, clover=4),
-        tuft("sedge0", 7, 44, 0.30, 0.68, 0.019, 0.85, seeds=3),
+        tuft("grass0", 5, 76, 0.72, 0.38, 0.032, 0.75, clover=9),
+        tuft("grass1", 6, 66, 0.72, 0.42, 0.030, 0.8, seeds=5, clover=4),
+        tuft("sedge0", 7, 44, 0.30, 0.68, 0.024, 0.85, seeds=3),
     ]
