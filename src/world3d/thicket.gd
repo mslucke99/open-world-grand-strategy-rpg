@@ -4,6 +4,7 @@ extends RefCounted
 ## Why only those: finer trees everywhere would cost a laptop four to six milliseconds a picture in a wood, these about one. --play=trees measures it.
 const REACH := 27.0 # for trees
 const LOW := 16.0 # for what is smaller than a tree
+const LOW_IN_BATTLE := 8.0 # when every thousandth of a second goes to the soldiers, and nobody looks at the daisies
 const STEP := 6.0 # how far you go before it is worked out again
 const LOW_STEP := 3.0
 var f: Node3D
@@ -25,7 +26,8 @@ func update(all := false) -> void:
 	for j in range(-1, 2): for i in range(-1, 2):
 		var ground = f._chunks.get(c + Vector2i(i, j))
 		if ground != null and is_instance_valid(ground): round_you.append(ground)
-	var tiles: Array = f.meadow.around(here, LOW)
+	var low := LOW_IN_BATTLE if f.get("live") != null else LOW
+	var tiles: Array = f.meadow.around(here, low)
 	var now := _names(round_you)
 	var fresh := now != _known
 	if fresh or here.distance_to(_at) >= STEP:
@@ -33,7 +35,7 @@ func update(all := false) -> void:
 		_at = here
 		_back(_out)
 		if Look.level > 0: for ground: Node3D in round_you: _among(ground, REACH, true, _out)
-	now = _names(round_you + tiles)
+	now = hash([low, _names(round_you + tiles)])
 	if now != _low_known or here.distance_to(_low_at) >= LOW_STEP:
 		_low_known = now
 		_low_at = here
@@ -49,7 +51,7 @@ func update(all := false) -> void:
 		if not is_instance_valid(ground): continue
 		if _low.has(ground): _back(_low[ground])
 		_low[ground] = []
-		_among(ground, LOW, false, _low[ground])
+		_among(ground, low, false, _low[ground])
 
 func _names(list: Array) -> int: return hash([Look.level, list.map(func(n: Node) -> int: return n.get_instance_id())])
 
