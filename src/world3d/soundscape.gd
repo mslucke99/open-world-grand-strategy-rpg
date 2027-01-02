@@ -159,12 +159,22 @@ func _listen() -> void:
 		var far := Vector2(t.position.x - me.x, t.position.z - me.z).length()
 		var rad := maxf(t.wall_r, 40.0)
 		var awake := smoothstep(5.5, 8.0, hour) * (1.0 - smoothstep(18.5, 21.0, hour))
+		# Only the settlement actually under attack loses its market.
+		if w.s.setts[sid].battle >= 0:
+			if not room.is_empty() and room in t.rooms: _want.tavern = 0.0
+			continue
 		var size: int = w.s.setts[sid].type
 		_want.bustle = maxf(_want.bustle, (0.10 + size * 0.05) * awake * out * (0.4 if sky == 3 else 1.0) * (1.0 - smoothstep(rad * 0.35, rad * 1.1, far)))
 	if f.in_danger or f.live:
 		var fighting := 0
 		for a in f.actors: if not a.dead and a.target != null and a.position.distance_squared_to(me) < 8100.0: fighting += 1
-		_want.fray = clampf((fighting - 8) / 60.0, 0.0, 1.0) * 0.5
+		var crowd := clampf((fighting - 8) / 60.0, 0.0, 1.0)
+		_want.fray = crowd * 0.5
+		# Preserve weather and night cues, but leave space for nearby combat.
+		var busy := smoothstep(0.0, 0.55, crowd)
+		_want.crickets *= lerpf(1.0, 0.18, busy)
+		_want.rain *= lerpf(1.0, 0.68, busy)
+		_want.wind *= lerpf(1.0, 0.72, busy)
 
 func _water(me: Vector3, at: Vector2, out: float) -> void:
 	var by_sea := 0.0
@@ -258,7 +268,7 @@ func _voices(dt: float) -> void:
 		_tink = _rng.randf_range(0.42, 0.55) if _rng.randf() < 0.8 else _rng.randf_range(3.0, 8.0) # a few blows, then the iron goes back in the fire
 		if hour > 8.0 and hour < 17.5 and not f.live:
 			for sid in f.towns:
-				if w.s.setts[sid].type > 0 and f.towns[sid].position.distance_to(me) < 110.0: call_out("anvil", f.towns[sid].position + Vector3(14, 1, -9), 0.22, 90.0)
+				if w.s.setts[sid].battle < 0 and w.s.setts[sid].type > 0 and f.towns[sid].position.distance_to(me) < 110.0: call_out("anvil", f.towns[sid].position + Vector3(14, 1, -9), 0.22, 90.0)
 	if _next > 0.0: return
 	var at: Vector2 = f.flat(me)
 	var biome: int = f.land.biome(at.x, at.y, f.land.ground(at.x, at.y))

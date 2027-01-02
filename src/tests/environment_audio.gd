@@ -32,6 +32,10 @@ static func battle_mix(t: Node, full := false) -> void:
 	while not Tones.ready():
 		Tones.begin()
 		await t.wait(0.1)
+	if t.case == "night":
+		for day in range(26, 226):
+			G.world.s.hour = day * 24.0 + 22.0
+			if G.world.logistics.weather() == 0 and Country.season(G.world) == 1: break
 	var rec := _record()
 	if full:
 		# Speed up simulation only. Godot mixes the actual real-time sound output.
@@ -40,6 +44,7 @@ static func battle_mix(t: Node, full := false) -> void:
 	if full:
 		Engine.time_scale = 1.0
 		await t.wait(3.0)
+	if t.case == "night": print("night mix ", G.field.soundscape.level)
 	_save(rec, t.out.path_join("siege.wav" if full else "battle.wav"))
 	if full:
 		assert(city.battle < 0 and G.field.live == null, "The city assault must be resolved")
@@ -58,7 +63,15 @@ static func breach_mix(t: Node) -> void:
 	host.men = 600.0
 	host.pos = city.pos + World.camp_offset(city)
 	t.works(city, "ready")
+	w.s.hour = 11.0
+	f.place_player(city.pos + Vector2(0, 12))
+	await t.wait(1.2)
+	var sc: Soundscape = f.soundscape
+	sc._listen()
+	assert(sc._want.bustle > 0.0)
 	var b := w.start_assault(host)
+	sc._listen()
+	assert(sc._want.bustle == 0.0)
 	f.place_player(city.pos + b.from * (World.radius(city) + 40.0))
 	while not Tones.ready():
 		Tones.begin()
@@ -68,7 +81,6 @@ static func breach_mix(t: Node) -> void:
 	assert(f.live != null)
 	var r: Ramparts = f.towns[city.id].ramparts
 	var q: int = city.siege.front
-	var sc: Soundscape = f.soundscape
 	sc.heard.clear()
 	var rec := _record()
 	f.player.veil = 30.0

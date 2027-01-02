@@ -24,6 +24,8 @@ For live listening runs use a renderer with the Dummy audio driver and give each
 
 Listen to caravan.wav from dispatch across the bridge to delivery. The seed 77 camera follows the shipment and the test advances logistics faster than normal. It checks for wheel sound during travel, food delivered and a silent wheel channel after arrival. The siege test records battle.wav during the opening 32 seconds of a seed 22 city assault. The battle summary can say UNFINISHED because this samples combat rather than waiting for victory. Require the done line and inspect logs for errors.
 
+Add `--case=night` to battle_mix for a clear summer night and inspect the final layer levels in the log.
+
 Use `--play=breach_mix --out=builds/breach` with the same renderer to record breach.wav. The fixture puts the knight at the closed gate in phase one of a live city assault. It stages gate and wall damage and repeats each refresh to catch duplicated collapses. Check the log for gate_hit, gate_break and wall_fall. This short test does not predict the outcome of siege_mix.
 
 For the full assault, siege_mix follows the same bot at 2.5 times simulation speed and records the actual master output to siege.wav. It restores normal speed for three seconds after combat. The safety cutoff is 15 wall-clock minutes. Require an attackers won or defenders held summary, a non-silent peak below clipping, the siege resolved message and done siege_mix. A timeout or UNFINISHED is a failed full run.

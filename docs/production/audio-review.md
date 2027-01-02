@@ -6,6 +6,16 @@ The first pass covers the existing audio system, with walking as the first playe
 
 The Sound connector has responded to a history lookup and generated the trial recordings. Their WAVs and matching source continuations have been saved locally. Godot audio editing and scripted checks work. Audacity 4's executable is present. Its GUI and automation interface have not been exercised. FFmpeg and ffprobe were absent from the command path during this review. Python bundled with Blender was sufficient to prepare the WAVs. No extra connector is needed for this pass. [FFmpeg's download page](https://ffmpeg.org/download.html) links ready-made Windows builds for future conversion and loudness batches.
 
+## Full assault with the revised combat sounds
+
+I listened to all 420 seconds of the seed 22 siege_mix capture with the new healing, spell, weapon and signal effects. The bot played at a 2.5x simulation speed setting. In battle time, the siege lines fell at 113 seconds, the gate at 278 and the city at 310. The attackers had 786 of 1,200 troops left, the defenders 155 of 621. Ownership changed to nation 0. The stereo master peaked at -3.54 dBFS. I monitored a mono fold-down, including the final bell and decay.
+
+The same shout was conspicuous in the early fighting. At about two and six minutes of recorded time the crickets pushed forward against the impacts. The changes below followed this capture.
+
+* A separate staged city breach produced a ram thud, splintering boards and a longer cascade of stone. Each collapse played once even with repeated refreshes.
+* The 43.85 second battle loop now layers two takes. A clear night assault sample peaked at -9.71 dBFS. Crickets remained audible between hits. Wind, rain and insects recede with the number of engaged fighters nearby.
+* In the staged test the city market was audible before the assault and its target level dropped to zero on attack. A separate environment tour retained ordinary market, forge and night sounds. Inn chatter and forge strikes are also suppressed for the settlement in battle.
+
 ## Follow-up combat listening
 
 In a seed 22 opening assault the temporary playback trace counted 17 faith cues. Two started 57 ms apart, 33 and 30 metres from the listener. They coincided with the repeated upward whistle. The new shimmer has fixed resonances and a 350 ms interval between remote casts. The player's own cue bypasses that interval. The rising sweep is still available as a fallback if the recording fails to load.
