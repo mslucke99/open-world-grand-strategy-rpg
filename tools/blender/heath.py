@@ -7,18 +7,22 @@ from kit import Part, add, sub, mul, norm, cross, lerp
 from green import TAU, GOLDEN, UP, way, across, bend, blade, stem, bud, blossom, bush, leaf
 
 
-def dome(p, cx, cz, rx, h, slot, rng, sides=7):
-    """A low mound of a cushion, rounded from its rim to its top. Its underside is never seen."""
-    inner = (cx, h * 0.3, cz)
+def tone(name, n):
+    return name if n == 0 else "%s~%d" % (name, n)
+
+
+def dome(p, cx, cz, rx, h, slot, rng, sides=7, base=0.02):
+    """A low mound, rounded from its rim at height base to its top at base + h. Its underside is never seen."""
+    inner = (cx, base + h * 0.3, cz)
     rings = []
-    for f, y in ((1.0, 0.02), (0.86, h * 0.5), (0.5, h * 0.85)):
+    for f, y in ((1.0, base), (0.86, base + h * 0.5), (0.5, base + h * 0.85)):
         ring = []
         for i in range(sides):
             a = TAU * i / sides
             k = (1.0 + rng.uniform(-0.08, 0.08)) * f
             ring.append((cx + math.cos(a) * rx * k, y, cz + math.sin(a) * rx * k))
         rings.append(ring)
-    top = (cx, h, cz)
+    top = (cx, base + h, cz)
     for lvl in range(2):
         A, B = rings[lvl], rings[lvl + 1]
         for i in range(sides):
@@ -29,96 +33,100 @@ def dome(p, cx, cz, rx, h, slot, rng, sides=7):
         p.tri(rings[2][i], rings[2][j], top, slot, inner)
 
 
-def spike(p, foot, d, far, wide, slots, rng, needles=1):
-    """One shoot of heather: three pieces, each in its own slot, narrowing to a tip; tiny needles stand out from its upper part."""
-    pts = bend(foot, d, far, 0.25, 3)
-    side = across(d)
-    for k in range(3):
-        a, b = pts[k], pts[k + 1]
-        w0 = wide * 0.5 * (1.0 - k / 3.0)
-        w1 = wide * 0.5 * (1.0 - (k + 1) / 3.0)
-        under = add(lerp(a, b, 0.5), mul(norm(cross(side, sub(b, a))), -0.5))
-        if k < 2:
-            p.quad(add(a, mul(side, w0)), add(a, mul(side, -w0)), add(b, mul(side, -w1)), add(b, mul(side, w1)), slots[k], under)
-        else:
-            p.tri(add(a, mul(side, w0)), add(a, mul(side, -w0)), b, slots[k], under)
-    for j in range(needles):
-        at = pts[1 + j]
-        s = 1.0 if j % 2 == 0 else -1.0
-        spray = norm(add(mul(side, s), mul(d, 0.5)))
-        n = norm(cross(side, spray))
-        tip = add(at, mul(spray, 0.018 + 0.010 * rng.random()))
-        p.tri(add(at, mul(side, 0.002)), sub(at, mul(side, 0.002)), tip, slots[1 + j], sub(at, mul(n, 0.01)))
+def mound_normal(t, h, rx, a):
+    """Outward normal of a dome at radial fraction t (0 to 0.99) in direction a."""
+    s = math.sqrt(max(1.0 - t * t, 0.01))
+    u = (math.cos(a), 0.0, math.sin(a))
+    return norm(add(mul(u, h * t / (rx * s)), UP))
 
 
-def heather(name, seed, brown):
-    """Heather: a low cushion of many thin upright shoots, the outer ones leaning out, with a dark mass under them."""
+def heather(name, seed, brown, v):
+    """Heather: five low mounds where the plain drawing has its clumps (v turns them as that drawing does), and on every mound
+    shoots of green blade with a fat spindle of flower on top, the rim ones leaning out to hide the edge."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    # the cushion, and one low tuft out towards +z where the plain drawing has its far clump, so the two take the same room
-    for cx, cz, rx, h, n, spread in ((0.0, 0.0, 0.40, 0.16, 110, 0.40), (-0.30, 0.80, 0.20, 0.10, 10, 0.20)):
-        dome(p, cx, cz, rx, h, "leaf_low", rng)
-        for k in range(n):
-            r = spread * math.sqrt(rng.random())
-            ang = k * GOLDEN + rng.uniform(-0.3, 0.3)
+    base = -0.03
+    centres = []
+    for i in range(4):
+        a = i * 2.4 + v
+        centres.append((math.cos(a) * i * 0.30, math.sin(a) * i * 0.30))
+    a = 6.0 + v
+    centres.append((math.cos(a) * 0.75, math.sin(a) * 0.75))
+    sizes = [(0.60, 0.18), (0.45, 0.12), (0.50, 0.14), (0.35, 0.10), (0.40, 0.11)]
+    total = sum(rx * rx for rx, _ in sizes)
+    counts = [round(150 * rx * rx / total) for rx, _ in sizes]
+    k = 0
+    for (cx, cz), (rx, h), n in zip(centres, sizes, counts):
+        dome(p, cx, cz, rx, h, "leaf_low", rng, sides=7, base=base)
+        for j in range(n):
+            r = rx * math.sqrt((j + 0.5) / n)
+            ang = j * GOLDEN + rng.uniform(-0.2, 0.2)
             out = (math.cos(ang), 0.0, math.sin(ang))
-            top_y = h * math.sqrt(max(0.0, 1.0 - (r / spread) ** 2))
-            foot = (cx + out[0] * r, 0.03 + top_y * 0.7, cz + out[2] * r)
-            lean = 0.05 + 0.75 * (r / spread)
-            d = norm(add(mul(out, lean), (0.0, 1.0, 0.0)))
-            far = 0.22 + 0.12 * rng.random() + (0.04 if r < 0.15 * spread / 0.40 else 0.0)
-            if not brown:
-                slots = ("leaf_low", "petal", "petal_low")
-            elif rng.random() < 0.15:
-                slots = ("leaf_low", "leaf", "leaf_high")
+            edge = (r / rx) ** 2
+            foot_y = base + 0.02 + h * 0.7 * math.sqrt(max(0.0, 1.0 - edge))
+            foot = (cx + out[0] * r, foot_y, cz + out[2] * r)
+            lean = math.radians(10 + 50 * edge)
+            d = norm(add(mul(out, math.sin(lean)), mul(UP, math.cos(lean))))
+            green = brown and rng.random() < 0.25
+            top = blade(p, foot, d, 0.10, 0.020, "leaf" if green else "leaf_low", droop=0.2, steps=1)
+            L = 0.13 + 0.07 * rng.random()
+            if green:
+                slot = tone("leaf", rng.randint(-2, 2))
+            elif brown:
+                slot = tone("seed", rng.randint(-2, 2))
+            elif k % 4 == 3:
+                slot = "petal_low"
             else:
-                slots = ("leaf_low", "seed", "seed~-2")
-            spike(p, foot, d, far, 0.036, slots, rng)
+                slot = tone("petal", rng.randint(-2, 2))
+            bud(p, top, norm(d), L, 0.020, slot, sides=3, fat=0.35)
+            k += 1
     return p
 
 
 def bilberry(name, seed):
-    """A low round shrub of thin green angled twigs, small light leaves, some of them red, and a few blue-black berries."""
+    """A low round shrub of thin green angled twigs, small light leaves, one in eight red, and blue-black berries under them."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(8):
+    for k in range(6):
         a = k * GOLDEN
         c, s = math.cos(a), math.sin(a)
-        pts = [(c * 0.06, 0.0, s * 0.06), (c * 0.20, 0.10, s * 0.20), (c * 0.30, 0.20 + rng.uniform(-0.03, 0.04), s * 0.30)]
+        pts = [(c * 0.05, 0.0, s * 0.05), (c * 0.16, 0.08, s * 0.16), (c * 0.26, 0.14 + rng.uniform(-0.02, 0.02), s * 0.26)]
         stem(p, pts, 0.008, 0.004, "stem", sides=3)
-    spots = bush(p, (0.0, 0.20, 0.0), (0.36, 0.20, 0.36), 170, 0.036, 0.024, rng, lumps=2, lift=0.4, hang=0.3)
-    for q, out in rng.sample(spots, 6):
-        leaf(p, add(q, mul(out, 0.01)), out, 0.03, 0.02, "petal", droop=0.3, steps=1)
-    for q, out in rng.sample([s for s in spots if s[1][1] > -0.2], 12):
-        bud(p, add(q, mul(out, 0.006)), out, 0.026, 0.014, "fruit", sides=4, fat=0.5)
+    spots = bush(p, (0.0, 0.17, 0.0), (0.36, 0.19, 0.36), 230, 0.065, 0.042, rng, lumps=4, core=0.5, lift=0.4, hang=0.3)
+    for q, out in spots[::8]:
+        leaf(p, add(q, mul(out, 0.004)), out, 0.065, 0.042, "petal", droop=0.3, steps=1)
+    under = [s for s in spots if s[1][1] < 0.1]
+    for q, out in rng.sample(under, 14):
+        bud(p, add(q, mul(out, 0.004)), out, 0.03, 0.016, "fruit", sides=3, fat=0.5)
     return p
 
 
 def thrift(name, seed):
-    """Sea pink: a tight round cushion of narrow leaves, and bare stalks with round heads, each a ball of small florets."""
+    """Sea pink: a round cushion of narrow leaves, out of which stand bare stalks with round heads, each a pompon of petals."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    for k in range(50):
-        t = math.sqrt((k + 0.5) / 50)
-        a = k * GOLDEN + rng.uniform(-0.2, 0.2)
-        foot = (math.cos(a) * 0.04 * t, 0.0, math.sin(a) * 0.04 * t)
-        d = way(a, 0.55 - 0.3 * t + rng.uniform(-0.05, 0.05))
-        blade(p, foot, d, 0.11 + 0.02 * rng.random(), 0.008, "leaf", droop=0.7, steps=2)
+    dome(p, 0.0, 0.0, 0.12, 0.07, "leaf~-3", rng, sides=7, base=0.0)
+    for k in range(90):
+        t = math.sqrt((k + 0.5) / 90)
+        a = k * GOLDEN
+        foot = (math.cos(a) * 0.12 * t, 0.07 * math.sqrt(max(0.0, 1.0 - t * t)) * 0.6, math.sin(a) * 0.12 * t)
+        d = way(a, 0.1 + 1.1 * rng.random())
+        blade(p, foot, d, 0.05 + 0.03 * rng.random(), 0.008, "leaf", droop=0.5, steps=2)
     for k in range(11):
-        a = k * TAU / 11 + rng.uniform(-0.3, 0.3)
-        foot = (math.cos(a) * 0.08, 0.0, math.sin(a) * 0.08)
-        d = (math.cos(a) * 0.25, 1.0, math.sin(a) * 0.25)
-        pts = bend(foot, d, 0.20 + 0.05 * rng.random(), 0.2, 2)
+        a = rng.uniform(0, TAU)
+        rr = 0.10 * math.sqrt(rng.random())
+        foot = (math.cos(a) * rr, 0.02, math.sin(a) * rr)
+        d = (math.cos(a) * 0.2, 1.0, math.sin(a) * 0.2)
+        pts = bend(foot, d, 0.12 + 0.14 * rng.random(), 0.5, 2)
         stem(p, pts, 0.0035, 0.0025, "stem", sides=3)
         top = pts[-1]
-        bud(p, top, UP, 0.012, 0.010, "petal_low", sides=6, fat=0.5)
-        for j in range(7):
-            o = way(j * TAU / 7 + rng.random() * 0.5, 0.35 + 0.3 * rng.random())
+        bud(p, top, UP, 0.03, 0.020, "petal_low", sides=5, fat=0.5)
+        for j in range(14):
+            o = way(j * GOLDEN, 0.2 + 0.9 * (j + 0.5) / 14)
             side = across(o)
-            c = add(top, mul(UP, 0.006))
-            tip = add(c, mul(o, 0.014))
-            n = norm(cross(side, o))
-            p.tri(add(c, mul(side, 0.005)), sub(c, mul(side, 0.005)), tip, "petal", sub(c, mul(n, 0.01)))
+            root = add(top, mul(o, 0.012))
+            tip = add(root, mul(o, 0.022))
+            p.tri(sub(root, mul(side, 0.007)), add(root, mul(side, 0.007)), tip, "petal", top)
     return p
 
 
@@ -139,7 +147,7 @@ def dune(name, seed):
         d = norm((math.cos(a) * 0.3, 1.0, math.sin(a) * 0.3))
         pts = bend(foot, d, 0.75 + 0.15 * k / 5, 0.2, 2)
         stem(p, pts, 0.006, 0.005, "stem", sides=3)
-        bud(p, pts[-1], d, 0.13, 0.016, "seed", sides=4, fat=0.45)
+        bud(p, pts[-1], d, 0.195, 0.032, "seed", sides=4, fat=0.45)
     return p
 
 
@@ -149,32 +157,40 @@ def seaholly(name, seed):
     p = Part(name, seed)
 
     def head(top, d):
-        bud(p, top, d, 0.035, 0.014, "petal", sides=5, fat=0.3)
+        bud(p, top, d, 0.05, 0.022, "petal", sides=5, fat=0.3)
         root = sub(top, mul(d, 0.008))
-        for j in range(7):
-            o = way(j * TAU / 7 + rng.uniform(-0.2, 0.2), 0.05 - 0.25 * rng.random())
+        for j in range(9):
+            o = way(j * TAU / 9 + rng.uniform(-0.2, 0.2), 0.05 - 0.25 * rng.random())
             side = across(o)
-            tip = add(root, mul(o, 0.030 + 0.006 * rng.random()))
-            p.tri(add(root, mul(side, 0.004)), sub(root, mul(side, 0.004)), tip, "seed", sub(root, mul(d, 0.02)))
+            tip = add(root, mul(o, 0.055))
+            p.tri(sub(root, mul(side, 0.004)), add(root, mul(side, 0.004)), tip, "seed", sub(root, mul(d, 0.02)))
 
     def spiny(foot, d, far, wide):
-        pts = bend(foot, d, far, 0.5, 3)
+        pts = bend(foot, d, far, 0.5, 4)
         n = len(pts) - 1
         side0 = across(d)
         rows = []
         for k, at in enumerate(pts):
             t = k / n
-            w = wide * 0.5 * math.sin(math.pi * t ** 0.7)
+            w = wide * 0.5 * math.sin(math.pi * (0.08 + 0.9 * t))
             s = across(norm(sub(pts[min(k + 1, n)], pts[max(k - 1, 0)])))
-            spine = 0.006 if (0 < k < n and k % 2 == 1) else 0.0
-            rows.append((at, add(at, mul(s, w + spine)), add(at, mul(s, w * 0.5)), sub(at, mul(s, w * 0.5)), sub(at, mul(s, w + spine))))
+            rows.append((at, s, w))
         for k in range(n):
-            A, B = rows[k], rows[k + 1]
-            under = add(lerp(A[0], B[0], 0.5), mul(norm(cross(side0, sub(B[0], A[0]))), -0.5))
-            p.quad(A[1], A[2], B[2], B[1], "leaf", under)
-            p.quad(A[2], A[0], B[0], B[2], "seed", under)
-            p.quad(A[0], A[3], B[3], B[0], "seed", under)
-            p.quad(A[3], A[4], B[4], B[3], "leaf", under)
+            (A, sa, wa), (B, sb, wb) = rows[k], rows[k + 1]
+            under = add(lerp(A, B, 0.5), mul(norm(cross(side0, sub(B, A))), -0.5))
+            eL_a, vL_a, vR_a, eR_a = add(A, mul(sa, wa)), add(A, mul(sa, wa * 0.12)), sub(A, mul(sa, wa * 0.12)), sub(A, mul(sa, wa))
+            eL_b, vL_b, vR_b, eR_b = add(B, mul(sb, wb)), add(B, mul(sb, wb * 0.12)), sub(B, mul(sb, wb * 0.12)), sub(B, mul(sb, wb))
+            p.quad(eL_a, vL_a, vL_b, eL_b, "leaf", under)
+            p.quad(vL_a, A, B, vL_b, "seed", under)
+            p.quad(A, vR_a, vR_b, B, "seed", under)
+            p.quad(vR_a, eR_a, eR_b, vR_b, "leaf", under)
+        for k in range(1, n + 1):
+            at, s, w = rows[k]
+            run = norm(sub(pts[min(k + 1, n)], pts[max(k - 1, 0)]))
+            for sg in (1.0, -1.0):
+                e = add(at, mul(s, sg * w))
+                tip = add(e, mul(s, sg * 0.018))
+                p.tri(sub(e, mul(run, 0.006)), add(e, mul(run, 0.006)), tip, "leaf", at)
 
     for k in range(5):
         a = k * GOLDEN
@@ -197,47 +213,55 @@ def seaholly(name, seed):
 
 
 def cushion(name, seed, form):
-    """The high ground's cushions: 0 moss campion, a tight dome of green with pink flowers; 1 edelweiss, grey leaves and
-    woolly white stars round yellow buttons on stalks."""
+    """The high ground's cushions: 0 moss campion, a tight dome of green with pink flowers set on it; 1 edelweiss, grey leaves
+    and woolly white stars round yellow buttons on stalks of different heights."""
     rng = random.Random(seed)
     p = Part(name, seed)
     if form == 0:
-        dome(p, 0.0, 0.0, 0.17, 0.07, "leaf", rng)
-        for k in range(64):
-            t = math.sqrt((k + 0.5) / 64)
+        rx, h, base = 0.25, 0.12, -0.02
+        dome(p, 0.0, 0.0, rx, h, "leaf", rng, sides=10, base=base)
+        for k in range(90):
+            t = math.sqrt((k + 0.5) / 90) * 0.9
             a = k * GOLDEN
-            foot = (math.cos(a) * 0.15 * t, 0.04 * math.sqrt(1.0 - t * t), math.sin(a) * 0.15 * t)
-            blade(p, foot, way(a, 1.25 * (1.0 - t) ** 0.7 + 0.35), 0.05 + 0.01 * rng.random(), 0.012, "leaf", droop=0.3, steps=2, tip="leaf_high")
-        for k in range(16):
-            t = math.sqrt((k + 0.7) / 16) * 0.85
-            a = k * GOLDEN * 1.3
-            at = (math.cos(a) * 0.15 * t, 0.07 * math.sqrt(1.0 - t * t) + 0.05, math.sin(a) * 0.15 * t)
-            blossom(p, at, way(a, 0.9), 5, 0.012, 0.012, "petal", cup=0.3, turn=rng.uniform(0, 1))
+            foot = (math.cos(a) * rx * t, base + h * math.sqrt(max(0.0, 1.0 - t * t)), math.sin(a) * rx * t)
+            blade(p, foot, way(a, 0.8 + 0.4 * rng.random()), 0.02, 0.008, "leaf", droop=0.2, steps=2, tip="leaf_high")
+        for k in range(26):
+            t = 0.85 * rng.random() ** 1.4
+            a = rng.uniform(0, TAU)
+            y = base + h * math.sqrt(max(0.0, 1.0 - t * t))
+            N = mound_normal(t, h, rx, a)
+            at = add((math.cos(a) * rx * t, y, math.sin(a) * rx * t), mul(N, 0.006))
+            blossom(p, at, N, 5, 0.022, 0.020, "petal", heart="heart", heart_r=0.005, cup=0.2, turn=rng.uniform(0, TAU), blunt=0.7)
     else:
-        for k in range(30):
-            t = math.sqrt((k + 0.5) / 30)
+        for k in range(60):
+            t = math.sqrt((k + 0.5) / 60)
             a = k * GOLDEN + rng.uniform(-0.2, 0.2)
-            foot = (math.cos(a) * 0.05 * t, 0.0, math.sin(a) * 0.05 * t)
-            blade(p, foot, way(a, 0.6 + 0.4 * rng.random()), 0.05 + 0.02 * rng.random(), 0.006, "seed", droop=0.5, steps=2)
+            foot = (math.cos(a) * 0.10 * t, 0.0, math.sin(a) * 0.10 * t)
+            blade(p, foot, way(a, 0.5 + 0.4 * rng.random()), 0.10 + 0.02 * rng.random(), 0.014, "seed", droop=0.5, steps=2)
         for k in range(8):
-            a = k * TAU / 8 + rng.uniform(-0.3, 0.3)
-            foot = (math.cos(a) * 0.03, 0.0, math.sin(a) * 0.03)
-            d = (math.cos(a) * 0.2, 1.0, math.sin(a) * 0.2)
-            pts = bend(foot, d, 0.10 + 0.05 * rng.random(), 0.2, 2)
+            a = rng.uniform(0, TAU)
+            rr = 0.08 * math.sqrt(rng.random())
+            foot = (math.cos(a) * rr, 0.0, math.sin(a) * rr)
+            d = (math.cos(a) * 0.15, 1.0, math.sin(a) * 0.15)
+            pts = bend(foot, d, 0.12 + 0.08 * rng.random(), 0.2, 2)
             stem(p, pts, 0.0035, 0.0025, "stem", sides=3)
             top = pts[-1]
-            o_up = norm(d)
-            for j in range(6):
-                o = way(j * TAU / 6 + rng.uniform(-0.2, 0.2), 0.3)
+            for j in range(rng.randint(7, 9)):
+                ang = j * TAU / 8.0 + rng.uniform(-0.3, 0.3)
+                o = way(ang, 0.1 + 0.1 * rng.random())
                 side = across(o)
-                L = 0.016 + 0.010 * rng.random()
+                L = 0.030 + 0.015 * rng.random()
+                mid = add(top, mul(o, L * 0.5))
                 tip = add(top, mul(o, L))
-                n = norm(cross(side, o))
-                p.tri(add(top, mul(side, 0.004)), sub(top, mul(side, 0.004)), tip, "petal_low", sub(top, mul(n, 0.01)))
-            bud(p, top, o_up, 0.008, 0.006, "heart", sides=4, fat=0.5)
+                p.tri(top, add(mid, mul(side, 0.006)), tip, "petal_low", sub(top, mul(UP, 0.01)))
+                p.tri(top, tip, sub(mid, mul(side, 0.006)), "petal_low", sub(top, mul(UP, 0.01)))
+            for j in range(5):
+                ang = j * TAU / 5
+                at = add(top, mul(way(ang, 0.0), 0.006))
+                bud(p, at, UP, 0.012, 0.004, "heart", sides=3, fat=0.5)
     return p
 
 
 def pieces():
-    return [heather("heather0", 11, False), heather("heather1", 12, True), bilberry("bilberry0", 13), thrift("thrift0", 14),
+    return [heather("heather0", 11, False, 0), heather("heather1", 12, True, 1), bilberry("bilberry0", 13), thrift("thrift0", 14),
             dune("dune0", 15), seaholly("seaholly0", 16), cushion("cushion0", 17, 0), cushion("cushion1", 18, 1)]
