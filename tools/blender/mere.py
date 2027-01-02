@@ -76,48 +76,50 @@ def cigar(p, base, d, size, r, slot, sides=6):
 def reeds(name, seed):
     rng = random.Random(seed)
     p = Part(name, seed)
-    W = 3.84  # one wind for the whole stand: the leaves and plumes all lean the same way
+    W = 3.84  # the wind: every leaf and plume leans to the same side
     wd = (math.cos(W), 0.0, math.sin(W))
-    dead = (2, 7, 12)  # three straw canes among them
-    for i in range(16):
-        a = i * 2.4 + rng.uniform(-0.25, 0.25)
-        rad = 0.06 + i * 0.07
-        foot = (math.cos(a) * rad, -0.02, math.sin(a) * rad)
+    centres = [(0.3, 0.45), (2.2, 0.55), (3.6, 0.35), (5.1, 0.6)]  # four uneven groups: (angle, distance from the middle)
+    canes = []
+    for ga, gr in centres:
+        for k in range(5):
+            canes.append((ga + rng.uniform(-0.35, 0.35), gr * rng.uniform(0.6, 1.2)))
+    dead = set(rng.sample(range(20), 2))  # two straw canes among them
+    for i, (a, rr) in enumerate(canes):
+        foot = (math.cos(a) * rr, -0.02, math.sin(a) * rr)
         is_dead = i in dead
         h = rng.uniform(0.9, 1.25) if is_dead else rng.uniform(1.2, 2.1)
-        lean = rng.uniform(0.06, 0.22)
+        lean = rng.uniform(0.06, 0.2)
         d = norm(add(mul(wd, math.sin(lean)), mul(UP, math.cos(lean))))
-        cane = bend(foot, d, h, rng.uniform(0.3, 0.6) if is_dead else rng.uniform(0.05, 0.35), 2)
+        cane = bend(foot, d, h, rng.uniform(0.3, 0.6) if is_dead else rng.uniform(0.05, 0.3), 3)
         stem(p, cane, 0.014, 0.008, "bark" if is_dead else "stem", sides=3)
         if is_dead:
             continue
-        for t in sorted(rng.sample([0.14, 0.26, 0.38, 0.5, 0.62, 0.74], rng.choice([5, 6]))):  # the leaves come from the joints
-            foot_l = along(cane, t + rng.uniform(-0.04, 0.04))
+        for t in sorted(rng.sample([0.16, 0.3, 0.44, 0.58, 0.72], 5)):  # five long leaves to a cane, from its joints
             az = W + rng.uniform(-0.3, 0.3)
-            ld = norm((math.cos(az), rng.uniform(0.3, 0.6), math.sin(az)))
-            lp = bend(foot_l, ld, rng.uniform(0.5, 0.7), rng.uniform(0.9, 1.3), 2)
-            strap(p, lp, [0.008, rng.uniform(0.015, 0.02), 0.0], "leaf", tip="leaf_high", roll=rng.uniform(0.5, 0.9))
-        if i in (1, 10):  # two canes have lost their plumes
+            ld = norm((math.cos(az), rng.uniform(0.25, 0.45), math.sin(az)))
+            lp = bend(along(cane, t), ld, rng.uniform(0.55, 0.8), rng.uniform(1.0, 1.6), 3)
+            slot = rng.choice(["leaf~-3", "leaf~-1", "leaf", "leaf~1", "leaf~3"])
+            strap(p, lp, [0.016, 0.034, 0.024, 0.0], slot, roll=rng.uniform(0.4, 0.8))
+        if rng.random() < 0.2:  # most canes have a plume
             continue
-        top = cane[-1]
-        pd = norm(add(mul(wd, 0.8), mul(UP, 0.5)))
-        spike = bend(top, pd, rng.uniform(0.28, 0.32), 1.5, 3)
-        for k in range(8):  # the soft plume: four thin spikelets at each node, drooping with the wind
-            f = 0.08 + k * 0.125
+        spike = bend(cane[-1], norm(add(mul(wd, 0.9), mul(UP, 0.35))), 0.34, 1.8, 3)
+        for k in range(14):  # a soft closed brush: 14 overlapping flat diamonds, straw at the top
+            f = k / 13.0 * 0.95
             q = along(spike, f)
-            t = sub(along(spike, f + 0.03), along(spike, f - 0.03))
+            t = sub(along(spike, min(f + 0.04, 1.0)), along(spike, max(f - 0.04, 0.0)))
             s = side_of(t)
-            L = (0.14 - 0.04 * f) * rng.uniform(0.85, 1.1)
-            for dd in (add(add(s, mul(t, 0.6)), mul(UP, 0.2)), add(add(mul(s, -1.0), mul(t, 0.6)), mul(UP, 0.2)), add(t, mul(UP, 0.35)), add(add(mul(s, 0.5), mul(t, 0.9)), mul(UP, 0.1))):
-                dd = norm(dd)
-                p.tri(add(q, mul(s, 0.0035)), sub(q, mul(s, 0.0035)), add(q, mul(dd, L)), "seed", sub(q, mul(UP, 0.02)))
-    for k in range(28):  # the short blades at the foot, so that it is full there
-        a = rng.uniform(0, TAU)
-        rr = rng.uniform(0.05, 0.5)
+            dd = norm(add(add(t, mul(s, rng.uniform(-0.4, 0.4))), mul(DOWN, 0.2)))
+            left = add(add(q, mul(dd, 0.06)), mul(s, 0.015))
+            right = sub(add(q, mul(dd, 0.06)), mul(s, 0.015))
+            tip = add(q, mul(dd, 0.14))
+            p.quad(q, left, tip, right, "bark" if k >= 11 else "seed", sub(q, mul(UP, 0.02)))
+    for k in range(40):  # upright blades at the foot, between the canes, so that it is full and dark there
+        g = rng.choice(centres)
+        a = g[0] + rng.uniform(-0.6, 0.6)
+        rr = rng.uniform(0.05, 0.6)
         foot = (math.cos(a) * rr, -0.03, math.sin(a) * rr)
-        d = way(rng.uniform(0, TAU), rng.uniform(0.9, 1.35))
-        pts = bend(foot, d, rng.uniform(0.14, 0.3), rng.uniform(0.4, 0.9), 2)
-        strap(p, pts, [0.005, 0.013, 0.0], "leaf_low", tip="leaf", roll=0.5)
+        pts = bend(foot, way(rng.uniform(0, TAU), rng.uniform(1.0, 1.4)), rng.uniform(0.5, 0.9), rng.uniform(0.2, 0.7), 3)
+        strap(p, pts, [0.012, 0.018, 0.016, 0.0], rng.choice(["leaf_low", "leaf~-2", "leaf_low"]), tip="leaf", roll=0.5)
     return p
 
 
@@ -250,59 +252,68 @@ def kingcup(name, seed):
 def cotton(name, seed):
     rng = random.Random(seed)
     p = Part(name, seed)
-    wd = (math.cos(0.9), 0.0, math.sin(0.9))  # the wind, that blows every tuft to one side
-    for k in range(9):
+    wd = (math.cos(0.9), 0.0, math.sin(0.9))  # the wind, that blows every tuft to the lee side
+    for k in range(7):
         a = k * 2.4 + rng.uniform(-0.2, 0.2)
-        rr = 0.04 + k * 0.05
+        rr = 0.05 + k * 0.07
         foot = (math.cos(a) * rr, -0.03, math.sin(a) * rr)
         h = 0.42 + (k % 3) * 0.12 + rng.uniform(0, 0.08)
-        stalk = bend(foot, add(UP, mul(wd, 0.2)), h, 0.7, 3)  # nodding
+        stalk = [add(foot, mul(UP, h * f)) for f in (0.0, 0.27, 0.53, 0.8)]  # straight up, and nodding only in the last fifth
+        stalk += bend(stalk[-1], add(UP, mul(wd, 0.3)), h * 0.2, 1.3, 2)[1:]
         stem(p, stalk, 0.0035, 0.0022, "stem", sides=3)
         T = stalk[-1]
-        for j in range(20):  # the hair: thin triangles from one point, blown to one side
-            blow = add(add(mul(wd, 1.0), mul(UP, rng.uniform(-0.5, 0.2))), mul(side_of(wd), rng.gauss(0.0, 0.35)))
-            dd = norm(blow)
-            s = side_of(dd)
-            L = rng.uniform(0.09, 0.14)
-            p.tri(T, add(add(T, mul(dd, L)), mul(s, 0.003)), sub(add(T, mul(dd, L)), mul(s, 0.003)), "petal" if j % 3 else "petal_low", sub(T, mul(UP, 0.03)))
-        for j in range(3):  # the thin dark leaves at the foot
-            az = a + j * 2.1
-            lp = bend(foot, way(az, 1.0), rng.uniform(0.15, 0.2), 0.6, 2)
-            strap(p, lp, [0.004, 0.006, 0.0], "leaf", tip="leaf_high", roll=0.3)
+        bud(p, add(T, mul(UP, -0.03)), UP, 0.07, 0.03, "petal~-2", sides=6, fat=0.5)  # the core of the ball of silk
+        M = add(T, mul(UP, 0.03))
+        for j in range(22):  # 22 flat silky petals, over it in all directions, bent down and to the lee
+            v = (rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))
+            dd = norm(add(add(norm(v), mul(wd, 0.8)), mul(DOWN, 0.4)))
+            petal = bend(add(M, mul(dd, 0.02)), dd, 0.085, 0.6, 2)
+            strap(p, petal, [0.002, 0.015, 0.0], "petal", tip="petal_low", roll=rng.uniform(0.3, 0.9))
+    for j in range(40):  # at the foot a full tuft of dark thin leaves, reddish at the tips
+        a = rng.uniform(0, TAU)
+        rr = rng.uniform(0.0, 0.08)
+        foot = (math.cos(a) * rr, -0.03, math.sin(a) * rr)
+        lp = bend(foot, way(a + rng.uniform(-0.3, 0.3), rng.uniform(0.8, 1.2)), rng.uniform(0.25, 0.4), 0.6, 2)
+        strap(p, lp, [0.002, 0.006, 0.0], "leaf", tip="leaf_high", roll=0.3)
     return p
 
 
-# ---------------------------------------------------------------- alder (a tree: LEAF, NEEDLE cones, wood with no alpha)
+# ---------------------------------------------------------------- alder (a tree: LEAF for leaves, NEEDLE for cones, wood with no alpha)
 def alder(name, seed):
     rng = random.Random(seed)
     p = Part(name, seed)
-    cfg = dict(lumps=(3, 4), per_m2=16.0, leaf=(0.14, 0.2), width=0.6)
-    tops = []
-    for i in range(rng.choice([2, 3])):  # two or three trunks from one foot
-        az = 0.6 + i * 2.3 + rng.uniform(-0.3, 0.3)
-        f = (math.cos(az) * 0.07, 0.0, math.sin(az) * 0.07)
-        lean = rng.uniform(0.1, 0.3)
-        top_h = rng.uniform(5.0, 5.6)
-        pts = [(f[0], -0.12, f[2]), (f[0] * 1.2, 0.8, f[2] * 1.2), (f[0] + math.cos(az) * lean * 2.0, 2.6, f[2] + math.sin(az) * lean * 2.0),
-               (f[0] + math.cos(az) * lean * 3.0, top_h, f[2] + math.sin(az) * lean * 3.0)]
-        leafy.tube(p, pts, [0.14, 0.12, 0.09, 0.05], "bark", 6, rng, sub_n=2, jitter=0.05, cap0=False, cap1=True)
-        tops.append(pts)
-        for j in range(2):  # a rising bough off each trunk, out to its crown
-            start = along(pts, 0.62 + j * 0.14)
-            dirb = way(az + rng.uniform(-0.8, 0.8) + j * 2.0, rng.uniform(0.35, 0.55))
-            end = add(start, mul(dirb, rng.uniform(1.4, 1.9)))
-            mid = add(lerp(start, end, 0.5), (0.0, 0.08, 0.0))
-            leafy.tube(p, [start, mid, end], [0.07, 0.045, 0.02], "bark", 5, rng, sub_n=1, jitter=0.03, cap0=False, cap1=True)
-            for q in (end, mid):  # clumps at the end of the bough and halfway along it
-                c = add(q, (0.0, 0.1, 0.0)) if q is end else add(q, (0.0, 0.05, 0.0))
-                s = (rng.uniform(0.7, 0.85), rng.uniform(0.55, 0.68), rng.uniform(0.7, 0.85))
-                leafy.crown(p, c, s, True, cfg, rng)
-            for _ in range(2):  # the twigs beyond the end, and a cone on each
-                tw_a = add(end, (rng.uniform(-0.05, 0.05), 0.0, rng.uniform(-0.05, 0.05)))
-                tw_b = add(tw_a, mul(way(rng.uniform(0, TAU), rng.uniform(0.2, 0.7)), rng.uniform(0.25, 0.4)))
-                leafy.twig(p, tw_a, tw_b, 0.012, 0.0, "bark", rng)
-                bud(p, add(tw_b, (0.0, -0.02, 0.0)), way(rng.uniform(0, TAU), 0.2), 0.035, 0.011, "fruit", sides=5, fat=0.45)
-            bud(p, add(end, (0.0, -0.05, 0.0)), DOWN, 0.06, 0.008, "petal", sides=4, fat=0.35)  # the catkins hang
+    cfg = dict(lumps=(3, 4), per_m2=14.0, leaf=(0.2, 0.3), width=0.6)
+    leafy.tube(p, [(0.0, -0.12, 0.0), (0.0, 1.5, 0.0), (0.0, 3.5, 0.0), (0.03, 6.0, 0.0)], [0.20, 0.15, 0.09, 0.04], "bark", 7, rng,
+               sub_n=3, jitter=0.04, cap0=False, cap1=True)  # one clear leader to the top
+    leafy.tube(p, [(0.0, -0.12, 0.0), (0.08, 1.4, 0.05), (0.2, 3.0, 0.1), (0.28, 4.5, 0.12)], [0.17, 0.11, 0.07, 0.04], "bark", 6, rng,
+               sub_n=2, jitter=0.04, cap0=False, cap1=True)  # a second trunk from the same foot
+    for j in range(4):  # four roots that lie over the ground
+        az = j * TAU / 4 + 0.5
+        a = (math.cos(az) * 0.1, -0.06, math.sin(az) * 0.1)
+        mid = (math.cos(az) * 0.3, -0.03, math.sin(az) * 0.3)
+        b = (math.cos(az) * 0.6, -0.02, math.sin(az) * 0.6)
+        leafy.tube(p, [a, mid, b], [0.07, 0.05, 0.03], "bark", 5, rng, sub_n=2, jitter=0.05, cap0=True, cap1=True)
+    clumps = []
+    for k in range(11):  # the crown: an egg of 11 clumps on a spiral round the leader
+        a = k * GOLDEN
+        dist = 1.0 - 0.9 * (k / 10.0)
+        h = 2.3 + k * 0.38
+        c = (math.cos(a) * dist, h, math.sin(a) * dist)
+        hw = 0.85 - 0.35 * (k / 10.0)
+        leafy.tube(p, [(0.0, h - 0.3, 0.0), c], [0.06, 0.025], "bark", 5, rng, sub_n=1, jitter=0.03, cap0=False, cap1=True)  # a bough into it
+        leafy.crown(p, c, (hw, 0.6, hw), True, cfg, rng)
+        clumps.append((c, hw))
+    for k in (1, 3, 5, 6, 8, 9):  # cones and catkins hang in threes from the lower side of six clumps
+        c, hw = clumps[k]
+        for j in range(3):
+            ang = rng.uniform(0, TAU)
+            out = (math.cos(ang), 0.0, math.sin(ang))
+            at = add(c, (out[0] * hw * 0.75, -0.27, out[2] * hw * 0.75))
+            bud(p, at, norm(add(mul(DOWN, 0.8), mul(out, 0.3))), 0.07, 0.022, "fruit", sides=5, fat=0.45)
+            bud(p, add(at, mul(out, 0.02)), DOWN, 0.12, 0.018, "petal", sides=4, fat=0.35)
+    for j in range(4):  # a few rising twigs on the top, so that the crown is not a bare leader
+        a = rng.uniform(0, TAU)
+        leafy.twig(p, (0.0, 5.2, 0.0), (math.cos(a) * 0.3, 5.9, math.sin(a) * 0.3), 0.012, 0.0, "bark", rng)
     return p
 
 
@@ -312,64 +323,61 @@ def willow(name, seed):
         tree = json.load(f)["willow0"]
     rng = random.Random(seed)
     p = Part(name, seed)
-    cfg = dict(lumps=(4, 5), per_m2=7.0, leaf=(0.16, 0.22), width=0.5)
+    cfg = dict(lumps=(4, 5), per_m2=7.5, leaf=(0.16, 0.22), width=0.5)
     pieces = tree["pieces"]
     trunk = [q for q in pieces if q["is"] == "trunk"]
     t0 = trunk[0]
     P0, P1 = tuple(t0["from"]), tuple(t0["to"])
     pts = [P0, lerp(P0, P1, 0.25)] + [tuple(q["to"]) for q in trunk]
     radii = [t0["r0"], t0["r0"] * 1.16] + [q["r1"] for q in trunk]
-    axis, axis_r = leafy.tube(p, pts, radii, "bark", 7, rng, sub_n=3, jitter=0.05, cap0=False, cap1=True)
+    leafy.tube(p, pts, radii, "bark", 7, rng, sub_n=3, jitter=0.05, cap0=False, cap1=True)
     for q in [q for q in pieces if q["is"] == "root"]:
         a, b = tuple(q["from"]), tuple(q["to"])
         mid = add(lerp(a, b, 0.5), (0.0, -0.02, 0.0))
         leafy.tube(p, [a, mid, b], [q["r0"], (q["r0"] + q["r1"]) * 0.5, q["r1"]], "bark", 5, rng, sub_n=2, jitter=0.06, cap0=True, cap1=False)
-    for q in [q for q in pieces if q["is"] == "bough"]:
-        a, b = tuple(q["from"]), tuple(q["to"])
-        d = norm(sub(b, a))
-        L = length(sub(b, a))
-        r0, r1 = q["r0"], q["r1"]
-        start = sub(a, mul(d, 0.12))
-        mid = add(lerp(a, b, 0.5), (0.0, 0.06 * L, 0.0))
-        leafy.tube(p, [start, a, mid, b], [r0 * 1.25, r0 * 1.18, r0 * 0.7 + r1 * 0.3, r1], "bark", 6, rng, sub_n=2, jitter=0.05, cap0=False, cap1=True)
-    clumps = [(tuple(q["at"]), tuple(q["size"])) for q in pieces if q["is"] == "leaves" and max(q["size"]) > 0.15]
-    for c, s in clumps:
-        leafy.crown(p, c, s, True, cfg, rng)
-    for c, s in clumps[:1]:  # two more clumps, so that the head is a dome, as the plain one is
-        for off in ((0.75, -0.1, 0.35), (-0.6, -0.15, -0.45)):
-            leafy.crown(p, add(c, off), mul(s, 0.8), True, cfg, rng)
-    # the curtain: long thin twigs that hang from the rim of the crown almost to the ground, with pairs of narrow leaves
-    for n in range(56):
-        c, s = clumps[n % len(clumps)]
-        a = rng.uniform(0, TAU)
-        out = (math.cos(a), 0.0, math.sin(a))
-        S = (c[0] + out[0] * s[0] * 0.9, c[1] - s[1] * rng.uniform(0.2, 0.45), c[2] + out[2] * s[2] * 0.9)
-        drop = rng.uniform(2.3, 3.5)
-        reach = rng.uniform(0.35, 0.8)
-        sway = rng.uniform(0, TAU)
-        strand = []
-        for j in range(5):
-            t = j / 4.0
-            sw = math.sin(t * 2.4 + sway) * 0.06
-            strand.append((S[0] + out[0] * reach * t ** 0.8 + sw, S[1] - drop * t, S[2] + out[2] * reach * t ** 0.8 - sw))
-        for j in range(4):
-            a0, b0 = strand[j], strand[j + 1]
-            stem_r = 0.018 * (1.0 - 0.3 * j / 4.0)
-            leafy.twig(p, a0, b0, stem_r, stem_r * 0.8, "bark", rng) if j < 3 else leafy.twig(p, a0, b0, stem_r * 0.8, 0.0, "bark", rng)
-        for j in range(8):  # pairs of narrow leaves at the nodes and between them, some missing so that the curtain is airy
-            seg = j // 2
-            node = strand[seg + 1] if j % 2 == 0 else lerp(strand[seg], strand[seg + 1], 0.5)
-            tang = norm(sub(strand[seg + 1], strand[seg]))
-            perp = side_of(tang)
-            for sgn in (1.0, -1.0):
-                if rng.random() < 0.15:
-                    continue
-                d = norm(add(add(mul(tang, 0.35), mul(perp, sgn * 0.9)), add(mul(DOWN, 0.6), mul(out, 0.25))))
-                L = rng.uniform(0.11, 0.13)
-                slot = "leaf_high" if node[1] > c[1] else ("leaf_low" if node[1] < c[1] - s[1] * 0.3 else "leaf")
-                slot += rng.choice(["", "", "~1", "~-1"])
-                q = norm(cross(d, tang))
-                p.tri(add(node, mul(q, 0.012)), sub(node, mul(q, 0.012)), add(node, mul(d, L)), slot, sub(node, mul(UP, 0.05)))
+    top = pts[-1]
+    CROWN = (0.4, 4.0, 0.0)  # the head, about 1.9 m across and 0.95 m high, as the plain one
+    offs = [(0.95, 0.0, 0.35), (-0.95, -0.1, -0.35), (0.1, 0.15, -0.95), (-0.2, 0.05, 1.0)]
+    crown = [add(CROWN, o) for o in offs]
+    for c in crown:  # six boughs from the trunk's top up and out into the clumps
+        leafy.crown(p, c, (1.35, 1.0, 1.35), True, cfg, rng)
+    for c in crown + [crown[0], crown[1]]:
+        mid = add(lerp(top, c, 0.5), (0.0, 0.2, 0.0))
+        leafy.tube(p, [top, mid, c], [0.16, 0.11, 0.05], "bark", 6, rng, sub_n=2, jitter=0.04, cap0=False, cap1=True)
+    # the curtain: 60 strands in tresses of 4 or 5, with gaps, each a row of 9 overlapping hanging leaves
+    sizes = []
+    while sum(sizes) < 60:
+        sizes.append(min(rng.choice([4, 5]), 60 - sum(sizes)))
+    strand_no = 0
+    for ti, m in enumerate(sizes):
+        ta = ti * TAU / len(sizes) + rng.uniform(-0.1, 0.1)
+        for j in range(m):
+            a = ta + rng.uniform(-0.12, 0.12)
+            f = rng.uniform(0.55, 1.0)
+            out = (math.cos(a), 0.0, math.sin(a))
+            sd = norm(cross(UP, out))
+            start_y = rng.uniform(3.3, 3.9)  # inside the crown's rim, and ending 2.4 m lower (0.9 to 1.5 m up)
+            S = (CROWN[0] + out[0] * 1.9 * f, start_y, CROWN[2] + out[2] * 1.9 * f)
+            nodes = [(S[0] + out[0] * 0.05 * k / 8.0, start_y - 0.30 * k, S[2] + out[2] * 0.05 * k / 8.0) for k in range(9)]
+            low = strand_no % 3 == 2
+            for k in range(0, 8, 2):  # the thin wood, 0.008 m thick
+                leafy.twig(p, nodes[k], nodes[k + 2], 0.008, 0.008, "bark", rng)
+            for k in range(9):
+                node = nodes[k]
+                for sgn in (1.0, -1.0):
+                    side = mul(sd, sgn)
+                    d = norm(add(add(DOWN, mul(side, 0.22)), mul(out, 0.1)))
+                    left = add(add(node, mul(d, 0.21)), mul(sd, 0.035))
+                    right = sub(add(node, mul(d, 0.21)), mul(sd, 0.035))
+                    tip = add(node, mul(d, 0.42))
+                    if low:
+                        slot = "leaf_low"
+                    elif k <= 2:
+                        slot = "leaf_high"
+                    else:
+                        slot = "leaf"
+                    p.quad(node, left, tip, right, slot, sub(node, mul(out, 0.1)))
+            strand_no += 1
     return p
 
 
