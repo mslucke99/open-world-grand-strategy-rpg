@@ -1,5 +1,66 @@
 extends RefCounted
-## See plants.gd. KINDS: how many forms, the colour of every slot (its alpha says what it is: see flora.gd), and the most triangles.
-const KINDS := {}
+## The hedge and the heath: hawthorn, rowan, gorse, broom and juniper. See plants.gd. KINDS: how many forms, the colour of every slot
+## (its alpha says what it is: see flora.gd), and the most triangles a form may have. Gorse is drawn in flora.gd mesh() already, so it
+## has no plain drawing here.
+const KINDS := {
+	"hawthorn": {"forms": 2, "most": 4900, "paint": {
+		"bark": Color(0.30, 0.24, 0.20), "leaf_low": Color(0.20, 0.30, 0.14, Flora.LEAF), "leaf": Color(0.31, 0.42, 0.19, Flora.LEAF),
+		"leaf_high": Color(0.43, 0.53, 0.25, Flora.LEAF), "petal": Color(0.93, 0.90, 0.80, Flora.LEAF), "petal_low": Color(0.82, 0.80, 0.66, Flora.LEAF),
+		"fruit": Color(0.72, 0.16, 0.12, Flora.NEEDLE), "seed": Color(0.30, 0.27, 0.18, Flora.NEEDLE)}},
+	"rowan": {"forms": 1, "most": 4200, "paint": {
+		"bark": Color(0.46, 0.44, 0.41), "leaf_low": Color(0.22, 0.33, 0.15, Flora.LEAF), "leaf": Color(0.33, 0.44, 0.20, Flora.LEAF),
+		"leaf_high": Color(0.45, 0.55, 0.26, Flora.LEAF), "fruit": Color(0.86, 0.38, 0.14, Flora.NEEDLE), "seed": Color(0.40, 0.34, 0.24, Flora.NEEDLE)}},
+	"gorse": {"forms": 2, "most": 2100, "paint": {
+		"leaf_low": Color(0.14, 0.22, 0.12, Flora.NEEDLE), "leaf": Color(0.20, 0.30, 0.16, Flora.NEEDLE), "leaf_high": Color(0.28, 0.38, 0.19, Flora.NEEDLE),
+		"petal": Color(0.88, 0.72, 0.14, Flora.NEEDLE), "petal_low": Color(0.56, 0.30, 0.46, Flora.NEEDLE)}},
+	"broom": {"forms": 1, "most": 1400, "paint": {
+		"stem": Color(0.38, 0.46, 0.22, Flora.NEEDLE), "leaf": Color(0.30, 0.40, 0.18, Flora.LEAF),
+		"petal": Color(0.92, 0.74, 0.20, Flora.LEAF), "petal_low": Color(0.80, 0.58, 0.16, Flora.LEAF)}},
+	"juniper": {"forms": 1, "most": 2100, "paint": {
+		"leaf_low": Color(0.12, 0.20, 0.19, Flora.NEEDLE), "leaf": Color(0.18, 0.28, 0.25, Flora.NEEDLE),
+		"leaf_high": Color(0.25, 0.36, 0.31, Flora.NEEDLE), "seed": Color(0.10, 0.11, 0.15, Flora.NEEDLE)}},
+}
 
-static func draw(_b: MB, _kind: String, _variant: int, _far: bool, _r: RandomNumberGenerator) -> void: pass
+static func draw(b: MB, kind: String, variant: int, far: bool, r: RandomNumberGenerator) -> void:
+	match kind:
+		"hawthorn":
+			var paint: Dictionary = KINDS.hawthorn.paint
+			var masses := [[Vector3(0.10, 2.35, 0.0), Vector3(0.95, 0.48, 0.80)], [Vector3(0.75, 2.75, 0.25), Vector3(0.85, 0.50, 0.70)],
+				[Vector3(-0.70, 2.85, -0.35), Vector3(0.75, 0.45, 0.65)], [Vector3(0.30, 3.30, -0.35), Vector3(0.75, 0.50, 0.60)],
+				[Vector3(-0.20, 3.35, 0.45), Vector3(0.70, 0.45, 0.55)]]
+			var top: Color = paint.petal if variant == 0 else paint.leaf_high # the snow on the top, or the red haws under it
+			Flora.limb(b, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.20, 0.13, paint.bark, 6)
+			if far:
+				for m: Array in masses.slice(0, 2): Flora.clump(b, m[0], m[1], paint.leaf_low, top, r, false, 0.2)
+				return
+			for m: Array in masses:
+				Flora.limb(b, Vector3(0.0, 0.95, 0.0), m[0] - Vector3(0.0, m[1].y * 0.7, 0.0), 0.08, 0.04, paint.bark, 4)
+				Flora.twigs(b, m[0], 4, 1.2, paint.bark, 0.5)
+				Flora.clump(b, m[0], m[1], paint.leaf_low, top, r, true, 0.2)
+		"rowan":
+			var paint: Dictionary = KINDS.rowan.paint
+			var clusters := [[Vector3(0.35, 3.70, -0.10), Vector3(0.45, 0.45, 0.42)], [Vector3(-0.55, 3.35, 0.20), Vector3(0.40, 0.40, 0.38)],
+				[Vector3(0.10, 4.45, 0.30), Vector3(0.35, 0.38, 0.35)], [Vector3(-0.05, 4.60, -0.35), Vector3(0.32, 0.36, 0.32)],
+				[Vector3(0.75, 3.05, 0.35), Vector3(0.38, 0.36, 0.36)], [Vector3(-0.45, 2.80, -0.45), Vector3(0.36, 0.36, 0.36)]]
+			Flora.limb(b, Vector3.ZERO, Vector3(0.0, 2.3, 0.0), 0.14, 0.08, paint.bark, 6)
+			for m: Array in clusters:
+				Flora.limb(b, Vector3(0.0, 2.3, 0.0), m[0], 0.07, 0.025, paint.bark, 4)
+				Flora.twigs(b, m[0], 3, 1.0, paint.bark, 0.5)
+				Flora.clump(b, m[0], m[1], paint.leaf_low, paint.leaf_high, r, not far, 0.35)
+			for m: Array in clusters.slice(0, 4):
+				Flora.clump(b, m[0] - Vector3(0.0, m[1].y * 0.8, 0.0), Vector3.ONE * 0.07, paint.fruit, paint.fruit, r, false, 0.2)
+		"broom":
+			var paint: Dictionary = KINDS.broom.paint
+			for i in 8: # a fountain of whips, out and over, with the yellow strung along the top of them
+				var d := Vector2.from_angle(i * 2.4) * (0.10 + 0.05 * (i % 3))
+				Flora.blade(b, Vector3.ZERO, d, 1.30 - 0.1 * (i % 2), 0.022, paint.stem, paint.stem)
+				Flora.clump(b, Vector3(d.x * 0.9, 1.0 - 0.1 * (i % 2), d.y * 0.9), Vector3(0.10, 0.08, 0.10), paint.petal_low, paint.petal, r, false, 0.2)
+		"juniper":
+			var paint: Dictionary = KINDS.juniper.paint
+			for m: Array in [[Vector3(0.0, 1.0, 0.0), Vector3(0.22, 0.95, 0.22)], [Vector3(0.22, 0.72, 0.08), Vector3(0.15, 0.66, 0.15)],
+					[Vector3(-0.18, 0.80, -0.12), Vector3(0.15, 0.76, 0.15)]]:
+				Flora.clump(b, m[0], m[1], paint.leaf_low, paint.leaf_high, r, false, 0.25)
+				for k in 4: # the shoots standing up out of it, pointed
+					var a: float = k * 1.6 + m[0].x * 9.0
+					var foot: Vector3 = m[0] + Vector3(cos(a) * m[1].x * 0.6, m[1].y * 0.6, sin(a) * m[1].z * 0.6)
+					Flora.limb(b, foot, foot + Vector3(0.0, 0.30 + 0.1 * (k % 2), 0.0), 0.03, 0.0, paint.leaf_high, 3)
