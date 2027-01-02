@@ -50,7 +50,8 @@ void fragment() {
 	vec3 up = (INV_VIEW_MATRIX * vec4(normalize(NORMAL), 0.0)).xyz;
 	vec3 color = COLOR.rgb;
 	if (kind > 0.42 && kind < 0.6) {
-		if (bare > 0.0 && hash3(floor(at * 2.7)) < bare * 1.02) discard;
+		vec3 torn = at * 2.7 + 0.34 * sin(at.zxy * 17.0) + 0.20 * sin(at.yzx * 41.0); // leaves fall in ragged patches, not in cubes
+		if (bare > 0.0 && hash3(floor(torn)) < bare * 1.02) discard;
 		vec3 turned = mix(vec3(0.80, 0.49, 0.16), vec3(0.67, 0.25, 0.13), smoothstep(0.35, 0.95, luck));
 		turned = mix(turned, vec3(0.78, 0.62, 0.22), smoothstep(0.5, 0.0, luck));
 		color = mix(color, turned * (0.38 + dot(color, vec3(0.62))), smoothstep(luck * 0.45, luck * 0.45 + 0.5, autumn) * 0.88);
