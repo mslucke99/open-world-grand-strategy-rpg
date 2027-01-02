@@ -15,19 +15,19 @@ import random
 
 import leafy
 from kit import Part, add, sub, mul, cross, norm, lerp, length
-from green import TAU, UP, way, bend, leaf, blade, stem, bud
+from green import TAU, GOLDEN, UP, way, bend, leaf, blade, stem, bud
 
 DATA = leafy.DATA
 
 # the settings of the two that leafy.build makes from their data (a copy for this run; leafy.py is not changed)
 leafy.KINDS.update({
-    "poplar": dict(trunk=6, bough=5, root=5, lumps=(2, 3), per_m2=46.0, leaf=(0.16, 0.24), width=0.6,
+    "poplar": dict(trunk=6, bough=5, root=5, lumps=(2, 3), per_m2=32.0, leaf=(0.16, 0.24), width=0.6,
                    trunk_slot="bark", twig_slot="bark", bough_slot="bark", root_slot="bark"),
     "dead": dict(trunk=8, bough=6, root=5, lumps=(3, 4), per_m2=1.0, leaf=(0.3, 0.4), width=0.5,
                  trunk_slot="bark", twig_slot="bark", bough_slot="bark", root_slot="bark"),
 })
 
-BEECH = dict(trunk=9, bough=7, root=7, lumps=(3, 3), per_m2=3.4, leaf=(0.36, 0.50), width=0.55,
+BEECH = dict(trunk=9, bough=7, root=7, lumps=(3, 3), per_m2=7.0, leaf=(0.26, 0.38), width=0.6,
              trunk_slot="bark", twig_slot="bark", bough_slot="bark", root_slot="bark", jitter=0.02, seg=0.006, bjit=0.03)
 
 
@@ -83,24 +83,24 @@ def at_height(knots, y):
 # ----------------------------------------------------------------------------- the beech
 
 def beech_pieces(seed, form):
-    """The measured pieces of one beech, in the form leafy.build reads them: trunk, roots, boughs, twigs, crown clumps."""
+    """The measured pieces of one beech, in the form leafy.build reads them: trunk, roots, boughs, twigs, crown masses."""
     rng = random.Random(seed)
     lean = (rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12))
     top = rng.uniform(2.7, 3.3)  # where it forks
     knots = [(0.0, -0.25, 0.0), (0.0, 0.75, 0.0), (lean[0] * 0.5, 1.75, lean[1] * 0.5), (lean[0] * 0.8, 2.6, lean[1] * 0.8), (lean[0], top, lean[1])]
-    radii = [0.38, 0.36, 0.34, 0.33, 0.30]
+    radii = [0.40, 0.38, 0.35, 0.33, 0.30]  # thick at the foot; the flare makes it about 0.46 at the ground
     pieces = []
     for i in range(len(knots) - 1):
         pieces.append({"is": "trunk", "from": knots[i], "to": knots[i + 1], "r0": radii[i], "r1": radii[i + 1]})
     n_roots = 7
-    for k in range(n_roots):  # broad roots that lie over the ground like the toes of a foot, then rise into the foot of the trunk
+    for k in range(n_roots):  # roots that grow out of the foot and lie over the ground, thinning to their ends
         a = TAU * k / n_roots + rng.uniform(-0.2, 0.2)
         d = rng.uniform(1.0, 1.4)
         o = out_of(a)
-        pieces.append({"is": "root", "from": (o[0] * d, -0.20, o[2] * d), "to": (o[0] * 0.22, 0.45, o[2] * 0.22), "r0": 0.20, "r1": 0.12})
+        pieces.append({"is": "root", "from": (o[0] * d, -0.10, o[2] * d), "to": (o[0] * 0.22, 0.45, o[2] * 0.22), "r0": 0.07, "r1": 0.20})
     n_b = 5 if form == 0 else 6
     tips = []
-    for i in range(n_b):  # steep, smooth boughs from the fork, rising and spreading to the outline of the crown
+    for i in range(n_b):  # steep, smooth boughs from the fork, rising and spreading under the crown
         a = TAU * i / n_b + rng.uniform(-0.3, 0.3)
         o = out_of(a)
         R = rng.uniform(2.0, 2.5)
@@ -109,24 +109,38 @@ def beech_pieces(seed, form):
         to = (lean[0] + o[0] * R, top + H, lean[1] + o[2] * R)
         pieces.append({"is": "bough", "from": frm, "to": to, "r0": 0.24, "r1": 0.07})
         tips.append((frm, to, a))
-    for frm, to, a in tips:  # the twigs: three sprays from each of two places along the bough, and three at its end
+    # the crown: twelve masses of different sizes, overlapping, layered into a dome; each one reached by a bough
+    layers = [(4.4, 1.75, 4, 1.6), (5.4, 1.35, 4, 1.5), (6.3, 0.8, 3, 1.2), (7.3, 0.0, 1, 0.85)]
+    squeeze = 1.0 if form == 0 else 0.92
+    masses = []
+    for y, R, n, w in layers:
+        for k in range(n):
+            a = (TAU * k / n + rng.uniform(-0.25, 0.25)) if n > 1 else 0.0
+            rr = R * squeeze * rng.uniform(0.85, 1.1)
+            c = (lean[0] + math.cos(a) * rr, y + rng.uniform(-0.15, 0.15), lean[1] + math.sin(a) * rr)
+            sy = 0.9 * rng.uniform(0.9, 1.1) if y < 7.0 else 0.65
+            s = (w * rng.uniform(0.9, 1.1), sy, w * rng.uniform(0.9, 1.1))
+            masses.append((c, s))
+            pieces.append({"is": "leaves", "at": c, "size": s, "fine": True})
+
+    def ratio(q, c, s):
+        return length(((q[0] - c[0]) / s[0], (q[1] - c[1]) / s[1], (q[2] - c[2]) / s[2]))
+
+    def inside_crown(q):  # a twig end that stands outside the crown is drawn back into its nearest mass
+        best = min(masses, key=lambda m: ratio(q, m[0], m[1]))
+        k = ratio(q, best[0], best[1])
+        if k > 0.9:
+            q = add(best[0], mul(sub(q, best[0]), 0.85 / k))
+        return q
+
+    for frm, to, a in tips:  # the twigs: sprays from two places along each bough, and three at its end
         for t, nsub in ((0.5, 2), (0.72, 2), (1.0, 3)):
             P = lerp(frm, to, t)
             for s in range(nsub):
                 side = a + (s - (nsub - 1) / 2.0) * 0.9
                 d = norm((math.cos(side) * 0.6, 0.55 + 0.2 * rng.random(), math.sin(side) * 0.6))
-                end = add(P, mul(d, rng.uniform(0.9, 1.3)))
+                end = inside_crown(add(P, mul(d, rng.uniform(0.9, 1.3))))
                 pieces.append({"is": "twig", "from": P, "to": end, "r0": 0.05, "r1": 0.0})
-    # the crown: layers that stack into a dome, each layer of lumps of the same size, the top one a little off the middle
-    layers = [(4.5, 1.85, 6, (1.6, 0.9, 1.6)), (5.3, 1.6, 6, (1.55, 0.9, 1.55)), (6.1, 1.15, 5, (1.4, 0.9, 1.4)), (6.9, 0.6, 4, (1.05, 0.85, 1.05))]
-    squeeze = 1.0 if form == 0 else 0.92
-    for y, R, n, s in layers:
-        for k in range(n):
-            a = TAU * k / n + rng.uniform(-0.25, 0.25)
-            rr = R * squeeze * rng.uniform(0.85, 1.1)
-            pieces.append({"is": "leaves", "at": (lean[0] + math.cos(a) * rr, y + rng.uniform(-0.15, 0.15), lean[1] + math.sin(a) * rr),
-                           "size": (s[0] * rng.uniform(0.95, 1.05), s[1], s[2] * rng.uniform(0.95, 1.05)), "fine": True})
-    pieces.append({"is": "leaves", "at": (lean[0], 8.0, lean[1]), "size": (0.75, 0.6, 0.75), "fine": True})
     return pieces
 
 
@@ -140,7 +154,7 @@ def grow(name, cfg, pieces, seed):
     P0, P1 = tuple(t0["from"]), tuple(t0["to"])
     pts = [P0, lerp(P0, P1, 0.25)] + [tuple(q["to"]) for q in trunk]
     radii = [t0["r0"], t0["r0"] * 1.16] + [q["r1"] for q in trunk]
-    axis, axis_r = leafy.tube(p, pts, radii, cfg["trunk_slot"], cfg["trunk"], rng, sub_n=3, jitter=cfg["jitter"], cap0=False, cap1=True, seg_jitter=cfg["seg"])
+    leafy.tube(p, pts, radii, cfg["trunk_slot"], cfg["trunk"], rng, sub_n=3, jitter=cfg["jitter"], cap0=False, cap1=True, seg_jitter=cfg["seg"])
     for q in [q for q in pieces if q["is"] == "root"]:
         a, b = tuple(q["from"]), tuple(q["to"])
         mid = add(lerp(a, b, 0.5), (0.0, -0.02, 0.0))
@@ -183,48 +197,54 @@ def beech(name, form):
 # ----------------------------------------------------------------------------- the larch
 
 def larch(name, seed=91):
-    """A straight trunk with whorls of thin boughs that dip and lift, tufts of soft needles along them, hanging twigs, and
-    small cones standing up on the top boughs."""
+    """A straight trunk with whorls of boughs that are level and dip at their ends. Each bough carries a closed fringe of soft
+    needle sprays on both sides and below, light green, falling in autumn. One thin twig hangs from each bough (the winter
+    wood), and small cones stand up on the top whorls."""
     rng = random.Random(seed)
     p = Part(name, seed)
     p.soft = {"bark", "seed"}
-    H = 9.3
-    ys = [-0.25, 0.75, 2.25, 3.75, 5.25, 6.75, 8.25, H]
-    pts = [(0.0 + 0.04 * (y / H) * (y / H), y, 0.0) for y in ys]
-    radii = [0.28 - 0.23 * ((y + 0.25) / (H + 0.25)) ** 0.9 for y in ys]
+    H = 9.0
+    ys = [-0.25, 0.75, 2.25, 3.75, 5.25, 6.75, 8.2]
+    pts = [(0.04 * (y / H) ** 2, y, 0.0) for y in ys]
+    radii = [0.28 - 0.21 * ((y + 0.25) / (H + 0.25)) ** 0.9 for y in ys]
     leafy.tube(p, pts, radii, "bark", 7, rng, sub_n=2, jitter=0.08, cap0=False, cap1=True, seg_jitter=0.02)
+    leafy.tube(p, [(0.04 * (8.2 / H) ** 2, 8.2, 0.0), (0.0, 9.5, 0.0)], [0.08, 0.012], "bark", 5, rng, sub_n=2, jitter=0.03, cap0=False, cap1=True, seg_jitter=0.0)
     for k in range(4):  # roots, short and thick
         a = TAU * k / 4 + rng.uniform(-0.3, 0.3)
         o = out_of(a)
         leafy.tube(p, [(o[0] * 0.75, -0.2, o[2] * 0.75), (o[0] * 0.4, -0.08, o[2] * 0.4), (o[0] * 0.15, 0.3, o[2] * 0.15)],
                    [0.11, 0.12, 0.14], "bark", 5, rng, sub_n=2, jitter=0.06, cap0=True, cap1=False)
     whorls = 8
+    cones = []
     for w in range(whorls):
         h = 1.7 + w * (7.0 / (whorls - 1)) + rng.uniform(-0.1, 0.1)
         L = 2.7 * (1.0 - (h - 1.7) / 7.6) ** 0.8 + 0.35  # longest low down, shortest at the top
         for k in range(4):
             a = TAU * (k + 0.5 * (w % 2)) / 4 + rng.uniform(-0.25, 0.25)
             o = out_of(a)
-            d_rise = 0.10 + 0.08 * rng.random()
+            S = norm(cross(o, UP))
+            lift = 0.05 + 0.05 * rng.random()
             base = (0.0, h, 0.0)
-            # the bough dips at the end and lifts a little at the start: a gentle arc
-            bp = [add(base, (o[0] * L * s, d_rise * L * math.sin(math.pi * s) * 0.9 - 0.2 * L * s * s, o[2] * L * s)) for s in (0.0, 0.33, 0.66, 1.0)]
+
+            def at(s, o=o, L=L, lift=lift, base=base):  # a level bough, lifting a little and dipping at its end
+                return add(base, (o[0] * L * s, lift * L * math.sin(math.pi * s) - 0.10 * L * s * s, o[2] * L * s))
+
+            bp = [at(s) for s in (0.0, 0.33, 0.66, 1.0)]
             leafy.tube(p, bp, [0.024, 0.017, 0.012, 0.007], "bark", 3, rng, sub_n=2, jitter=0.03, cap0=False, cap1=True, seg_jitter=0.0)
-            for s in (0.22, 0.38, 0.52, 0.66, 0.82):  # tufts of soft needles along it, and a hanging twig here and there
-                at = add(base, (o[0] * L * s, d_rise * L * math.sin(math.pi * s) * 0.9 - 0.2 * L * s * s, o[2] * L * s))
-                for j in range(4):  # soft needles: three narrow blades from the point, light green, falling in autumn
-                    dn = norm((o[0] + rng.uniform(-0.3, 0.3), 0.25 + rng.uniform(-0.2, 0.3), o[2] + rng.uniform(-0.3, 0.3)))
-                    blade(p, at, dn, 0.22, 0.034, "leaf_high" if j == 0 else "leaf", droop=0.6, steps=2, tip="leaf_high")
-            if True:  # one thin twig hangs from each bough, as the winter wood shows
-                tw_end = add(add(base, (o[0] * L * 0.55, -0.18 * L, o[2] * L * 0.55)), (0.0, -0.30, 0.0))
-                leafy.twig(p, add(base, (o[0] * L * 0.55, 0.0, o[2] * L * 0.55)), tw_end, 0.012, 0.0, "bark", rng)
-        # the cones, upright, on the top whorls
-        if w >= whorls - 3:
-            for k in range(2):
-                a = TAU * (k + 0.5) / 2 + rng.uniform(-0.4, 0.4)
-                o = out_of(a)
-                at = add(base, (o[0] * L * 0.5, 0.05, o[2] * L * 0.5))
-                bud(p, at, UP, 0.075, 0.022, "seed", sides=5, fat=0.45)
+            for j in range(11):  # the closed fringe: sprays on both sides, above and below, overlapping along the bough
+                s = 0.08 + 0.092 * j
+                P = at(s)
+                Ls = rng.uniform(0.28, 0.36) * (1.0 - 0.4 * s)
+                for sg, vy in ((-1.0, -0.7), (1.0, -0.7), (-1.0, 0.6), (1.0, 0.6), (0.0, -0.95)):
+                    dr = norm(add(add(mul(S, sg * 0.8), (0.0, vy, 0.0)), mul(o, 0.35)))
+                    wv = mul(norm(cross(dr, o)), rng.uniform(0.10, 0.13) * 0.5)
+                    tip = add(P, mul(dr, Ls * rng.uniform(0.9, 1.1)))
+                    p.tri(sub(P, wv), add(P, wv), tip, "leaf_low" if vy < 0 else "leaf_high", P)
+            leafy.twig(p, at(0.55), add(at(0.55), (0.0, -0.30, 0.0)), 0.012, 0.0, "bark", rng)  # the hanging twig, bare in winter
+            if w >= whorls - 3 and k < 2:
+                cones.append(add(at(0.5), (0.0, 0.05, 0.0)))
+    for c in cones:  # small cones standing up on the top boughs
+        bud(p, c, UP, 0.075, 0.022, "seed", sides=5, fat=0.45)
     print("TRIS %s: %d" % (name, len(p.tris)))
     return p
 
@@ -232,9 +252,16 @@ def larch(name, seed=91):
 # ----------------------------------------------------------------------------- the poplar and the dead tree
 
 def poplar(name):
+    """The poplar: the trunk and boughs of its measured pieces, and the crown as twelve tall, narrow masses spiralling up the
+    trunk, each smaller than the one under it, so that the outline is a flame and not a stack of balls."""
     tree = json.load(open(DATA, encoding="utf-8"))["poplar0"]
-    p = leafy.build(name, tree)
-    return p
+    pieces = [q for q in tree["pieces"] if q["is"] != "leaves"]
+    for k in range(12):
+        f = k / 11.0
+        a = k * GOLDEN
+        pieces.append({"is": "leaves", "at": (math.cos(a) * 0.18, 2.5 + k * 0.58, math.sin(a) * 0.18),
+                       "size": (0.78 - 0.38 * f, 0.75, 0.78 - 0.38 * f), "fine": True})
+    return leafy.build(name, dict(tree, pieces=pieces))
 
 
 def dead(name):
@@ -262,8 +289,8 @@ def dead(name):
             c, r = at_height(knots, y)
             o = out_of(th)
             t = norm(cross(o, UP))
-            q = add(add(c, mul(o, r * 1.0 + 0.004)), mul(t, 0.012 * math.sin(y * 7.0 + th)))
-            w = mul(t, 0.006 + 0.004 * rng.random())
+            q = add(add(c, mul(o, r * 1.0 + 0.012)), mul(t, 0.012 * math.sin(y * 7.0 + th)))
+            w = mul(t, 0.012 + 0.008 * rng.random())
             cur = (add(q, w), sub(q, w))
             if prev:
                 p.quad(prev[0], prev[1], cur[1], cur[0], "scar", c)
@@ -273,20 +300,24 @@ def dead(name):
     c, r = at_height(knots, 1.25)
     o = out_of(th)
     t = norm(cross(o, UP))
-    mid = add(c, mul(o, r + 0.01))
-    ell = [add(mid, add(mul(t, math.cos(TAU * i / 10) * 0.12), mul(UP, math.sin(TAU * i / 10) * 0.23))) for i in range(10)]
-    rim = [add(mid, add(mul(t, math.cos(TAU * i / 10) * 0.15 * rng.uniform(0.9, 1.2)), mul(UP, math.sin(TAU * i / 10) * 0.28 * rng.uniform(0.9, 1.2)))) for i in range(10)]
+    def face(i, w, h, lift):  # a point of the hollow, lifted off the bark by lift
+        return add(add(c, mul(o, r + lift)), add(mul(t, math.cos(TAU * i / 10) * w), mul(UP, math.sin(TAU * i / 10) * h)))
+
+    ell = [face(i, 0.08, 0.16, 0.008) for i in range(10)]  # the dark inside, just off the bark
+    rim = [face(i, 0.11 * rng.uniform(0.9, 1.2), 0.22 * rng.uniform(0.9, 1.2), 0.02) for i in range(10)]  # a raised rim
     for i in range(10):
         k = (i + 1) % 10
         p.quad(ell[i], ell[k], rim[k], rim[i], "bark~-2", c)
-    p.fan(ell, add(mid, mul(o, -0.06)), "scar", c)
+    p.fan(ell, add(c, mul(o, r + 0.008)), "scar", c)
     # snapped boughs: a jagged cap on each end
     for q in [q for q in tree["pieces"] if q["is"] == "bough"]:
         b = tuple(q["to"])
         a = tuple(q["from"])
         d = norm(sub(b, a))
         u, v = frame(d)
-        rr = q["r1"] if q["r1"] > 0 else 0.03
+        if q["r1"] <= 0:
+            continue
+        rr = q["r1"]
         jag = [add(b, add(mul(u, math.cos(TAU * i / 6) * rr * rng.uniform(0.6, 1.3)), mul(v, math.sin(TAU * i / 6) * rr * rng.uniform(0.6, 1.3)))) for i in range(6)]
         mid2 = add(b, mul(d, 0.03))
         p.fan(jag, mid2, "scar", add(b, mul(d, -0.1)))
@@ -295,10 +326,10 @@ def dead(name):
         c0, r0 = at_height(knots, 0.35)
         o = out_of(th)
         t = norm(cross(o, UP))
-        top_y = 0.35 + rng.uniform(-0.05, 0.05)
+        top_y = 1.7 + rng.uniform(-0.05, 0.05)
         prev = None
         for k in range(5):
-            y = top_y - k * 0.11
+            y = top_y - k * 0.13
             c, r = at_height(knots, y)
             q = add(c, mul(o, r + 0.012 + 0.012 * k))
             w = mul(t, 0.05)
@@ -312,7 +343,7 @@ def dead(name):
         o = out_of(th)
         t = norm(cross(o, UP))
         base = add(c, mul(o, r * 0.98))
-        arc = [add(base, add(mul(o, math.cos(-math.pi / 2 + math.pi * i / 8) * 0.12), mul(t, math.sin(-math.pi / 2 + math.pi * i / 8) * 0.10))) for i in range(9)]
+        arc = [add(base, add(mul(o, math.cos(-math.pi / 2 + math.pi * i / 8) * 0.16), mul(t, math.sin(-math.pi / 2 + math.pi * i / 8) * 0.13))) for i in range(9)]
         p.fan(arc, base, "fruit", sub(base, mul(UP, 0.1)))
         underside = [add(x, (0.0, -0.02, 0.0)) for x in arc]
         p.fan(underside, add(base, (0.0, -0.02, 0.0)), "seed", add(base, (0.0, 0.1, 0.0)))
@@ -332,13 +363,12 @@ def moss(p, rng, axis_of, n_of, s_count, t_count, lo, hi, ragged=1):
             th = lo + (hi - lo) * j / t_count
             c, r, lift = axis_of(s)
             n = n_of(th)
-            bump = 0.012 + 0.045 * (0.5 + 0.5 * math.sin(s * 11.0 + th * 4.0)) * rng.uniform(0.5, 1.0)
+            edge = i in (0, s_count) or j in (0, t_count)  # the border sinks into the bark, so that the edge melts in
+            bump = (-0.01 - 0.02 * rng.random()) if edge else 0.012 + 0.045 * (0.5 + 0.5 * math.sin(s * 11.0 + th * 4.0)) * rng.uniform(0.5, 1.0)
             row.append((add(c, mul(n, r + lift + bump)), th, c))
         grid.append(row)
     for i in range(s_count):
-        jmin = rng.randint(0, ragged)
-        jmax = t_count - rng.randint(0, ragged)
-        for j in range(jmin, jmax):
+        for j in range(t_count):
             a, b = grid[i][j], grid[i + 1][j]
             c2, d2 = grid[i + 1][j + 1], grid[i][j + 1]
             th = (a[1] + d2[1]) / 2.0
@@ -351,10 +381,10 @@ def log(name, seed=81):
     mushrooms along one side and ferns at its foot."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    p.soft = {"bark", "scar", "fruit"}
+    p.soft = {"scar", "fruit"}  # the bark is faceted, so its ridges show
     pts = [(-1.62, 0.22, 0.0), (-0.6, 0.25, 0.05), (0.4, 0.25, 0.16), (1.55, 0.27, 0.30)]
     radii = [0.26, 0.245, 0.225, 0.19]
-    path, rs = leafy.tube(p, pts, radii, "bark", 9, rng, sub_n=3, jitter=0.09, cap0=False, cap1=False, seg_jitter=0.02)
+    path, rs = leafy.tube(p, pts, radii, "bark", 9, rng, sub_n=3, jitter=0.12, cap0=True, cap1=True, seg_jitter=0.02)
 
     def axis_of(s):  # along the log: the point, its radius, and how much moss lies on it
         f = s * (len(path) - 1)
@@ -366,15 +396,16 @@ def log(name, seed=81):
         return (0.0, math.sin(th), math.cos(th))
 
     # the cut end with its rings, and the broken one, jagged
-    disc(p, path[0], norm(sub(path[0], path[1])), rs[0], ["seed~1", "seed~-2"], rng, jag=0.04)
+    n0 = norm(sub(path[0], path[1]))
+    disc(p, add(path[0], mul(n0, 0.004)), n0, rs[0] * 0.85, ["seed~1", "seed~-2"], rng, jag=0.04)  # the annual rings, over the cut face
     end = path[-1]
     n_end = norm(sub(path[-1], path[-2]))
     u, v = frame(n_end)
     jag = [add(end, add(mul(u, math.cos(TAU * i / 9) * rs[-1] * rng.uniform(0.6, 1.15)), mul(v, math.sin(TAU * i / 9) * rs[-1] * rng.uniform(0.6, 1.15)))) for i in range(9)]
     p.fan(jag, add(end, mul(n_end, 0.03)), "seed", sub(end, mul(n_end, 0.1)))
     # a stub of a bough that was lopped, and its cut end
-    stub_pts = [(0.2, 0.42, 0.10), (0.40, 0.47, 0.17), (0.56, 0.52, 0.24)]
-    leafy.tube(p, stub_pts, [0.065, 0.045, 0.025], "bark", 5, rng, sub_n=2, jitter=0.05, cap0=False, cap1=True, seg_jitter=0.0)
+    stub_pts = [(0.3, 0.33, 0.1), (0.45, 0.66, 0.3), (0.6, 1.0, 0.5)]  # a lopped bough, standing up as in the plain drawing
+    leafy.tube(p, stub_pts, [0.07, 0.04, 0.02], "bark", 5, rng, sub_n=2, jitter=0.05, cap0=False, cap1=True, seg_jitter=0.0)
     # the moss over the top, and a few tufts standing up in it
     moss(p, rng, axis_of, n_of, 14, 8, 0.45, 2.75, ragged=1)
     for k in range(10):
@@ -395,15 +426,14 @@ def log(name, seed=81):
     # ferns at the foot of it, lying on the ground: a stalk with leaves along it
     for k in range(3):
         foot = (-0.7 + k * 0.45, 0.0, 0.46 + (k % 2) * 0.08)
-        d = (math.cos(0.5 * k), 0.0, 0.8 + 0.3 * k)
-        d = norm(d)
-        pts_f = bend(foot, d, 0.6, 0.9, 4)
-        stem(p, pts_f, 0.008, 0.003, "stem", sides=3)
+        d = norm((math.cos(0.5 * k) * 0.6, 0.9, 0.8 + 0.3 * k))  # rising first, then arching over
+        pts_f = bend(foot, d, 0.75, 0.5, 4)
+        stem(p, pts_f, 0.010, 0.003, "stem", sides=3)
         for i, at in enumerate(pts_f[1:]):
             for side in (-1.0, 1.0):
                 sd = (-d[2] * side, 0.0, d[0] * side)
-                lf = norm(add(mul(sd, 0.9), (0.0, 0.5 - 0.1 * i, 0.0)))
-                leaf(p, at, lf, 0.14 - 0.015 * i, 0.05, "leaf", droop=0.7, fold=0.15, steps=1)
+                lf = norm(add(mul(sd, 0.9), (0.0, 0.3 - 0.05 * i, 0.0)))
+                leaf(p, at, lf, 0.18 - 0.02 * i, 0.07, "leaf", droop=0.6, fold=0.15, steps=1)
     print("TRIS %s: %d" % (name, len(p.tris)))
     return p
 
@@ -413,15 +443,15 @@ def stump(name, seed=61):
     splinter standing where it broke, moss up one side and a few shoots with young leaves."""
     rng = random.Random(seed)
     p = Part(name, seed)
-    p.soft = {"bark", "scar", "fruit"}
+    p.soft = {"scar", "fruit"}  # the bark is faceted, so its ridges show
     pts = [(0.0, -0.2, 0.0), (0.0, 0.2, 0.0), (0.01, 0.62, 0.0)]
     radii = [0.42, 0.37, 0.31]
-    leafy.tube(p, pts, radii, "bark", 9, rng, sub_n=2, jitter=0.08, cap0=True, cap1=False, seg_jitter=0.02)
-    disc(p, (0.01, 0.62, 0.0), UP, 0.31, ["seed", "stem", "seed~-1"], rng, jag=0.03)
-    for th in (0.3, 1.5, 2.6, 3.7, 5.0):  # the roots gripping the ground
+    leafy.tube(p, pts, radii, "bark", 9, rng, sub_n=2, jitter=0.12, cap0=True, cap1=True, seg_jitter=0.02)
+    disc(p, (0.01, 0.626, 0.0), UP, 0.27, ["seed", "stem", "seed~-1"], rng, jag=0.03)  # the rings, over the cut top
+    for th in (0.3, 1.5, 2.6, 3.7, 5.0):  # the roots gripping the ground: thin and buried at their ends, thick at the trunk
         o = out_of(th)
-        leafy.tube(p, [(o[0] * 0.95, 0.0, o[2] * 0.95), (o[0] * 0.55, -0.02, o[2] * 0.55), (o[0] * 0.26, 0.08, o[2] * 0.26)],
-                   [0.10, 0.11, 0.13], "bark", 5, rng, sub_n=2, jitter=0.06, cap0=True, cap1=False, seg_jitter=0.01)
+        leafy.tube(p, [(o[0] * 0.95, -0.08, o[2] * 0.95), (o[0] * 0.55, -0.04, o[2] * 0.55), (o[0] * 0.26, 0.05, o[2] * 0.26)],
+                   [0.05, 0.09, 0.13], "bark", 5, rng, sub_n=2, jitter=0.06, cap0=True, cap1=False, seg_jitter=0.01)
     # a crack across the cut top
     a = (-0.3, 0.628, 0.05)
     b = (0.26, 0.632, -0.1)
