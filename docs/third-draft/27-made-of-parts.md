@@ -227,7 +227,7 @@ There are hundreds in sight, so they were measured first. Detailed trees everywh
 | A thick wood | 10.5 ms | 13.3 ms | 2.5 ms |
 | A meadow with a few trees | 12.6 ms | 14.0 ms | 1.5 ms |
 
-These are the graphics chip's share, measured with other programs running. A whole picture takes about 1.5 ms more, and it may take 16.7 ms to keep 60 pictures a second. In a battle the small plants are detailed only within 8 metres, because a battle has nothing to spare. Light graphics has none of them. Repeat it with `--play=trees --look=1 --quick`.
+These are the graphics chip's share, measured with other programs running. A whole picture takes about 1.5 ms more, and it may take 16.7 ms to keep 60 pictures a second. In a battle the small plants are detailed only within 8 metres, because a battle has nothing to spare. In the middle of a siege that leaves about 57 pictures a second, where it was 59 before the new plants, and 73 outside a quiet town, where it was 83 (`--play=crowd --case=1.0 --look=1`). Light graphics has none of them. Repeat it with `--play=trees --look=1 --quick`.
 
 Still drawn only in code: trees and plants further off, and the four with names at the end of long roads.
 
