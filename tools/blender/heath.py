@@ -54,10 +54,10 @@ def heather(name, seed, brown, v):
     centres.append((math.cos(a) * 0.75, math.sin(a) * 0.75))
     sizes = [(0.60, 0.18), (0.45, 0.12), (0.50, 0.14), (0.35, 0.10), (0.40, 0.11)]
     total = sum(rx * rx for rx, _ in sizes)
-    counts = [round(150 * rx * rx / total) for rx, _ in sizes]
+    counts = [round(250 * rx * rx / total) for rx, _ in sizes]
     k = 0
     for (cx, cz), (rx, h), n in zip(centres, sizes, counts):
-        dome(p, cx, cz, rx, h, "leaf_low", rng, sides=7, base=base)
+        dome(p, cx, cz, rx * 0.9, h * 0.9, "seed~-3" if brown else "scar", rng, sides=8, base=base)
         for j in range(n):
             r = rx * math.sqrt((j + 0.5) / n)
             ang = j * GOLDEN + rng.uniform(-0.2, 0.2)
@@ -65,11 +65,13 @@ def heather(name, seed, brown, v):
             edge = (r / rx) ** 2
             foot_y = base + 0.02 + h * 0.7 * math.sqrt(max(0.0, 1.0 - edge))
             foot = (cx + out[0] * r, foot_y, cz + out[2] * r)
-            lean = math.radians(10 + 50 * edge)
+            lean = math.radians(rng.uniform(0, 16) + 62 * edge)
             d = norm(add(mul(out, math.sin(lean)), mul(UP, math.cos(lean))))
             green = brown and rng.random() < 0.25
-            top = blade(p, foot, d, 0.10, 0.020, "leaf" if green else "leaf_low", droop=0.2, steps=1)
-            L = 0.13 + 0.07 * rng.random()
+            top = add(foot, mul(d, 0.01))
+            if j % 3 == 0:  # green shows between
+                blade(p, foot, d, 0.20, 0.028, "leaf" if j % 2 else "leaf_low", droop=0.2, steps=1)
+            L = 0.15 + 0.08 * rng.random()
             if green:
                 slot = tone("leaf", rng.randint(-2, 2))
             elif brown:
@@ -78,7 +80,7 @@ def heather(name, seed, brown, v):
                 slot = "petal_low"
             else:
                 slot = tone("petal", rng.randint(-2, 2))
-            bud(p, top, norm(d), L, 0.020, slot, sides=3, fat=0.35)
+            bud(p, top, norm(d), L, 0.030, slot, sides=3, fat=0.5)
             k += 1
     return p
 

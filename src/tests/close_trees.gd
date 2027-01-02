@@ -94,7 +94,7 @@ static func check() -> void:
 	Look.level = 0
 	t.update()
 	assert(t._out.is_empty() and t._low.is_empty())
-	assert(grass.multimesh.get_instance_transform(0).origin == Vector3(2, 0, 3))
+	assert(grass.multimesh.buffer == tufts)
 	g.player.free()
 	g.free()
 	Look.level = was

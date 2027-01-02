@@ -3,7 +3,7 @@ extends RefCounted
 ## (its alpha says what it is: see flora.gd), and the most triangles a form may have. heather and dune are drawn in flora.gd
 ## mesh() already, so they have no plain drawing here.
 const KINDS := {
-	"heather": {"forms": 2, "most": 1500, "paint": {
+	"heather": {"forms": 2, "most": 1900, "paint": {"scar": Color(0.30, 0.19, 0.29, Flora.NEEDLE),
 		"leaf_low": Color(0.17, 0.25, 0.15, Flora.NEEDLE), "leaf": Color(0.27, 0.38, 0.20, Flora.NEEDLE), "leaf_high": Color(0.36, 0.46, 0.25, Flora.NEEDLE),
 		"petal": Color(0.66, 0.36, 0.58, Flora.NEEDLE), "petal_low": Color(0.80, 0.56, 0.72, Flora.NEEDLE), "seed": Color(0.46, 0.34, 0.24, Flora.NEEDLE)}},
 	"bilberry": {"forms": 1, "most": 900, "paint": {

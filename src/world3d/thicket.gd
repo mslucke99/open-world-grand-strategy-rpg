@@ -63,7 +63,8 @@ func clear() -> void:
 func _back(list: Array) -> void: # everybody back where they stood
 	for q: Array in list:
 		if is_instance_valid(q[2]): q[2].queue_free()
-		for k in q[1].size(): q[0].set_instance_transform(q[1][k], q[3][k])
+		if q[3] is PackedFloat32Array: q[0].buffer = q[3]
+		else: for k in q[1].size(): q[0].set_instance_transform(q[1][k], q[3][k])
 	list.clear()
 
 func _among(ground: Node3D, reach: float, trees: bool, into: Array) -> void:
@@ -83,13 +84,13 @@ func _take(ground: Node3D, n: MultiMeshInstance3D, fine: Mesh, list, reach: floa
 		var z: float = (list[i * 16 + 11] if numbers else list[i][0].origin.z) - here.z
 		if x * x + z * z < reach * reach: near.append(i)
 	if near.is_empty(): return
-	var were := [] # where each of them stands
 	var node: MultiMeshInstance3D
-	if numbers:
+	if numbers: # always the whole lot of numbers at once: to ask for one of them, or change one, waits for the graphics chip
 		var some := PackedFloat32Array()
+		var left: PackedFloat32Array = list.duplicate()
 		for i: int in near:
 			some.append_array(list.slice(i * 16, i * 16 + 16))
-			were.append(n.multimesh.get_instance_transform(i))
+			for k: int in [0, 2, 5, 8, 10]: left[i * 16 + k] *= 0.001 # a speck
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -98,10 +99,11 @@ func _take(ground: Node3D, n: MultiMeshInstance3D, fine: Mesh, list, reach: floa
 		mm.buffer = some
 		node = MultiMeshInstance3D.new()
 		node.multimesh = mm
+		n.multimesh.buffer = left
+		into.append([n.multimesh, near, node, list])
 	else:
 		node = f._multi(fine, near.map(func(i: int) -> Array: return list[i]), 0.0)
-		for i: int in near: were.append(list[i][0])
+		for i: int in near: n.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), list[i][0].origin - Vector3.UP * 20.0)) # a speck under the ground
+		into.append([n.multimesh, near, node, near.map(func(i: int) -> Transform3D: return list[i][0])])
 	node.cast_shadow = n.cast_shadow
 	ground.add_child(node)
-	for k in near.size(): n.multimesh.set_instance_transform(near[k], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), were[k].origin - Vector3.UP * 20.0)) # a speck under the ground
-	into.append([n.multimesh, near, node, were])
